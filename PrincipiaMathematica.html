@@ -1,0 +1,181 @@
+<html>
+  <head>
+    <meta charset="utf-8"/>
+    <title>Principia Mathematica既现代又富有洞见</title>
+    <link href="styles.css" rel="stylesheet"/>
+  </head>
+  <body>
+    <h1>Principia Mathematica既现代又富有洞见</h1>
+    <p>Oleg Kiselyov (okmij.org). 原文标题为<q>Principia Mathematica is modern and insightful</q>, 页面最后更新于2026年8月6日.</p>
+    <h2>翻译术语对照</h2>
+    <table align="center">
+      <tr>
+        <td>英文</td>
+        <td>中文</td>
+      </tr>
+      <tr>
+        <td>referential transparency</td>
+        <td>引用透明性</td>
+      </tr>
+      <tr>
+        <td>extension / intension</td>
+        <td>外延 / 内涵</td>
+      </tr>
+      <tr>
+        <td>extensionality / intensionality</td>
+        <td>外延性 / 内涵性</td>
+      </tr>
+      <tr>
+        <td>context</td>
+        <td>上下文</td>
+      </tr>
+      <tr>
+        <td>incomplete symbol</td>
+        <td>不完全符号</td>
+      </tr>
+      <tr>
+        <td>propositional function</td>
+        <td>命题函数</td>
+      </tr>
+      <tr>
+        <td>ambiguous (value, variable)</td>
+        <td>不定的(值, 变量)</td>
+      </tr>
+      <tr>
+        <td>apparent variable / real variable</td>
+        <td>表面变量 / 真实变量</td>
+      </tr>
+      <tr>
+        <td>bound variable / free variable</td>
+        <td>绑定变量 / 自由变量</td>
+      </tr>
+      <tr>
+        <td>schematic variable / assertion</td>
+        <td>模式变量 / 断言</td>
+      </tr>
+      <tr>
+        <td>generalization</td>
+        <td>概括</td>
+      </tr>
+      <tr>
+        <td>multiplicative axiom</td>
+        <td>乘法公理</td>
+      </tr>
+      <tr>
+        <td>witness</td>
+        <td>见证</td>
+      </tr>
+      <tr>
+        <td>descriptive function</td>
+        <td>摹状函数</td>
+      </tr>
+      <tr>
+        <td>definite description</td>
+        <td>限定摹状词</td>
+      </tr>
+      <tr>
+        <td>analytic continuation</td>
+        <td>解析延拓</td>
+      </tr>
+    </table>
+    <h2 id="intro">第1章 引言</h2>
+    <p>Whitehead和Russell的<i>Principia Mathematica</i>出版于1910年&mdash;&mdash;然而它读起来却像一本关于程序设计语言的现代教材. 我发现Principia相当引人入胜, 难以释卷. Principia以深刻的洞见讨论了诸如外延性/内涵性, 引用透明性, 类型这样的现代话题. 它包含了<q>定义域</q>, <q><math><mi>&alpha;</mi></math>重命名</q>以及现代意义上的<q>类型</q>或许是最早的提及. 它的<q>不完全符号</q>&mdash;&mdash;那些只有在上下文中才有意义的符号&mdash;&mdash;预示了延续和控制算子. 它富有洞见地指出, 自由变量与绑定变量, 代换, 抽象以及应用这些概念都来自语言学. 我禁不住觉得Principia中已经包含了<math><mi>&lambda;</mi></math>演算. 似乎Russell和Whitehead还预示了直觉主义, 例如他们坚持对<q>任一</q>和<q>所有</q>使用不同的记号 (尽管他们承认在他们的理论中这两个概念是等价的).</p>
+    <p>整部Principia非常庞大: 据说这本书以花了一千页来证明<math><mrow><mrow><mn>1</mn><mo>+</mo><mn>1</mn></mrow><mo>=</mo><mn>2</mn></mrow></math>而闻名. 正如序言所强调的, 书中的证明详尽到了令人痛苦的程度, 以排除证明中用到某个未曾陈述的前提的可能. Principia的目标是提出一套非常基本的概念, 并表明它们, 也只有它们, 就足以支撑整个数学. 如果Principia在今天出版, 所有的证明都会被放进一个附录 (或一个定理证明器) 里. 重要的是基本概念和整体架构&mdash;&mdash;其中大部分在序言和第1章中得到了解释.</p>
+    <p>下面是我在阅读Principia第1章时记下的一些笔记, 其中有几条评论是Jacques Carette慷慨提供的.</p>
+    <p><b>版本</b></p>
+    <p>当前版本为1.3, 2026年8月.</p>
+    <p><b>参考文献</b>
+      <ul>
+        <li>Principia Mathematica by Alfred North Whitehead and Bertrand Russell. Cambridge: University Press, 1910-. <a href="http://name.umdl.umich.edu/AAT3201.0001.001">http://name.umdl.umich.edu/AAT3201.0001.001</a>. 完整的扫描文本, 非常感谢The University of Michigan Historical Mathematics Collection.</li>
+        <li>Linsky, Bernard. The Notation in Principia Mathematica. The Stanford Encyclopedia of Philosophy (Summer 2026 Edition), Edward N. Zalta &amp; Uri Nodelman (eds.). <a href="https://plato.stanford.edu/archives/sum2026/entries/pm-notation/">https://plato.stanford.edu/archives/sum2026/entries/pm-notation/</a></li>
+      </ul>
+    </p>
+    <h2 id="extensionality">第2章 引用透明性, 外延性</h2>
+    <p>Principia第8页或许是数学文献中第一次提到内涵和外延, 以及现在所谓的<q>引用透明性</q>: <q>若<math><mrow><mi>p</mi><mo>&equiv;</mo><mi>q</mi></mrow></math>, 我们就会有<math><mrow><mrow><mi>f</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>p</mi><mo stretchy="false">)</mo></mrow></mrow><mo>&equiv;</mo><mrow><mi>f</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>q</mi><mo stretchy="false">)</mo></mrow></mrow></mrow></math></q>. 这里<math><mrow><mi>f</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>p</mi><mo stretchy="false">)</mo></mrow></mrow></math>是一个包含另一个命题<math><mi>p</mi></math>的命题. 用现代的术语来说, 我们会把<math><mi>f</mi></math>称为一个上下文, 记作<math><mrow><mi>C</mi><mrow><mo stretchy="false">[</mo><mrow/><mo stretchy="false">]</mo></mrow></mrow></math>, 并说若<math><mrow><mi>p</mi><mo>&equiv;</mo><mi>q</mi></mrow></math>则<math><mrow><mrow><mi>C</mi><mrow><mo stretchy="false">[</mo><mi>p</mi><mo stretchy="false">]</mo></mrow></mrow><mo>&equiv;</mo><mrow><mi>C</mi><mrow><mo stretchy="false">[</mo><mi>q</mi><mo stretchy="false">]</mo></mrow></mrow></mrow></math>, 这正是引用透明的上下文的常见表述. 这一页接着给出了一个非引用透明的上下文的例子<q>A相信<math><mi>p</mi></math></q>: 这个命题的意义会随着<math><mi>p</mi></math>被替换为等价的命题而变化. 这个例子透露了这一概念的来源: 它来自语言学, 具体而言, 来自Frege的工作 (一个脚注中提到了他). 书中说<q>数学总是关心外延而非内涵</q>. (又一次借用了Frege的术语, 不过是英译的.)</p>
+    <h2 id="defn">第3章 定义: 只是排版上的便利, 却又至关重要</h2>
+    <p>在第12页, 书中说定义只是排版上的便利. 另一方面, 定义又至关重要, 因为它们表明了意图.
+      <blockquote>
+        <p>…定义并不是我们的主题的一部分, 严格说来, 只是排版上的便利.… 尽管定义在理论上是多余的, 但它们所传达的信息却常常比使用它们的命题中所包含的信息更为重要. … 定义的集合体现了我们对主题的选择, 以及我们对什么最为重要的判断. 其次, … 定义包含了对一个常见观念的分析, 因此可能表达了一个显著的进步.</p>
+      </blockquote>
+    </p>
+    <h2 id="propfn">第4章 命题函数: <math><mi>&lambda;</mi></math>演算的先声</h2>
+    <p>第15页引入了<q>命题函数</q>, 也就是现在所说的<math><mi>&lambda;</mi></math>项. 请从这一页上的贯穿始终的例子亲自看一看.
+      <blockquote>
+        <p><q><math><mrow><mi>x</mi><mtext>受伤了</mtext></mrow></math></q> [称为不定的] 在我们确定<math><mi>x</mi></math>是谁之前, 实际上根本没有作出任何断言. 然而, 由于不定的变量<math><mi>x</mi></math>所保留的个体性, 它是一个不定的例子, 取自这样一个命题的集合: 通过给<q><math><mrow><mi>x</mi><mtext>受伤了</mtext></mrow></math></q>中的<math><mi>x</mi></math>以一切可能的确定 (这些确定产生一个或真或假的命题) 而得到的那些命题.</p>
+      </blockquote>
+    </p>
+    <p>作者们接着为这个<q>命题函数</q>引入了记号: <q><math><mrow><mover><mi>x</mi><mo>^</mo></mover><mtext>受伤了</mtext></mrow></math></q>. 尽管在同一上下文中出现的<q><math><mrow><mi>x</mi><mtext>受伤了</mtext></mrow></math></q>和<q><math><mrow><mi>y</mi><mtext>受伤了</mtext></mrow></math></q>可以区分, 但<q><q><math><mrow><mover><mi>x</mi><mo>^</mo></mover><mtext>受伤了</mtext></mrow></math></q>和<q><math><mrow><mover><mi>y</mi><mo>^</mo></mover><mtext>受伤了</mtext></mrow></math></q>在意义上毫无区别</q>. 这一段的结论是: <q>更一般地, <math><mrow><mi>&phi;</mi><mo>&af;</mo><mi>x</mi></mrow></math>是命题函数<math><mrow><mi>&phi;</mi><mo>&af;</mo><mover><mi>x</mi><mo>^</mo></mover></mrow></math>的一个不定值, 而当用一个确定的意谓<math><mi>a</mi></math>代换<math><mi>x</mi></math>时, <math><mrow><mi>&phi;</mi><mo>&af;</mo><mi>a</mi></mrow></math>是<math><mrow><mi>&phi;</mi><mo>&af;</mo><mover><mi>x</mi><mo>^</mo></mover></mrow></math>的一个确定的值.</q> 这样我们就有了: 自由变量, 绑定变量, 代换以及<math><mi>&alpha;</mi></math>等价.</p>
+    <p>变量这个话题在第17页关于量化公式的讨论中再次出现:
+      <blockquote>
+        <p>符号<q><math><mrow><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow><mo lspace="0">.</mo><mrow><mi>&phi;</mi><mo>&af;</mo><mi>x</mi></mrow></mrow></math></q> [用现代记号写作<math><mrow><mo>&forall;</mo><mi>x</mi><mo lspace="0">.</mo><mrow><mi>&phi;</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></mrow></mrow></math>] 表示一个确定的命题, 并且当<q><math><mrow><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow><mo lspace="0">.</mo><mrow><mi>&phi;</mi><mo>&af;</mo><mi>x</mi></mrow></mrow></math></q>和<q><math><mrow><mrow><mo stretchy="false">(</mo><mi>y</mi><mo stretchy="false">)</mo></mrow><mo lspace="0">.</mo><mrow><mi>&phi;</mi><mo>&af;</mo><mi>y</mi></mrow></mrow></math></q>出现在同一上下文中时, 它们在意义上没有区别. … 符号<q><math><mrow><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow><mo lspace="0">.</mo><mrow><mi>&phi;</mi><mo>&af;</mo><mi>x</mi></mrow></mrow></math></q>与符号<math><mrow><msubsup><mo>&int;</mo><mi>a</mi><mi>b</mi></msubsup><mrow><mi>&phi;</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></mrow><mo rspace="0">d</mo><mi>x</mi></mrow></math>有某种类比, 因为在这两种情形中, 表达式都不是<math><mi>x</mi></math>的函数. … 出现在<q><math><mrow><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow><mo lspace="0">.</mo><mrow><mi>&phi;</mi><mo>&af;</mo><mi>x</mi></mrow></mrow></math></q>或<q><math><mrow><mrow><mo stretchy="false">(</mo><mrow><mo>&exist;</mo><mi>x</mi></mrow><mo stretchy="false">)</mo></mrow><mo lspace="0">.</mo><mrow><mi>&phi;</mi><mo>&af;</mo><mi>x</mi></mrow></mrow></math></q>中的<math><mi>x</mi></math>被称为 (沿用Peano的说法) 一个<q>表面变量</q>.</p>
+      </blockquote>
+    </p>
+    <p>这一页随后又引入了变量作用域的概念.</p>
+    <p>Principia所说的<q>表面变量</q>是现代术语中的绑定变量; <q>真实变量</q>现在则称为自由变量. 用定积分的例子来说明绑定变量和<math><mi>&alpha;</mi></math>等价, 令人印象深刻. 这也表明<math><mi>&lambda;</mi></math>演算有着悠久的谱系. 我禁不住要赞叹Leibniz的洞见.</p>
+    <h2 id="anyall">第5章 任一与所有: 直觉主义的一瞥</h2>
+    <p>Principia的第18页和第19页讨论的是现在所说的模式变量和模式断言, 其形式为<math><mrow><mo>&vdash;</mo><mrow><mi>f</mi><mo>&af;</mo><mi>x</mi></mrow></mrow></math>.
+      <blockquote>
+        <p>当我们断言某个包含真实变量的东西时, 例如<math><mrow><mo>&vdash;</mo><mrow><mi>x</mi><mo>=</mo><mi>x</mi></mrow></mrow></math>, 我们是在断言命题函数的<em>任一</em>值. 当我们断言某个包含表面变量的东西时, 例如<math><mrow><mo>&vdash;</mo><mrow><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow><mo lspace="0">.</mo><mrow><mi>x</mi><mo>=</mo><mi>x</mi></mrow></mrow></mrow></math> [用现代记号即<math><mrow><mo>&vdash;</mo><mrow><mo>&forall;</mo><mi>x</mi><mo lspace="0">.</mo><mrow><mi>x</mi><mo>=</mo><mi>x</mi></mrow></mrow></mrow></math>], 我们是在断言所讨论的命题函数的 ... <em>所有</em>值. 显然, 只有当<em>所有</em>值都为真时, 我们才能断言<q><em>任一</em>值</q>; 因为否则, 由于变量的值仍有待确定, 它就可能被如此确定以致给出一个假命题. 因此在上面的例子中, 既然我们有<math><mrow><mo>&vdash;</mo><mrow><mi>x</mi><mo>=</mo><mi>x</mi></mrow></mrow></math>, 我们就可以推出<math><mrow><mo>&vdash;</mo><mrow><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow><mo lspace="0">.</mo><mrow><mi>x</mi><mo>=</mo><mi>x</mi></mrow></mrow></mrow></math>.</p>
+      </blockquote>
+    </p>
+    <p>作者们接着引入了现在所说的概括, 或者说<math><mo>&forall;</mo></math>引入. {译注: 原文此处写作<q>of <math><mo>&forall;</mo></math>-introduction</q>, 应为<q>or</q>的笔误.} (第20页引入了它的逆, 即<math><mo>&forall;</mo></math>消去, 或者用Principia的话来说, <q>对所有成立的, 对任一也成立</q>.)</p>
+    <p>尽管在Principia的逻辑 [后来被提炼为现在所谓的一阶逻辑] 中, 模式公式 (任一) 与相应的全称量化公式是等价的, 作者们仍然希望把这两个概念区分开来.
+      <blockquote>
+        <p>数学中的普通公式都包含这样的 [真实变量] 断言; 例如<math><mrow><mrow><mrow><msup><mi>sin</mi><mn>2</mn></msup><mo>&af;</mo><mi>x</mi></mrow><mo>+</mo><mrow><msup><mi>cos</mi><mn>2</mn></msup><mo>&af;</mo><mi>x</mi></mrow></mrow><mo>=</mo><mn>1</mn></mrow></math>既不断言该公式的这个或那个特例, 也不断言该公式对<math><mi>x</mi></math>的<em>所有</em>可能的值都成立, 尽管它等价于后一个断言; 它只是断言该公式成立, 而让<math><mi>x</mi></math>完全不确定; 它能够合法地这样做, 是因为无论<math><mi>x</mi></math>如何确定, 得到的都是一个真命题.</p>
+      </blockquote>
+    </p>
+    <h2 id="exist">第6章 直觉主义的存在观</h2>
+    <p>在第20页, Principia在描述了<math><mo>&exist;</mo></math>引入<math><mrow><mo>&vdash;</mo><mrow><mrow><mi>&phi;</mi><mo>&af;</mo><mi>y</mi></mrow><mo>&sup;</mo><mrow><mrow><mo stretchy="false">(</mo><mrow><mo>&exist;</mo><mi>x</mi></mrow><mo stretchy="false">)</mo></mrow><mo lspace="0">.</mo><mrow><mi>&phi;</mi><mo>&af;</mo><mi>x</mi></mrow></mrow></mrow></mrow></math>之后说: {译注: 原文此处把蕴涵符号写作<math><mo>&sub;</mo></math>, 应为笔误; Principia中的蕴涵符号是<math><mo>&sup;</mo></math>.}
+      <blockquote>
+        <p>上述命题给出了在实践中证明存在定理的唯一方法: 我们总是必须找到某个特定的<math><mi>y</mi></math>, 使得<math><mrow><mi>&phi;</mi><mo>&af;</mo><mi>y</mi></mrow></math>成立, 并由此推出<math><mrow><mrow><mo stretchy="false">(</mo><mrow><mo>&exist;</mo><mi>x</mi></mrow><mo stretchy="false">)</mo></mrow><mo lspace="0">.</mo><mrow><mi>&phi;</mi><mo>&af;</mo><mi>x</mi></mrow></mrow></math>. 如果我们假定所谓的乘法公理, 或者Zermelo所提出的等价公理, 那么在一类重要的情形中, 它会给出一个找不到任何特定的真实例的存在定理. {译注: 原文此处把Zermelo误拼为Zermello.}</p>
+      </blockquote>
+    </p>
+    <p>因此, 对于Russell和Whitehead来说, 证明存在定理的<q>实践中唯一的方法</q>是展示一个见证. 他们或许是不自觉地采取了直觉主义的, 甚至是构造主义的观点. 而这是在1910年出版的...</p>
+    <p>Jacques Carette指出, Brouwer大约在同一时期也在发表文章. (不过必须说, Brouwer那时的著述对数学家而言几乎无法理解. 直觉主义与经典数学之争实际上是从Hermann Weyl开始的.) Jacques还进一步指出, 这种构造主义的某些方面可以追溯到30年前的Kronecker.</p>
+    <h2 id="types">第7章 类型</h2>
+    <p>在第21页, 作者们断言了一个命题 (用现代记号写作)
+      <math display="block">
+        <mrow><mo>&vdash;</mo>
+          <mrow>
+            <mrow>
+              <mrow><mo>&forall;</mo><mi>x</mi><mo lspace="0">.</mo>
+                <mrow><mi>&phi;</mi><mo>&af;</mo>
+                  <mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow>
+                </mrow>
+              </mrow>
+              <mo>&and;</mo>
+              <mrow><mo>&forall;</mo><mi>x</mi><mo lspace="0">.</mo>
+                <mrow><mi>&psi;</mi><mo>&af;</mo>
+                  <mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow>
+                </mrow>
+              </mrow>
+            </mrow>
+            <mo>&rArr;</mo>
+            <mrow><mo>&forall;</mo><mi>x</mi><mo lspace="0">.</mo>
+              <mrow>
+                <mrow><mi>&phi;</mi><mo>&af;</mo>
+                  <mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow>
+                </mrow>
+                <mo>&and;</mo>
+                <mrow><mi>&psi;</mi><mo>&af;</mo>
+                  <mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow>
+                </mrow>
+              </mrow>
+            </mrow>
+          </mrow>
+        </mrow>
+      </math>
+      之后写道<q>这要求<math><mi>&phi;</mi></math>和<math><mi>&psi;</mi></math>应当是接受同一<em>类型</em>的变目的函数. (我们将在后面解释这一要求.)</q> 多么现代! 这或许是<q>类型</q>一词第一次在如今程序设计中如此常见的意义上被使用.</p>
+    <h2 id="inset">第8章 集合成员关系的起源</h2>
+    <p>在第26页, 作者们指出, 集合成员关系的符号实际上是希腊字母<math><mi>&epsilon;</mi></math>, 即单词ἐστί的首字母&mdash;&mdash;根据与俄语的类比, 我猜它的意思是<q>是</q>. 所以<math><mrow><mi>x</mi><mo>&in;</mo><mi>man</mi></mrow></math>字面上的意思就是<q><math><mi>x</mi></math>是一个人 (man)</q>. (我并不是说Principia首先提出了这个记号. 它在当时已经确立了.)</p>
+    <h2 id="descr">第9章 摹状函数</h2>
+    <p>第33页或许是第一次给出现代的函数定义, 把函数定义为二元关系的一种特殊形式: 任何二元关系<math><mi>R</mi></math>都诱导出一个函数<math><mrow><mi>R</mi><mo lspace="0" rspace="0">&lsquo;</mo><mi>y</mi></mrow></math>, 即使得<math><mrow><mi>x</mi><mo mathvariant="italic">R</mo><mi>y</mi></mrow></math>成立的唯一的<math><mi>x</mi></math>. 对<math><mi>R</mi></math>不施加任何限制; 不过, 后来引入了<q>定义域</q>, 它是那些恰好只存在一个<math><mi>x</mi></math>使得<math><mrow><mi>x</mi><mo mathvariant="italic">R</mo><mi>y</mi></mrow></math>成立的<math><mi>y</mi></math>所组成的类. 因此, 一个一对多的关系确实定义了一个函数, 其定义域为空.</p>
+    <p>Principia把这种由二元关系诱导的函数称为<q>摹状函数</q> (现在常称为<q>限定摹状词</q>). 这个名称和阐述沿袭了Russell五年前 (在他著名的论文<q>On denoting</q>, Mind 14(4), 1905中) 所发展的关于自然语言中摹状词的理论.</p>
+    <p>Jacques Carette指出, Principia早在1910年就预见到了<q>限定摹状词</q>与<q>显式函数</q>之间的区别, 因为数学中当时已经有这方面的例子. <q>解析延拓是数学中那些具有函数性但并不是一个<em>函数</em>的过程之一, 因为它涉及一定程度的选择.</q></p>
+    <p><b>参考文献</b>
+      <ul>
+        <li>Ludlow, Peter. Descriptions. The Stanford Encyclopedia of Philosophy (Winter 2023 Edition), Edward N. Zalta &amp; Uri Nodelman (eds.). <a href="https://plato.stanford.edu/archives/win2023/entries/descriptions/">https://plato.stanford.edu/archives/win2023/entries/descriptions/</a></li>
+      </ul>
+    </p>
+  </body>
+</html>

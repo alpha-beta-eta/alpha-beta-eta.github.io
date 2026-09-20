@@ -6,7 +6,8 @@
    #:title "愚者"
    #:css "styles.css"
    (H1 "愚者 " (A "RSS" #:attr* '((href "rss.xml"))) " "
-       (A "网站介绍" #:attr* '((href "intro.html"))))
+       (A "网站介绍" #:attr* '((href "intro.html"))) " "
+       (A "cv" #:attr* '((href "cv.html"))))
    (columnize
     (H2 (LINK "编程语言的邀请" "notes/pl.pdf") ": "
         (LINK "程序集" "notes/pl.zip"))
@@ -23,6 +24,7 @@
     (TITLE "Proofs and Types第一章翻译" "notes/prot-ch1.pdf")
     (TITLE "EoPL3笔记" "eopl.html")
     (TITLE "一些没用的笔记" "useless.html")
+    (TITLE "AI翻译" "ai_translations.html")
     (TITLE "书籍推荐" "books.html")
     (TITLE "有趣的链接" "ilinks.html")
     (TITLE "胡言乱语" "huyan.html")
@@ -37,5 +39,7 @@
     (TITLE "实用逻辑和自动推理手册" "automated.html")
     (TITLE "无聊的日记" "diary.html")
     (TITLE "构造性逻辑笔记" "constructive_logic_notes.html")
+    (TITLE "格论笔记" "lattice_theory.html")
+    (TITLE "Hoare逻辑笔记" "hoare.html")
     
     )))

@@ -1,0 +1,2581 @@
+<html>
+  <head>
+    <meta charset="utf-8"/>
+    <title>论逻辑常项的意义与逻辑规律的证成</title>
+    <link href="styles.css" rel="stylesheet"/>
+  </head>
+  <body>
+    <h1>论逻辑常项的意义与逻辑规律的证成</h1>
+    <p>Per Martin-Löf (斯德哥尔摩大学数学系). 原文标题为<q>On the Meanings of the Logical Constants and the Justifications of the Logical Laws</q>, 载于Nordic Journal of Philosophical Logic, Vol. 1, No. 1, pp. 11-60, 1996年.</p>
+    <h2>翻译术语对照</h2>
+    <table align="center">
+      <tr>
+        <td>英文</td>
+        <td>中文</td>
+      </tr>
+      <tr>
+        <td>logical constant / logical law</td>
+        <td>逻辑常项 / 逻辑规律</td>
+      </tr>
+      <tr>
+        <td>justification</td>
+        <td>证成</td>
+      </tr>
+      <tr>
+        <td>judgement / proposition / assertion</td>
+        <td>判断 / 命题 / 断言</td>
+      </tr>
+      <tr>
+        <td>act of judging / that which is judged</td>
+        <td>判断行为 / 被判断者</td>
+      </tr>
+      <tr>
+        <td>affirmation / denial</td>
+        <td>肯定 / 否认</td>
+      </tr>
+      <tr>
+        <td>negation</td>
+        <td>否定</td>
+      </tr>
+      <tr>
+        <td>enunciation</td>
+        <td>陈述</td>
+      </tr>
+      <tr>
+        <td>categorical / hypothetical (judgement)</td>
+        <td>直言的 / 假言的 (判断)</td>
+      </tr>
+      <tr>
+        <td>evident / evidence</td>
+        <td>自明的 / 明证</td>
+      </tr>
+      <tr>
+        <td>blind judgement</td>
+        <td>盲目判断</td>
+      </tr>
+      <tr>
+        <td>epistemic force</td>
+        <td>认知之力</td>
+      </tr>
+      <tr>
+        <td>judgement stroke / content stroke / assertion sign</td>
+        <td>判断线 / 内容线 / 断言符号</td>
+      </tr>
+      <tr>
+        <td>judgeable content</td>
+        <td>可判断内容</td>
+      </tr>
+      <tr>
+        <td>proposition in itself (Satz an sich)</td>
+        <td>自在命题</td>
+      </tr>
+      <tr>
+        <td>state of affairs / objective</td>
+        <td>事态 / 客观物</td>
+      </tr>
+      <tr>
+        <td>complete (saturated) / incomplete (unsaturated, functional) expression</td>
+        <td>完全的 (饱和的) / 不完全的 (不饱和的, 函数性的) 表达式</td>
+      </tr>
+      <tr>
+        <td>immediate / mediate</td>
+        <td>直接的 / 间接的</td>
+      </tr>
+      <tr>
+        <td>intuitive / discursive</td>
+        <td>直觉的 / 推论的</td>
+      </tr>
+      <tr>
+        <td>form of judgement</td>
+        <td>判断形式</td>
+      </tr>
+      <tr>
+        <td>order of conceptual priority</td>
+        <td>概念优先次序</td>
+      </tr>
+      <tr>
+        <td>verification / solution / fulfillment / realization</td>
+        <td>验证 / 解答 / 充实 / 实现</td>
+      </tr>
+      <tr>
+        <td>problem / expectation / intention / task</td>
+        <td>问题 / 期望 / 意向 / 任务</td>
+      </tr>
+      <tr>
+        <td>knowledge how / knowledge that / knowledge what</td>
+        <td>知道如何 / 知道如此 / 知道什么</td>
+      </tr>
+      <tr>
+        <td>logical consequence</td>
+        <td>逻辑后承</td>
+      </tr>
+      <tr>
+        <td>antecedent / consequent / succedent</td>
+        <td>前件 / 后件 / 后继</td>
+      </tr>
+      <tr>
+        <td>hypothesis / thesis</td>
+        <td>假设 / 论题</td>
+      </tr>
+      <tr>
+        <td>hypothetical proof / categorical proof</td>
+        <td>假言证明 / 直言证明</td>
+      </tr>
+      <tr>
+        <td>hypothetico-general judgement</td>
+        <td>假言-一般判断</td>
+      </tr>
+      <tr>
+        <td>free variable proof</td>
+        <td>自由变元证明</td>
+      </tr>
+      <tr>
+        <td>arity</td>
+        <td>元数</td>
+      </tr>
+      <tr>
+        <td>formation / introduction / elimination rule</td>
+        <td>形成 / 引入 / 消去规则</td>
+      </tr>
+      <tr>
+        <td>implication</td>
+        <td>推出</td>
+      </tr>
+      <tr>
+        <td>introductory form</td>
+        <td>引入形式</td>
+      </tr>
+      <tr>
+        <td>implication reduction</td>
+        <td>推出归约</td>
+      </tr>
+      <tr>
+        <td>absolute / relative consistency</td>
+        <td>绝对 / 相对一致性</td>
+      </tr>
+      <tr>
+        <td>nominal definition</td>
+        <td>名义定义</td>
+      </tr>
+      <tr>
+        <td>convertibility / computability / normalization</td>
+        <td>可转换性 / 可计算性 / 规范化</td>
+      </tr>
+    </table>
+    <h2>前言</h2>
+    <p>下面这三次讲座是以短期课程的形式, 在1983年4月6日至9日于锡耶纳举行的会议<i>Teoria della Dimostrazione e Filosofia della Logica</i>上作的, 该会议由Università degli Studi di Siena的Scuola di Specializzazione in Logica Matematica组织. 我非常感谢该学院的Giovanni Sambin和Aldo Ursini, 不仅因为他们为讲座录了音, 更重要的是, 因为他们把录音机录下的磁带整理成了文字: 没有哪台机器能完成那项工作. 讲座的这个书面版本就是以他们的文字整理稿为基础的. 我不得不作出的改动大多是文体上的, 只有一处例外. 在第二讲中, 按照我实际讲授的样子, 证明与直接推理这两个概念之间的概念优先次序是错的. 由于我在会议举行的同一个月晚些时候发现了自己的错误, 我认为与其让错误留着而可能使别人困惑, 不如让书面文本偏离口头讲授. 这些讲座源于口头讲授, 这是书面文本中诸多冗余之处的根源. 这也是我缺少详细参考文献的唯一借口.</p>
+    <h2>第一讲</h2>
+    <p>大约一年前, 当有人请我作这些讲座时, 我提议的题目是<i>On the Meanings of the Logical Constants and the Justifications of the Logical Laws</i>. 所以这就是我最终要谈的内容, 但首先, 我必须谈一谈两类东西: 一方面是逻辑运算所作用的东西, 我们通常称之为命题和命题函数; 另一方面是逻辑规律 (我指的是推理规则) 所作用的东西, 我们通常称之为断言. 我们必须记住, 即使一个逻辑推理, 例如一个合取引入, 被写成
+      <math display="block">
+        <mfrac displaystyle="true">
+          <mrow><mi>A</mi><mspace width="8ex"/><mi>B</mi></mrow>
+          <mrow><mi>A</mi><mo>&amp;</mo><mi>B</mi></mrow>
+        </mfrac>
+      </math>
+      这正是我们通常的写法, 它也并不是把我们从命题<math><mi>A</mi></math>和<math><mi>B</mi></math>带到命题<math><mrow><mi>A</mi><mo>&amp;</mo><mi>B</mi></mrow></math>. 毋宁说, 它是把我们从对<math><mi>A</mi></math>的肯定和对<math><mi>B</mi></math>的肯定带到对<math><mrow><mi>A</mi><mo>&amp;</mo><mi>B</mi></mrow></math>的肯定, 我们可以用Frege的记号把这一点明确写出来, 改写成
+      <math display="block">
+        <mfrac displaystyle="true">
+          <mrow>
+            <mrow><mo>&vdash;</mo><mi>A</mi></mrow>
+            <mspace width="8ex"/>
+            <mrow><mo>&vdash;</mo><mi>B</mi></mrow>
+          </mrow>
+          <mrow><mo>&vdash;</mo>
+            <mrow><mi>A</mi><mo>&amp;</mo><mi>B</mi></mrow>
+          </mrow>
+        </mfrac>
+        <mtext>.</mtext></math>
+      Frege在他的著作中总是以这种方式把它明确写出来, 例如在<i>Principia</i>中也是如此. 因此, 这里我们有两种实体: 一种是逻辑运算所作用的实体, 我们称之为命题; 另一种是我们所证明的, 作为一个逻辑推理的前提和结论出现的实体, 我们称之为断言. 事实证明, 为了阐明逻辑常项的意义并证成逻辑规律, 相当一部分哲学工作已经在于阐明命题概念和断言概念. 因此, 我的讲座有很大一部分将用于对这两个概念作哲学分析.</p>
+    <p>我们先来看命题 (proposition) 这个术语. 它源于希腊语πρότασις, Aristotle在<i>Prior Analytics</i>中使用了这个词, 那是<i>Organon</i>的第三部分. 它被译成了拉丁语propositio, 译者显然是Cicero; propositio在现代语言中的对应词是意大利语proposizione, 英语proposition和德语Satz. 在proposition一词古老的传统用法中, 命题就是我们所证明的东西. 当然, 在数学中我们也谈论命题与证明: 我们提出一个命题, 然后在它后面给出它的证明. 特别地, 在这种旧术语中, 一个推理的前提和结论都是命题. 直到上个世纪, 这都是这个词的标准用法. 数学中保留的正是这种用法, 在数学里, 一条定理有时被称为命题, 有时被称为定理. 因此, 对于我们所证明的东西, 我们有两个词: 命题和定理. 命题一词, 希腊语πρότασις, 来自Aristotle, 并主导了逻辑传统, 而定理一词, 希腊语θεώρημα, 我相信是出自Euclid, 并主导了数学传统.</p>
+    <p>到了Kant, 发生了一件重要的事情, 那就是判断 (judgement) 这个术语, 德语Urteil, 开始代替命题一词被使用. 原因之一或许是, proposition这个词, 或者至少是带有这个词干的词, 在德语中根本不存在: 相应的德语词会是Lehrsatz, 或者干脆就是Satz. 不管怎样, 在Kant以及随后的德国哲学传统中所发生的是, 判断一词取代了命题一词. 因此, 在那个传统中, 一个证明, 德语Beweis, 总是对一个判断的证明. 特别地, 一个逻辑推理的前提和结论总是被称为判断. 而被划分为肯定和否认的, 是判断, 或者更确切地说, 是直言判断, 而在此之前, 被如此划分的是命题.</p>
+    <p>判断这个术语同样有着悠久的历史. 它就是希腊语κρίσις, 被译成拉丁语judicium, 意大利语giudizio, 英语judgement和德语Urteil. 既然它和命题一词有着同样悠久的历史, 这两个词以前也是并行使用的. 把判断和命题这两个概念联系起来的传统方式是说: 命题是判断的言语表达. 据我所知, 这就是经院哲学时期判断与命题这两个概念的关系, 例如, <i>Port Royal Logic</i>中也重复了这一点. 在本世纪, 你仍然能看到Brentano重复这一点. 这意味着, 当在从Kant开始的德国哲学中, 以前所谓的命题开始被称为判断时, 判断这个术语就获得了双重意义. 一方面, 它像以前一样被用来指判断行为; 另一方面, 它被用来代替旧的命题. 当然, 当你说命题是判断的言语表达时, 你说的判断指的是判断行为, 用经院哲学的术语来说是心灵的判断行为, 而命题则是言语表达, 你借助它可以说是把心灵中的判断公之于众. 我想, 人们就是这样考虑这件事的. 因此, 到了Kant, 判断这个术语就在判断行为与被判断者, 或者如果你愿意, 已作出的判断之间产生了歧义. 德语在这里有一个绝妙的表达gefälltes Urteil, 它在英语中没有好的对应说法.
+      <math display="block">
+        <mrow>
+          <mtable columnalign="left">
+            <mtr>
+              <mtd>
+                <mphantom><mtext>Kant</mtext></mphantom>
+              </mtd>
+            </mtr>
+            <mtr>
+              <mtd><mtext>旧传统</mtext></mtd>
+            </mtr>
+            <mtr>
+              <mtd><mtext>Kant</mtext></mtd>
+            </mtr>
+          </mtable>
+          <mover accent="true">
+            <mover accent="true">
+              <mtable columnalign="left" columnspacing="2em">
+                <mtr>
+                  <mtd><mtext>判断行为</mtext></mtd>
+                  <mtd><mtext>被判断者</mtext></mtd>
+                </mtr>
+                <mtr>
+                  <mtd><mtext>判断</mtext></mtd>
+                  <mtd><mtext>命题</mtext></mtd>
+                </mtr>
+                <mtr>
+                  <mtd><mtext>Urteil(sakt)</mtext></mtd>
+                  <mtd><mtext>(gefälltes) Urteil</mtext></mtd>
+                </mtr>
+              </mtable>
+              <mo>&OverBrace;</mo></mover>
+            <mtext>判断</mtext></mover>
+        </mrow>
+      </math>
+    </p>
+    <p>这种歧义并无害处, 有时甚至还很方便, 因为说到底, 这是判断一词与其他动作名词共有的一种歧义. 例如, 如果你拿proposition这个词来说, 它在提出行为与被提出者之间也同样有歧义. 又如, 如果你拿肯定 (affirmation) 这个词来说, 它在肯定行为与被肯定者之间有歧义, 诸如此类.</p>
+    <p>从我一开始所说的内容应该可以清楚地看出, 我们现在所说的命题与旧意义上的命题是有区别的. 为了追溯现代命题概念的出现, 我首先必须考察旧意义上的命题之被划分为肯定和否认. 这样, 命题, 或者更确切地说, 直言命题, 被划分为肯定和否认.
+      <math display="block">
+        <mover accent="true">
+          <mover accent="true">
+            <mtable columnalign="center" columnspacing="3em">
+              <mtr>
+                <mtd><mtext>肯定</mtext></mtd>
+                <mtd><mtext>否认</mtext></mtd>
+              </mtr>
+            </mtable>
+            <mo>&OverBrace;</mo></mover>
+          <mtext>(直言)命题</mtext></mover>
+      </math>
+    </p>
+    <p>而且, 不仅直言命题被这样划分: 直言命题的定义本身就是, 一个直言命题是一个肯定或一个否认. 与此相应, 判断传统上 (我指的是Kant之前) 被定义为在心灵中结合或分离观念, 也就是肯定或否认. 这些就是命题和判断这两个概念的传统定义.</p>
+    <p>幸运的是, 肯定和否认这两个概念像证明概念一样一直保持稳定, 因此使用起来不会有歧义. 两者都源于Aristotle. 肯定是希腊语κατάφασις, 拉丁语affirmatio, 意大利语affermazione, 德语Bejahung, 而否认是希腊语ἀπόφασις, 拉丁语negatio, 意大利语negazione, 德语Verneinung. 在Aristotle的逻辑中, 肯定被定义为这样一种命题, 其中某个东西 (称为谓词) 被肯定属于另外某个东西 (称为主词), 而否认被定义为这样一种命题, 其中谓词被否认属于主词. 这是我们在现代逻辑中肯定已经抛弃了的东西. 我们既不认为直言判断具有主谓形式, 也不对称地对待肯定和否认. 似乎是Bolzano迈出了关键的一步, 用单一的形式
+      <math display="block">
+        <mrow><mi>A</mi><mtext>是, </mtext><mi>A</mi><mtext>为真, 或</mtext><mi>A</mi><mtext>成立</mtext></mrow>
+        <mtext>.</mtext></math>
+      取代了Aristotle的诸判断形式. 在这一点上, 追随他的有Brentano, 他还引入了相反的形式
+      <math display="block">
+        <mrow><mi>A</mi><mtext>不是, 或</mtext><mi>A</mi><mtext>为假</mtext></mrow>
+        <mtext>,</mtext></math>
+      以及Frege. 而通过Frege的影响, 整个现代逻辑都建立在单一的判断形式, 或者说断言形式, <math><mi>A</mi></math>为真之上.</p>
+    <p>这一步一旦迈出, 问题就产生了: 在一个肯定中被肯定的, 在一个否认中被否认的, 是什么样的东西? 也就是说, 这里的<math><mi>A</mi></math>是什么样的东西? 这个概念的分离出来, 属于上个世纪德国哲学中 (如果我可以这样称呼的话) 客观主义取向的那一支. 我指的是这样一个传统, 你可以通过列举例如Bolzano, Lotze, Frege, Brentano, 以及Brentano的门徒Stumpf, Meinong和Husserl的名字来划定它的范围, 不过, 对于Husserl, 我想应该说德国哲学的客观主义一支与Kant一支之间的分裂终于被克服了. 这个概念的分离出来, 是现代逻辑的发展完全必需的一步. 倘若我们没有这个概念, 现代逻辑根本就无法运转, 因为逻辑运算所作用的, 正是落在它之下的那些东西.</p>
+    <p>这个在上个世纪之前根本不存在的新概念有各种各样的叫法. 而且, 由于这是人们从未遇到过的东西, 人们不知道该怎样称呼它. 在所使用的术语中, 我认为最不带倾向性的是德语Urteilsinhalt, 即判断内容, 我用它指在一个肯定中被肯定, 在一个否认中被否认的东西. 最早引入这一概念的Bolzano把它称为自在命题, 德语Satz an sich. Frege也曾与这个术语问题角力. 在<i>Begriffsschrift</i>中, 他把它称为可判断内容, 德语beurteilbarer Inhalt. 后来, 与他把事物三分为表达式, 涵义和指称相对应, 就这种实体而言, 表达式的那一方他称为句子, 德语Satz; 涵义的那一方他称为思想, 德语Gedanke; 指称的那一方他称为真值, 德语Wahrheitswert. 于是问题就来了: 我在这里应该选哪一个? 应该选句子, 思想, 还是真值? 我认为, 对于晚期的Frege, 如果我选Gedanke, 也就是思想, 就能达到尽可能紧密的对应. 他在非常晚期的逻辑研究中把逻辑运算称为Gedankengefüge, 这一事实证实了这一点. 因此, 可判断内容是早期Frege, 思想是晚期Frege. 我们还有事态这个术语, 德语Sachverhalt, 它由Stumpf引入, 并被Wittgenstein用于<i>Tractatus</i>. 最后, 我们还有客观物这个术语, 德语Objektiv, 这是Meinong所用的术语. 也许还有其他术语在流通, 但这些是我一下子就能想到的.</p>
+    <p>Russell用命题 (proposition) 一词称呼这个新概念, 它已经成为英美哲学和现代逻辑中的标准术语. 而既然他决定在这种新的意义上使用proposition一词, 他就必须用另一个词来称呼我们所证明的, 作为一个逻辑推理的前提和结论出现的东西. 他的选择是把Frege的Urteil译成断言 (assertion), 而不是像人们所预料的那样译成判断 (judgement). 人们也许会问, 为什么他选择了assertion一词, 而不把Urteil按字面译成judgement? 我想, 这是为了避免与Kant哲学产生任何联系, 因为Urteil毕竟是Kant传统中所做的逻辑的核心概念. 例如, 在构成<i>Kritik der reinen Vernunft</i>一部分的先验逻辑中, Kant正是通过分析一个判断可能具有的各种形式而得出他的范畴的. 那就是他发现所有纯粹理性概念 (他是这么叫的) 的线索. 因此, 在Russell手中, Frege的Urteil开始被称为断言, 而Frege的Urteilsstrich (判断线) 和Inhaltsstrich (内容线) 的组合开始被称为断言符号.</p>
+    <p>现在请注意, 通过这一发展, 我们到达了什么地方: 我们到达了一个与旧的命题概念, 即与希腊语πρότασις和拉丁语propositio, 完全不同, 或者至少是不同的命题概念. 再说一遍, 我们所证明的东西, 特别是一个逻辑推理的前提和结论, 在Russell的术语中不再是命题, 而是断言. 反过来, 我们借助逻辑运算, 即联结词和量词, 所结合起来的东西, 不是旧意义上的命题, 也就是Russell所谓的断言, 而是他所谓的命题. 而且, 正如我一开始所说的, 例如, 合取引入规则实际上允许我们在已经肯定了<math><mi>A</mi></math>并且已经肯定了<math><mi>B</mi></math>之后肯定<math><mrow><mi>A</mi><mo>&amp;</mo><mi>B</mi></mrow></math>,
+      <math display="block">
+        <mfrac displaystyle="true">
+          <mrow>
+            <mrow><mo>&vdash;</mo><mi>A</mi></mrow>
+            <mspace width="8ex"/>
+            <mrow><mo>&vdash;</mo><mi>B</mi></mrow>
+          </mrow>
+          <mrow><mo>&vdash;</mo>
+            <mrow><mi>A</mi><mo>&amp;</mo><mi>B</mi></mrow>
+          </mrow>
+        </mfrac>
+      </math>
+      当然, 如果把断言符号写出来变得太繁琐, 我们可以采用一些约定来省略它, 那是另一回事. 然而在概念上, 无论我是像上面那样写, 还是写成
+      <math display="block">
+        <mfrac displaystyle="true">
+          <mrow>
+            <mrow><mi>A</mi><mspace width="2ex"/><mi>true</mi></mrow>
+            <mspace width="8ex"/>
+            <mrow><mi>B</mi><mspace width="2ex"/><mi>true</mi></mrow>
+          </mrow>
+          <mrow>
+            <mrow><mi>A</mi><mo>&amp;</mo><mi>B</mi></mrow>
+            <mspace width="2ex"/><mi>true</mi></mrow>
+        </mfrac>
+      </math>
+      它都在那里; 我想在下面我会采用后一种写法.</p>
+    <p>到目前为止, 我还没有尝试定义判断或者说断言的概念以及命题的概念. 我只是想通过展示术语是如何演变的, 来初步提示一下二者之间的区别.</p>
+    <p>为了引出我的下一步, 请考虑命题演算或谓词演算中任何一条通常的推理规则. 这次为了换换花样, 我们拿析取引入规则来说,
+      <math display="block">
+        <mfrac displaystyle="true"><mi>A</mi>
+          <mrow><mi>A</mi><mo>&or;</mo><mi>B</mi></mrow>
+        </mfrac>
+      </math>
+      或者, 把肯定写出来,
+      <math display="block">
+        <mfrac displaystyle="true">
+          <mrow><mi>A</mi><mspace width="2ex"/><mi>true</mi></mrow>
+          <mrow>
+            <mrow><mi>A</mi><mo>&or;</mo><mi>B</mi></mrow>
+            <mspace width="2ex"/><mi>true</mi></mrow>
+        </mfrac>
+      </math>
+      那么, 在这样一条规则中, 变元<math><mi>A</mi></math>和<math><mi>B</mi></math>的取值范围是什么? 也就是说, 允许你把什么东西填进这些变元所指示的位置? 一个受过如今通行的逻辑教育的人, 对这个问题的标准回答会是: <math><mi>A</mi></math>和<math><mi>B</mi></math>取遍你所考虑的语言中的任意公式. 因此, 比方说, 如果这个语言是一阶算术, 那么<math><mi>A</mi></math>和<math><mi>B</mi></math>就应该是算术公式. 当你开始思考这个回答时, 你会发现它有些奇怪的地方, 那就是它对语言的依赖. 因为对于这条规则的有效性来说, <math><mi>A</mi></math>和<math><mi>B</mi></math>是对应于一阶算术语言的算术公式, 还是包含了例如由超限归纳或广义归纳定义的谓词, 显然是无关紧要的. 例如, 表达一个自然数编码了构造性第二数类中的一个序数的那个一元谓词, 肯定无法在一阶算术中表达, 而完全没有理由不允许<math><mi>A</mi></math>和<math><mi>B</mi></math>包含这个谓词. 又或者, 对于这条规则的有效性来说, <math><mi>A</mi></math>和<math><mi>B</mi></math>当然也完全可以是集合论公式, 只要我们给了它们足够清楚的涵义, 使得我们清楚地认识到它们表达了命题. 因此, 对于这条规则的有效性来说, 重要的仅仅是<math><mi>A</mi></math>和<math><mi>B</mi></math>是命题, 也就是说, 我们填进变元<math><mi>A</mi></math>和<math><mi>B</mi></math>所指示的位置的那些表达式表达了命题. 那么看来, 第一个回答的缺陷, 我指的是<math><mi>A</mi></math>和<math><mi>B</mi></math>应该取遍公式这一回答的缺陷, 可以通过说变元<math><mi>A</mi></math>和<math><mi>B</mi></math>应该取遍命题而不是公式来消除. 这是完全自然的, 因为说到底, 由通常的归纳定义所给出的公式概念, 不过是命题概念的形式主义替代品: 当你剥夺某个语言中的一个命题的一切涵义时, 剩下的就只是公式. 但是, 假如我们同意走出第一个困难的自然出路是说<math><mi>A</mi></math>和<math><mi>B</mi></math>应该取遍任意命题, 那么另一个困难又出现了, 因为公式概念是一个句法概念, 一个公式被定义为一个可以借助某些形成规则构造出来的表达式, 而命题概念是一个语义概念, 这意味着这条规则不再是形式逻辑严格意义上的完全形式的规则了. 一条推理规则是完全形式的, 恰恰意味着规则中必须不涉及任何语义条件: 它只能对前提和结论的形式施加条件. 走出这第二个困难的唯一出路, 似乎是说, 实际上这条规则不是只有一个前提, 而是有三个前提, 因此, 如果我们把它们全部写出来, 它会是
+      <math display="block">
+        <mfrac displaystyle="true">
+          <mrow>
+            <mrow><mi>A</mi><mspace width="2ex"/><mi>prop</mi></mrow>
+            <mspace width="8ex"/>
+            <mrow><mi>B</mi><mspace width="2ex"/><mi>prop</mi></mrow>
+            <mspace width="8ex"/>
+            <mrow><mi>A</mi><mspace width="2ex"/><mi>true</mi></mrow>
+          </mrow>
+          <mrow>
+            <mrow><mi>A</mi><mo>&or;</mo><mi>B</mi></mrow>
+            <mspace width="2ex"/><mi>true</mi></mrow>
+        </mfrac>
+      </math>
+      也就是说, 由<math><mi>A</mi></math>和<math><mi>B</mi></math>是命题以及<math><mi>A</mi></math>为真, 我们可以得出<math><mrow><mi>A</mi><mo>&or;</mo><mi>B</mi></mrow></math>为真. 这里我用
+      <math display="block">
+        <mrow><mi>A</mi><mspace width="2ex"/><mi>prop</mi></mrow>
+      </math>
+      作为如下说法的缩写形式:
+      <math display="block">
+        <mrow><mi>A</mi><mtext>是一个命题</mtext></mrow>
+        <mtext>.</mtext></math>
+    </p>
+    <p>现在, 这条规则的完全形式性恢复了. 的确, 对于这条规则中出现的变元<math><mi>A</mi></math>和<math><mi>B</mi></math>, 我们可以代入任何我们想要的东西, 而我说的任何东西, 指的是任何表达式. 或者, 更准确地说, 如果我们像Frege那样把表达式分为完全的, 或者说饱和的表达式, 和不完全的, 不饱和的, 或者说函数性的表达式, 那么我们应该说, 我们可以用任何我们想要的完全表达式代入<math><mi>A</mi></math>和<math><mi>B</mi></math>, 因为命题总是由完全表达式表达的, 而不是由函数性的表达式表达的. 因此, 现在<math><mi>A</mi></math>和<math><mi>B</mi></math>取遍任意的完全表达式. 当然, 这里需要对何谓一个表达式作一番分析, 但这是我在这些讲座中不打算深入的事情, 因为我相信, 与解释命题和判断的概念相比, 它是一件相对平凡的事情. 最一般意义上的表达式不过是一种形式, 也就是我们能在它的多次出现中被动地辨认为同一个东西, 并能主动地复制出许多份的东西. 但我想, 我在这里不得不依赖于这样一种共识: 我们拥有这样一个一般的表达式概念, 它在性质上是形式的, 从而这条规则现在可以算作一条形式规则.</p>
+    <p>现在, 如果我们坚持之前的决定, 用判断或者断言一词来称呼我们所证明的东西, 特别是一个逻辑推理的前提和结论, 那么前面这些考虑的结果就是, 我们面对着一种新的判断形式. 毕竟, <math><mrow><mi>A</mi><mspace width="2ex"/><mi>prop</mi></mrow></math>和<math><mrow><mi>B</mi><mspace width="2ex"/><mi>prop</mi></mrow></math>现在已经成了析取引入规则的前提. 因此, 如果前提总是判断, 那么
+      <math display="block">
+        <mrow><mi>A</mi><mtext>是一个命题</mtext></mrow>
+      </math>
+      就必须算作一种判断形式. 这立即意味着, 把判断行为定义为一种肯定或否认, 并把判断, 也就是当时术语中的命题, 定义为一个肯定或否认的传统定义, 必须被拒绝, 因为<math><mrow><mi>A</mi><mspace width="2ex"/><mi>prop</mi></mrow></math>肯定既不是一个肯定, 也不是一个否认. 或者说, 我们面临着一个选择: 要么保留把判断定义为一个肯定或否认的旧定义, 在这种情况下, 我们就不得不为我们所证明的, 作为一个逻辑推理的前提和结论出现的东西发明一个新术语; 要么放弃判断的旧定义, 把它加以拓宽, 以便为<math><mi>A</mi></math>是一个命题这种新的判断形式腾出位置. 我选择了后者, 我很清楚, 这样做时, 我是在以一种新的方式使用判断一词.</p>
+    <p>拒绝了把判断定义为一个肯定或否认的传统定义之后, 我们应该用什么来代替它呢? 现在我们应该如何划定判断概念的范围, 使得<math><mi>A</mi></math>是一个命题, <math><mi>A</mi></math>为真以及<math><mi>A</mi></math>为假都成为判断? 而且还有其他判断形式, 我们会在适当的时候遇到它们. 问题<q>什么是判断?</q>可不是一个小问题, 因为判断概念差不多是逻辑的所有概念中的第一个, 是必须在所有其他概念之前, 甚至在例如命题和真的概念之前得到解释的概念. 因此, 判断是什么这个问题的答案, 与逻辑本身是什么这个问题之间有着密切的关系. 我将从给出一个非常简单的回答开始, 它在本质上是正确的: 至少在经过一些阐发之后, 我希望我们能对它有足够清楚的理解. 这个定义就是: 当理解为一个判断行为时, 一个判断不过是一个认知行为; 当理解为被判断者时, 它是一则知识, 或者更庄重地说, 是一个知识对象.
+      <math display="block">
+        <mover accent="true">
+          <mover accent="true">
+            <mtable columnalign="left" columnspacing="2em">
+              <mtr>
+                <mtd><mtext>判断行为</mtext></mtd>
+                <mtd><mtext>被判断者</mtext></mtd>
+              </mtr>
+              <mtr>
+                <mtd><mtext>认知行为</mtext></mtd>
+                <mtd><mtext>知识对象</mtext></mtd>
+              </mtr>
+            </mtable>
+            <mo>&OverBrace;</mo></mover>
+          <mtext>判断</mtext></mover>
+      </math>
+    </p>
+    <p>因此, 首先, 我们有判断一词在判断行为与被判断者之间的歧义. 我所说的是, 一个判断行为本质上不过是一个认知行为, 所以判断就等于知道, 而被判断者是一则知识, 或者说一个知识对象. 可惜英语中没有与德语eine Erkenntnis (一个知识) 相对应的说法.</p>
+    <p>我认为, 判断概念的这个对逻辑如此核心的新定义, 首先应该归功于Kant, 尽管也许很难发现他曾经明确地说过判断行为与认知行为是一回事, 被判断者就是知识对象. 然而, 判断等于知道, 这一点隐含在Kant对判断概念的全部分析背后. 正是他打破了把判断定义为一个肯定或否认的传统的Aristotle式定义. 明确地把判断和知识这两个概念联系起来的是Bolzano, 他干脆把知识定义为自明的判断. 因此, 对他来说, 优先次序是反过来的: 知识是借助判断来定义的, 而不是反过来. 当然, 需要认识到的重要一点是, 判断与知道, 以及与之相应的判断与知识, 在本质上是同一回事. 而当判断 (或者如果你愿意, 断言) 与知识之间的关系以这种方式被理解时, 逻辑本身就自然被理解为知识的理论, 也就是证明性知识的理论, 即Aristotle的ἐπιστήμη ἀποδεικτική. 因此, 逻辑从客观的观点研究我们在证明性科学中组织起来的诸则知识, 或者, 如果你从行为的观点来考虑, 它研究我们的判断行为或者说认知行为, 以及它们是如何相互联系的.</p>
+    <p>正如我刚才所说, 这只是一个初步的近似, 因为实际上更好的说法不是说一个判断行为是一个认知行为, 而是说它是一个 (这里有很多词可以用) 理解, 领会, 把握或者看见的行为, 其中看见一词取的是它与理解同义的那种隐喻意义. 我更喜欢这种表述, 因为动词知道与动词理解, 领会, 把握或看见之间的关系由下面这个等式给出:
+      <math display="block">
+        <mrow><mtext>知道</mtext><mo>=</mo><mtext>已经理解, 领会, 把握, 看见</mtext></mrow>
+        <mtext>,</mtext></math>
+      它有一个逆向的等式
+      <math display="block">
+        <mrow><mtext>理解, 领会, 把握, 看见</mtext><mo>=</mo><mtext>得知</mtext></mrow>
+        <mtext>.</mtext></math>
+    </p>
+    <p>第一个回答之所以需要阐发, 是因为在英语中你既可以在已经理解的意义上使用know, 也可以在达到理解的意义上使用它. 前面两个等式中的第一个表达出了某种深深植根于印欧语言中的东西. 例如, 希腊语οἶδα, 我知道, 是现在时形式为希腊语εἴδω (我看见) 的那个动词的完成时形式. 因此, 仅仅就这个动词在希腊语中的构成方式而言, 知道就是已经看见. 在拉丁语中情况完全类似. 你有拉丁语nosco, 我得知, 它是现在时形式, 还有拉丁语novi, 我知道, 它是完成时形式. 所以, 在这些语言和其他一些语言中, 动词知道具有现在时的意义, 却有完成时的形式. 而之所以是完成时形式, 是因为知道就是已经看见. 还请注意那两个关于理解行为的隐喻, 它们似乎以这样或那样的形式存在于所有欧洲语言中: 首先是看见的隐喻, 希腊人非常多地使用它, 我们至今也仍在使用它, 例如当我们说我们看出有无穷多个素数的时候; 其次是把握的隐喻, 你在动词comprehend中也能发现它, 因为这个词派生自拉丁语prehendere, 抓住. 同样的隐喻也见于德语fassen和begreifen, 而且我相信你们在意大利语中也有它. (众人齐声: Afferare!) 当然, 这是我们用于这种特定心灵行为的两个隐喻: 理解这一心灵行为, 与看见某物这一知觉行为不同, 与抓住某物这一物理行为也同样不同.</p>
+    <p>一个判断在被把握 (也就是被知道) 之前就已经是一个判断了呢, 还是只有通过我们的判断行为它才成为一个判断? 而在后一种情况下, 一个判断在被判断 (也就是被知道) 之前, 我们应该把它称为什么? 例如, 如果你令<math><mi>G</mi></math>为每个偶数都是两个素数之和这一命题, 然后看
+      <math display="block">
+        <mrow><mi>G</mi><mtext>为真</mtext></mrow>
+        <mtext>,</mtext></math>
+      它是一个判断, 还是不是一个判断? 显然, 在一种意义上它是, 在另一种意义上它不是. 在它未被知道, 也就是未被证明或者说未被把握的意义上, 它不是一个判断. 但在另一种意义上, 它是一个判断, 即在<math><mi>G</mi></math>为真是完全有意义的这一意义上, 因为<math><mi>G</mi></math>是一个我们都理解的命题, 而且我们大概也理解一个命题为真意味着什么. 我所暗示的这个区别, 就是传统上所作的陈述 (enunciation) 与命题之间的区别. enunciation在英语中不是一个很通行的词, 但我想它的意大利语对应词境遇要好一些. 它的起源是希腊语ἀπόφανσις, 出现在<i>Organon</i>的第二部分<i>De Interpretatione</i>中. 它被译成了拉丁语enuntiatio, 意大利语enunciato和德语Aussage. 一个陈述就是一个 (旧意义上的) 命题在被证明或者说被知道之前的样子. 因此, 它是被剥去了认知之力的命题. 例如, 在这种传统术语中 (假如它仍然活着的话, 那会很好), <math><mi>G</mi></math>为真是一个完全正当的陈述, 但它不是一个命题, 至少现在还不是. 但是, 既然我们已经失去了旧意义上的命题一词, 决定在Russell开始使用它的意义上, 也就是在它如今在英美哲学和现代逻辑中被使用的意义上使用它, 我想我们必须承认, 我们也失去了陈述与命题之间的传统区别. 当然, 我们仍然可以选择保留陈述一词, 但这已不再自然. 相反, 既然我已经决定用判断一词 (按照自Kant以来德国哲学中的用法) 来代替旧意义上的命题一词, 即作为我们所证明的, 可以作为一个逻辑推理的前提或结论出现的东西, 那么在需要区分陈述与命题, 也就是区分一个判断在被证明或者说被知道之前和之后时, 似乎更好的做法是分别说判断和自明的判断. 这是Bolzano, Brentano和Husserl的著作中一种确立已久的用法, 也就是在我先前提到的德国哲学中客观主义取向的那一支之中. 如果我们采用这种术语, 我们就面对着一张四格表, 我将以把它写出来作为结束.
+      <math display="block">
+        <mtable columnalign="left" columnspacing="3em">
+          <mtr>
+            <mtd><mtext>判断</mtext></mtd>
+            <mtd><mtext>命题</mtext></mtd>
+          </mtr>
+          <mtr>
+            <mtd><mtext>自明的判断</mtext></mtd>
+            <mtd><mtext>真命题</mtext></mtd>
+          </mtr>
+        </mtable>
+      </math>
+    </p>
+    <p>因此, 与判断和命题之间的区别相关联的, 是判断的明证与命题的真之间的区别.</p>
+    <p>到目前为止, 关于命题和真这两个概念, 我谈得很少. 我所说的要点不过是: 判断等于知道, 所以一个自明的判断等于一则知识, 或者说一个知识对象, 这与Bolzano把知识定义为自明的判断是一致的. 明天的讲座将用于尝试阐明明证概念以及命题和真的概念.</p>
+    <h2>第二讲</h2>
+    <p>在什么条件下作出一个判断, 例如具有形式
+      <math display="block">
+        <mrow><mi>A</mi><mtext>为真</mtext></mrow>
+      </math>
+      的判断 (这无疑是最基本的判断形式), 是对的, 或者说正确的? 第一次面对这个问题时, 人们很容易简单地回答: 如果<math><mi>A</mi></math>为真, 那么说<math><mi>A</mi></math>为真就是对的; 如果<math><mi>A</mi></math>不为真, 也就是说, 如果<math><mi>A</mi></math>为假, 那么说<math><mi>A</mi></math>为真就是错的. 事实上, 这正是Aristotle在<i>Metaphysics</i>中对真的定义里所说的. 例如, 他说, 并不是因为你正确地说你是白的, 你才是白的, 而是因为你是白的, 你所说的才是正确的. 但稍加思考就会发现, 这第一个回答完全是错的. 即使每个偶数都是两个素数之和, 除非我知道这一点, 也就是除非我证明了它, 否则我这样说就是错的. 而在最近那个证明给出之前, 也就是在我获得那个知识之前 (无论是通过自己理解那个证明, 还是通过信任它的发现者), 我说每张地图都能用四种颜色着色也会是错的. 所以, 我肯定一个命题<math><mi>A</mi></math>, 也就是说<math><mi>A</mi></math>为真, 要是对的, 其条件并不是<math><mi>A</mi></math>为真, 而是我知道<math><mi>A</mi></math>为真. 这一点Dummett指出过, 而在他之前Brentano也指出过, 后者引入了盲目判断这个贴切的术语, 用来称呼由一个不知道自己在说什么的人所作出的判断, 尽管他所说的东西在较弱的意义上是正确的, 即别的某个人知道它, 或者也许他自己在后来某个时候会知道它. 当你被迫回答一个是非题, 而你虽然不知道答案, 却碰巧给出了正确的答案 (这个正确是由别人看来的, 或者是你回家查过之后自己看来的) 时, 你就作出了一个盲目判断. 这样, 尽管老师没有发现你的错误, 你还是犯了错. 更不用说, 老师没有给你机会给出唯一诚实的回答, 即你不知道, 这个错误犯得更大.</p>
+    <p>前面的考虑并不依赖于我碰巧用作例子的那个特定的判断形式, 在这里是<math><mi>A</mi></math>为真. 非常一般地说, 你作出一个判断是对的, 其条件是你知道它, 或者说 (这等于同一回事) 它对你来说是自明的. 明证概念与知识概念之间的关系由等式
+      <math display="block">
+        <mrow><mtext>自明的</mtext><mo>=</mo><mtext>已知的</mtext></mrow>
+      </math>
+      给出. 当你说一个判断是自明的时, 你只是表达了你已经理解, 领会, 把握或看见了它, 也就是你知道它, 因为已经理解就是知道. 这反映在evident一词的词源中, 它来自拉丁语ex (出于, 从) 和videre (看见), 当然, 取的是隐喻意义.</p>
+    <p>绝对不存在一个判断独立于我们以及我们的认知活动而本身就是自明的这种问题. 那就像说一个判断不是被某个人 (你或我) 所知道, 而是本身就被知道一样荒谬. 自明就是对某个人自明, 正如被知道必然是被某个人知道一样. 这就是Brouwer在<i>Consciousness, Philosophy, and Mathematics</i>中说不存在未被经验的真理时的意思, 这是直觉主义的一条基本信条. 这一点一直令人困惑, 因为它被理解为指命题的真, 而显然存在其真尚未被经验的真命题, 也就是那些虽然现在尚未被证明为真, 但将来可以被证明为真的命题. 但Brouwer在这里的意思并不是这个. 他谈的不是命题和真: 他谈的是判断和明证, 尽管他用的是真这个术语, 而不是明证这个术语. 这样一来, 他所说的就完全正确了: 不存在其明证未被经验的自明判断, 而经验它, 就是你在理解, 领会, 把握或看见它时所做的事情. 在我们对明证的实际的或可能的经验之外, 不存在明证. 明证概念就其本性而言是与主体相关的, 也就是说, 用Kant的术语来说, 是相对于认知主体的.</p>
+    <p>正如我已经说过的, 当你在通常情况下作出或者说出一个判断时, 你由此就表达了你知道它. 没有必要通过说
+      <math display="block">
+        <mrow><mtext>我知道</mtext><mo>&hellip;</mo></mrow>
+      </math>
+      把这一点明确表达出来. 例如, 当你在通常情况下作出一个具有形式
+      <math display="block">
+        <mrow><mi>A</mi><mtext>为真</mtext></mrow>
+      </math>
+      的判断时, 你这样做本身就已经表达了你知道<math><mi>A</mi></math>为真, 而不必通过说
+      <math display="block">
+        <mrow><mtext>我知道</mtext><mi>A</mi><mtext>为真</mtext></mrow>
+        <mtext>,</mtext></math>
+      或者诸如此类的话把这一点明确表达出来. 一个在通常情况下作出的判断本身就声称是自明的: 它自动带着它对明证的声称. 这一点Wittgenstein在<i>Tractatus</i>中指出过, 他说Frege的Urteilsstrich, 即判断线, 在逻辑上是完全没有意义的, 因为它仅仅表明它所前缀的那个命题被作者认为是真的; 不过, 也许更好的说法不是说它没有意义, 而是说它是多余的, 因为当你作出一个判断时, 从它的形式就已经可以清楚地看出你声称知道它. 在言语行为哲学中, 这一点是通过说知道是一种言外之力来表达的: 你知道它, 这不是你所说的东西的一个明确的部分, 而是隐含在你说它这件事之中. 这种情况不仅发生在判断, 也就是认知行为上, 也发生在其他种类的行为上. 例如, 如果你说
+      <math display="block"><mtext>但愿她今晚会来!</mtext></math>
+      从你的话语形式就可以清楚地看出你表达的是一个愿望. 没有必要通过说
+      <math display="block"><mtext>我希望她今晚会来.</mtext></math>
+      把这一点明确表达出来. 有些语言, 比如希腊语, 用祈愿语气来清楚地表明一个话语表达的是一个愿望或欲求.</p>
+    <p>考虑我们现在所得到的模式,
+      <math display="block">
+        <mtable columnalign="left" columnspacing="1em">
+          <mtr>
+            <mtd>
+              <mrow/>
+            </mtd>
+            <mtd><mtext>行为</mtext></mtd>
+            <mtd><mtext>对象</mtext></mtd>
+          </mtr>
+          <mtr>
+            <mtd><mtext>我</mtext></mtd>
+            <mtd><mtext>知道</mtext></mtd>
+            <mtd>
+              <mrow><mi>A</mi><mtext>为真</mtext></mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+      这里, 语法主语我指的是主体, 自我或者说ego, 而语法谓语知道指的是行为, 在这个特定的情况下, 它是一个认知行为, 但它同样也可以是一个猜测, 怀疑, 希望, 害怕等等的行为. 因此, 谓语知道指示了行为的模态, 也就是主体与对象相关联的方式, 或者说所涉及的那种特定的力, 在这里是认知之力. 请注意, 语法上的语气, 即直陈语气, 虚拟语气, 祈使语气和祈愿语气, 其功能就是表达这种意义上的模态. 最后, <math><mi>A</mi></math>为真是判断, 或者一般地说, 是行为的对象, 在这里它是一个知识对象, 但它也可以是一个猜测, 怀疑, 希望, 害怕等等的对象.</p>
+    <p>我所给出的分析与Frege的判断记号
+      <math display="block">
+        <mrow><mo>&vdash;</mo><mi>A</mi></mrow>
+      </math>
+      之间尽可能紧密的对应, 可以这样得到: 把竖的判断线看作承载着认知之力
+      <math display="block">
+        <mrow><mtext>我知道</mtext><mo>&hellip;</mo></mrow>
+      </math>
+      而把横的内容线看作表达肯定
+      <math display="block">
+        <mrow><mo>&hellip;</mo><mtext>为真</mtext></mrow>
+        <mtext>.</mtext></math>
+      这样一来, 多余的是竖线, 而横线则是必需的, 它表明这个判断具有肯定的形式. 但这一点很难从Frege自己对断言符号的说明中读出来: 你必须把它读进他的文本里去.</p>
+    <p>一个判断在变得自明, 或者说被知道之前, 是什么? 也就是说, 在判断与自明的判断两者之中, 前者该如何定义? 这种意义上的判断的特征仅仅在于, 已经规定了它所表达的是什么知识, 也就是你必须知道什么, 才有权作出或者说出它. 而这是仅仅取决于判断的形式的东西. 例如, 如果我们考虑两种判断形式
+      <math display="block">
+        <mrow><mi>A</mi><mtext>是一个命题</mtext></mrow>
+      </math>
+      和
+      <math display="block">
+        <mrow><mi>A</mi><mtext>为真</mtext></mrow>
+        <mtext>,</mtext></math>
+      那么, 为了有权作出第一种形式的判断, 有某种东西是你必须知道的; 而为了有权作出第二种形式的判断, 还有另外某种东西是你必须另外知道的. 而你必须知道什么, 在两种情况下都不取决于<math><mi>A</mi></math>, 而仅仅取决于判断的形式, 分别是<math><mrow><mo>&hellip;</mo><mtext>是一个命题</mtext></mrow></math>或<math><mrow><mo>&hellip;</mo><mtext>为真</mtext></mrow></math>. 非常一般地说, 我可以说, 这种意义上的判断, 也就是一个尚未被知道, 甚至也许不可知的判断, 不过是一种判断形式的一个实例, 因为我正是针对各种判断形式, 规定你必须知道什么才有权作出具有其中某种形式的判断. 因此, 某个东西一旦具有判断的形式, 它就已经是这种意义上的判断了. 例如, <math><mi>A</mi></math>是一个命题就是这种意义上的判断, 因为它具有这样一种形式: 对于这种形式, 我已经规定了, 或者更确切地说, 将要规定, 你必须知道什么才有权作出具有该形式的判断. 我想, 再用一张图来展示这里所涉及的东西, 也许能把事情说得更清楚一些. 让我先从第一种形式开始.
+      <math display="block">
+        <mrow><mtext>我</mtext><mspace width="2ex"/>
+          <mover accent="true">
+            <mover accent="true">
+              <mrow><mtext>知道</mtext>
+                <mover accent="true">
+                  <mover accent="true">
+                    <mrow>
+                      <munder accentunder="true">
+                        <munder accentunder="true"><mi>A</mi><mo>&UnderBrace;</mo></munder>
+                        <mtext>表达式</mtext></munder>
+                      <munder accentunder="true">
+                        <munder accentunder="true"><mtext>是一个命题</mtext><mo>&UnderBrace;</mo></munder>
+                        <mtext>判断形式</mtext></munder>
+                    </mrow>
+                    <mo>&OverBrace;</mo></mover>
+                  <mtext>判断</mtext></mover>
+              </mrow>
+              <mo>&OverBrace;</mo></mover>
+            <mtext>自明的判断</mtext></mover>
+        </mrow>
+      </math>
+    </p>
+    <p>这里所涉及的, 首先是一个表达式<math><mi>A</mi></math>, 它应该是一个完全表达式. 其次, 我们有形式<math><mrow><mo>&hellip;</mo><mtext>是一个命题</mtext></mrow></math>, 这是判断形式. 把这两者组合起来, 我们就得到<math><mi>A</mi></math>是一个命题, 这是第一种意义上的判断. 然后, 第三, 我们有我把握这个判断的行为, 通过这个行为, 它变得自明. 因此, 正是我的把握行为是明证的来源. 这两者合在一起, 也就是判断和我把握它的行为, 成为自明的判断. 对第二种形式的判断也可以给出类似的分析.
+      <math display="block">
+        <mrow><mtext>我</mtext><mspace width="2ex"/>
+          <mover accent="true">
+            <mover accent="true">
+              <mrow><mtext>知道</mtext>
+                <mover accent="true">
+                  <mover accent="true">
+                    <mrow>
+                      <munder accentunder="true">
+                        <munder accentunder="true"><mi>A</mi><mo>&UnderBrace;</mo></munder>
+                        <mtext>命题</mtext></munder>
+                      <munder accentunder="true">
+                        <munder accentunder="true"><mtext>为真</mtext><mo>&UnderBrace;</mo></munder>
+                        <mtext>判断形式</mtext></munder>
+                    </mrow>
+                    <mo>&OverBrace;</mo></mover>
+                  <mtext>判断</mtext></mover>
+              </mrow>
+              <mo>&OverBrace;</mo></mover>
+            <mtext>自明的判断</mtext></mover>
+        </mrow>
+      </math>
+    </p>
+    <p>这样的判断具有形式<math><mrow><mo>&hellip;</mo><mtext>为真</mtext></mrow></math>, 但填充这个形式中的空位, 或者说空洞的, 不再是一个表达式, 而是一个命题. 那么什么是命题呢? 命题是这样一个表达式, 对于它, 前一个判断已经被把握了, 因为除非你先前已经把某个东西把握为一个命题, 否则就谈不上它是否为真. 但除此之外, 这里的图景保持不变.</p>
+    <p>现在我必须认为对判断概念的讨论已经结束, 转而讨论证明概念. 证明 (proof) 是一个好词, 因为与命题一词不同, 它没有改变过意义. 证明如今的意义显然与希腊人发现证明概念时的意义相同, 因此不会产生术语上的困难. 请注意, 拉丁语demonstratio以及现代语言中的对应词, 如意大利语dimostrazione, 英语demonstration和德语Beweis, 都是希腊语ἀπόδειξις的字面翻译, 而ἀπόδειξις派生自希腊语δείκνυμι, 我展示, 它与拉丁语monstrare和德语weisen意义相同.</p>
+    <p>如果你想对证明概念有一个初步的近似, 想要一个何谓证明的初步定义, 奇怪的是, 你在任何一本现代逻辑教科书中都查不到它, 因为你从现代逻辑的标准教科书中所得到的, 是何谓形式证明的定义, 充其量再加上一番仔细的讨论, 阐明这个定义意义上的形式证明并不是我们在数学中通常所说的证明. 也就是说, 你得到的形式证明被定义为一个有穷的公式序列, 其中每个公式都是前面某些公式的直接后承, 而直接后承的概念又是这样定义的: 一个公式是另一些公式的直接后承, 如果某个被称为推理规则的图式有一个实例, 它以那些另外的公式为前提, 以该公式本身为结论. 然而, 这并不是真正的证明. 这就是为什么你要在它前面加上警示性的修饰语<q>形式</q>, 而不简单地说证明.</p>
+    <p>在这个词原本的意义上, 什么是证明? 普通词典的定义说 (措辞略有不同), 证明是确立一个陈述之真的东西. 因此, 证明是使一个数学陈述, 或者说enunciation, 成为一条定理, 或者说命题 (取数学中保留下来的这个词的旧意义) 的东西. 现在, 请记住, 我已经把真这个术语保留给真命题 (取这个词的现代意义), 而我们所证明的东西, 在我的术语中, 是判断. 此外, 为了避免术语上的混乱, 判断有资格被说成是自明的, 而不是真的. 因此, 翻译成我已经决定采用的术语, 词典的定义就简单地变成了
+      <math display="block"><mtext>证明是使一个判断自明的东西</mtext><mtext>.</mtext></math>
+    </p>
+    <p>接受了这一点, 也就是接受了一个判断的证明是使它自明的东西, 我们同样可以说, 一个判断的证明就是它的明证. 因此, 证明与明证是一回事. 把这一点与前面对明证概念的讨论结果 (即赋予一个判断以明证的, 是理解, 领会, 把握或看见它的行为) 结合起来, 不可避免的结论就是: 一个判断的证明就是把握它的行为本身. 因此, 证明不是一个对象, 而是一个行为. 这就是Brouwer说证明是一种心灵构造时想要强调的, 因为心灵的, 或者说心理的东西, 恰恰就是我们的行为, 而Brouwer所用的构造一词不过是证明的同义词. 因此, 他同样可以说, 一个判断的证明就是证明它, 或者说把握它的行为. 而这个行为首先是正在进行中的行为. 只有其次地, 并且不可逆转地, 它才成为已经完成的行为.</p>
+    <p>正如通常的情况那样, 也许从动词而不是名词开始会更好, 在这里就是从动词证明而不是名词证明开始. 如果证明是使一个判断自明的东西, 那么, 显然, 证明一个判断就是使它自明, 或者说被知道. 向你自己证明某件事就是得知它. 而向别人证明某件事就是试图让他或她知道它. 因此
+      <math display="block">
+        <mrow><mtext>证明</mtext><mo>=</mo><mtext>得知</mtext><mo>=</mo><mtext>理解, 领会, 把握或看见</mtext></mrow>
+        <mtext>.</mtext></math>
+      这意味着, 证明不过是理解, 领会, 把握或看见的又一个同义词. 而转到完成时,
+      <math display="block">
+        <mrow><mtext>已经证明</mtext><mo>=</mo><mtext>知道</mtext><mo>=</mo><mtext>已经理解, 领会, 把握或看见</mtext></mrow>
+        <mtext>.</mtext></math>
+    </p>
+    <p>我们也说获得知识和拥有知识. 拥有知识等于已经获得了它, 正如知道某件事等于已经理解, 领会, 把握或看见了它. 因此, 朴素的动词知道与获得知识和拥有知识这两个古老的表达之间的关系由两个等式给出,
+      <math display="block">
+        <mrow><mtext>得知</mtext><mo>=</mo><mtext>获得知识</mtext></mrow>
+      </math>
+      和
+      <math display="block">
+        <mrow><mtext>知道</mtext><mo>=</mo><mtext>拥有知识</mtext></mrow>
+        <mtext>.</mtext></math>
+      另一方面, 动词证明与名词证明由两个类似的等式联系起来,
+      <math display="block">
+        <mrow><mtext>证明</mtext><mo>=</mo><mtext>获得, 或者说构造, 一个证明</mtext></mrow>
+      </math>
+      和
+      <math display="block">
+        <mrow><mtext>已经证明</mtext><mo>=</mo><mtext>拥有一个证明</mtext></mrow>
+        <mtext>.</mtext></math>
+      从这些等式现在可以明显看出, 证明与知识是一回事. 因此, 如果证明论不是在Hilbert的意义上被理解为元数学, 而只是被理解为对这个词原本意义上的证明的研究, 那么证明论就等于知识论, 而知识论又等于这个词原本意义上的逻辑, 即作为对推理或者说证明的研究的逻辑, 而不是作为元数学的逻辑.</p>
+    <p>请记住, 一个判断的证明就是知道它的行为本身. 如果这个行为是原子的, 或者说不可分的, 那么这个证明就被说成是直接的. 否则, 也就是说, 如果这个证明由一整串, 或者说一整条链的原子行为组成, 它就是间接的. 而既然证明与知识是一回事, 直接的和间接的这两个属性也同样适用于知识. 在逻辑中, 我们无疑更习惯于说推理 (而不是证明) 是直接的或间接的, 视情况而定. 但这没有任何区别, 因为推理与证明是一回事. 例如, 我们说推理规则还是证明规则 (后者已经成为编程中的习惯说法), 这并不重要. 再举一个例子, 我们说一个间接证明是一条直接推理的链, 还是一条直接证明的链, 这也不重要. 我在开始讨论证明概念时提到的形式证明概念, 是这样得到的: 以形式主义的方式解释直接推理的含义, 忘掉判断与命题之间的区别, 最后, 以形式主义的方式解释命题概念, 也就是用公式概念代替它. 但真正的证明现在是, 并且始终是它一直以来所是的东西, 即使一个判断自明的东西, 或者简单地说, 它的明证. 因此, 如果我们没有明证概念, 我们就没有证明概念. 这就是为什么在那些明证概念已经声名狼藉的哲学分支中, 证明概念的境遇如此糟糕.</p>
+    <p>我们也分别说一个判断是直接自明的和间接自明的. 两者中哪一种情况成立, 当然取决于构成该判断之明证的那个证明. 如果证明是直接的, 那么该判断就被说成是直接自明的. 而一个直接自明的判断就是我们所说的公理. 因此, 一条公理是一个凭借自身而自明的判断, 它不是凭借某些先前已证明的判断, 而是凭借自身, 也就是说, 正如人们一向所说的, 是一个自身自明的判断. 这里的一向, 是指在明证概念变得声名狼藉之前, 而一旦明证概念声名狼藉, 公理概念和证明概念就干脆瘪掉了: 不借助明证概念, 我们就无法理解公理概念和证明概念. 另一方面, 如果构成一个判断之明证的证明是间接的, 以至于该判断不是凭借自身, 而只是凭借某些先前已证明的判断而自明, 那么该判断就被说成是间接自明的. 而一个间接自明的判断就是我们所说的定理, 与公理相对. 因此, 一个自明的判断, 也就是数学中所保留的那种旧意义上的命题, 要么是一条公理, 要么是一条定理.</p>
+    <p>我本可以不把直接的和间接的这两个属性用于证明或者说知识, 而选择分别说直觉的和推论的证明或者说知识. 这不会带来任何涵义上的区别. 一条公理的证明只能是直觉的, 这就是说, 一条公理必须在单个行为中被直接把握. 另一方面, 推论的 (discursive) 一词来自拉丁语discurrere, 来回奔跑. 因此, 一个推论的证明就是一个分若干步从前提跑到结论的证明. 它与直觉的证明相反, 后者在单独一步中直接把你带到结论. 当人们说旧意义上的直接命题, 也就是我的术语中的直接自明的判断, 是不可证明的时, 当然, 其意思仅仅是它们不能被推论地证明. 它们的证明必须停留在直觉上. 关于证明概念, 这似乎就是我目前要说的全部内容, 那么让我转到议程上的下一项: 判断形式及其语义解释.</p>
+    <p>判断形式只需列在一张表中, 并且必须给出相应的语义解释, 每种形式一个. 一种判断形式本质上就是所谓的范畴, 不是范畴论意义上的范畴, 而是这个词的逻辑的或者说哲学的意义上的范畴. 因此, 我必须说出我的判断形式, 或者说范畴, 是什么, 并且对于其中每一种形式, 我必须解释你必须知道什么才有权作出具有该形式的判断. 顺便说一句, 判断形式必须以一种特定的次序引入. 实际上, 不仅判断形式, 而且我在这里着手解释的所有概念都必须以一种特定的次序出现. 因此, 例如, 判断概念必须出现在命题概念之前, 而逻辑后承概念必须在解释推出概念之前处理. 这个次序有一种绝对的刚性. 例如, 证明概念必须恰好出现在我在这里放置它的地方, 因为后面的某些其他解释需要它, 在那里它已经被预设了. 揭示这个刚性的次序, 从而最终到达那些必须先于所有其他概念得到解释的概念, 结果出人意料地困难: 你似乎最后才到达最初的概念. 我不知道它最好该叫什么, 也许叫概念优先次序, 如果一个概念必须在另一个概念能被解释之前得到解释, 那么前者在概念上就先于后者.</p>
+    <p>现在让我们考虑第一种判断形式,
+      <math display="block">
+        <mrow><mi>A</mi><mtext>是一个命题</mtext></mrow>
+        <mtext>,</mtext></math>
+      或者, 按照我将继续使用的缩写,
+      <math display="block">
+        <mrow><mi>A</mi><mspace width="2ex"/><mi>prop</mi></mrow>
+        <mtext>.</mtext></math>
+      我刚才向你们展示的是一种语言形式, 我希望你们能认出它. 你们从这种形式中看不出来的, 因而我接下来要向你们解释的, 当然是它的意义, 也就是这种形式的判断所表达, 或者说所体现的是什么知识. 我将要回答的问题, 用本体论的术语来说, 是
+      <math display="block"><mtext>什么是命题?</mtext></math>
+      这是表述这类问题的通常的苏格拉底式方式. 或者我也可以用更知识论的术语来问,
+      <math display="block"><mtext>知道一个命题是什么?</mtext></math>
+      或者, 如果你愿意,
+      <math display="block">
+        <mrow><mtext>形式为</mtext><mi>A</mi><mtext>是一个命题的判断所表达的是什么知识?</mtext></mrow>
+      </math>
+      或者, 这可以无穷无尽地变换下去,
+      <math display="block">
+        <mrow><mtext>形式为</mtext><mi>A</mi><mtext>是一个命题的判断意味着什么?</mtext></mrow>
+      </math>
+    </p>
+    <p>提出本质上同一个问题的这些不同方式, 大致反映了历史的发展: 从以较为本体论的方式提出 (和回答) 这类问题, 到以较为知识论的方式提出和回答它们, 最后归结为某种本性上更具语言性的东西, 它与形式和意义有关.</p>
+    <p>现在, 对这个问题 (无论它怎样表述) 的一个特定回答是: 命题是某种为真或为假的东西, 或者, 用Aristotle的表述来说, 是在其中有真或假的东西. 不过, 这里我们必须小心, 因为我要解释的是现代意义上的命题是什么, 而Aristotle解释的是陈述是什么, 陈述是希腊语ἀπόφανσις的翻译. 正是这个解释, 他用这样的话来表述: 陈述是在其中有真或假的东西. 他这样说的意思是, 它是这样一种表达式, 它具有这样一种言语形式, 使得当你说出它时, 你就说了某件事, 无论说得真还是假. 这当然不是我们现在对把命题定义为某种为真或为假的东西的理解方式, 但它仍然呼应着Aristotle的表述, 尤其是在它对真和假的对称处理上, 这一点是正确的.</p>
+    <p>把命题定义为某种为真或为假的东西, 对此的一种阐发是说, 命题是一个真值, 即真或假, 因而一个陈述句是一个指称一个真值的表达式, 或者说是一个真值的名字. 这是Frege在他后期的著作中所采纳的解释. 如果以这种方式, 也就是简单地作为一个真值来构想命题, 那么证成经典命题演算的规律以及在有穷的, 明确列出的论域上量化的规律就没有任何困难. 麻烦出现在你来到构成量化命题的规律的时候, 此时量词不限于有穷论域. 也就是说, 麻烦在于使两条规律
+      <math display="block">
+        <mrow>
+          <mfrac displaystyle="true">
+            <mrow>
+              <mrow><mi>A</mi><mo>&af;</mo>
+                <mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow>
+              </mrow>
+              <mspace width="2ex"/><mi>prop</mi></mrow>
+            <mrow>
+              <mrow>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow><mo>&forall;</mo><mi>x</mi></mrow>
+                  <mo stretchy="false">)</mo></mrow>
+                <mrow><mi>A</mi><mo>&af;</mo>
+                  <mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow>
+                </mrow>
+              </mrow>
+              <mspace width="2ex"/><mi>prop</mi></mrow>
+          </mfrac>
+          <mspace width="16ex"/>
+          <mfrac displaystyle="true">
+            <mrow>
+              <mrow><mi>A</mi><mo>&af;</mo>
+                <mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow>
+              </mrow>
+              <mspace width="2ex"/><mi>prop</mi></mrow>
+            <mrow>
+              <mrow>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow><mo>&exist;</mo><mi>x</mi></mrow>
+                  <mo stretchy="false">)</mo></mrow>
+                <mrow><mi>A</mi><mo>&af;</mo>
+                  <mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow>
+                </mrow>
+              </mrow>
+              <mspace width="2ex"/><mi>prop</mi></mrow>
+          </mfrac>
+        </mrow>
+      </math>
+      在命题被构想为不过是真值时成为自明的. 至少在我看来, 它们根本不是自明的. 在这一点上提到我自己, 我不必感到羞愧: 正如我在讨论明证概念时所说的, 它就其本性而言是与主体相关的. 其他人必须自己判定, 当他们简单地把命题构想为真值时, 这些规律对他们来说是否真的是自明的. 尽管我们拥有这个命题概念以及这些构成量化命题的规律已经这么久了, 我们仍然没有令人满意的解释, 能在这种命题概念之下使它们成为自明的. 限制量词, 也就是转而考虑规律
+      <math display="block">
+        <mrow>
+          <mfrac displaystyle="true">
+            <mtable align="baseline 2">
+              <mtr>
+                <mtd>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow><mi>x</mi><mo>&in;</mo><mi>A</mi></mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                </mtd>
+              </mtr>
+              <mtr>
+                <mtd>
+                  <mrow>
+                    <mrow><mi>B</mi><mo>&af;</mo>
+                      <mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow>
+                    </mrow>
+                    <mspace width="2ex"/><mi>prop</mi></mrow>
+                </mtd>
+              </mtr>
+            </mtable>
+            <mrow>
+              <mrow>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow><mo>&forall;</mo>
+                    <mrow><mi>x</mi><mo>&in;</mo><mi>A</mi></mrow>
+                  </mrow>
+                  <mo stretchy="false">)</mo></mrow>
+                <mrow><mi>B</mi><mo>&af;</mo>
+                  <mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow>
+                </mrow>
+              </mrow>
+              <mspace width="2ex"/><mi>prop</mi></mrow>
+          </mfrac>
+          <mspace width="16ex"/>
+          <mfrac displaystyle="true">
+            <mtable align="baseline 2">
+              <mtr>
+                <mtd>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow><mi>x</mi><mo>&in;</mo><mi>A</mi></mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                </mtd>
+              </mtr>
+              <mtr>
+                <mtd>
+                  <mrow>
+                    <mrow><mi>B</mi><mo>&af;</mo>
+                      <mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow>
+                    </mrow>
+                    <mspace width="2ex"/><mi>prop</mi></mrow>
+                </mtd>
+              </mtr>
+            </mtable>
+            <mrow>
+              <mrow>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow><mo>&exist;</mo>
+                    <mrow><mi>x</mi><mo>&in;</mo><mi>A</mi></mrow>
+                  </mrow>
+                  <mo stretchy="false">)</mo></mrow>
+                <mrow><mi>B</mi><mo>&af;</mo>
+                  <mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow>
+                </mrow>
+              </mrow>
+              <mspace width="2ex"/><mi>prop</mi></mrow>
+          </mfrac>
+        </mrow>
+      </math>
+      也无济于事, 除非我们把量词限制得如此严格, 以至于把这里的集合<math><mi>A</mi></math>取为一个有穷集, 也就是由它的元素的一个列表给出的集合. 那样的话, 这些规则当然就没有麻烦了. 但是, 一旦<math><mi>A</mi></math>是比如说自然数集, 你就已经有了全部的麻烦. 正如我先前所说, 既然排中律, 实际上是经典命题演算的所有规律, 在这种命题概念之下都毫无疑问是有效的, 这就意味着, 拒绝排中律隐含地也就是拒绝把命题构想为某种为真或为假的东西. 因此, 拒绝这种命题概念是属于Brouwer的功劳. 另一方面, 他没有明确说出应该用什么来代替它. 即使是Kolmogorov和Heyting那些著名的论文 (其中首次表述了直觉主义逻辑的形式规律), 也没有包含任何尝试, 去解释那种能使这些规律成为自明的命题概念. 这只出现在Heyting和Kolmogorov三十年代初的一些较晚的论文中. 在其中的第一篇, 即Heyting在1930年写的论文中, 他提议我们应该把一个命题看作一个问题, 法语problème, 或者一个期望, 法语attente. 而在下一年那篇著名的论文 (它发表在<i>Erkenntnis</i>上) 中, 他使用了期望 (德语Erwartung) 和意向 (德语Intention) 这两个术语. 因此, 他提议应该把一个命题看作一个问题, 或者一个期望, 或者一个意向. 而又过了一年, 出现了Kolmogorov的第二篇论文, 他在其中指出, 如果把命题变元看作取遍问题, 或者说任务, 那么直觉主义命题演算的规律就变得自明了. 他实际使用的术语是德语Aufgabe. 另一方面, 他明确地说, 他不想把命题概念等同于问题概念, 相应地, 也不想把命题的真这一概念等同于问题的可解性这一概念. 他仅仅是提出把命题解释为问题或者说任务, 作为一种另外的解释, 它使直觉主义命题演算的规律成立.</p>
+    <p>现在回到判断形式
+      <math display="block">
+        <mrow><mi>A</mi><mtext>是一个命题</mtext></mrow>
+        <mtext>,</mtext></math>
+      与它相配的语义解释是这样的 (这里我使用知识论的表述): 要知道一个命题 (如果你愿意, 可以把命题换成问题, 期望或意向), 你必须知道什么算作它的一个验证, 解答, 充实或实现. 这里, 验证与命题相配, 解答与问题相配, 充实与期望以及意向相配, 实现与意向相配. 实现是Kleene引入的术语, 但这里我当然不是在他的意义上使用它: Kleene的可实现性解释是直觉主义逻辑和算术的一种非标准的, 或者说非预期的解释. 意向与充实这对术语, 显然是Heyting经由Oskar Becker从Husserl那里借来的. 在Husserl的<i>Logische Untersuchungen</i>的第六部分, 也就是最后一部分中, 有很长的一章, 标题为<i>Bedeutungsintention und Bedeutungserfüllung</i>, 而Heyting在他对命题和真的概念的分析中所应用的, 正是意向和充实 (德语Erfüllung) 这两个术语. 而且他并不只是从Husserl那里拿来了这些术语: 如果你观察Husserl如何使用这些术语, 你会发现Heyting对它们的应用是恰当的. 最后, 验证 (verification) 似乎是与命题一起使用的完美术语, 因为它来自拉丁语verus (真的) 和facere (使, 做). 所以验证就是使之为真, 而verification就是验证某个东西的行为或过程. 很长一段时间里, 我都尽量避免使用验证这个术语, 因为它立即会引起讨论: 目前对命题和真的概念的说明, 与三十年代讨论得如此之多的验证主义有什么关系? 不过幸运的是, 那已经是五十年前的事了, 而既然我们有一个词完全适合表达需要表达的东西, 我就直接使用它, 而不想卷入关于目前的语义理论与逻辑实证主义者的验证主义有什么关系的讨论.</p>
+    <p>一个例子会是什么样的? 如果你拿一个命题来说, 比如
+      <math display="block"><mtext>太阳正在照耀</mtext><mtext>,</mtext></math>
+      要知道这个命题, 你必须知道什么算作它的一个验证, 在这种情况下, 那就是直接看见照耀着的太阳. 或者, 如果你拿命题
+      <math display="block"><mtext>温度是10°C</mtext><mtext>,</mtext></math>
+      那么它的验证就会是一次直接的温度计读数. 当然, 更有意思的是逻辑运算的相应解释是什么样子, 这我将在最后一讲中谈到.</p>
+    <p>与前面对何谓命题的解释相配的, 是下面对何谓真理的解释, 也就是对一个命题为真意味着什么的解释. 首先假定
+      <math display="block">
+        <mrow><mi>A</mi><mtext>是一个命题</mtext></mrow>
+        <mtext>,</mtext></math>
+      而由于认知之力无所不在, 我实际上是在请你假定你知道, 也就是已经把握了, <math><mi>A</mi></math>是一个命题. 在这个假定之下, 我将向你解释一个形式为
+      <math display="block">
+        <mrow><mi>A</mi><mtext>为真</mtext></mrow>
+        <mtext>,</mtext></math>
+      或者简写为
+      <math display="block">
+        <mrow><mi>A</mi><mspace width="2ex"/><mi>true</mi></mrow>
+        <mtext>,</mtext></math>
+      的判断意味着什么, 也就是你必须知道什么才有权作出这种形式的判断. 这个解释会是: 要知道一个命题为真, 一个问题可解, 一个期望可充实, 或者一个意向可实现, 你必须分别知道如何验证, 解答, 充实或实现它. 因此, 这个解释把真等同于可验证性, 可解性, 可充实性或可实现性. 这里要注意的要点是, 从<math><mi>A</mi></math>为真中的<em>是</em>变成了<math><mi>A</mi></math><em>能</em>被验证, 或者说<math><mi>A</mi></math>是可验证的. 因此, 在第一种表述中用存在来表达的东西, 实际上具有可能性的模态特征.</p>
+    <p>现在, 正如我在这一讲前面所说的, 知道一个判断等于拥有它的一个证明, 而知道<math><mi>A</mi></math>为真这种特定形式的判断, 等于知道如何, 或者说能够, 验证命题<math><mi>A</mi></math>. 因此, 这种形式的判断的知识是Ryle术语中的<q>知道如何</q>. 另一方面, 知道如何做某件事等于拥有做它的一种方式, 或者说方法. 这反映在方法 (method) 一词的词源中, 它派生自希腊语μετά (在后) 和ὁδός (道路). 把所有这些都考虑进来, 我们就得出结论: 一个命题<math><mi>A</mi></math>为真的证明, 等于验证, 解答, 充实或实现<math><mi>A</mi></math>的一种方法. 这就解释了为什么方法一词频繁出现在Heyting对逻辑常项意义的解释中. 说到方法一词, 请注意我们的语言倾向于实体化. 在我的语义解释中, 我完全可以不用方法这个概念: 对我来说, 能使用知道如何这个表达就足够了. 但我们语言的本性就是这样: 当我们知道如何做某件事时, 我们就说我们拥有做它的一种方法.</p>
+    <p>总结一下, 我现在已经解释了直言判断的两种形式,
+      <math display="block">
+        <mrow><mi>A</mi><mtext>是一个命题</mtext></mrow>
+      </math>
+      和
+      <math display="block">
+        <mrow><mi>A</mi><mtext>为真</mtext></mrow>
+        <mtext>,</mtext></math>
+      而它们是我将有机会考虑的仅有的直言判断形式. 请注意, 第二种形式的判断的知识是知道如何, 更准确地说, 是知道如何验证<math><mi>A</mi></math>, 而第一种形式的判断的知识是对一个问题, 期望或意向的知识, 简单地说, 就是知道要做什么. 这里我引入<q>知道什么</q>作为Ryle的知道如何的对应物. 所以, 这两种知识之间的区别就是知道要做什么与知道如何去做之间的区别. 当然, 在你知道要做的是什么之前, 根本谈不上知道如何去做. 这两种知识之间的区别是范畴性的区别, 而且正如你所看到的, Ryle所谓的<q>知道如此</q>, 即知道一个命题为真, 在这种分析之下被等同于知道如何. 因此, 在对真的概念的直觉主义分析之下, 知道如何与知道如此之间的区别消失了.</p>
+    <h2>第三讲</h2>
+    <p>我之所以说验证一词可能是危险的, 是因为逻辑实证主义者在三十年代所表述的验证原则说: 一个命题有意义当且仅当它是可验证的, 或者说, 一个命题的意义就是它的验证方法. 而这就混淆了有意义性与真. 我确实使用了可验证的一词以及验证方法这个表达. 但被等同于可验证性的不是一个命题的有意义性, 而是它的真, 而有资格作为验证方法的, 是一个命题为真的证明. 因此, 一个命题的意义并不是它的验证方法. 毋宁说, 一个命题的意义是由验证它是什么, 或者说什么算作它的一个验证所决定的.</p>
+    <p>我想提出的下一点是这个问题:
+      <math display="block"><mtext>是否存在为真, 但不能被证明为真的命题?</mtext></math>
+      这里只要想想数学命题就够了, 比如Goldbach猜想, Riemann假设, 或者Fermat大定理. 这个根本性的问题曾经被我在数学系的一位同事直截了当地向我提出过, 这表明, 即使是从事实际工作的数学家, 也可能发现自己被深刻的哲学问题所困扰. 至少乍看起来, 这个问题似乎有两种可能的回答. 一种简单地是
+      <math display="block"><mtext>没有</mtext><mtext>,</mtext></math>
+      另一种是
+      <math display="block"><mtext>也许有</mtext><mtext>,</mtext></math>
+      当然, 任何人都不可能举出这样一个命题的例子, 因为为了做到这一点, 他必须已经知道它为真. 如果你对这个问题感到哪怕一点困惑, 它都是一个极好的沉思题目, 因为它触及了知识论中观念论与实在论之间的冲突本身: 第一种回答, 没有, 表明了观念论, 而第二种回答, 也许有, 表明了实在论. 从任何观点来看都应该清楚, 答案取决于你如何解释用来表述这个问题的三个概念, 即命题概念, 真的概念和证明概念. 而且我相信, 从我解释这些概念的方式应该已经可以清楚地看出, 这个问题干脆就不再是一个问题了, 而受青睐的是第一种回答.</p>
+    <p>为了看出这一点, 首先假定<math><mi>A</mi></math>是一个命题, 或者说问题. 那么
+      <math display="block">
+        <mrow><mi>A</mi><mtext>为真</mtext></mrow>
+      </math>
+      是一个判断, 它引出了一个新的问题, 即证明<math><mi>A</mi></math>为真的问题. 说这个问题是可解的, 恰恰等于说<math><mi>A</mi></math>为真这个判断是可证的. 而一个问题的可解性总是由一个判断来表达的. 因此
+      <math display="block">
+        <mrow>
+          <mrow><mo stretchy="false">(</mo>
+            <mrow><mi>A</mi><mtext>为真</mtext></mrow>
+            <mo stretchy="false">)</mo></mrow>
+          <mtext>是可证的</mtext></mrow>
+      </math>
+      是一个新的判断. 我所主张的是, 我们有权作出后一个判断当且仅当我们有权作出前一个判断, 也就是说, 证明规则
+      <math display="block">
+        <mfrac displaystyle="true">
+          <mrow><mi>A</mi><mtext>为真</mtext></mrow>
+          <mrow>
+            <mrow><mo stretchy="false">(</mo>
+              <mrow><mi>A</mi><mtext>为真</mtext></mrow>
+              <mo stretchy="false">)</mo></mrow>
+            <mtext>是可证的</mtext></mrow>
+        </mfrac>
+      </math>
+      以及它的逆
+      <math display="block">
+        <mfrac displaystyle="true">
+          <mrow>
+            <mrow><mo stretchy="false">(</mo>
+              <mrow><mi>A</mi><mtext>为真</mtext></mrow>
+              <mo stretchy="false">)</mo></mrow>
+            <mtext>是可证的</mtext></mrow>
+          <mrow><mi>A</mi><mtext>为真</mtext></mrow>
+        </mfrac>
+      </math>
+      都是有效的. 这就是说<math><mi>A</mi></math>为真当且仅当<math><mi>A</mi></math>能被证明为真的涵义. 为了证成第一条规则, 假定你知道它的前提, 也就是你已经证明了<math><mi>A</mi></math>为真. 但是, 如果你已经证明了<math><mi>A</mi></math>为真, 那么你就能, 或者说知道如何, 证明<math><mi>A</mi></math>为真, 而这正是你为了有权判断结论而需要知道的. 在这一步中, 我依赖于这样一条原则: 如果某件事已经做到了, 那么它就能做到. 为了证成第二条规则, 假定你知道它的前提, 也就是你知道如何证明<math><mi>A</mi></math>为真这个判断. 在这个假定之下, 我必须向你解释结论, 这就是说, 我必须解释如何验证命题<math><mi>A</mi></math>. 你是这样做的. 首先, 把你对前提的知识付诸实践. 这产生的结果是一个<math><mi>A</mi></math>为真的证明. 而这样一个证明不过是知道如何验证命题<math><mi>A</mi></math>, 或者说验证它的一种方法. 因此, 再把它付诸实践, 你最终就得到了命题<math><mi>A</mi></math>的一个验证, 正如所要求的. 请注意, 这个方向上的推理本质上是把两种可能性缩并为一种: 如果你知道如何知道如何做某件事, 那么你就知道如何做它.</p>
+    <p>这一切说起来很容易, 但如果一个人对是否存在不可证的真理这个问题感到哪怕一点困惑, 那么要拿定主意可不是一件容易的事. 例如, 从Heyting三十年代初关于直觉主义逻辑语义学的著作来看, 他那时似乎还没有达到这个立场. 对知识无关的, 或者说超越知识的真的概念这一观念, 最有力, 最持久的批评是由Dummett提出的, 尽管似乎很难发现他曾在著作中明确地承诺这样一种观点: 如果一个命题为真, 那么它也能被证明为真. Prawitz在他的论文<i>Intuitionistic Logic: A Philosophical Challenge</i>中似乎倾向于这个非实在论的真之原则 (这是他的叫法). 而在同一年出版的他的书<i>Det Osägbara</i>中, Stenlund明确拒绝了原则上不可知的真命题这一观念. 瑞典的证明论学者们似乎正在达成一种共同的哲学立场.</p>
+    <p>接下来, 在我进入最后一部分, 也就是对逻辑常项意义的解释和对逻辑规律的证成之前, 我必须谈一谈假言判断. 到目前为止, 我只引入了直言判断的两种形式, <math><mi>A</mi></math>是一个命题和<math><mi>A</mi></math>为真. 除此之外, 我需要引入的仅有的判断形式是假言判断的形式. 假言的意思当然就是在假设之下. 希腊语ὑπόθεσις, 即hypothesis, 被译成了拉丁语suppositio, 即supposition, 它们的意思都与assumption相同. 那么, 一般而言, 作出假设的规则是什么? 它很简单. 每当你有一个在我使用这个词的意义上的判断, 也就是在一种判断形式的一个实例这一意义上的判断时, 就已经规定了你必须知道什么才有权作出它. 而这意味着, 假设它是完全有意义的, 而假设它等于假设你知道它, 这又等于假设你已经证明了它. 为什么假设它等于假设你知道它? 因为有这样一个始终默认的约定: 认知之力, 我知道<math><mo>&hellip;</mo></math>, 即使没有被明确表示出来, 也在那里. 因此, 当你假设某件事时, 你所做的是假设你知道它, 也就是假设你已经证明了它. 而且, 再说一遍, 作出假设的规则就是这么简单: 每当你有一个判断 (在一种判断形式的一个实例这一意义上), 你就可以假设它. 这就引出了假言判断的概念和假言证明的概念, 或者说在假设之下的证明的概念.</p>
+    <p>我将需要的假言判断形式并不多. 还可以引入更多的形式, 它们在其他目的上是需要的. 但对我来说绝对必需的是能够使用形式
+      <math display="block">
+        <mrow>
+          <mrow>
+            <mrow>
+              <msub><mi>A</mi><mn>1</mn></msub>
+              <mspace width="2ex"/><mi>true</mi></mrow>
+            <mo>,</mo><mo>&hellip;</mo><mo>,</mo>
+            <mrow>
+              <msub><mi>A</mi><mi>n</mi></msub>
+              <mspace width="2ex"/><mi>true</mi></mrow>
+          </mrow>
+          <mo>|</mo>
+          <mrow><mi>A</mi><mspace width="2ex"/><mi>prop</mi></mrow>
+        </mrow>
+        <mtext>,</mtext></math>
+      它说的是, 在<math><mrow><msub><mi>A</mi><mn>1</mn></msub><mo>,</mo><mo>&hellip;</mo><mo>,</mo><msub><mi>A</mi><mi>n</mi></msub></mrow></math>都为真的假设之下, <math><mi>A</mi></math>是一个命题; 另一方面还有形式
+      <math display="block">
+        <mrow>
+          <mrow>
+            <mrow>
+              <msub><mi>A</mi><mn>1</mn></msub>
+              <mspace width="2ex"/><mi>true</mi></mrow>
+            <mo>,</mo><mo>&hellip;</mo><mo>,</mo>
+            <mrow>
+              <msub><mi>A</mi><mi>n</mi></msub>
+              <mspace width="2ex"/><mi>true</mi></mrow>
+          </mrow>
+          <mo>|</mo>
+          <mrow><mi>A</mi><mspace width="2ex"/><mi>true</mi></mrow>
+        </mrow>
+        <mtext>,</mtext></math>
+      它说的是, 在<math><mrow><msub><mi>A</mi><mn>1</mn></msub><mo>,</mo><mo>&hellip;</mo><mo>,</mo><msub><mi>A</mi><mi>n</mi></msub></mrow></math>都为真的假设之下, 命题<math><mi>A</mi></math>为真. 这里我用竖线表示逻辑后承关系, 也就是Gentzen在他的相继式演算 (sequence calculus) 中用箭头<math><mo>&rarr;</mo></math>表达的东西, 对此双箭头<math><mo>&rArr;</mo></math>也是一种常见的记号. 这就是逻辑后承关系, 必须把它与推出仔细地区分开来. 位于后承符号左边的东西, 我们称为假设, 在这种情况下, 后承符号后面的东西被称为论题; 或者, 我们把位于后承符号之前的判断称为前件, 而把后承符号之后的判断称为后件. 这是Gentzen从经院哲学家那里接过来的术语, 只不过出于某种原因, 他把后件 (consequent) 改成了后继 (succedent), 把后承 (consequence) 改成了sequence, 德语Sequenz, 这个词在英语中通常被不恰当地译作sequent.
+      <math display="block">
+        <mover accent="true">
+          <mover accent="true">
+            <mrow>
+              <munder accentunder="true">
+                <munder accentunder="true">
+                  <mtable columnalign="right">
+                    <mtr>
+                      <mtd>
+                        <mrow>
+                          <mrow>
+                            <msub><mi>A</mi><mn>1</mn></msub>
+                            <mspace width="2ex"/><mi>true</mi></mrow>
+                          <mo>,</mo><mo>&hellip;</mo><mo>,</mo>
+                          <mrow>
+                            <msub><mi>A</mi><mi>n</mi></msub>
+                            <mspace width="2ex"/><mi>true</mi></mrow>
+                        </mrow>
+                      </mtd>
+                    </mtr>
+                    <mtr>
+                      <mtd>
+                        <mrow>
+                          <mrow>
+                            <msub><mi>A</mi><mn>1</mn></msub>
+                            <mspace width="2ex"/><mi>true</mi></mrow>
+                          <mo>,</mo><mo>&hellip;</mo><mo>,</mo>
+                          <mrow>
+                            <msub><mi>A</mi><mi>n</mi></msub>
+                            <mspace width="2ex"/><mi>true</mi></mrow>
+                        </mrow>
+                      </mtd>
+                    </mtr>
+                  </mtable>
+                  <mo>&UnderBrace;</mo></munder>
+                <mtable columnalign="center">
+                  <mtr>
+                    <mtd><mtext>前件</mtext></mtd>
+                  </mtr>
+                  <mtr>
+                    <mtd><mtext>假设</mtext></mtd>
+                  </mtr>
+                </mtable>
+              </munder>
+              <mtable columnalign="center">
+                <mtr>
+                  <mtd><mo>|</mo></mtd>
+                </mtr>
+                <mtr>
+                  <mtd><mo>|</mo></mtd>
+                </mtr>
+              </mtable>
+              <munder accentunder="true">
+                <munder accentunder="true">
+                  <mtable columnalign="left">
+                    <mtr>
+                      <mtd>
+                        <mrow><mi>A</mi><mspace width="2ex"/><mi>prop</mi></mrow>
+                      </mtd>
+                    </mtr>
+                    <mtr>
+                      <mtd>
+                        <mrow><mi>A</mi><mspace width="2ex"/><mi>true</mi></mrow>
+                      </mtd>
+                    </mtr>
+                  </mtable>
+                  <mo>&UnderBrace;</mo></munder>
+                <mtable columnalign="center">
+                  <mtr>
+                    <mtd><mtext>后件</mtext></mtd>
+                  </mtr>
+                  <mtr>
+                    <mtd><mtext>论题</mtext></mtd>
+                  </mtr>
+                </mtable>
+              </munder>
+            </mrow>
+            <mo>&OverBrace;</mo></mover>
+          <mtable columnalign="center">
+            <mtr>
+              <mtd><mtext>假言判断</mtext></mtd>
+            </mtr>
+            <mtr>
+              <mtd><mtext>(逻辑)后承</mtext></mtd>
+            </mtr>
+          </mtable>
+        </mover>
+      </math>
+    </p>
+    <p>既然我在作出假设<math><mrow><mrow><msub><mi>A</mi><mn>1</mn></msub><mspace width="2ex"/><mi>true</mi></mrow><mo>,</mo><mo>&hellip;</mo><mo>,</mo><mrow><msub><mi>A</mi><mi>n</mi></msub><mspace width="2ex"/><mi>true</mi></mrow></mrow></math>, 我在这里就必定预设了某些东西, 因为显然, 除非这些假设是判断, 否则我不能作出它们. 具体来说, 为了使<math><mrow><msub><mi>A</mi><mn>1</mn></msub><mspace width="2ex"/><mi>true</mi></mrow></math>是一个判断, <math><msub><mi>A</mi><mn>1</mn></msub></math>必须是一个命题; 而为了使<math><mrow><msub><mi>A</mi><mn>2</mn></msub><mspace width="2ex"/><mi>true</mi></mrow></math>是一个判断, <math><msub><mi>A</mi><mn>2</mn></msub></math>必须是一个命题, 但现在只是在<math><msub><mi>A</mi><mn>1</mn></msub></math>为真的假设之下; <math><mo>&hellip;</mo></math>; 而为了使<math><mrow><msub><mi>A</mi><mi>n</mi></msub><mspace width="2ex"/><mi>true</mi></mrow></math>是一个判断, <math><msub><mi>A</mi><mi>n</mi></msub></math>必须是在<math><mrow><msub><mi>A</mi><mn>1</mn></msub><mo>,</mo><mo>&hellip;</mo><mo>,</mo><msub><mi>A</mi><mrow><mi>n</mi><mo>&minus;</mo><mn>1</mn></mrow></msub></mrow></math>都为真的假设之下的一个命题. 与Gentzen的相继式演算不同, 这里假设的次序是重要的. 这是因为这样一种推广: 某个东西是一个命题, 可能依赖于其他东西为真. 因此, 为了使这些假设有意义, 我们必须预设
+      <math display="block">
+        <mtable columnalign="left">
+          <mtr>
+            <mtd>
+              <mrow>
+                <mrow>
+                  <msub><mi>A</mi><mn>1</mn></msub>
+                  <mspace width="2ex"/><mi>prop</mi></mrow>
+                <mo>,</mo></mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow>
+                <mrow>
+                  <mrow>
+                    <msub><mi>A</mi><mn>1</mn></msub>
+                    <mspace width="2ex"/><mi>true</mi></mrow>
+                  <mo>|</mo>
+                  <mrow>
+                    <msub><mi>A</mi><mn>2</mn></msub>
+                    <mspace width="2ex"/><mi>prop</mi></mrow>
+                </mrow>
+                <mo>,</mo></mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd><mo>&vellip;</mo></mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow>
+                <mrow>
+                  <mrow>
+                    <mrow>
+                      <msub><mi>A</mi><mn>1</mn></msub>
+                      <mspace width="2ex"/><mi>true</mi></mrow>
+                    <mo>,</mo><mo>&hellip;</mo><mo>,</mo>
+                    <mrow>
+                      <msub><mi>A</mi>
+                        <mrow><mi>n</mi><mo>&minus;</mo><mn>1</mn></mrow>
+                      </msub>
+                      <mspace width="2ex"/><mi>true</mi></mrow>
+                  </mrow>
+                  <mo>|</mo>
+                  <mrow>
+                    <msub><mi>A</mi><mi>n</mi></msub>
+                    <mspace width="2ex"/><mi>prop</mi></mrow>
+                </mrow>
+                <mo>.</mo></mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+    </p>
+    <p>假定了这一点, 也就是假定我们知道这一点, 那么假设首先<math><msub><mi>A</mi><mn>1</mn></msub></math>为真, 其次<math><msub><mi>A</mi><mn>2</mn></msub></math>为真, <math><mo>&hellip;</mo></math>, 最后<math><msub><mi>A</mi><mi>n</mi></msub></math>为真, 就是完全有意义的, 因此
+      <math display="block">
+        <mrow>
+          <mrow>
+            <mrow>
+              <msub><mi>A</mi><mn>1</mn></msub>
+              <mspace width="2ex"/><mi>true</mi></mrow>
+            <mo>,</mo><mo>&hellip;</mo><mo>,</mo>
+            <mrow>
+              <msub><mi>A</mi><mi>n</mi></msub>
+              <mspace width="2ex"/><mi>true</mi></mrow>
+          </mrow>
+          <mo>|</mo>
+          <mrow><mi>A</mi><mspace width="2ex"/><mi>prop</mi></mrow>
+        </mrow>
+      </math>
+      无论<math><mi>A</mi></math>是什么表达式, 也就是无论你把什么表达式填进变元<math><mi>A</mi></math>所指示的位置, 都是一个完全正当的判断. 而为什么它是一个正当的判断? 为了回答这个问题, 我必须向你解释知道这样一个判断是什么, 也就是什么构成了这样一个判断的知识, 或者说证明. 非常一般地说, 一个假言判断, 或者说逻辑后承, 的证明, 不过是从假设 (或者说前件) 到论题 (或者说后件) 的一个假言证明. 而假言证明这个概念是一个初始概念, 对它的解释是这样的: 它是这样一个证明, 当用假设 (或者说前件) 的证明来补充它时, 它就成为论题 (或者说后件) 的一个证明. 因此, 在概念优先次序中, 直言证明概念先于假言证明概念, 或者说推理概念. 把这个关于假言判断的证明是什么的一般解释特殊化到我们正在考虑的那种特定形式的假言判断
+      <math display="block">
+        <mrow>
+          <mrow>
+            <mrow>
+              <msub><mi>A</mi><mn>1</mn></msub>
+              <mspace width="2ex"/><mi>true</mi></mrow>
+            <mo>,</mo><mo>&hellip;</mo><mo>,</mo>
+            <mrow>
+              <msub><mi>A</mi><mi>n</mi></msub>
+              <mspace width="2ex"/><mi>true</mi></mrow>
+          </mrow>
+          <mo>|</mo>
+          <mrow><mi>A</mi><mspace width="2ex"/><mi>prop</mi></mrow>
+        </mrow>
+        <mtext>,</mtext></math>
+      我们看到, 这样一个判断的一个证明
+      <math display="block">
+        <mtable columnalign="center">
+          <mtr>
+            <mtd>
+              <mrow>
+                <msub><mi>A</mi><mn>1</mn></msub>
+                <mspace width="2ex"/><mi>true</mi></mrow>
+            </mtd>
+            <mtd><mo>&ctdot;</mo></mtd>
+            <mtd>
+              <mrow>
+                <msub><mi>A</mi><mi>n</mi></msub>
+                <mspace width="2ex"/><mi>true</mi></mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd><mo>&dtdot;</mo></mtd>
+            <mtd>
+              <mrow/>
+            </mtd>
+            <mtd><mo>&utdot;</mo></mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow/>
+            </mtd>
+            <mtd>
+              <mrow><mi>A</mi><mspace width="2ex"/><mi>prop</mi></mrow>
+            </mtd>
+            <mtd>
+              <mrow/>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+      的定义性质是, 当用假设 (或者说前件) 的证明
+      <math display="block">
+        <mtable columnalign="center">
+          <mtr>
+            <mtd><mo>&vellip;</mo></mtd>
+            <mtd><mo>&hellip;</mo></mtd>
+            <mtd><mo>&vellip;</mo></mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow>
+                <msub><mi>A</mi><mn>1</mn></msub>
+                <mspace width="2ex"/><mi>true</mi></mrow>
+            </mtd>
+            <mtd>
+              <mrow/>
+            </mtd>
+            <mtd>
+              <mrow>
+                <msub><mi>A</mi><mi>n</mi></msub>
+                <mspace width="2ex"/><mi>true</mi></mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+      来补充它时, 它就成为论题 (或者说后件) 的一个证明
+      <math display="block">
+        <mtable columnalign="center">
+          <mtr>
+            <mtd><mo>&vellip;</mo></mtd>
+            <mtd><mo>&hellip;</mo></mtd>
+            <mtd><mo>&vellip;</mo></mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow>
+                <msub><mi>A</mi><mn>1</mn></msub>
+                <mspace width="2ex"/><mi>true</mi></mrow>
+            </mtd>
+            <mtd>
+              <mrow/>
+            </mtd>
+            <mtd>
+              <mrow>
+                <msub><mi>A</mi><mi>n</mi></msub>
+                <mspace width="2ex"/><mi>true</mi></mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd><mo>&dtdot;</mo></mtd>
+            <mtd>
+              <mrow/>
+            </mtd>
+            <mtd><mo>&utdot;</mo></mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow/>
+            </mtd>
+            <mtd>
+              <mrow><mi>A</mi><mspace width="2ex"/><mi>prop</mi></mrow>
+            </mtd>
+            <mtd>
+              <mrow/>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+    </p>
+    <p>现在考虑第二种形式的判断
+      <math display="block">
+        <mrow>
+          <mrow>
+            <mrow>
+              <msub><mi>A</mi><mn>1</mn></msub>
+              <mspace width="2ex"/><mi>true</mi></mrow>
+            <mo>,</mo><mo>&hellip;</mo><mo>,</mo>
+            <mrow>
+              <msub><mi>A</mi><mi>n</mi></msub>
+              <mspace width="2ex"/><mi>true</mi></mrow>
+          </mrow>
+          <mo>|</mo>
+          <mrow><mi>A</mi><mspace width="2ex"/><mi>true</mi></mrow>
+        </mrow>
+        <mtext>.</mtext></math>
+      为了使它有意义, 也就是成为一个判断, 我们不仅必须知道
+      <math display="block">
+        <mtable columnalign="left">
+          <mtr>
+            <mtd>
+              <mrow>
+                <mrow>
+                  <msub><mi>A</mi><mn>1</mn></msub>
+                  <mspace width="2ex"/><mi>prop</mi></mrow>
+                <mo>,</mo></mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow>
+                <mrow>
+                  <mrow>
+                    <msub><mi>A</mi><mn>1</mn></msub>
+                    <mspace width="2ex"/><mi>true</mi></mrow>
+                  <mo>|</mo>
+                  <mrow>
+                    <msub><mi>A</mi><mn>2</mn></msub>
+                    <mspace width="2ex"/><mi>prop</mi></mrow>
+                </mrow>
+                <mo>,</mo></mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd><mo>&vellip;</mo></mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow>
+                <mrow>
+                  <mrow>
+                    <mrow>
+                      <msub><mi>A</mi><mn>1</mn></msub>
+                      <mspace width="2ex"/><mi>true</mi></mrow>
+                    <mo>,</mo><mo>&hellip;</mo><mo>,</mo>
+                    <mrow>
+                      <msub><mi>A</mi>
+                        <mrow><mi>n</mi><mo>&minus;</mo><mn>1</mn></mrow>
+                      </msub>
+                      <mspace width="2ex"/><mi>true</mi></mrow>
+                  </mrow>
+                  <mo>|</mo>
+                  <mrow>
+                    <msub><mi>A</mi><mi>n</mi></msub>
+                    <mspace width="2ex"/><mi>prop</mi></mrow>
+                </mrow>
+                <mo>,</mo></mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+      就像对前一种判断形式那样, 而且还必须知道
+      <math display="block">
+        <mrow>
+          <mrow>
+            <mrow>
+              <msub><mi>A</mi><mn>1</mn></msub>
+              <mspace width="2ex"/><mi>true</mi></mrow>
+            <mo>,</mo><mo>&hellip;</mo><mo>,</mo>
+            <mrow>
+              <msub><mi>A</mi><mi>n</mi></msub>
+              <mspace width="2ex"/><mi>true</mi></mrow>
+          </mrow>
+          <mo>|</mo>
+          <mrow><mi>A</mi><mspace width="2ex"/><mi>prop</mi></mrow>
+        </mrow>
+        <mtext>.</mtext></math>
+      否则, 问自己<math><mi>A</mi></math>在假设<math><mrow><mrow><msub><mi>A</mi><mn>1</mn></msub><mspace width="2ex"/><mi>true</mi></mrow><mo>,</mo><mo>&hellip;</mo><mo>,</mo><mrow><msub><mi>A</mi><mi>n</mi></msub><mspace width="2ex"/><mi>true</mi></mrow></mrow></math>之下是否为真就没有意义. 正如对假言判断的任何证明一样, 第二种形式的假言判断的一个证明
+      <math display="block">
+        <mtable columnalign="center">
+          <mtr>
+            <mtd>
+              <mrow>
+                <msub><mi>A</mi><mn>1</mn></msub>
+                <mspace width="2ex"/><mi>true</mi></mrow>
+            </mtd>
+            <mtd><mo>&ctdot;</mo></mtd>
+            <mtd>
+              <mrow>
+                <msub><mi>A</mi><mi>n</mi></msub>
+                <mspace width="2ex"/><mi>true</mi></mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd><mo>&dtdot;</mo></mtd>
+            <mtd>
+              <mrow/>
+            </mtd>
+            <mtd><mo>&utdot;</mo></mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow/>
+            </mtd>
+            <mtd>
+              <mrow><mi>A</mi><mspace width="2ex"/><mi>true</mi></mrow>
+            </mtd>
+            <mtd>
+              <mrow/>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+      的定义特征是, 当用前件的证明
+      <math display="block">
+        <mtable columnalign="center">
+          <mtr>
+            <mtd><mo>&vellip;</mo></mtd>
+            <mtd><mo>&hellip;</mo></mtd>
+            <mtd><mo>&vellip;</mo></mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow>
+                <msub><mi>A</mi><mn>1</mn></msub>
+                <mspace width="2ex"/><mi>true</mi></mrow>
+            </mtd>
+            <mtd>
+              <mrow/>
+            </mtd>
+            <mtd>
+              <mrow>
+                <msub><mi>A</mi><mi>n</mi></msub>
+                <mspace width="2ex"/><mi>true</mi></mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+      来补充它时, 它就成为后件的一个直言证明
+      <math display="block">
+        <mtable columnalign="center">
+          <mtr>
+            <mtd><mo>&vellip;</mo></mtd>
+            <mtd><mo>&hellip;</mo></mtd>
+            <mtd><mo>&vellip;</mo></mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow>
+                <msub><mi>A</mi><mn>1</mn></msub>
+                <mspace width="2ex"/><mi>true</mi></mrow>
+            </mtd>
+            <mtd>
+              <mrow/>
+            </mtd>
+            <mtd>
+              <mrow>
+                <msub><mi>A</mi><mi>n</mi></msub>
+                <mspace width="2ex"/><mi>true</mi></mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd><mo>&dtdot;</mo></mtd>
+            <mtd>
+              <mrow/>
+            </mtd>
+            <mtd><mo>&utdot;</mo></mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow/>
+            </mtd>
+            <mtd>
+              <mrow><mi>A</mi><mspace width="2ex"/><mi>true</mi></mrow>
+            </mtd>
+            <mtd>
+              <mrow/>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+    </p>
+    <p>很抱歉我对假言判断的处理不得不如此简短, 但我所说的对于下面的内容已经足够了, 只是我需要推广这两种假言判断形式, 以允许其中有一般性. 因此, 我需要不仅是假言的, 而且也是一般的判断, 这意味着第一种形式变成
+      <math display="block">
+        <mrow>
+          <mrow>
+            <mrow>
+              <mrow>
+                <msub><mi>A</mi><mn>1</mn></msub>
+                <mo>&af;</mo>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow>
+                    <msub><mi>x</mi><mn>1</mn></msub>
+                    <mo>,</mo><mo>&hellip;</mo><mo>,</mo>
+                    <msub><mi>x</mi><mi>m</mi></msub>
+                  </mrow>
+                  <mo stretchy="false">)</mo></mrow>
+              </mrow>
+              <mspace width="2ex"/><mi>true</mi></mrow>
+            <mo>,</mo><mo>&hellip;</mo><mo>,</mo>
+            <mrow>
+              <mrow>
+                <msub><mi>A</mi><mi>n</mi></msub>
+                <mo>&af;</mo>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow>
+                    <msub><mi>x</mi><mn>1</mn></msub>
+                    <mo>,</mo><mo>&hellip;</mo><mo>,</mo>
+                    <msub><mi>x</mi><mi>m</mi></msub>
+                  </mrow>
+                  <mo stretchy="false">)</mo></mrow>
+              </mrow>
+              <mspace width="2ex"/><mi>true</mi></mrow>
+          </mrow>
+          <msub><mo>|</mo>
+            <mrow>
+              <msub><mi>x</mi><mn>1</mn></msub>
+              <mo>,</mo><mo>&hellip;</mo><mo>,</mo>
+              <msub><mi>x</mi><mi>m</mi></msub>
+            </mrow>
+          </msub>
+          <mrow>
+            <mrow><mi>A</mi><mo>&af;</mo>
+              <mrow><mo stretchy="false">(</mo>
+                <mrow>
+                  <msub><mi>x</mi><mn>1</mn></msub>
+                  <mo>,</mo><mo>&hellip;</mo><mo>,</mo>
+                  <msub><mi>x</mi><mi>m</mi></msub>
+                </mrow>
+                <mo stretchy="false">)</mo></mrow>
+            </mrow>
+            <mspace width="2ex"/><mi>prop</mi></mrow>
+        </mrow>
+      </math>
+      而第二种形式变成
+      <math display="block">
+        <mrow>
+          <mrow>
+            <mrow>
+              <mrow>
+                <msub><mi>A</mi><mn>1</mn></msub>
+                <mo>&af;</mo>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow>
+                    <msub><mi>x</mi><mn>1</mn></msub>
+                    <mo>,</mo><mo>&hellip;</mo><mo>,</mo>
+                    <msub><mi>x</mi><mi>m</mi></msub>
+                  </mrow>
+                  <mo stretchy="false">)</mo></mrow>
+              </mrow>
+              <mspace width="2ex"/><mi>true</mi></mrow>
+            <mo>,</mo><mo>&hellip;</mo><mo>,</mo>
+            <mrow>
+              <mrow>
+                <msub><mi>A</mi><mi>n</mi></msub>
+                <mo>&af;</mo>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow>
+                    <msub><mi>x</mi><mn>1</mn></msub>
+                    <mo>,</mo><mo>&hellip;</mo><mo>,</mo>
+                    <msub><mi>x</mi><mi>m</mi></msub>
+                  </mrow>
+                  <mo stretchy="false">)</mo></mrow>
+              </mrow>
+              <mspace width="2ex"/><mi>true</mi></mrow>
+          </mrow>
+          <msub><mo>|</mo>
+            <mrow>
+              <msub><mi>x</mi><mn>1</mn></msub>
+              <mo>,</mo><mo>&hellip;</mo><mo>,</mo>
+              <msub><mi>x</mi><mi>m</mi></msub>
+            </mrow>
+          </msub>
+          <mrow>
+            <mrow><mi>A</mi><mo>&af;</mo>
+              <mrow><mo stretchy="false">(</mo>
+                <mrow>
+                  <msub><mi>x</mi><mn>1</mn></msub>
+                  <mo>,</mo><mo>&hellip;</mo><mo>,</mo>
+                  <msub><mi>x</mi><mi>m</mi></msub>
+                </mrow>
+                <mo stretchy="false">)</mo></mrow>
+            </mrow>
+            <mspace width="2ex"/><mi>true</mi></mrow>
+        </mrow>
+        <mtext>.</mtext></math>
+      这两种形式都涉及一种一般性, 它通过把被一般化的变元写在后承符号的下标中来表示; 必须把这种一般性与借助全称量词表达的一般性仔细地区分开来, 并且必须在后者之前解释它. 我先处理不带一般性的情况, 只是为了避免一下子引入所有的复杂之处. 现在, 一个假言-一般判断的意义是这样解释的: 要有权作出这样一个判断, 你必须拥有从假设 (或者说前件) 到论题 (或者说后件) 的一个自由变元证明. 那么什么是自由变元证明呢? 它是这样一个证明, 当你用任何你想要的东西, 也就是任何你想要的与那些变元元数相同的表达式, 代入它的自由变元时, 它仍然是一个证明. 因此
+      <math display="block">
+        <mtable columnalign="center">
+          <mtr>
+            <mtd>
+              <mrow>
+                <mrow>
+                  <msub><mi>A</mi><mn>1</mn></msub>
+                  <mo>&af;</mo>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow>
+                      <msub><mi>x</mi><mn>1</mn></msub>
+                      <mo>,</mo><mo>&hellip;</mo><mo>,</mo>
+                      <msub><mi>x</mi><mi>m</mi></msub>
+                    </mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                </mrow>
+                <mspace width="2ex"/><mi>true</mi></mrow>
+            </mtd>
+            <mtd><mo>&ctdot;</mo></mtd>
+            <mtd>
+              <mrow>
+                <mrow>
+                  <msub><mi>A</mi><mi>n</mi></msub>
+                  <mo>&af;</mo>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow>
+                      <msub><mi>x</mi><mn>1</mn></msub>
+                      <mo>,</mo><mo>&hellip;</mo><mo>,</mo>
+                      <msub><mi>x</mi><mi>m</mi></msub>
+                    </mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                </mrow>
+                <mspace width="2ex"/><mi>true</mi></mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd><mo>&dtdot;</mo></mtd>
+            <mtd>
+              <mrow/>
+            </mtd>
+            <mtd><mo>&utdot;</mo></mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow/>
+            </mtd>
+            <mtd>
+              <mrow>
+                <mrow><mi>A</mi><mo>&af;</mo>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow>
+                      <msub><mi>x</mi><mn>1</mn></msub>
+                      <mo>,</mo><mo>&hellip;</mo><mo>,</mo>
+                      <msub><mi>x</mi><mi>m</mi></msub>
+                    </mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                </mrow>
+                <mspace width="2ex"/><mi>prop</mi></mrow>
+            </mtd>
+            <mtd>
+              <mrow/>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+      是第一种形式的假言-一般判断的一个证明, 只要当你首先用与变元<math><mrow><msub><mi>x</mi><mn>1</mn></msub><mo>,</mo><mo>&hellip;</mo><mo>,</mo><msub><mi>x</mi><mi>m</mi></msub></mrow></math>分别具有相同元数的任意表达式<math><mrow><msub><mi>a</mi><mn>1</mn></msub><mo>,</mo><mo>&hellip;</mo><mo>,</mo><msub><mi>a</mi><mi>m</mi></msub></mrow></math>代入这些变元, 然后再用所得到的前件的代入实例的证明
+      <math display="block">
+        <mtable columnalign="center">
+          <mtr>
+            <mtd><mo>&vellip;</mo></mtd>
+            <mtd><mo>&hellip;</mo></mtd>
+            <mtd><mo>&vellip;</mo></mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow>
+                <mrow>
+                  <msub><mi>A</mi><mn>1</mn></msub>
+                  <mo>&af;</mo>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow>
+                      <msub><mi>a</mi><mn>1</mn></msub>
+                      <mo>,</mo><mo>&hellip;</mo><mo>,</mo>
+                      <msub><mi>a</mi><mi>m</mi></msub>
+                    </mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                </mrow>
+                <mspace width="2ex"/><mi>true</mi></mrow>
+            </mtd>
+            <mtd>
+              <mrow/>
+            </mtd>
+            <mtd>
+              <mrow>
+                <mrow>
+                  <msub><mi>A</mi><mi>n</mi></msub>
+                  <mo>&af;</mo>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow>
+                      <msub><mi>a</mi><mn>1</mn></msub>
+                      <mo>,</mo><mo>&hellip;</mo><mo>,</mo>
+                      <msub><mi>a</mi><mi>m</mi></msub>
+                    </mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                </mrow>
+                <mspace width="2ex"/><mi>true</mi></mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+      来补充它时, 它就成为一个直言证明
+      <math display="block">
+        <mtable columnalign="center">
+          <mtr>
+            <mtd><mo>&vellip;</mo></mtd>
+            <mtd><mo>&hellip;</mo></mtd>
+            <mtd><mo>&vellip;</mo></mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow>
+                <mrow>
+                  <msub><mi>A</mi><mn>1</mn></msub>
+                  <mo>&af;</mo>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow>
+                      <msub><mi>a</mi><mn>1</mn></msub>
+                      <mo>,</mo><mo>&hellip;</mo><mo>,</mo>
+                      <msub><mi>a</mi><mi>m</mi></msub>
+                    </mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                </mrow>
+                <mspace width="2ex"/><mi>true</mi></mrow>
+            </mtd>
+            <mtd>
+              <mrow/>
+            </mtd>
+            <mtd>
+              <mrow>
+                <mrow>
+                  <msub><mi>A</mi><mi>n</mi></msub>
+                  <mo>&af;</mo>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow>
+                      <msub><mi>a</mi><mn>1</mn></msub>
+                      <mo>,</mo><mo>&hellip;</mo><mo>,</mo>
+                      <msub><mi>a</mi><mi>m</mi></msub>
+                    </mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                </mrow>
+                <mspace width="2ex"/><mi>true</mi></mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd><mo>&dtdot;</mo></mtd>
+            <mtd>
+              <mrow/>
+            </mtd>
+            <mtd><mo>&utdot;</mo></mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow/>
+            </mtd>
+            <mtd>
+              <mrow>
+                <mrow><mi>A</mi><mo>&af;</mo>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow>
+                      <msub><mi>a</mi><mn>1</mn></msub>
+                      <mo>,</mo><mo>&hellip;</mo><mo>,</mo>
+                      <msub><mi>a</mi><mi>m</mi></msub>
+                    </mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                </mrow>
+                <mspace width="2ex"/><mi>prop</mi></mrow>
+            </mtd>
+            <mtd>
+              <mrow/>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+      对什么构成第二种形式的假言-一般判断的证明的解释是完全类似的.</p>
+    <p>推理与逻辑后承 (或者说假言判断) 之间的区别在于, 推理是逻辑后承的一个证明. 因此, 推理等同于假言证明. 现在, 当我们推理, 或者说证明时, 我们是从前提推出结论. 因此, 正如一个直言证明被说成是它的结论的一个证明, 一个假言证明被说成是从它的前提到它的结论的一个证明, 或者说一个推理. 这就清楚地表明了, 一方面是带有前提和结论的推理, 另一方面是带有前件和后件的逻辑后承, 二者之间有什么联系, 又有什么区别. 而区别恰恰在于, 正是一个逻辑后承的证明的存在, 把它的前件变成了所讨论的证明的前提, 把它的后件变成了该证明的结论. 例如, 如果<math><mi>A</mi></math>是一个命题, 那么
+      <math display="block">
+        <mrow>
+          <mrow><mi>A</mi><mspace width="2ex"/><mi>true</mi></mrow>
+          <mo>|</mo>
+          <mrow><mi>&bottom;</mi><mspace width="2ex"/><mi>true</mi></mrow>
+        </mrow>
+      </math>
+      是一个完全正当的逻辑后承, 以<math><mrow><mi>A</mi><mspace width="2ex"/><mi>true</mi></mrow></math>为前件, 以<math><mrow><mi>&bottom;</mi><mspace width="2ex"/><mi>true</mi></mrow></math>为后件, 但
+      <math display="block">
+        <mfrac displaystyle="true">
+          <mrow><mi>A</mi><mspace width="2ex"/><mi>true</mi></mrow>
+          <mrow><mi>&bottom;</mi><mspace width="2ex"/><mi>true</mi></mrow>
+        </mfrac>
+      </math>
+      不是一个推理, 也就是说, 不是一个有效的推理, 除非<math><mi>A</mi></math>为假. 只有在那种情况下, 才可以从前提<math><mrow><mi>A</mi><mspace width="2ex"/><mi>true</mi></mrow></math>推出结论<math><mrow><mi>&bottom;</mi><mspace width="2ex"/><mi>true</mi></mrow></math>.</p>
+    <p>现在让我们转到推理规则, 或者说证明规则, 以及它们的语义解释. 我将从推出的规则开始. 既然我把<math><mi>A</mi></math>是一个命题当作一种判断形式, 与<math><mi>A</mi></math>为真这种判断形式处于同等地位, 那么我们通常所说的形成规则也将算作推理规则, 不过这仅仅是一个术语问题. 所以让我们来看推出的形成规则.</p>
+    <p><i><math><mo>&sup;</mo></math>-形成.</i>
+      <math display="block">
+        <mfrac displaystyle="true">
+          <mrow>
+            <mrow><mi>A</mi><mspace width="2ex"/><mi>prop</mi></mrow>
+            <mspace width="8ex"/>
+            <mtable align="baseline 2">
+              <mtr>
+                <mtd>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow><mi>A</mi><mspace width="2ex"/><mi>true</mi></mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                </mtd>
+              </mtr>
+              <mtr>
+                <mtd>
+                  <mrow><mi>B</mi><mspace width="2ex"/><mi>prop</mi></mrow>
+                </mtd>
+              </mtr>
+            </mtable>
+          </mrow>
+          <mrow>
+            <mrow><mi>A</mi><mo>&sup;</mo><mi>B</mi></mrow>
+            <mspace width="2ex"/><mi>prop</mi></mrow>
+        </mfrac>
+      </math>
+      用话来说, 这条规则说的是, 如果<math><mi>A</mi></math>是一个命题, 并且在<math><mi>A</mi></math>为真的前提下<math><mi>B</mi></math>是一个命题, 那么<math><mrow><mi>A</mi><mo>&sup;</mo><mi>B</mi></mrow></math>是一个命题. 在第二个前提中, 我同样可以使用我在这一讲前面引入的逻辑后承记号
+      <math display="block">
+        <mrow>
+          <mrow><mi>A</mi><mspace width="2ex"/><mi>true</mi></mrow>
+          <mo>|</mo>
+          <mrow><mi>B</mi><mspace width="2ex"/><mi>prop</mi></mrow>
+        </mrow>
+        <mtext>,</mtext></math>
+      因为拥有这个逻辑后承的一个证明, 恰恰等于拥有从假设<math><mrow><mi>A</mi><mspace width="2ex"/><mi>true</mi></mrow></math>到<math><mrow><mi>B</mi><mspace width="2ex"/><mi>prop</mi></mrow></math>的一个假言证明. 但目前我将模仿Gentzen, 使用更具提示性的记号
+      <math display="block">
+        <mtable align="baseline 2">
+          <mtr>
+            <mtd>
+              <mrow><mo stretchy="false">(</mo>
+                <mrow><mi>A</mi><mspace width="2ex"/><mi>true</mi></mrow>
+                <mo stretchy="false">)</mo></mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mi>B</mi><mspace width="2ex"/><mi>prop</mi></mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+      当然, 我采用这两种记号中的哪一种并不重要. 无论如何, 意义都是一样的.</p>
+    <p><i>解释.</i> 推出形成规则是一条直接推理规则, 这意味着, 在假定你知道前提的情况下, 你必须不经任何中间步骤, 直接使结论对你自己成为自明的. 所以, 假定你确实知道前提, 也就是你知道命题<math><mi>A</mi></math>, 这就是说你知道什么算作它的一个验证, 并且你知道在<math><mi>A</mi></math>为真的假设之下<math><mi>B</mi></math>是一个命题. 我的义务是向你解释<math><mrow><mi>A</mi><mo>&sup;</mo><mi>B</mi></mrow></math>是什么命题. 因此, 我必须向你解释什么算作这个命题, 或者说问题, 的一个验证, 或者说解答. 这个解释是, 算作<math><mrow><mi>A</mi><mo>&sup;</mo><mi>B</mi></mrow></math>的一个验证的, 是在<math><mi>A</mi></math>为真的假设之下<math><mi>B</mi></math>为真的一个假言证明
+      <math display="block">
+        <mtable columnalign="center">
+          <mtr>
+            <mtd>
+              <mrow><mi>A</mi><mspace width="2ex"/><mi>true</mi></mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd><mo>&vellip;</mo></mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mi>B</mi><mspace width="2ex"/><mi>true</mi></mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+      在Kolmogorov解释中, 这样一个假言证明表现为一种在问题<math><mi>A</mi></math>能被解答的前提下解答问题<math><mi>B</mi></math>的方法, 也就是这样一种方法: 它与一种解答问题<math><mi>A</mi></math>的方法合在一起, 就成为一种解答问题<math><mi>B</mi></math>的方法. 刚才所给出的对推出意义的解释, 再次说明了概念优先次序的刚性: 假言判断 (或者说逻辑后承) 的概念和假言证明的概念必须在推出概念之前得到解释, 因为当你解释推出时, 它们已经被预设了.</p>
+    <p>给定了前面对推出意义的解释, 证成推出引入规则就不困难了.</p>
+    <p><i><math><mo>&sup;</mo></math>-引入.</i>
+      <math display="block">
+        <mfrac displaystyle="true">
+          <mtable align="baseline 2">
+            <mtr>
+              <mtd>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow><mi>A</mi><mspace width="2ex"/><mi>true</mi></mrow>
+                  <mo stretchy="false">)</mo></mrow>
+              </mtd>
+            </mtr>
+            <mtr>
+              <mtd>
+                <mrow><mi>B</mi><mspace width="2ex"/><mi>true</mi></mrow>
+              </mtd>
+            </mtr>
+          </mtable>
+          <mrow>
+            <mrow><mi>A</mi><mo>&sup;</mo><mi>B</mi></mrow>
+            <mspace width="2ex"/><mi>true</mi></mrow>
+        </mfrac>
+      </math>
+      正如你所看到的, 我是以标准的方式写它的, 不过, 当然, 仍然预设了<math><mi>A</mi></math>是一个命题, 并且在<math><mi>A</mi></math>为真的假设之下<math><mi>B</mi></math>是一个命题. 因此, 为了能够把握它的结论, 你必须知道形成规则的前提<em>和</em>引入规则的前提.</p>
+    <p><i>解释.</i> 同样, 推出引入规则是一条直接推理规则, 这意味着, 在承认你知道前提的情况下, 也就是在承认你拥有从假设<math><mi>A</mi></math>为真到<math><mi>B</mi></math>为真的一个假言证明的情况下, 你必须直接使结论对你自己成为自明的. 根据推出的定义, 这样一个证明不过是命题<math><mrow><mi>A</mi><mo>&sup;</mo><mi>B</mi></mrow></math>的一个验证. 而为了有权判断<math><mrow><mi>A</mi><mo>&sup;</mo><mi>B</mi></mrow></math>为真, 你必须知道的是什么呢? 你必须知道如何为你自己得到<math><mrow><mi>A</mi><mo>&sup;</mo><mi>B</mi></mrow></math>的一个验证. 但既然你已经拥有了它, 你当然知道如何获得它: 只要拿出你已经有的东西就行了. 这条特定的规则中所能看到的就是这些. 请注意, 它的证成再次依赖于这样一条原则: 如果某件事已经做到了, 那么它就能做到.</p>
+    <p>接下来我们来到推出的消去规则, 我将以标准的方式把它表述为modus ponens, 不过, 如果你希望所有消去规则都遵循同一个模式, 也就是由假, 析取和存在的消去规则所展示的模式, 那么你还应该考虑另一种表述, Schroeder-Heister已经考虑过它. 但在这些讲座中, 我只好满足于标准的表述.</p>
+    <p><i><math><mo>&sup;</mo></math>-消去.</i>
+      <math display="block">
+        <mfrac displaystyle="true">
+          <mrow>
+            <mrow>
+              <mrow><mi>A</mi><mo>&sup;</mo><mi>B</mi></mrow>
+              <mspace width="2ex"/><mi>true</mi></mrow>
+            <mspace width="8ex"/>
+            <mrow><mi>A</mi><mspace width="2ex"/><mi>true</mi></mrow>
+          </mrow>
+          <mrow><mi>B</mi><mspace width="2ex"/><mi>true</mi></mrow>
+        </mfrac>
+      </math>
+      当然, 这里仍然假定了<math><mi>A</mi></math>是一个命题, 并且在<math><mi>A</mi></math>为真的前提下<math><mi>B</mi></math>是一个命题.</p>
+    <p><i>解释.</i> 这是一条直接推理规则, 所以假定你知道前提, 也就是你拥有它们的证明
+      <math display="block">
+        <mtable columnalign="center">
+          <mtr>
+            <mtd><mo>&vellip;</mo></mtd>
+            <mtd><mtext>和</mtext></mtd>
+            <mtd><mo>&vellip;</mo></mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow>
+                <mrow><mi>A</mi><mo>&sup;</mo><mi>B</mi></mrow>
+                <mspace width="2ex"/><mi>true</mi></mrow>
+            </mtd>
+            <mtd>
+              <mrow/>
+            </mtd>
+            <mtd>
+              <mrow><mi>A</mi><mspace width="2ex"/><mi>true</mi></mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+      而我将试着使结论对你成为自明的. 现在, 根据证明概念和真的概念的定义, 第一个前提的证明就是知道如何验证命题<math><mrow><mi>A</mi><mo>&sup;</mo><mi>B</mi></mrow></math>. 所以, 把你的这个知识付诸实践. 你最终得到的是<math><mrow><mi>A</mi><mo>&sup;</mo><mi>B</mi></mrow></math>的一个验证, 而由于推出的定义方式, 这个验证不过是从假设<math><mi>A</mi></math>为真到<math><mi>B</mi></math>为真的一个假言证明
+      <math display="block">
+        <mtable columnalign="center">
+          <mtr>
+            <mtd>
+              <mrow><mi>A</mi><mspace width="2ex"/><mi>true</mi></mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd><mo>&vellip;</mo></mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mi>B</mi><mspace width="2ex"/><mi>true</mi></mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+      现在拿出你对右边前提的证明, 把它接到<math><mrow><mi>A</mi><mo>&sup;</mo><mi>B</mi></mrow></math>的验证上. 于是你就得到了结论<math><mi>B</mi></math>为真的一个直言证明
+      <math display="block">
+        <mtable columnalign="center">
+          <mtr>
+            <mtd><mo>&vellip;</mo></mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mi>A</mi><mspace width="2ex"/><mi>true</mi></mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd><mo>&vellip;</mo></mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mi>B</mi><mspace width="2ex"/><mi>true</mi></mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+      当然, 这里我隐含地使用了这样一条原则: 如果你用一个假言证明的假设的证明来补充它, 那么你就得到了它的结论的一个证明. 但这是假言证明的本性: 正是这个性质使一个假言证明成其所是. 所以现在你有了一个<math><mi>B</mi></math>为真的证明, 这个证明就是知道如何验证<math><mi>B</mi></math>. 再把它付诸实践, 你最终就得到了<math><mi>B</mi></math>的一个验证. 这就完成了我对如何验证命题<math><mi>B</mi></math>的解释.</p>
+    <p>在我对推出消去规则的语义解释过程中, 我进行了某些变换, 它们非常像Prawitz意义上的推出归约. 实际上, 我已经解释了这种句法变换的语义作用. 它在意义理论中所属的位置, 恰恰就在推出消去规则的语义解释, 或者说证成之中. 类似地, 其他逻辑常项的归约规则也用于解释与那些常项相关联的消去规则. 看出归约规则与消去规则的语义解释之间关系的关键是: 通过把你的一个关于某命题为真的证明付诸实践来验证这个命题, 对应于把一个自然演绎归约为引入形式并删去最后一个推理. 这里认定了 (事实上也确实如此) 引入是这样一种推理, 在其中, 你从拥有一个命题的验证, 得出你知道如何验证它. 特别地, 借助一个以modus ponens的应用结尾的<math><mi>B</mi></math>为真的证明
+      <math display="block">
+        <mfrac displaystyle="true">
+          <mrow>
+            <mfrac linethickness="0" displaystyle="true"><mo>&vellip;</mo>
+              <mrow>
+                <mrow><mi>A</mi><mo>&sup;</mo><mi>B</mi></mrow>
+                <mspace width="2ex"/><mi>true</mi></mrow>
+            </mfrac>
+            <mspace width="8ex"/>
+            <mfrac linethickness="0" displaystyle="true"><mo>&vellip;</mo>
+              <mrow><mi>A</mi><mspace width="2ex"/><mi>true</mi></mrow>
+            </mfrac>
+          </mrow>
+          <mrow><mi>B</mi><mspace width="2ex"/><mi>true</mi></mrow>
+        </mfrac>
+      </math>
+      来验证命题<math><mi>B</mi></math>, 对应于先把左边前提的证明归约为引入形式
+      <math display="block">
+        <mfrac displaystyle="true">
+          <mrow>
+            <mfrac displaystyle="true">
+              <mtable columnalign="center">
+                <mtr>
+                  <mtd>
+                    <mrow><mo stretchy="false">(</mo>
+                      <mrow><mi>A</mi><mspace width="2ex"/><mi>true</mi></mrow>
+                      <mo stretchy="false">)</mo></mrow>
+                  </mtd>
+                </mtr>
+                <mtr>
+                  <mtd><mo>&vellip;</mo></mtd>
+                </mtr>
+                <mtr>
+                  <mtd>
+                    <mrow><mi>B</mi><mspace width="2ex"/><mi>true</mi></mrow>
+                  </mtd>
+                </mtr>
+              </mtable>
+              <mrow>
+                <mrow><mi>A</mi><mo>&sup;</mo><mi>B</mi></mrow>
+                <mspace width="2ex"/><mi>true</mi></mrow>
+            </mfrac>
+            <mspace width="8ex"/>
+            <mfrac linethickness="0" displaystyle="true"><mo>&vellip;</mo>
+              <mrow><mi>A</mi><mspace width="2ex"/><mi>true</mi></mrow>
+            </mfrac>
+          </mrow>
+          <mrow><mi>B</mi><mspace width="2ex"/><mi>true</mi></mrow>
+        </mfrac>
+      </math>
+      然后进行一次Prawitz意义上的推出归约, 其结果是证明
+      <math display="block">
+        <mtable columnalign="center">
+          <mtr>
+            <mtd><mo>&vellip;</mo></mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mi>A</mi><mspace width="2ex"/><mi>true</mi></mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd><mo>&vellip;</mo></mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mi>B</mi><mspace width="2ex"/><mi>true</mi></mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+      最后再把后一个证明归约为引入形式, 并删去它的最后一个推理, 即引入推理. 这就是推出消去规则的语义解释在句法上的对应物.</p>
+    <p>其余逻辑规律的证成遵循同样的模式. 接下来让我来看合取的规则.</p>
+    <p><i><math><mo>&amp;</mo></math>-形成.</i>
+      <math display="block">
+        <mfrac displaystyle="true">
+          <mrow>
+            <mrow><mi>A</mi><mspace width="2ex"/><mi>prop</mi></mrow>
+            <mspace width="8ex"/>
+            <mrow><mi>B</mi><mspace width="2ex"/><mi>prop</mi></mrow>
+          </mrow>
+          <mrow>
+            <mrow><mi>A</mi><mo>&amp;</mo><mi>B</mi></mrow>
+            <mspace width="2ex"/><mi>prop</mi></mrow>
+        </mfrac>
+      </math>
+    </p>
+    <p><i>解释.</i> 同样, 假定你知道前提, 而我将向你解释结论, 也就是我将告诉你什么算作<math><mrow><mi>A</mi><mo>&amp;</mo><mi>B</mi></mrow></math>的一个验证. 这个解释是, <math><mrow><mi>A</mi><mo>&amp;</mo><mi>B</mi></mrow></math>的一个验证由一个<math><mi>A</mi></math>为真的证明和一个<math><mi>B</mi></math>为真的证明组成,
+      <math display="block">
+        <mtable columnalign="center">
+          <mtr>
+            <mtd><mo>&vellip;</mo></mtd>
+            <mtd><mtext>和</mtext></mtd>
+            <mtd><mo>&vellip;</mo></mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mi>A</mi><mspace width="2ex"/><mi>true</mi></mrow>
+            </mtd>
+            <mtd>
+              <mrow/>
+            </mtd>
+            <mtd>
+              <mrow><mi>B</mi><mspace width="2ex"/><mi>true</mi></mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+      也就是由一种验证<math><mi>A</mi></math>的方法和一种验证<math><mi>B</mi></math>的方法组成. 在Kolmogorov解释中, <math><mrow><mi>A</mi><mo>&amp;</mo><mi>B</mi></mrow></math>表现为这样一个问题: 你通过既构造一种解答<math><mi>A</mi></math>的方法, 又构造一种解答<math><mi>B</mi></math>的方法来解答它.</p>
+    <p><i><math><mo>&amp;</mo></math>-引入.</i>
+      <math display="block">
+        <mfrac displaystyle="true">
+          <mrow>
+            <mrow><mi>A</mi><mspace width="2ex"/><mi>true</mi></mrow>
+            <mspace width="8ex"/>
+            <mrow><mi>B</mi><mspace width="2ex"/><mi>true</mi></mrow>
+          </mrow>
+          <mrow>
+            <mrow><mi>A</mi><mo>&amp;</mo><mi>B</mi></mrow>
+            <mspace width="2ex"/><mi>true</mi></mrow>
+        </mfrac>
+      </math>
+      这里形成规则的前提仍然有效, 尽管没有明确写出来, 这就是说, 仍然假定<math><mi>A</mi></math>和<math><mi>B</mi></math>是命题.</p>
+    <p><i>解释.</i> 假定你知道前提, 也就是你拥有它们的证明
+      <math display="block">
+        <mtable columnalign="center">
+          <mtr>
+            <mtd><mo>&vellip;</mo></mtd>
+            <mtd><mtext>和</mtext></mtd>
+            <mtd><mo>&vellip;</mo></mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mi>A</mi><mspace width="2ex"/><mi>true</mi></mrow>
+            </mtd>
+            <mtd>
+              <mrow/>
+            </mtd>
+            <mtd>
+              <mrow><mi>B</mi><mspace width="2ex"/><mi>true</mi></mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+      由于刚才解释过的合取的意义, 这意味着你已经验证了<math><mrow><mi>A</mi><mo>&amp;</mo><mi>B</mi></mrow></math>. 那么, 根据如果某件事已经做到了, 那么它就能做到这一原则, 你当然能, 或者说知道如何, 验证命题<math><mrow><mi>A</mi><mo>&amp;</mo><mi>B</mi></mrow></math>. 而这恰恰是你为了有权判断<math><mrow><mi>A</mi><mo>&amp;</mo><mi>B</mi></mrow></math>为真而需要知道的.</p>
+    <p>如果你希望合取的消去规则展示出与假, 析取和存在的消去规则相同的模式, 就应该以不同的方式表述它, 但在它的标准表述中, 它是这样的.</p>
+    <p><i><math><mo>&amp;</mo></math>-消去.</i>
+      <math display="block">
+        <mrow>
+          <mfrac displaystyle="true">
+            <mrow>
+              <mrow><mi>A</mi><mo>&amp;</mo><mi>B</mi></mrow>
+              <mspace width="2ex"/><mi>true</mi></mrow>
+            <mrow><mi>A</mi><mspace width="2ex"/><mi>true</mi></mrow>
+          </mfrac>
+          <mspace width="16ex"/>
+          <mfrac displaystyle="true">
+            <mrow>
+              <mrow><mi>A</mi><mo>&amp;</mo><mi>B</mi></mrow>
+              <mspace width="2ex"/><mi>true</mi></mrow>
+            <mrow><mi>B</mi><mspace width="2ex"/><mi>true</mi></mrow>
+          </mfrac>
+        </mrow>
+      </math>
+      因此, 在这种表述中, 有两条规则, 而不只是一条. 而且, 当然, 仍然预设了<math><mi>A</mi></math>和<math><mi>B</mi></math>是命题.</p>
+    <p><i>解释.</i> 我只需解释其中一条规则, 比如说第一条, 因为另一条的解释是完全类似的. 为此, 假定你知道前提, 而我将向你解释结论, 这就是说, 我将解释如何验证<math><mi>A</mi></math>. 你是这样做的. 首先用你对前提的知识得到<math><mrow><mi>A</mi><mo>&amp;</mo><mi>B</mi></mrow></math>的一个验证. 根据刚才解释过的合取的意义, 这个验证由一个<math><mi>A</mi></math>为真的证明以及一个<math><mi>B</mi></math>为真的证明组成,
+      <math display="block">
+        <mtable columnalign="center">
+          <mtr>
+            <mtd><mo>&vellip;</mo></mtd>
+            <mtd><mtext>和</mtext></mtd>
+            <mtd><mo>&vellip;</mo></mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mi>A</mi><mspace width="2ex"/><mi>true</mi></mrow>
+            </mtd>
+            <mtd>
+              <mrow/>
+            </mtd>
+            <mtd>
+              <mrow><mi>B</mi><mspace width="2ex"/><mi>true</mi></mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+      现在选出这两个证明中的第一个. 根据证明和真的概念的定义, 那个证明就是知道如何验证<math><mi>A</mi></math>. 所以, 把它付诸实践, 你最终就得到了<math><mi>A</mi></math>的一个验证. 这就完成了对合取规则的解释.</p>
+    <p>下一个要处理的逻辑运算是析取. 而且, 一如既往, 必须首先解释形成规则.</p>
+    <p><i><math><mo>&or;</mo></math>-形成.</i>
+      <math display="block">
+        <mfrac displaystyle="true">
+          <mrow>
+            <mrow><mi>A</mi><mspace width="2ex"/><mi>prop</mi></mrow>
+            <mspace width="8ex"/>
+            <mrow><mi>B</mi><mspace width="2ex"/><mi>prop</mi></mrow>
+          </mrow>
+          <mrow>
+            <mrow><mi>A</mi><mo>&or;</mo><mi>B</mi></mrow>
+            <mspace width="2ex"/><mi>prop</mi></mrow>
+        </mfrac>
+      </math>
+    </p>
+    <p><i>解释.</i> 为了证成它, 假定你知道前提, 也就是你知道验证<math><mi>A</mi></math>是什么, 也知道验证<math><mi>B</mi></math>是什么. 在这个假定之下, 我通过说<math><mrow><mi>A</mi><mo>&or;</mo><mi>B</mi></mrow></math>的一个验证要么是一个<math><mi>A</mi></math>为真的证明, 要么是一个<math><mi>B</mi></math>为真的证明,
+      <math display="block">
+        <mtable columnalign="center">
+          <mtr>
+            <mtd><mo>&vellip;</mo></mtd>
+            <mtd><mtext>或</mtext></mtd>
+            <mtd><mo>&vellip;</mo></mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mi>A</mi><mspace width="2ex"/><mi>true</mi></mrow>
+            </mtd>
+            <mtd>
+              <mrow/>
+            </mtd>
+            <mtd>
+              <mrow><mi>B</mi><mspace width="2ex"/><mi>true</mi></mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+      来向你解释<math><mrow><mi>A</mi><mo>&or;</mo><mi>B</mi></mrow></math>是什么命题. 因此, 用Kolmogorov解释的措辞来说, 问题<math><mrow><mi>A</mi><mo>&or;</mo><mi>B</mi></mrow></math>的一个解答要么是一种解答问题<math><mi>A</mi></math>的方法, 要么是一种解答问题<math><mi>B</mi></math>的方法.</p>
+    <p><i><math><mo>&or;</mo></math>-引入.</i>
+      <math display="block">
+        <mrow>
+          <mfrac displaystyle="true">
+            <mrow><mi>A</mi><mspace width="2ex"/><mi>true</mi></mrow>
+            <mrow>
+              <mrow><mi>A</mi><mo>&or;</mo><mi>B</mi></mrow>
+              <mspace width="2ex"/><mi>true</mi></mrow>
+          </mfrac>
+          <mspace width="16ex"/>
+          <mfrac displaystyle="true">
+            <mrow><mi>B</mi><mspace width="2ex"/><mi>true</mi></mrow>
+            <mrow>
+              <mrow><mi>A</mi><mo>&or;</mo><mi>B</mi></mrow>
+              <mspace width="2ex"/><mi>true</mi></mrow>
+          </mfrac>
+        </mrow>
+      </math>
+      在这两条规则中, 形成规则的前提, 即<math><mi>A</mi></math>和<math><mi>B</mi></math>是命题, 仍然有效.</p>
+    <p><i>解释.</i> 假定你知道第一条析取引入规则的前提, 也就是你已经证明了, 或者说拥有一个证明来证明, <math><mi>A</mi></math>为真这个判断. 根据析取的定义, 这个证明是命题<math><mrow><mi>A</mi><mo>&or;</mo><mi>B</mi></mrow></math>的一个验证. 因此, 根据如果某件事已经做到了, 那么它就能做到这一原则, 你当然能, 或者说知道如何, 验证命题<math><mrow><mi>A</mi><mo>&or;</mo><mi>B</mi></mrow></math>. 而正是这个知识, 你通过判断这条规则的结论, 也就是判断命题<math><mrow><mi>A</mi><mo>&or;</mo><mi>B</mi></mrow></math>为真来表达. 对第二条析取引入规则的解释是完全类似的.</p>
+    <p><i><math><mo>&or;</mo></math>-消去.</i>
+      <math display="block">
+        <mfrac displaystyle="true">
+          <mrow>
+            <mrow>
+              <mrow><mi>A</mi><mo>&or;</mo><mi>B</mi></mrow>
+              <mspace width="2ex"/><mi>true</mi></mrow>
+            <mspace width="8ex"/>
+            <mtable align="baseline 2">
+              <mtr>
+                <mtd>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow><mi>A</mi><mspace width="2ex"/><mi>true</mi></mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                </mtd>
+              </mtr>
+              <mtr>
+                <mtd>
+                  <mrow><mi>C</mi><mspace width="2ex"/><mi>true</mi></mrow>
+                </mtd>
+              </mtr>
+            </mtable>
+            <mspace width="8ex"/>
+            <mtable align="baseline 2">
+              <mtr>
+                <mtd>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow><mi>B</mi><mspace width="2ex"/><mi>true</mi></mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                </mtd>
+              </mtr>
+              <mtr>
+                <mtd>
+                  <mrow><mi>C</mi><mspace width="2ex"/><mi>true</mi></mrow>
+                </mtd>
+              </mtr>
+            </mtable>
+          </mrow>
+          <mrow><mi>C</mi><mspace width="2ex"/><mi>true</mi></mrow>
+        </mfrac>
+      </math>
+      这里不仅预设了<math><mi>A</mi></math>和<math><mi>B</mi></math>是命题, 而且预设了在<math><mrow><mi>A</mi><mo>&or;</mo><mi>B</mi></mrow></math>为真的前提下<math><mi>C</mi></math>是一个命题. 请注意, 在析取消去规则的这种表述中, <math><mi>C</mi></math>被预设为一个命题, 不是无条件地, 而仅仅是在<math><mrow><mi>A</mi><mo>&or;</mo><mi>B</mi></mrow></math>为真的假设之下. 除此之外, 它就和Gentzen的规则一样.</p>
+    <p><i>解释.</i> 假定你知道, 或者说已经证明了, 前提. 根据真的定义, 你对第一个前提的知识就是知道如何验证命题<math><mrow><mi>A</mi><mo>&or;</mo><mi>B</mi></mrow></math>. 把你的这个知识付诸实践. 根据析取的定义, 你最终要么得到一个<math><mi>A</mi></math>为真的证明, 要么得到一个<math><mi>B</mi></math>为真的证明,
+      <math display="block">
+        <mtable columnalign="center">
+          <mtr>
+            <mtd><mo>&vellip;</mo></mtd>
+            <mtd><mtext>或</mtext></mtd>
+            <mtd><mo>&vellip;</mo></mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mi>A</mi><mspace width="2ex"/><mi>true</mi></mrow>
+            </mtd>
+            <mtd>
+              <mrow/>
+            </mtd>
+            <mtd>
+              <mrow><mi>B</mi><mspace width="2ex"/><mi>true</mi></mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+      在第一种情况下, 把<math><mi>A</mi></math>为真的证明接到你已经拥有的对第二个前提的证明上, 后者是在<math><mi>A</mi></math>为真的假设之下<math><mi>C</mi></math>为真的一个假言证明,
+      <math display="block">
+        <mtable columnalign="center">
+          <mtr>
+            <mtd>
+              <mrow><mi>A</mi><mspace width="2ex"/><mi>true</mi></mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd><mo>&vellip;</mo></mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mi>C</mi><mspace width="2ex"/><mi>true</mi></mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+      于是你就得到了<math><mi>C</mi></math>为真的一个直言的, 或者说非假言的证明,
+      <math display="block">
+        <mtable columnalign="center">
+          <mtr>
+            <mtd><mo>&vellip;</mo></mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mi>A</mi><mspace width="2ex"/><mi>true</mi></mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd><mo>&vellip;</mo></mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mi>C</mi><mspace width="2ex"/><mi>true</mi></mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+      同样, 根据真的定义, 这个证明就是知道如何验证命题<math><mi>C</mi></math>. 所以, 把你的这个知识付诸实践, 你就验证了<math><mi>C</mi></math>. 在第二种情况下, 把<math><mi>B</mi></math>为真的证明 (它是你把对第一个前提的知识付诸实践的结果) 接到你已经拥有的对第三个前提的证明上, 后者是在<math><mi>B</mi></math>为真的假设之下<math><mi>C</mi></math>为真的一个假言证明,
+      <math display="block">
+        <mtable columnalign="center">
+          <mtr>
+            <mtd>
+              <mrow><mi>B</mi><mspace width="2ex"/><mi>true</mi></mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd><mo>&vellip;</mo></mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mi>C</mi><mspace width="2ex"/><mi>true</mi></mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+      于是你就得到了<math><mi>C</mi></math>为真的一个直言证明,
+      <math display="block">
+        <mtable columnalign="center">
+          <mtr>
+            <mtd><mo>&vellip;</mo></mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mi>B</mi><mspace width="2ex"/><mi>true</mi></mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd><mo>&vellip;</mo></mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mi>C</mi><mspace width="2ex"/><mi>true</mi></mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+      与第一种情况一样, 根据真的定义, 这个证明就是知道如何验证命题<math><mi>C</mi></math>. 所以, 把这个知识付诸实践, 你就验证了<math><mi>C</mi></math>. 这就完成了我对如何验证命题<math><mi>C</mi></math>的解释, 而这恰恰是你为了有权推出结论<math><mi>C</mi></math>为真而需要知道的.</p>
+    <p><i><math><mi>&bottom;</mi></math>-形成.</i>
+      <math display="block">
+        <mrow><mi>&bottom;</mi><mspace width="2ex"/><mi>prop</mi></mrow>
+      </math>
+    </p>
+    <p><i>解释.</i> 这是一条公理, 但不是就其作为单纯的图式而言: 要成为一条公理, 它必须被弄成自明的. 而为了使它自明, 我必须解释什么算作<math><mi>&bottom;</mi></math>的一个验证. 这个解释是, 没有任何东西算作命题<math><mi>&bottom;</mi></math>的一个验证. 在任何条件下它都不为真. 像在Kolmogorov解释中那样把<math><mi>&bottom;</mi></math>看作一个问题, 它就是被定义为没有解答的那个问题.</p>
+    <p>引入是这样一种推理, 在其中, 你根据你已经验证了一个命题, 也就是你拥有它的一个验证, 而得出这个命题为真, 或者说能被验证. 因此, 由于<math><mi>&bottom;</mi></math>是通过规定没有任何东西算作它的验证而定义的, 所以假没有引入规则.</p>
+    <p><i><math><mi>&bottom;</mi></math>-消去.</i>
+      <math display="block">
+        <mfrac displaystyle="true">
+          <mrow><mi>&bottom;</mi><mspace width="2ex"/><mi>true</mi></mrow>
+          <mrow><mi>C</mi><mspace width="2ex"/><mi>true</mi></mrow>
+        </mfrac>
+      </math>
+      这里, 与析取消去规则类似, <math><mi>C</mi></math>被预设为一个命题, 不是无条件地, 而仅仅是在<math><mi>&bottom;</mi></math>为真的假设之下. 这是与Gentzen对ex falso quodlibet的表述的唯一分歧.</p>
+    <p><i>解释.</i> 当你按这条规则进行推理时, 你承诺在被提供一个<math><mi>&bottom;</mi></math>为真的证明时, 也就是 (根据真的定义) 在被提供一种验证<math><mi>&bottom;</mi></math>的方法时, 验证命题<math><mi>C</mi></math>. 但这是你可以放心作出的承诺, 因为根据假的定义, 没有任何东西算作<math><mi>&bottom;</mi></math>的一个验证. 因此<math><mi>&bottom;</mi></math>为假, 也就是不能被验证, 因而你不可能被提供一个<math><mi>&bottom;</mi></math>为真的证明. 请注意这里从命题<math><mi>&bottom;</mi></math>的假到<math><mi>&bottom;</mi></math>为真这个判断的不可证性的这一步. 因此, 当你按假消去规则进行推理时, 你所作的承诺就像是说
+      <math display="block"><mtext>如果你能做到某某事, 我就把我的帽子吃掉</mtext><mtext>,</mtext></math>
+      其中某某事是你知道 (也就是确信) 不可能做到的事.</p>
+    <p>请注意, 假消去规则的证成仅仅依赖于<math><mi>&bottom;</mi></math>为假这一知识. 因此, 如果<math><mi>A</mi></math>是一个命题 (不一定是<math><mi>&bottom;</mi></math>), 并且在<math><mi>A</mi></math>为真的前提下<math><mi>C</mi></math>是一个命题, 那么推理
+      <math display="block">
+        <mfrac displaystyle="true">
+          <mrow><mi>A</mi><mspace width="2ex"/><mi>true</mi></mrow>
+          <mrow><mi>C</mi><mspace width="2ex"/><mi>true</mi></mrow>
+        </mfrac>
+      </math>
+      只要<math><mi>A</mi></math>为假就是有效的. 选择<math><mi>C</mi></math>为<math><mi>&bottom;</mi></math>, 我们就可以通过推出引入得出, 只要<math><mi>A</mi></math>为假, <math><mrow><mi>A</mi><mo>&sup;</mo><mi>&bottom;</mi></mrow></math>就为真. 反过来, 如果<math><mrow><mi>A</mi><mo>&sup;</mo><mi>&bottom;</mi></mrow></math>为真并且<math><mi>A</mi></math>为真, 那么根据modus ponens, <math><mi>&bottom;</mi></math>就会为真, 而它并不为真. 因此, 如果<math><mrow><mi>A</mi><mo>&sup;</mo><mi>&bottom;</mi></mrow></math>为真, 那么<math><mi>A</mi></math>为假. 这两个事实合在一起, 证成了直觉主义逻辑中通常所作的那个名义定义, 即把<math><mi>A</mi></math>的否定<math><mrow><mo>&sim;</mo><mi>A</mi></mrow></math>定义为<math><mrow><mi>A</mi><mo>&sup;</mo><mi>&bottom;</mi></mrow></math>. 然而, <math><mi>A</mi></math>为假当且仅当<math><mrow><mo>&sim;</mo><mi>A</mi></mrow></math>为真这一事实, 不应诱使人通过说
+      <math display="block">
+        <mrow><mi>A</mi><mtext>为假</mtext></mrow>
+      </math>
+      意味着
+      <math display="block">
+        <mrow>
+          <mrow><mo>&sim;</mo><mi>A</mi></mrow>
+          <mtext>为真</mtext></mrow>
+      </math>
+      来定义否认的概念. 命题<math><mi>A</mi></math>为假仍然意味着不可能验证<math><mi>A</mi></math>, 而这是一个不能被归结为否定 (也就是命题的否定) 和真这两个概念的概念. 在概念优先次序中, 否认先于否定, 正如逻辑后承先于推出, 以及一个判断所能具有的那种一般性先于全称量化.</p>
+    <p>正如我刚才所说的话中所隐含的,
+      <math display="block">
+        <mtable columnalign="left">
+          <mtr>
+            <mtd>
+              <mrow><mi>A</mi><mtext>为假</mtext></mrow>
+            </mtd>
+            <mtd><mo>=</mo></mtd>
+            <mtd>
+              <mrow><mi>A</mi><mtext>不为真</mtext></mrow>
+            </mtd>
+            <mtd><mo>=</mo></mtd>
+            <mtd>
+              <mrow><mi>A</mi><mtext>不可验证</mtext></mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow/>
+            </mtd>
+            <mtd><mo>=</mo></mtd>
+            <mtd>
+              <mrow><mi>A</mi><mtext>不能被验证</mtext></mrow>
+            </mtd>
+            <mtd>
+              <mrow/>
+            </mtd>
+            <mtd>
+              <mrow/>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+    </p>
+    <p>此外, 在证成假消去规则的过程中, 我证明了<math><mi>&bottom;</mi></math>为假, 也就是<math><mi>&bottom;</mi></math>不为真. 现在请记住, 在这一讲的一开始, 我们就使自己确信了, 一个命题为真当且仅当它为真这个判断是可证的. 因此, 对两边取否定, 一个命题为假当且仅当它为真这个判断不能被证明, 也就是不可证. 沿一个方向使用这一点, 我们就可以从已经确立的<math><mi>&bottom;</mi></math>的假得出, <math><mi>&bottom;</mi></math>为真这个判断是不可证的. 如果你愿意, 这就是一个绝对一致性证明: 它是关于贯穿这些讲座的那个不受限制的可证性 (或者说可知性) 概念的一个一致性证明. 而
+      <math display="block">
+        <mrow>
+          <mrow><mo stretchy="false">(</mo>
+            <mrow><mi>&bottom;</mi><mtext>为真</mtext></mrow>
+            <mo stretchy="false">)</mo></mrow>
+          <mtext>是不可证的</mtext></mrow>
+      </math>
+      就是表达绝对一致性 (如果我可以这样称呼它的话) 的判断. 通过我这一连串的解释, 我希望我已经成功地使它成为自明的.</p>
+    <p>绝对一致性随之带来的一个推论是任何由正确的, 或者说有效的, 推理规则构成的系统的相对一致性. 也就是说, 假设你有某个形式系统, 一个推理规则的系统, 并且你在该系统中有<math><mi>&bottom;</mi></math>为真这个判断的一个形式证明. 由于绝对一致性, 也就是<math><mi>&bottom;</mi></math>为真这个判断的不可证性, 那个形式证明尽管在形式上是正确的, 却不是证明, 也就是说, 不是一个真正的证明. 这怎么会发生呢? 既然一个形式证明是一条形式上直接的推理, 也就是该系统的推理规则的实例, 所构成的链, 这只可能是由于某条推理规则是不正确的. 因此, 如果你有一个形式系统, 并且你已经使自己确信了属于它的推理规则的正确性, 那么你就可以肯定<math><mi>&bottom;</mi></math>为真这个判断不能在该系统中被证明. 这意味着, 一致性问题实际上是推理规则的正确性问题, 并且在某个阶段, 你无法避免必须使自己确信它们的正确性. 当然, 如果你随便拿一个形式系统, 也许你能为它进行一个元数学的一致性证明, 但那个一致性证明将依赖于你在该证明中所使用的推理原则的直觉上的正确性, 这意味着你仍然是在依赖某些推理形式的正确性. 因此, 一致性问题实际上是你在推理中 (有意识地或无意识地) 所遵循的推理规则的正确性问题.</p>
+    <p>在这段关于一致性的离题话之后, 我们必须回到推理规则的语义解释上来. 剩下的是量词规则.</p>
+    <p><i><math><mo>&forall;</mo></math>-形成.</i>
+      <math display="block">
+        <mfrac displaystyle="true">
+          <mrow>
+            <mrow><mi>A</mi><mo>&af;</mo>
+              <mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow>
+            </mrow>
+            <mspace width="2ex"/><mi>prop</mi></mrow>
+          <mrow>
+            <mrow>
+              <mrow><mo stretchy="false">(</mo>
+                <mrow><mo>&forall;</mo><mi>x</mi></mrow>
+                <mo stretchy="false">)</mo></mrow>
+              <mrow><mi>A</mi><mo>&af;</mo>
+                <mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow>
+              </mrow>
+            </mrow>
+            <mspace width="2ex"/><mi>prop</mi></mrow>
+        </mfrac>
+      </math>
+    </p>
+    <p><i>解释.</i> 这条规则的前提是一个其中有一般性的判断. 如果我要把这一点明确表示出来, 我就必须把它写成
+      <math display="block">
+        <mrow>
+          <msub><mo>|</mo><mi>x</mi></msub>
+          <mrow>
+            <mrow><mi>A</mi><mo>&af;</mo>
+              <mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow>
+            </mrow>
+            <mspace width="2ex"/><mi>prop</mi></mrow>
+        </mrow>
+        <mtext>.</mtext></math>
+      它是一个其中有一般性, 但不带假设的判断. 而请记住知道这样一个判断是什么: 那就是拥有它的一个自由变元证明. 现在, 假定你确实知道这条规则的前提, 也就是你拥有<math><mrow><mi>A</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></mrow></math>是一个命题这个判断的一个自由变元证明. 在这个假定之下, 我通过规定命题<math><mrow><mrow><mo stretchy="false">(</mo><mrow><mo>&forall;</mo><mi>x</mi></mrow><mo stretchy="false">)</mo></mrow><mrow><mi>A</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></mrow></mrow></math>的一个验证由一个<math><mrow><mi>A</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></mrow></math>为真的自由变元证明组成来向你解释结论, 用图来表示就是
+      <math display="block">
+        <mfrac linethickness="0" displaystyle="true"><mo>&vellip;</mo>
+          <mrow>
+            <mrow><mi>A</mi><mo>&af;</mo>
+              <mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow>
+            </mrow>
+            <mspace width="2ex"/><mi>true</mi></mrow>
+        </mfrac>
+      </math>
+      根据定义, 那是这样一个证明, 其中变元<math><mi>x</mi></math>可以被替换为任何你想要的东西, 也就是任何你想要的与变元<math><mi>x</mi></math>元数相同的表达式. 因此, 如果<math><mi>x</mi></math>是一个取遍完全表达式的变元, 那么你必须用一个完全表达式代入它; 如果它取遍某个元数的不完全表达式, 情况也类似. 在Kolmogorov解释中, 对全称量词意义的解释会这样措辞: <math><mrow><mrow><mo stretchy="false">(</mo><mrow><mo>&forall;</mo><mi>x</mi></mrow><mo stretchy="false">)</mo></mrow><mrow><mi>A</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></mrow></mrow></math>表达了构造一种对任意<math><mi>x</mi></math>解答问题<math><mrow><mi>A</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></mrow></math>的一般方法的问题.</p>
+    <p><i><math><mo>&forall;</mo></math>-引入.</i>
+      <math display="block">
+        <mfrac displaystyle="true">
+          <mrow>
+            <mrow><mi>A</mi><mo>&af;</mo>
+              <mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow>
+            </mrow>
+            <mspace width="2ex"/><mi>true</mi></mrow>
+          <mrow>
+            <mrow>
+              <mrow><mo stretchy="false">(</mo>
+                <mrow><mo>&forall;</mo><mi>x</mi></mrow>
+                <mo stretchy="false">)</mo></mrow>
+              <mrow><mi>A</mi><mo>&af;</mo>
+                <mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow>
+              </mrow>
+            </mrow>
+            <mspace width="2ex"/><mi>true</mi></mrow>
+        </mfrac>
+      </math>
+      这里形成规则的前提, 即对任意<math><mi>x</mi></math>, <math><mrow><mi>A</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></mrow></math>是一个命题, 仍然有效.</p>
+    <p><i>解释.</i> 同样, 这条规则的前提是一个一般判断, 如果我采用这一讲前面引入的系统记号, 它会写成
+      <math display="block">
+        <mrow>
+          <msub><mo>|</mo><mi>x</mi></msub>
+          <mrow>
+            <mrow><mi>A</mi><mo>&af;</mo>
+              <mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow>
+            </mrow>
+            <mspace width="2ex"/><mi>true</mi></mrow>
+        </mrow>
+        <mtext>.</mtext></math>
+      现在, 假定你知道这一点, 也就是假定你拥有<math><mrow><mi>A</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></mrow></math>为真这个判断的一个自由变元证明. 那么, 根据如果某件事已经做到了, 那么它就能做到这一原则, 你当然能给出这样一个证明, 而这恰恰是你为了有权推出这条规则的结论而必须能够做, 或者说知道如何做的.</p>
+    <p><i><math><mo>&forall;</mo></math>-消去.</i>
+      <math display="block">
+        <mfrac displaystyle="true">
+          <mrow>
+            <mrow>
+              <mrow><mo stretchy="false">(</mo>
+                <mrow><mo>&forall;</mo><mi>x</mi></mrow>
+                <mo stretchy="false">)</mo></mrow>
+              <mrow><mi>A</mi><mo>&af;</mo>
+                <mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow>
+              </mrow>
+            </mrow>
+            <mspace width="2ex"/><mi>true</mi></mrow>
+          <mrow>
+            <mrow><mi>A</mi><mo>&af;</mo>
+              <mrow><mo stretchy="false">(</mo><mi>a</mi><mo stretchy="false">)</mo></mrow>
+            </mrow>
+            <mspace width="2ex"/><mi>true</mi></mrow>
+        </mfrac>
+      </math>
+      这里当然预设了对任意<math><mi>x</mi></math>, <math><mrow><mi>A</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></mrow></math>是一个命题. 而且正如你所看到的, 我再次选择了全称量词消去规则的通常表述, 而不是模仿假, 析取和存在的消去规则的那种表述.</p>
+    <p><i>解释.</i> 首先, 请注意, 由于默认假定了对任意<math><mi>x</mi></math>, <math><mrow><mi>A</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></mrow></math>是一个命题, 所以<math><mrow><mrow><mo stretchy="false">(</mo><mrow><mo>&forall;</mo><mi>x</mi></mrow><mo stretchy="false">)</mo></mrow><mrow><mi>A</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></mrow></mrow></math>和<math><mrow><mi>A</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>a</mi><mo stretchy="false">)</mo></mrow></mrow></math>都是命题, 其中<math><mi>a</mi></math>是一个与变元<math><mi>x</mi></math>元数相同的表达式. 现在, 假定你知道前提, 也就是你知道如何验证命题<math><mrow><mrow><mo stretchy="false">(</mo><mrow><mo>&forall;</mo><mi>x</mi></mrow><mo stretchy="false">)</mo></mrow><mrow><mi>A</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></mrow></mrow></math>, 而我将向你解释如何验证命题<math><mrow><mi>A</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>a</mi><mo stretchy="false">)</mo></mrow></mrow></math>. 首先, 把你对前提的知识付诸实践. 这将给你<math><mrow><mrow><mo stretchy="false">(</mo><mrow><mo>&forall;</mo><mi>x</mi></mrow><mo stretchy="false">)</mo></mrow><mrow><mi>A</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></mrow></mrow></math>的一个验证, 根据全称量词的定义, 它是<math><mrow><mi>A</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></mrow></math>为真的一个自由变元证明,
+      <math display="block">
+        <mfrac linethickness="0" displaystyle="true"><mo>&vellip;</mo>
+          <mrow>
+            <mrow><mi>A</mi><mo>&af;</mo>
+              <mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow>
+            </mrow>
+            <mspace width="2ex"/><mi>true</mi></mrow>
+        </mfrac>
+      </math>
+      而这是一个自由变元证明, 恰恰意味着无论你用什么代入<math><mi>x</mi></math>, 它都仍然是一个证明. 特别地, 当你用<math><mi>a</mi></math>代入<math><mi>x</mi></math>以得到
+      <math display="block">
+        <mfrac linethickness="0" displaystyle="true"><mo>&vellip;</mo>
+          <mrow>
+            <mrow><mi>A</mi><mo>&af;</mo>
+              <mrow><mo stretchy="false">(</mo><mi>a</mi><mo stretchy="false">)</mo></mrow>
+            </mrow>
+            <mspace width="2ex"/><mi>true</mi></mrow>
+        </mfrac>
+      </math>
+      时, 它仍然是一个证明. 所以现在你已经获得了一个<math><mrow><mi>A</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>a</mi><mo stretchy="false">)</mo></mrow></mrow></math>为真的证明. 根据证明和真的概念的定义, 这个证明就是知道如何验证命题<math><mrow><mi>A</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>a</mi><mo stretchy="false">)</mo></mrow></mrow></math>. 因此, 把它付诸实践, 你最终就得到了<math><mrow><mi>A</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>a</mi><mo stretchy="false">)</mo></mrow></mrow></math>的一个验证, 正如所要求的.</p>
+    <p><i><math><mo>&exist;</mo></math>-形成.</i>
+      <math display="block">
+        <mfrac displaystyle="true">
+          <mrow>
+            <mrow><mi>A</mi><mo>&af;</mo>
+              <mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow>
+            </mrow>
+            <mspace width="2ex"/><mi>prop</mi></mrow>
+          <mrow>
+            <mrow>
+              <mrow><mo stretchy="false">(</mo>
+                <mrow><mo>&exist;</mo><mi>x</mi></mrow>
+                <mo stretchy="false">)</mo></mrow>
+              <mrow><mi>A</mi><mo>&af;</mo>
+                <mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow>
+              </mrow>
+            </mrow>
+            <mspace width="2ex"/><mi>prop</mi></mrow>
+        </mfrac>
+      </math>
+    </p>
+    <p><i>解释.</i> 正如在与全称量词相关联的形成规则中那样, 这条规则的前提实际上是一般判断
+      <math display="block">
+        <mrow>
+          <msub><mo>|</mo><mi>x</mi></msub>
+          <mrow>
+            <mrow><mi>A</mi><mo>&af;</mo>
+              <mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow>
+            </mrow>
+            <mspace width="2ex"/><mi>prop</mi></mrow>
+        </mrow>
+        <mtext>,</mtext></math>
+      尽管我在规则的表述中没有把一般性明确表示出来. 假定你知道前提, 也就是假定你拥有一个自由变元证明
+      <math display="block">
+        <mfrac linethickness="0" displaystyle="true"><mo>&vellip;</mo>
+          <mrow>
+            <mrow><mi>A</mi><mo>&af;</mo>
+              <mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow>
+            </mrow>
+            <mspace width="2ex"/><mi>prop</mi></mrow>
+        </mfrac>
+      </math>
+      来保证<math><mrow><mi>A</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></mrow></math>是一个命题, 而我将向你解释<math><mrow><mrow><mo stretchy="false">(</mo><mrow><mo>&exist;</mo><mi>x</mi></mrow><mo stretchy="false">)</mo></mrow><mrow><mi>A</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></mrow></mrow></math>是什么命题, 也就是什么算作它的一个验证. 这个解释是, <math><mrow><mrow><mo stretchy="false">(</mo><mrow><mo>&exist;</mo><mi>x</mi></mrow><mo stretchy="false">)</mo></mrow><mrow><mi>A</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></mrow></mrow></math>的一个验证由一个与变元<math><mi>x</mi></math>元数相同的表达式<math><mi>a</mi></math>和一个证明
+      <math display="block">
+        <mfrac linethickness="0" displaystyle="true"><mo>&vellip;</mo>
+          <mrow>
+            <mrow><mi>A</mi><mo>&af;</mo>
+              <mrow><mo stretchy="false">(</mo><mi>a</mi><mo stretchy="false">)</mo></mrow>
+            </mrow>
+            <mspace width="2ex"/><mi>true</mi></mrow>
+        </mfrac>
+      </math>
+      组成, 后者表明命题<math><mrow><mi>A</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>a</mi><mo stretchy="false">)</mo></mrow></mrow></math>为真. 请注意, 需要对前提的知识来保证<math><mrow><mi>A</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>a</mi><mo stretchy="false">)</mo></mrow></mrow></math>是一个命题, 从而谈论<math><mrow><mi>A</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>a</mi><mo stretchy="false">)</mo></mrow></mrow></math>为真的证明才有意义. 在Kolmogorov解释中, <math><mrow><mrow><mo stretchy="false">(</mo><mrow><mo>&exist;</mo><mi>x</mi></mrow><mo stretchy="false">)</mo></mrow><mrow><mi>A</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></mrow></mrow></math>会被解释为这样一个问题: 找到一个与变元<math><mi>x</mi></math>元数相同的表达式<math><mi>a</mi></math>, 以及一种解答问题<math><mrow><mi>A</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>a</mi><mo stretchy="false">)</mo></mrow></mrow></math>的方法.</p>
+    <p><i><math><mo>&exist;</mo></math>-引入.</i>
+      <math display="block">
+        <mfrac displaystyle="true">
+          <mrow>
+            <mrow><mi>A</mi><mo>&af;</mo>
+              <mrow><mo stretchy="false">(</mo><mi>a</mi><mo stretchy="false">)</mo></mrow>
+            </mrow>
+            <mspace width="2ex"/><mi>true</mi></mrow>
+          <mrow>
+            <mrow>
+              <mrow><mo stretchy="false">(</mo>
+                <mrow><mo>&exist;</mo><mi>x</mi></mrow>
+                <mo stretchy="false">)</mo></mrow>
+              <mrow><mi>A</mi><mo>&af;</mo>
+                <mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow>
+              </mrow>
+            </mrow>
+            <mspace width="2ex"/><mi>true</mi></mrow>
+        </mfrac>
+      </math>
+      这里, 和往常一样, 形成规则的前提仍然有效, 这就是说, 假定了对任意<math><mi>x</mi></math>, <math><mrow><mi>A</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></mrow></math>是一个命题.</p>
+    <p><i>解释.</i> 假定你知道前提, 也就是假定你拥有一个<math><mrow><mi>A</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>a</mi><mo stretchy="false">)</mo></mrow></mrow></math>为真的证明,
+      <math display="block">
+        <mfrac linethickness="0" displaystyle="true"><mo>&vellip;</mo>
+          <mrow>
+            <mrow><mi>A</mi><mo>&af;</mo>
+              <mrow><mo stretchy="false">(</mo><mi>a</mi><mo stretchy="false">)</mo></mrow>
+            </mrow>
+            <mspace width="2ex"/><mi>true</mi></mrow>
+        </mfrac>
+      </math>
+      根据前面对存在量词意义的解释, 表达式<math><mi>a</mi></math>连同这个证明构成了命题<math><mrow><mrow><mo stretchy="false">(</mo><mrow><mo>&exist;</mo><mi>x</mi></mrow><mo stretchy="false">)</mo></mrow><mrow><mi>A</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></mrow></mrow></math>的一个验证. 而既然拥有命题<math><mrow><mrow><mo stretchy="false">(</mo><mrow><mo>&exist;</mo><mi>x</mi></mrow><mo stretchy="false">)</mo></mrow><mrow><mi>A</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></mrow></mrow></math>的一个验证, 你当然知道如何验证它, 而这正是你为了有权得出<math><mrow><mrow><mo stretchy="false">(</mo><mrow><mo>&exist;</mo><mi>x</mi></mrow><mo stretchy="false">)</mo></mrow><mrow><mi>A</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></mrow></mrow></math>为真而必须知道的. 就像在我对所有其他引入规则的解释中那样, 我在这里认定了这样一条原则: 如果某件事已经做到了, 那么它就能做到.</p>
+    <p><i><math><mo>&exist;</mo></math>-消去.</i>
+      <math display="block">
+        <mfrac displaystyle="true">
+          <mrow>
+            <mrow>
+              <mrow>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow><mo>&exist;</mo><mi>x</mi></mrow>
+                  <mo stretchy="false">)</mo></mrow>
+                <mrow><mi>A</mi><mo>&af;</mo>
+                  <mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow>
+                </mrow>
+              </mrow>
+              <mspace width="2ex"/><mi>true</mi></mrow>
+            <mspace width="8ex"/>
+            <mtable align="baseline 2">
+              <mtr>
+                <mtd>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow>
+                      <mrow><mi>A</mi><mo>&af;</mo>
+                        <mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow>
+                      </mrow>
+                      <mspace width="2ex"/><mi>true</mi></mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                </mtd>
+              </mtr>
+              <mtr>
+                <mtd>
+                  <mrow><mi>C</mi><mspace width="2ex"/><mi>true</mi></mrow>
+                </mtd>
+              </mtr>
+            </mtable>
+          </mrow>
+          <mrow><mi>C</mi><mspace width="2ex"/><mi>true</mi></mrow>
+        </mfrac>
+      </math>
+      这里不仅像在引入规则中那样预设了对任意<math><mi>x</mi></math>, <math><mrow><mi>A</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></mrow></math>是一个命题, 而且预设了在命题<math><mrow><mrow><mo stretchy="false">(</mo><mrow><mo>&exist;</mo><mi>x</mi></mrow><mo stretchy="false">)</mo></mrow><mrow><mi>A</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></mrow></mrow></math>为真的前提下<math><mi>C</mi></math>是一个命题.</p>
+    <p><i>解释.</i> 首先, 为了让它看起来眼熟, 我用Gentzen的记号
+      <math display="block">
+        <mtable align="baseline 2">
+          <mtr>
+            <mtd>
+              <mrow><mo stretchy="false">(</mo>
+                <mrow>
+                  <mrow><mi>A</mi><mo>&af;</mo>
+                    <mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow>
+                  </mrow>
+                  <mspace width="2ex"/><mi>true</mi></mrow>
+                <mo stretchy="false">)</mo></mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mi>C</mi><mspace width="2ex"/><mi>true</mi></mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+      而不是用记号
+      <math display="block">
+        <mrow>
+          <mrow>
+            <mrow><mi>A</mi><mo>&af;</mo>
+              <mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow>
+            </mrow>
+            <mspace width="2ex"/><mi>true</mi></mrow>
+          <msub><mo>|</mo><mi>x</mi></msub>
+          <mrow><mi>C</mi><mspace width="2ex"/><mi>true</mi></mrow>
+        </mrow>
+        <mtext>,</mtext></math>
+      来写第二个前提, 但两者在涵义上没有任何区别. 因此, 第二个前提实际上是一个假言-一般判断. 现在, 假定你知道前提. 根据真的概念的定义, 你对第一个前提的知识就是知道如何验证命题<math><mrow><mrow><mo stretchy="false">(</mo><mrow><mo>&exist;</mo><mi>x</mi></mrow><mo stretchy="false">)</mo></mrow><mrow><mi>A</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></mrow></mrow></math>. 把你的这个知识付诸实践. 于是你最终得到了命题<math><mrow><mrow><mo stretchy="false">(</mo><mrow><mo>&exist;</mo><mi>x</mi></mrow><mo stretchy="false">)</mo></mrow><mrow><mi>A</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></mrow></mrow></math>的一个验证. 根据存在量词的定义, 这个验证由一个与变元<math><mi>x</mi></math>元数相同的表达式<math><mi>a</mi></math>和一个命题<math><mrow><mi>A</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>a</mi><mo stretchy="false">)</mo></mrow></mrow></math>为真的证明组成,
+      <math display="block">
+        <mfrac linethickness="0" displaystyle="true"><mo>&vellip;</mo>
+          <mrow>
+            <mrow><mi>A</mi><mo>&af;</mo>
+              <mrow><mo stretchy="false">(</mo><mi>a</mi><mo stretchy="false">)</mo></mrow>
+            </mrow>
+            <mspace width="2ex"/><mi>true</mi></mrow>
+        </mfrac>
+      </math>
+      现在使用你对第二个前提的知识, 或者说证明. 由于假言-一般判断的意义, 这个证明
+      <math display="block">
+        <mtable columnalign="center">
+          <mtr>
+            <mtd>
+              <mrow>
+                <mrow><mi>A</mi><mo>&af;</mo>
+                  <mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow>
+                </mrow>
+                <mspace width="2ex"/><mi>true</mi></mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd><mo>&vellip;</mo></mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mi>C</mi><mspace width="2ex"/><mi>true</mi></mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+      是从假设<math><mrow><mi>A</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></mrow></math>为真到<math><mi>C</mi></math>为真的一个自由变元证明. 是一个自由变元证明, 意味着你可以用任何你想要的东西, 特别是表达式<math><mi>a</mi></math>, 代入变元<math><mi>x</mi></math>. 于是你就得到了从假设<math><mrow><mi>A</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>a</mi><mo stretchy="false">)</mo></mrow></mrow></math>为真到<math><mi>C</mi></math>为真的一个假言证明
+      <math display="block">
+        <mtable columnalign="center">
+          <mtr>
+            <mtd>
+              <mrow>
+                <mrow><mi>A</mi><mo>&af;</mo>
+                  <mrow><mo stretchy="false">(</mo><mi>a</mi><mo stretchy="false">)</mo></mrow>
+                </mrow>
+                <mspace width="2ex"/><mi>true</mi></mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd><mo>&vellip;</mo></mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mi>C</mi><mspace width="2ex"/><mi>true</mi></mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+      用你把对第一个前提的知识付诸实践所得到的<math><mrow><mi>A</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>a</mi><mo stretchy="false">)</mo></mrow></mrow></math>为真的证明来补充这个假言证明, 你就得到了一个<math><mi>C</mi></math>为真的证明
+      <math display="block">
+        <mtable columnalign="center">
+          <mtr>
+            <mtd><mo>&vellip;</mo></mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow>
+                <mrow><mi>A</mi><mo>&af;</mo>
+                  <mrow><mo stretchy="false">(</mo><mi>a</mi><mo stretchy="false">)</mo></mrow>
+                </mrow>
+                <mspace width="2ex"/><mi>true</mi></mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd><mo>&vellip;</mo></mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mi>C</mi><mspace width="2ex"/><mi>true</mi></mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+      而这个证明不过是知道如何验证命题<math><mi>C</mi></math>. 因此, 把它付诸实践, 你最终就验证了命题<math><mi>C</mi></math>, 正如所要求的.</p>
+    <p>这些讲座的标题<i>On the Meanings of the Logical Constants and the Justifications of the Logical Laws</i>所作的承诺现在已经兑现了. 正如你们所看到的, 对逻辑常项意义的解释恰恰就是属于形成规则的那些解释. 而对逻辑规律的证成就是属于引入规则和消去规则的那些解释, 后者就是我们通常所说的推理规则. 由于时间不够, 在我的语义解释中我只能处理纯逻辑. 为了发展数学中一些有意思的部分, 你还需要关于普通的归纳定义的公理, 特别是计算公理和关于自然数的公理. 而如果你需要由超限归纳或广义归纳定义的谓词, 那么你就必须为它们添加适当的形成规则, 引入规则和消去规则.</p>
+    <p>我已经解释了你如何看出一个由正确的推理规则构成的形式系统的一致性, 也就是不可能构造出一个按照那些规则进行的, 假为真的证明
+      <math display="block">
+        <mfrac linethickness="0" displaystyle="true"><mo>&vellip;</mo>
+          <mrow><mi>&bottom;</mi><mspace width="2ex"/><mi>true</mi></mrow>
+        </mfrac>
+      </math>
+      不是像Hilbert纲领那样, 通过元数学地研究被剥夺了一切涵义的证明图式, 而是通过恰恰相反的做法: 不是剥夺它们的涵义, 而是赋予它们涵义. 类似地, 假设你有一个命题<math><mi>A</mi></math>为真的证明
+      <math display="block">
+        <mfrac linethickness="0" displaystyle="true"><mo>&vellip;</mo>
+          <mrow><mi>A</mi><mspace width="2ex"/><mi>true</mi></mrow>
+        </mfrac>
+      </math>
+      它既不依赖于任何假设, 也不依赖于任何自由变元. 根据真的定义以及证明与知识的等同, 这样一个证明不过是知道如何验证命题<math><mi>A</mi></math>. 而正如我在这一讲前面所指出的, 通过把那个知识付诸实践来验证命题<math><mi>A</mi></math>, 等于把这个证明归约为引入形式并删去最后一个推理, 即引入推理. 此外, 与语义解释 (尤其是对消去规则的语义解释) 相对应的那种归约证明的方式, 恰恰就是我在发表于<i>Proceedings of the Second Scandinavian Logic Symposium</i>的关于迭代归纳定义的论文中首次使用的方式, 不过在那时, 我使用它仅仅是因为它的自然性, 而不是出于任何真正的语义上的理由. 但我们不再需要证明任何东西了, 也就是说, 我们不再需要元数学地证明被剥夺了涵义的证明图式可以归约为引入形式. 我们不去证明它, 而是赋予证明图式以涵义, 然后我们就看出了它! 因此, 可转换性 (或者说可计算性) 的定义和规范化的证明, 已经被转换成了真正的语义解释, 它们使你能够看出这一点, 正如你能在语义上看出一致性一样. 而这就是我在这些讲座中原本打算达到的要点.</p>
+    <h2>后记, 1996年2月</h2>
+    <p>前面这三次讲座最初发表于Atti degli Incontri di Logica Matematica, Vol. 2, Scuola di Specializzazione in Logica Matematica, Dipartimento di Matematica, Università di Siena, 1985, pp. 203-281. 由于它们一直很难得到, 而且现在甚至已经绝版, 承蒙Università di Siena的Dipartimento di Matematica惠允, 在此重印. 只改正了打字错误. 希望追踪这些讲座中首次提出的那些想法的进一步发展的读者, 请参阅下面列出的论文.
+      <ul>
+        <li>Per Martin-Löf (1987) Truth of a proposition, evidence of a judgement, validity of a proof. Synthese, 73, pp. 407-420.</li>
+        <li>Per Martin-Löf (1991) A path from logic to metaphysics. In Atti del Congresso Nuovi Problemi della Logica e della Filosofia della Scienza, Viareggio, 8-13 gennaio 1990, Vol. II, pp. 141-149. CLUEB, Bologna.</li>
+        <li>Per Martin-Löf (1994) Analytic and synthetic judgements in type theory. In Paolo Parrini (ed.), Kant and Contemporary Epistemology, pp. 87-99. Kluwer Academic Publishers, Dordrecht/Boston/London.</li>
+        <li>Per Martin-Löf (1995) Verificationism then and now. In W. DePauli-Schimanovich, E. Köhler, and F. Stadler (eds.), The Foundational Debate: Complexity and Constructivity in Mathematics and Physics, pp. 187-196. Kluwer Academic Publishers, Dordrecht/Boston/London.</li>
+        <li>Per Martin-Löf (1996) Truth and knowability: on the principles C and K of Michael Dummett. In H. G. Dales and G. Oliveri (eds.), Truth in Mathematics. Clarendon Press, Oxford. 即将出版.</li>
+      </ul>
+    </p>
+  </body>
+</html>

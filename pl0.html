@@ -1,0 +1,23 @@
+<html>
+  <head>
+    <meta charset="utf-8"/>
+    <title>PL笔记0</title>
+    <link href="styles.css" rel="stylesheet"/>
+  </head>
+  <body>
+    <h1>PL笔记0</h1>
+    <p>我似乎很少真的记笔记, 这姑且算作第一篇吧.</p>
+    <h2>第1章 效应处理?</h2>
+    <p>其实我到现在也不懂代数效应和效应处理器. 有人说这种机制在Common Lisp中已经有了, 也有人说其和定界延续有着直接的联系, 还有人说其和free(r) monad有关, 这些我也都不懂. 不过, 现在我似乎多懂了一些, 但是这完全是在LLM的辅助之下. 我并不能判断是否LLM说的就是对的, 但是看起来还是挺有道理的.</p>
+    <p>最近我将Matthias Felleisen的Extensible Denotational Language Specifications以及Oleg Kiselyov的相关博客喂给了LLM进行阅读理解, 翻译, 以及编写Racket原型. 虽然听说它用到了mixin的时候我有点恐慌, 因为我从来都没严肃学习过各种OOP的机制. 不过, 稍加仔细地进行阅读, 我发现我其实还是能够理解程序的大意. 当然了, 我目前也没完全掌握细节, 所以也很难举一反三.</p>
+    <p>首先, 我稍微理解了一下以下的程序.<pre><code>(struct Val (v) #:transparent)
+(struct FX (k a) #:transparent)
+(define (handle comp consume)
+  (match comp
+    [(Val v) (consume v)]
+    [(FX k a) (FX (λ (x) (handle (k x) consume)) a)]))</code></pre><code>Val</code>和<code>FX</code>都是<q>计算</q>的形式. <code>Val</code>代表这个计算已经是变成了一个值, 而<code>FX</code>则代表这个计算还有效应(没有处理). <code>FX</code>的参数<code>a</code>是一种请求, 或者说<q>效应</q>, 而<code>k</code>则是所谓的延续. <code>k</code>接受一个实际的值, 然后产生一个计算. <code>handle</code>的作用在于对计算进行分析, 如果计算已经是一个值了, 那么就把实际的值拆出来传给延续<code>consume</code>, 否则的话就将<code>consume</code>挂载到尾端, 当然此时仍然得到的是一个<code>FX</code>. <code>consume</code>作为延续和<code>k</code>是一致的, 都是接受一个实际的值而产生一个计算.</p>
+    <p>基于这套框架, 或许我们立即应该写下以下这些方便的函数.<pre><code>(define inVal Val)
+(define (inAc a)
+  (FX inVal a))</code></pre><code>in</code>前缀的意思是<q>注入</q>, 或者说<q>嵌入</q>, 或者说<q>包装</q>. <code>inVal</code>就是将一个值包装为一个计算, <code>inAc</code>是将一个请求, 或者说动作, 包装为一个计算, 而且该计算对于请求的回答立即将其包装返回.</p>
+  </body>
+</html>

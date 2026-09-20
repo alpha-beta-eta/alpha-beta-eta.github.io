@@ -3,7 +3,7 @@
 (require SMathML)
 (define (WB . html*)
   `(span ((style
-           "background-color: white; color: black;"))
+           "background-color: var(--code-fg); color: var(--code-bg);"))
          . ,html*))
 (define $UnderBrace (Mo "&UnderBrace;"))
 (define (UnderBrace x y)

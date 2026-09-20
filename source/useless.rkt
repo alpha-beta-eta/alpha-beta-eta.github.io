@@ -123,7 +123,6 @@
     (TITLE "没有(太多)眼泪的Gödel" "godel.html")
     (TITLE "对于宏的恐惧" "fear-of-macros.html")
     (TITLE "lambda到SKI" "ski.html")
-    (TITLE "有一个作用" "having_an_effect.html")
     (TITLE "抽象解释 (翻译)" "abstract.html")
     (TITLE "CMU课程笔记" "cmu.html")
     (TITLE "音乐的Haskell学派" "haskell_music.html")
@@ -131,5 +130,4 @@
     (TITLE "Edinburgh LCF" "lcf.html")
     (TITLE "如何编写金融合约" "contract.html")
     (TITLE "编程习题集" "exercises_in_programming.html")
-    
     )))

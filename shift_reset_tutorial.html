@@ -1,0 +1,1111 @@
+<html>
+  <head>
+    <meta charset="utf-8"/>
+    <title>shift与reset编程入门</title>
+    <link href="styles.css" rel="stylesheet"/>
+  </head>
+  <body>
+    <h1>shift与reset编程入门</h1>
+    <p>浅井健一 (Kenichi Asai), Oleg Kiselyov. 原文标题为<q>Introduction to Programming with Shift and Reset</q>, 是CW 2011 (Continuation Workshop 2011) 的教程讲义, 日期为2011年9月23日.</p>
+    <h2>翻译术语对照</h2>
+    <table align="center">
+      <tr>
+        <td>英文</td>
+        <td>中文</td>
+      </tr>
+      <tr>
+        <td>continuation / current continuation</td>
+        <td>延续 / 当前延续</td>
+      </tr>
+      <tr>
+        <td>delimited / partial continuation</td>
+        <td>定界延续 / 部分延续</td>
+      </tr>
+      <tr>
+        <td>delimiter / delimit</td>
+        <td>定界符 / 划定界限</td>
+      </tr>
+      <tr>
+        <td>control operator</td>
+        <td>控制算子</td>
+      </tr>
+      <tr>
+        <td>continuation-passing style (CPS)</td>
+        <td>延续传递风格</td>
+      </tr>
+      <tr>
+        <td>direct style</td>
+        <td>直接风格</td>
+      </tr>
+      <tr>
+        <td>redex</td>
+        <td>可约式</td>
+      </tr>
+      <tr>
+        <td>hole</td>
+        <td>洞</td>
+      </tr>
+      <tr>
+        <td>abort</td>
+        <td>中止</td>
+      </tr>
+      <tr>
+        <td>thunk</td>
+        <td>thunk (不译)</td>
+      </tr>
+      <tr>
+        <td>answer type</td>
+        <td>回答类型</td>
+      </tr>
+      <tr>
+        <td>answer type modification</td>
+        <td>回答类型修改</td>
+      </tr>
+      <tr>
+        <td>answer type polymorphism / polymorphic</td>
+        <td>回答类型多态 / 回答类型多态的</td>
+      </tr>
+      <tr>
+        <td>pure / impure</td>
+        <td>纯的 / 非纯的</td>
+      </tr>
+      <tr>
+        <td>control effect</td>
+        <td>控制效应</td>
+      </tr>
+      <tr>
+        <td>weakly polymorphic</td>
+        <td>弱多态的</td>
+      </tr>
+      <tr>
+        <td><span><math><mi>&eta;</mi></math>-expand</span></td>
+        <td><span><math><mi>&eta;</mi></math>展开</span></td>
+      </tr>
+      <tr>
+        <td>reference cell</td>
+        <td>引用单元</td>
+      </tr>
+      <tr>
+        <td>co-routine</td>
+        <td>协程</td>
+      </tr>
+      <tr>
+        <td>fringe</td>
+        <td>边缘</td>
+      </tr>
+      <tr>
+        <td>A-normal form / A-normalization</td>
+        <td>A范式 / A范式化</td>
+      </tr>
+      <tr>
+        <td>let insertion / residualize</td>
+        <td>let插入 / 残余化</td>
+      </tr>
+      <tr>
+        <td>partial evaluation</td>
+        <td>部分求值</td>
+      </tr>
+      <tr>
+        <td>generate-and-test</td>
+        <td>生成并测试</td>
+      </tr>
+      <tr>
+        <td>backtracking</td>
+        <td>回溯</td>
+      </tr>
+      <tr>
+        <td>straightline program</td>
+        <td>直线式程序</td>
+      </tr>
+      <tr>
+        <td>state monad / continuation monad</td>
+        <td>状态单子 / 延续单子</td>
+      </tr>
+      <tr>
+        <td>tail position</td>
+        <td>尾位置</td>
+      </tr>
+      <tr>
+        <td>(pure) evaluation context</td>
+        <td>(纯)求值上下文</td>
+      </tr>
+      <tr>
+        <td>reduction rule / evaluation rule</td>
+        <td>归约规则 / 求值规则</td>
+      </tr>
+      <tr>
+        <td>reify</td>
+        <td>具体化</td>
+      </tr>
+      <tr>
+        <td>fresh (variable)</td>
+        <td>新的(变量)</td>
+      </tr>
+      <tr>
+        <td>type scheme / instance / generalize</td>
+        <td>类型模式 / 实例 / 泛化</td>
+      </tr>
+      <tr>
+        <td>type environment / typing judgement</td>
+        <td>类型环境 / 类型判断</td>
+      </tr>
+      <tr>
+        <td>sound and complete axiomatization</td>
+        <td>可靠且完备的公理化</td>
+      </tr>
+    </table>
+    <h2>摘要</h2>
+    <p>延续的概念在编程中自然地出现: 条件分支从两种可能的未来中选择一个延续; 抛出异常会丢弃延续的一部分; 尾调用或<q>goto</q>则以该延续继续执行. 尽管每种语言都隐式地操纵着延续, 但由于人们觉得这很困难, 显式地把延续作为第一级对象来操纵的做法却很少见.</p>
+    <p>本教程旨在对延续做一个平缓的介绍, 并让人尝一尝用控制算子shift和reset进行第一级定界延续编程的滋味. 本教程不假定读者具备关于延续的预备知识, 它会帮助参与者编写简单的协程和非确定性搜索. 本教程应当能让人更容易地理解和欣赏CW 2011上的报告.</p>
+    <p>我们假定读者基本熟悉函数式编程语言, 如OCaml, Standard ML, Scheme和Haskell. 不需要关于延续的预备知识. 我们鼓励参与者带上笔记本电脑, 跟着一起编程.</p>
+    <h2 id="introduction">第1章 引言</h2>
+    <p>延续表示<em>计算的剩余部分</em>. 操纵延续是一种强大的工具, 它能在不破坏程序整体结构的前提下实现程序的复杂控制流. 它是异常处理的推广, 但表达力要强得多.</p>
+    <p>在程序中显式处理延续的传统方式是把程序变换为延续传递风格 (CPS) <span>[<a href="#ref13">13</a>]</span>. 然而, 这要求我们把整个程序 (或者至少是我们想操纵延续的那部分程序) 都变换为CPS. 如果我们想在更直觉性的直接风格程序中操纵延续, 就需要控制算子.</p>
+    <p>最著名的控制算子是Scheme和Standard ML中的<code>call/cc</code>. 然而, <code>call/cc</code>捕获的延续是包含全部未来计算的整个延续. 在实践中, 我们想操纵的延续大多只是计算的一部分. 这样的延续称为<em>定界</em>延续或<em>部分</em>延续.</p>
+    <p>有若干种捕获定界延续的控制算子, 例如Felleisen的<code>control/prompt</code> <span>[<a href="#ref6">6</a>]</span>, Danvy和Filinski的<code>shift/reset</code> <span>[<a href="#ref4">4</a>]</span>, 以及Gunter, Rémy和Riecke的<code>cupto/prompt</code> <span>[<a href="#ref8">8</a>]</span>. 本教程使用其中的<code>shift/reset</code>, 因为它们的基础最为完善: 它们既有可靠且完备的公理化 <span>[<a href="#ref9">9</a>]</span>, 也有多态 <span>[<a href="#ref2">2</a>]</span>. 此外, 由于它与CPS的联系清晰, 人们已经提出了<code>shift/reset</code>的许多应用.</p>
+    <p>在这份教程讲义中, 我们通过各种例子来介绍用<code>shift</code>和<code>reset</code>编程, 让读者体验一下用<code>shift</code>和<code>reset</code>编程是什么样子.</p>
+    <h3 id="implementation">第1.1节 <code>shift</code>和<code>reset</code>的实现</h3>
+    <p>在各种编程语言中使用<code>shift</code>和<code>reset</code>的方法有很多.
+      <ul>
+        <li>Filinski <span>[<a href="#ref5">5</a>]</span> 证明了可以用<code>call/cc</code>和一个引用单元来模拟<code>shift/reset</code>. 用这种方法, 人们可以在Scheme和Standard ML中使用<code>shift/reset</code>. 在这种模拟中, 必须事先为每个上下文固定回答类型.</li>
+        <li>Gasbichler和Sperber在Scheme48上直接实现了<code>shift/reset</code> <span>[<a href="#ref7">7</a>]</span>. 据报告, 这一实现比用<code>call/cc</code>模拟要高效得多.</li>
+        <li>Racket支持包括<code>shift/reset</code>在内的多种控制算子.</li>
+        <li>Kiselyov在Delimcc库 <span>[<a href="#ref10">10</a>]</span> 中为OCaml, Scheme和Haskell实现了定界控制.</li>
+        <li>増子 (Masuko) 和浅井在MinCaml编译器中直接实现了<code>shift/reset</code> <span>[<a href="#ref11">11</a>]</span>. 它支持带有回答类型修改和多态的类型系统. 同样的想法也被用来实现OchaCaml, 即带有<code>shift/reset</code>的Caml Light扩展 <span>[<a href="#ref12">12</a>]</span>.</li>
+      </ul>
+    </p>
+    <p>在这份教程讲义中, 我们用OchaCaml来解释和演示用<code>shift/reset</code>编程.</p>
+    <h3 id="organization">第1.2节 组织结构</h3>
+    <p>下一章通过例子和练习来解释用<code>shift</code>和<code>reset</code>编程. 这一章几乎是自成一体的, 不需要定界延续的基础理论. 对<code>shift/reset</code>的基础感兴趣的读者可以看第<cite>第<a href="#foundations">3</a>章</cite>章, 它简要概述了<code>shift/reset</code>的基础理论. 不过, 更多的细节请读者去读技术论文.</p>
+    <h3 id="prerequisite">第1.3节 预备知识</h3>
+    <p>我们假定读者具备函数式编程语言 (如OCaml, Standard ML, Scheme和/或Haskell) 的一般知识, 但不需要关于延续的预备知识. 在第<cite>第<a href="#foundations">3</a>章</cite>章中, 我们假定读者具备带let多态的<math><mi>&lambda;</mi></math>演算及其求值规则和类型系统的一般知识.</p>
+    <h2 id="programming">第2章 用<code>shift</code>和<code>reset</code>编程</h2>
+    <h3 id="continuations">第2.1节 什么是延续?</h3>
+    <p>延续表示<em>计算的剩余部分</em>. 执行一个复杂的程序时, 会选出下一个要求值的表达式 (称为<em>可约式</em>, 即可归约的表达式), 对这个可约式求值, 然后用其结果来执行<q>计算的剩余部分</q>. 这最后的<q>计算的剩余部分</q>就是该可约式的延续. 因此, 不论是否支持控制算子, 延续的概念都会出现在任何编程语言中.</p>
+    <p>延续是相对于当前正在求值的表达式所在的位置而言的. 为了明确当前执行的表达式, 我们用写作<math><mrow><mo stretchy="false">[</mo><mo>&hellip;</mo><mo stretchy="false">]</mo></mrow></math>的方括号把当前表达式括起来. 例如, 考虑一个简单的算术表达式<math><mrow><mrow><mn>3</mn><mo>+</mo><mrow><mn>5</mn><mo>&lowast;</mo><mn>2</mn></mrow></mrow><mo>&minus;</mo><mn>1</mn></mrow></math>. 如果我们即将执行这个表达式中的<math><mrow><mn>5</mn><mo>&lowast;</mo><mn>2</mn></mrow></math>, 那么当前表达式就是<math><mrow><mn>5</mn><mo>&lowast;</mo><mn>2</mn></mrow></math>. 为了表明这一点, 我们写<math><mrow><mrow><mn>3</mn><mo>+</mo><mrow><mo stretchy="false">[</mo><mrow><mn>5</mn><mo>&lowast;</mo><mn>2</mn></mrow><mo stretchy="false">]</mo></mrow></mrow><mo>&minus;</mo><mn>1</mn></mrow></math>. 此时, 延续 (或者说<em>当前</em>延续) 是<math><mrow><mrow><mn>3</mn><mo>+</mo><mrow><mo stretchy="false">[</mo><mo>&sdot;</mo><mo stretchy="false">]</mo></mrow></mrow><mo>&minus;</mo><mn>1</mn></mrow></math>, 换言之, <q>给定<math><mrow><mo stretchy="false">[</mo><mo>&sdot;</mo><mo stretchy="false">]</mo></mrow></math> (称为<em>洞</em>) 的一个值, 给它加三, 再从和中减去一.</q> 延续与函数的相似之处在于, 它接收洞的一个值, 并用接收到的值对计算的剩余部分求值.</p>
+    <p>我们也可以把当前延续理解为: 把当前表达式替换为一个中止表达式 (如<code>raise Abort</code>) 时被丢弃的计算. 在上面的例子中, <math><mrow><mrow><mn>3</mn><mo>+</mo><mrow><mo stretchy="false">[</mo><mrow><mn>5</mn><mo>&lowast;</mo><mn>2</mn></mrow><mo stretchy="false">]</mo></mrow></mrow><mo>&minus;</mo><mn>1</mn></mrow></math>的当前延续是<math><mrow><mrow><mn>3</mn><mo>+</mo><mrow><mo stretchy="false">[</mo><mo>&sdot;</mo><mo stretchy="false">]</mo></mrow></mrow><mo>&minus;</mo><mn>1</mn></mrow></math>, 因为它就是执行<math><mrow><mrow><mn>3</mn><mo>+</mo><mrow><mo stretchy="false">[</mo><mi mathvariant="monospace">raise Abort</mi><mo stretchy="false">]</mo></mrow></mrow><mo>&minus;</mo><mn>1</mn></mrow></math>时被丢弃的计算.</p>
+    <p>当前延续随着计算的进行而变化. <math><mrow><mn>5</mn><mo>&lowast;</mo><mn>2</mn></mrow></math>的求值结束后, 表达式变为<math><mrow><mrow><mn>3</mn><mo>+</mo><mn>10</mn></mrow><mo>&minus;</mo><mn>1</mn></mrow></math>. 由于下一个要求值的表达式是<math><mrow><mn>3</mn><mo>+</mo><mn>10</mn></mrow></math>, 当前表达式变为<math><mrow><mn>3</mn><mo>+</mo><mn>10</mn></mrow></math>, 写作<math><mrow><mrow><mo stretchy="false">[</mo><mrow><mn>3</mn><mo>+</mo><mn>10</mn></mrow><mo stretchy="false">]</mo></mrow><mo>&minus;</mo><mn>1</mn></mrow></math>. 此时, 当前延续是<math><mrow><mrow><mo stretchy="false">[</mo><mo>&sdot;</mo><mo stretchy="false">]</mo></mrow><mo>&minus;</mo><mn>1</mn></mrow></math>, 即<q>减去一.</q> <math><mrow><mn>3</mn><mo>+</mo><mn>10</mn></mrow></math>的求值结束后, 表达式变为<math><mrow><mn>13</mn><mo>&minus;</mo><mn>1</mn></mrow></math>. 唯一剩下的要求值的表达式是<math><mrow><mn>13</mn><mo>&minus;</mo><mn>1</mn></mrow></math>, 写作<math><mrow><mo stretchy="false">[</mo><mrow><mn>13</mn><mo>&minus;</mo><mn>1</mn></mrow><mo stretchy="false">]</mo></mrow></math>. 此时的当前延续是空上下文<math><mrow><mo stretchy="false">[</mo><mo>&sdot;</mo><mo stretchy="false">]</mo></mrow></math>, 即<q>什么也不做.</q></p>
+    <div class="exercise" id="ex-1"><b>练习1. </b>在以下表达式中, 用<math><mrow><mo stretchy="false">[</mo><mo>&sdot;</mo><mo stretchy="false">]</mo></mrow></math>标出下一个要求值的表达式, 从而找出它及其延续. 前者的类型是什么? 给定这个类型的一个值, 延续返回的值是什么类型?
+      <ol>
+        <li><code>5 * (2 * 3 + 3 * 4)</code></li>
+        <li><code>(if 2 = 3 then "hello" else "hi") ^ " world"</code></li>
+        <li><code>fst (let x = 1 + 2 in (x, x))</code></li>
+        <li><code>string_length ("x" ^ string_of_int (3 + 1))</code></li>
+      </ol>
+    </div>
+    <h3 id="delimited-continuations">第2.2节 什么是定界延续?</h3>
+    <p>定界延续是其范围被划定了界限的延续. 在表达式<math><mrow><mrow><mn>3</mn><mo>+</mo><mrow><mo stretchy="false">[</mo><mrow><mn>5</mn><mo>&lowast;</mo><mn>2</mn></mrow><mo stretchy="false">]</mo></mrow></mrow><mo>&minus;</mo><mn>1</mn></mrow></math>中, 我们隐式地假定了当前表达式的剩余部分横跨整个表达式, 即<math><mrow><mrow><mn>3</mn><mo>+</mo><mrow><mo stretchy="false">[</mo><mo>&sdot;</mo><mo stretchy="false">]</mo></mrow></mrow><mo>&minus;</mo><mn>1</mn></mrow></math>. 然而, 有时我们只想捕获计算剩余部分的一部分, 而不是全部. 这样的延续称为<em>定界</em>延续.</p>
+    <p>当前定界延续所横跨的范围由一个显式的<em>定界符</em><math><mrow><mo stretchy="false">&lang;</mo><mo>&ctdot;</mo><mo stretchy="false">&rang;</mo></mrow></math>指明. 例如, 在表达式<math><mrow><mrow><mo stretchy="false">&lang;</mo><mrow><mn>3</mn><mo>+</mo><mrow><mo stretchy="false">[</mo><mrow><mn>5</mn><mo>&lowast;</mo><mn>2</mn></mrow><mo stretchy="false">]</mo></mrow></mrow><mo stretchy="false">&rang;</mo></mrow><mo>&minus;</mo><mn>1</mn></mrow></math>中, <math><mrow><mo stretchy="false">[</mo><mrow><mn>5</mn><mo>&lowast;</mo><mn>2</mn></mrow><mo stretchy="false">]</mo></mrow></math>处的当前定界延续只是<math><mrow><mo stretchy="false">&lang;</mo><mrow><mn>3</mn><mo>+</mo><mrow><mo stretchy="false">[</mo><mo>&sdot;</mo><mo stretchy="false">]</mo></mrow></mrow><mo stretchy="false">&rang;</mo></mrow></math>, 不包含<math><mrow><mo>&minus;</mo><mn>1</mn></mrow></math>.</p>
+    <h3 id="reset">第2.3节 划定延续的界限: <code>reset</code></h3>
+    <p>在OchaCaml中, 延续由<code>reset</code>构造划定界限:<pre><code>reset (fun () -> M)</code></pre>它接收一个thunk <code>(fun () -> <i>M</i>)</code> 并在一个定界的上下文中执行其主体<math><mi>M</mi></math>. 如果在<math><mi>M</mi></math>的执行过程中捕获了延续, 那么该延续的界限就划到这个<code>reset</code>为止. 当<math><mi>M</mi></math>求值为一个值时, 这个值就成为整个<code>reset</code>表达式的值.</p>
+    <p>例如, 在下面的表达式中:<pre><code>reset (fun () -> 3 + [5 * 2]) - 1</code></pre><code>[5 * 2]</code>处的当前定界延续变为<q>加三</q>, 不包含<q>减去一</q>. 不过, 在这个例子中, 由于没有捕获延续, 执行过程毫无意外: <math><mrow><mn>5</mn><mo>&lowast;</mo><mn>2</mn></mrow></math>归约为<math><mn>10</mn></math>, 加上<math><mn>3</mn></math>, <math><mn>13</mn></math>成为<code>reset</code>的结果, 最终结果是<math><mn>12</mn></math>.</p>
+    <p>定界延续就是: 当<code>reset</code>被替换为<code>try ... with Abort -> ...</code>, 当前表达式被替换为<code>raise Abort</code>时被丢弃的计算. 例如,<pre><code>reset (fun () -> 3 + [5 * 2]) - 1</code></pre>的当前定界延续是<math><mrow><mn>3</mn><mo>+</mo><mrow><mo stretchy="false">[</mo><mo>&sdot;</mo><mo stretchy="false">]</mo></mrow></mrow></math>, 因为它就是执行<pre><code>(try 3 + [raise Abort] with Abort -> 0) - 1</code></pre>时被丢弃的计算.</p>
+    <div class="exercise" id="ex-2"><b>练习2. </b>在以下表达式中, 找出定界延续及其类型.
+      <ol>
+        <li><code>5 * reset (fun () -> [2 * 3] + 3 * 4)</code></li>
+        <li><code>reset (fun () -> if [2 = 3] then "hello" else "hi") ^ " world"</code></li>
+        <li><code>fst (reset (fun () -> let x = [1 + 2] in (x, x)))</code></li>
+        <li><code>string_length (reset (fun () -> "x" ^ string_of_int [3 + 1]))</code></li>
+      </ol>
+    </div>
+    <h3 id="shift">第2.4节 捕获延续: <code>shift</code></h3>
+    <p>在OchaCaml中, 我们用<code>shift</code>构造来捕获当前定界延续:<pre><code>shift (fun k -> M)</code></pre>这个表达式的执行分三步进行:
+      <ol>
+        <li>清除当前定界延续.</li>
+        <li>被清除的延续绑定到<code>k</code>.</li>
+        <li>执行主体<math><mi>M</mi></math>.</li>
+      </ol>
+      我们将在后面的小节中详细介绍如何使用<code>shift</code>.</p>
+    <h3 id="discard">第2.5节 如何丢弃定界延续</h3>
+    <p><code>shift</code>的第一种用法是用下面的形式丢弃定界延续:<pre><code>shift (fun _ -> M)</code></pre>这里, <code>_</code>是一个在程序中其他任何地方都不出现的变量. (上面的程序等同于<code>shift (fun k -> <i>M</i>)</code>, 其中<code>k</code>在<math><mi>M</mi></math>中根本没有被提及.) <code>shift (fun _ -> <i>M</i>)</code>的执行如下进行:
+      <ol>
+        <li>清除当前定界延续.</li>
+        <li>被清除的延续作为参数传给<code>fun _ -> <i>M</i></code>, 但由于它在<math><mi>M</mi></math>中没有被提及, 它永远不会被使用.</li>
+        <li>执行主体<math><mi>M</mi></math>.</li>
+      </ol>
+    </p>
+    <p>由于<code>shift</code>的主体没有提及被捕获的延续, 该延续被丢弃, 直到外围<code>reset</code>为止的当前上下文被替换为<math><mi>M</mi></math>. 换言之, 我们可以丢弃 (或中止) 直到外围<code>reset</code>为止的计算.</p>
+    <p>例如, 要丢弃<math><mrow><mrow><mn>3</mn><mo>+</mo><mrow><mo stretchy="false">[</mo><mrow><mn>5</mn><mo>&lowast;</mo><mn>2</mn></mrow><mo stretchy="false">]</mo></mrow></mrow><mo>&minus;</mo><mn>1</mn></mrow></math>的延续, 我们用<code>reset</code>把整个表达式括起来, 并把<math><mrow><mo stretchy="false">[</mo><mo>&sdot;</mo><mo stretchy="false">]</mo></mrow></math>替换为<code>shift (fun _ -> <i>M</i>)</code>.<pre><code># reset (fun () -> 3 + shift (fun _ -> 5 * 2) - 1) ;;
+- : int = 10
+#</code></pre>在这种情况下, <math><mi>M</mi></math>是<math><mrow><mn>5</mn><mo>&lowast;</mo><mn>2</mn></mrow></math>, 所以结果变为<math><mn>10</mn></math>. 我们甚至可以返回不同类型的值.<pre><code># reset (fun () -> 3 + shift (fun _ -> "hello") - 1) ;;
+- : string = "hello"
+#</code></pre>注意, 被丢弃的延续<math><mrow><mrow><mn>3</mn><mo>+</mo><mrow><mo stretchy="false">[</mo><mo>&sdot;</mo><mo stretchy="false">]</mo></mrow></mrow><mo>&minus;</mo><mn>1</mn></mrow></math>的类型是<code>int -> int</code>. 尽管由<code>reset</code>划定界限的当前上下文本来要返回一个<code>int</code>类型的值, 实际返回的却是一个字符串. 尽管如此, 这个表达式仍然是良类型的. 我们稍后会再回到这种类型修改上来.</p>
+    <p>被丢弃的延续只到外围的<code>reset</code>为止. 在下面的例子中, 只有<q>加三</q>被丢弃:<pre><code># reset (fun () -> 3 + shift (fun _ -> 5 * 2)) - 1 ;;
+- : int = 9
+#</code></pre>在这种情况下, 我们不能返回字符串, 因为<code>reset</code>的值随后要被减去一:<pre><code># reset (fun () -> 3 + shift (fun _ -> "hello")) - 1 ;;
+Toplevel input:
+> reset (fun () -> 3 + shift (fun _ -> "hello")) - 1 ;;
+> ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+This expression has type string,
+but is used with type int.
+#</code></pre></p>
+    <div class="exercise" id="ex-3"><b>练习3. </b>通过把<math><mrow><mo stretchy="false">[</mo><mo>&sdot;</mo><mo stretchy="false">]</mo></mrow></math>替换为某个<math><mi>M</mi></math>对应的<code>shift (fun _ -> <i>M</i>)</code>, 在以下表达式中丢弃当前延续并返回一些值.
+      <ol>
+        <li><code>5 * reset (fun () -> [&middot;] + 3 * 4)</code></li>
+        <li><code>reset (fun () -> if [&middot;] then "hello" else "hi") ^ " world"</code></li>
+        <li><code>fst (reset (fun () -> let x = [&middot;] in (x, x)))</code></li>
+        <li><code>string_length (reset (fun () -> "x" ^ string_of_int [&middot;]))</code></li>
+      </ol>
+    </div>
+    <div class="exercise" id="ex-4"><b>练习4. </b>给定一个整数列表, 下面的函数返回所有元素的乘积.<pre><code>(* times : int list -> int *)
+let rec times lst = match lst with
+    [] -> 1
+  | first :: rest -> first * times rest ;;</code></pre>例如, <code>times [2; 3; 5]</code>求值为<math><mn>30</mn></math>. 假设我们把<code>times</code>应用于<code>[2; 3; 0; 5]</code>. 由于列表中有<math><mn>0</mn></math>, 我们知道无需进行任何乘法, 结果就是<math><mn>0</mn></math>. 这样的行为可以这样实现: 在列表中发现<math><mn>0</mn></math>时, 丢弃当前延续并返回<math><mn>0</mn></math>. 修改上面<code>times</code>的定义, 加入下面的子句<pre><code>  | 0 :: rest -> ...</code></pre>来实现这一行为. 我们该如何调用修改后的<code>times</code>?</div>
+    <h3 id="extract">第2.6节 如何提取定界延续</h3>
+    <p><code>shift</code>的第二种用法是用下面的形式提取定界延续:<pre><code>shift (fun k -> k)</code></pre><code>shift (fun k -> k)</code>的执行如下进行:
+      <ol>
+        <li>清除当前定界延续.</li>
+        <li>被清除的延续绑定到<code>k</code>.</li>
+        <li>执行主体<code>k</code>.</li>
+      </ol>
+    </p>
+    <p>由于<code>shift</code>的主体只是一个表示被捕获延续的变量, 最后一步立即结束并返回被捕获的延续. 由于当前定界延续已被清除, 外围<code>reset</code>返回的值就成为被捕获的延续. 因此, 通过执行<code>shift (fun k -> k)</code>, 我们可以提取当前定界延续.</p>
+    <p>例如, 如果我们想捕获<math><mrow><mrow><mn>3</mn><mo>+</mo><mrow><mo stretchy="false">[</mo><mrow><mn>5</mn><mo>&lowast;</mo><mn>2</mn></mrow><mo stretchy="false">]</mo></mrow></mrow><mo>&minus;</mo><mn>1</mn></mrow></math>的延续, 就用<code>reset</code>把整个表达式括起来, 把<math><mrow><mo stretchy="false">[</mo><mo>&sdot;</mo><mo stretchy="false">]</mo></mrow></math>替换为<code>shift (fun k -> k)</code>, 并把结果绑定到一个变量上以备后用.<pre><code># let f x = reset (fun () -> 3 + shift (fun k -> k) - 1) x ;;
+f : int -> int = &lt;fun>
+#</code></pre>由于返回的延续是一个函数, 我们在上面对它进行了<math><mi>&eta;</mi></math>展开, 把它绑定到一个带有显式参数<code>x</code>的函数<code>f</code>上. 我们本可以写:<pre><code># let f = reset (fun () -> 3 + shift (fun k -> k) - 1) ;;
+f : int => int = &lt;fun>
+#</code></pre>但这样一来, 由于绑定到<code>f</code>的东西在字面上不是一个值, 我们会得到一个弱多态的延续, 它只能用在具有特定回答类型的上下文中. 在OchaCaml中, 函数的这种特殊地位由一种新的箭头类型<code>=></code>表示. 关于<code>=></code>的细节见第<cite>第<a href="#typing-rules">3.4</a>节</cite>节. 这里我们通过对<code>f</code>的定义进行<math><mi>&eta;</mi></math>展开来避免它.</p>
+    <p>现在, <code>f</code>被绑定到这样一个函数: 应用它时, 它会以所应用的值调用被捕获的延续<q>加三再减去一</q>.<pre><code># f 10 ;;
+- : int = 12
+#</code></pre>在这种情况下, <code>f</code>的行为与<code>fun x -> reset (fun () -> 3 + x - 1)</code>相同.</p>
+    <div class="exercise" id="ex-5"><b>练习5. </b>通过把<math><mrow><mo stretchy="false">[</mo><mo>&sdot;</mo><mo stretchy="false">]</mo></mrow></math>替换为<code>shift (fun k -> k)</code>, 提取以下表达式的定界延续, 并给它们起名字. 通过实际把它们应用于一些值, 弄清楚提取出的延续做什么. 它们的类型是什么?
+      <ol>
+        <li><code>reset (fun () -> 5 * ([&middot;] + 3 * 4))</code></li>
+        <li><code>reset (fun () -> (if [&middot;] then "hello" else "hi") ^ " world")</code></li>
+        <li><code>reset (fun () -> fst (let x = [&middot;] in (x, x)))</code></li>
+        <li><code>reset (fun () -> string_length ("x" ^ string_of_int [&middot;]))</code></li>
+      </ol>
+    </div>
+    <div class="exercise" id="ex-6"><b>练习6. </b>下面的程序遍历给定的列表, 并原样返回该列表, 不做任何修改. 换言之, 它是列表上的恒等函数.<pre><code>(* id : 'a list -> 'a list *)
+let rec id lst = match lst with
+    [] -> []
+  | first :: rest -> first :: id rest ;;</code></pre>假设我们以列表<code>[1; 2; 3]</code>为参数调用这个函数, 如下所示:<pre><code>reset (fun () -> id [1; 2; 3]) ;;</code></pre>这个函数遍历这个列表, 最后到达空列表. 此时的延续是什么? 通过把<code>[]</code>替换为<code>shift (fun k -> k)</code>来提取它. 提取出的延续的类型是什么? 它做什么?</div>
+    <h3 id="preserve">第2.7节 如何保存定界延续</h3>
+    <p>我们不仅可以提取/丢弃延续, 还可以把它们暂时保存在数据结构中, 稍后再恢复它们. 例如, 让我们考虑遍历如下定义的树:<pre><code>type tree_t = Empty
+            | Node of tree_t * int * tree_t ;;</code></pre></p>
+    <p>下面的函数以深度优先的方式从左到右遍历一棵树, 并打印出在树中找到的所有值.<pre><code>(* walk : tree_t -> unit *)
+let rec walk tree = match tree with
+    Empty -> ()
+  | Node (t1, n, t2) ->
+      walk t1;
+      print_int n;
+      walk t2 ;;</code></pre>例如, 我们有:<pre><code># let tree1 = Node (Node (Empty, 1, Empty), 2, Node (Empty, 3, Empty)) ;;
+tree1 : tree_t = Node (Node (Empty, 1, Empty), 2, Node (Empty, 3, Empty))
+# walk tree1 ;;
+123- : unit = ()
+#</code></pre>函数<code>walk</code>一口气遍历所有结点. 但有时我们想一次看一个值, 并在接收下一个值 (如果有的话) 之前处理它. 为了实现这样的行为, 我们把<code>print_int n</code>替换为一个<code>shift</code>表达式, 如下所示:<pre><code>(* walk : tree_t => unit *)
+let rec walk tree = match tree with
+    Empty -> ()
+  | Node (t1, n, t2) ->
+      walk t1;
+      yield n;
+      walk t2 ;;</code></pre>其中<code>yield</code>定义如下:<pre><code>(* yield : int => unit *)
+let yield n = shift (fun k -> Next (n, k)) ;;</code></pre>找到一个结点时, 函数<code>walk</code>调用<code>yield</code>来中止, 并把值<code>n</code>连同当前延续一起装进一个合适的构造子<code>Next</code> (马上就会定义) 返回. 于是<code>walk</code>的调用者会立即收到第一个值<code>n</code>, 而对其他结点的遍历则被暂停. 当调用者想要另一个值时, 它通过把unit <code>()</code> 传给延续来恢复遍历. 这个unit成为<code>yield</code>的值, 遍历继续进行到<code>walk t2</code>. 这样, 通过把一个值和当前延续一起返回, 就可以停止和恢复函数的执行.</p>
+    <p>既然<code>walk</code>会捕获延续, 我们就需要用<code>reset</code>把它括起来才能调用它. 然而, 我们不能像下面这样简单地用<code>reset</code>把<code>walk</code>括起来:<pre><code>reset (fun () -> walk tree1) ;;</code></pre>因为这会导致类型错误. 记住, 每当<code>walk</code>找到一个结点, 它就会向外围的<code>reset</code>返回<code>Next (n, k)</code>. 另一方面, 如果传给<code>walk</code>的树是空树 {译注: 原文此处写作list (列表), 应为tree (树).}, <code>walk</code>会返回一个unit. 因此, 如果对<code>walk</code>的调用直接被<code>reset</code>括起来, 这个<code>reset</code>既可能返回<code>Next (n, k)</code>, 也可能返回一个unit, 从而导致类型错误.</p>
+    <p>为了避免类型错误, 我们需要另一个构造子<code>Done</code> (马上就会定义), 用来表示树中没有更多结点了. 我们不以unit结束遍历, 而是像下面的定义那样返回<code>Done</code>:<pre><code>(* start : tree_t -> 'a result_t *)
+let start tree =
+  reset (fun () -> walk tree; Done) ;;</code></pre>请观察: 从<code>walk</code>中调用的<code>yield</code>里, <code>shift</code>主体所返回的值是如何影响外围<code>reset</code>所返回的值的类型的. 这意味着, 为一个<code>shift</code>表达式定类型需要关于外围<code>reset</code>的类型的信息.</p>
+    <p>剩下的任务是定义两个构造子<code>Next</code>和<code>Done</code>. 它们定义如下:<pre><code>type 'a result_t = Done
+                 | Next of int * (unit / 'a -> 'a result_t / 'a) ;;</code></pre>构造子<code>Done</code>没有参数, 而<code>Next</code>有两个参数, 一个是整数, 另一个是延续. 被捕获的延续的类型基本上是一个从<code>unit</code>到<code>'a result_t</code>的函数: 给定一个unit, 它返回<code>Done</code>或<code>Next</code>. 不过, 除此之外还必须指明它们的<em>回答类型</em>. 由于被捕获的延续的回答类型是多态的, 我们添加了一个类型参数<code>'a</code>, 并把它同时用作两个回答类型. 我们将在后面的小节中详细地回到回答类型上来.</p>
+    <p>现在我们可以通过调用<code>start</code>来遍历一棵树了. 例如, 下面的函数打印出一棵树的结点中的所有整数:<pre><code>(* print_nodes : tree_t -> unit *)
+let print_nodes tree =
+  let rec loop r = match r with
+      Done -> ()           (* no more nodes *)
+    | Next (n, k) ->
+        print_int n;       (* print n *)
+        loop (k ()) in     (* and continue *)
+  loop (start tree) ;;</code></pre>在最后一行, 通过调用<code>start</code>开始对<code>tree</code>的遍历. 内部函数<code>loop</code>检查结果: 如果是<code>Done</code>, 那么<code>tree</code>中没有更多结点了; 如果结果是<code>Next</code>, 它处理当前值<code>n</code>, 并通过把<code>()</code>传给<code>k</code>来继续 (恢复) 遍历. 用<code>tree1</code>调用<code>print_nodes</code>, 我们得到:<pre><code># print_nodes tree1 ;;
+123- : unit = ()
+#</code></pre>类似地, 下面的函数把一棵树中的所有整数加起来:<pre><code>(* add_tree : tree_t -> int *)
+let add_tree tree =
+  let rec loop r = match r with
+      Done -> 0
+    | Next (n, k) -> n + loop (k ()) in
+  loop (start tree) ;;</code></pre>我们有:<pre><code># add_tree tree1 ;;
+- : int = 6
+#</code></pre></p>
+    <p>利用这一想法, 我们可以实现一种两个进程交替执行的协程. 下面的练习以最简单的形式演示了这一点.</p>
+    <div class="exercise" id="ex-7"><b>练习7. </b>编写一个函数<code>same_fringe</code>. 给定两棵<code>tree_t</code>类型的树, 它以深度优先的方式从左到右遍历这两棵树, 并检查两棵树上遇到的数的序列是否相同. 例如, 下面两棵树的边缘是相同的:<pre><code>let tree1 = Node (Node (Empty, 1, Empty), 2, Node (Empty, 3, Empty)) ;;
+let tree2 = Node (Empty, 1, Node (Empty, 2, Node (Empty, 3, Empty))) ;;</code></pre>我们可以这样实现<code>same_fringe</code>: 先把树转换为列表, 再比较得到的列表. 然而, 即使两棵树的第一个元素已经不同, 这种实现也需要把两棵树全部遍历一遍. 请改为编写一个函数, 它能在两个数第一次出现不同时就返回<code>false</code>, 而不再进一步遍历树的其余部分.</div>
+    <h3 id="printf">第2.8节 如何包装定界延续: printf</h3>
+    <p>捕获在<code>k</code>中的暂停的计算可以通过把<code>k</code>应用于一个值来恢复. 如果我们不立即应用<code>k</code>, 而是用<code>fun</code>把这个应用包装起来, 就可以推迟被捕获计算的恢复. 此外, 这使我们能够访问外围<code>reset</code>的参数.</p>
+    <p>例如, 考虑下面的表达式:<pre><code>shift (fun k -> fun () -> k "hello")</code></pre>它捕获当前延续, 把它绑定到<code>k</code>, 中止当前计算, 并返回一个thunk <code>fun () -> k "hello"</code> 作为外围<code>reset</code>的结果. 也就是说, 它暂时挂起当前计算, 等待在外围<code>reset</code>的外面传入一个unit. 收到unit时, 它以值<code>"hello"</code>恢复计算.</p>
+    <p>假设上面的表达式被放在上下文<code>[...] ^ " world"</code>中, 如下所示: {原注: <code>f</code>的定义经过了<math><mi>&eta;</mi></math>展开, 以使<code>f</code>是回答类型多态的.}<pre><code># let f x = reset (fun () ->
+                shift (fun k -> fun () -> k "hello") ^ " world") x ;;
+f : unit -> string = &lt;fun>
+#</code></pre>然后我们得到一个thunk <code>f</code>, 当传入<code>()</code>时, 它会以值<code>"hello"</code>恢复计算:<pre><code># f () ;;
+- : string = "hello world"
+#</code></pre></p>
+    <p>请观察, 这个thunk被放在<code>reset</code>之下 (很深的地方), 而它的参数<code>()</code>却是在<code>reset</code>外面传入的. 通过包装延续, 我们可以在词法上留在<code>reset</code>之内的同时, 访问外围<code>reset</code>之外的信息. 应用这一想法, 我们可以实现一个(有类型的)printf函数 <span>[<a href="#ref1">1</a>]</span>.</p>
+    <div class="exercise" id="ex-8"><b>练习8. </b>把<code>"world"</code>填入下面表达式的洞<code>[...]</code>中, 我们可以得到<code>"hello world!"</code>.<pre><code>reset (fun () -> "hello " ^ [...] ^ "!")</code></pre>你能不直接填入<code>"world"</code>, 而是用一个表达式填充这个洞, 使得外围<code>reset</code>的<em>参数</em>被填入洞中吗? 换言之, 我们想通过把<code>[...]</code>替换为一个合适的表达式, 得到下面的交互:<pre><code># reset (fun () -> "hello " ^ [...] ^ "!") "world" ;;
+- : string = "hello world!"
+#</code></pre><code>[...]</code>中的表达式的行为就像<code>%s</code>指令. 你能实现<code>%d</code>的行为, 把一个整数参数而不是字符串嵌入到字符串中吗? (用<code>string_of_int</code>把整数转换为字符串.) 你能传入多个参数吗? (注意OchaCaml的求值顺序.)</div>
+    <h3 id="answer-type-modification">第2.9节 回答类型修改</h3>
+    <p>现在正是考虑带<code>shift/reset</code>的表达式如何定类型的好时机. 在下面的上下文中,<pre><code>reset (fun () -> [...] ^ " world")</code></pre><code>reset</code>返回的值看起来是一个字符串, 因为<code>^</code>返回一个字符串. 我们怎样才能给这个表达式传入参数而不产生类型错误呢?</p>
+    <p>要理解printf的例子是如何定类型的, 我们需要知道什么是<em>回答类型</em>. 回答类型是外围<code>reset</code>的类型. 例如, 在表达式<code>reset (fun () -> 3 + [5 * 2])</code> (其中当前表达式是<code>5 * 2</code>) 中, 回答类型是<code>int</code>, 而在表达式<code>reset (fun () -> string_of_int [5 * 2])</code>中, 回答类型是<code>string</code>.</p>
+    <p>如果一个表达式不含<code>shift</code>, 它就可以被放在具有任意回答类型的上下文中. 在上面的例子中, 表达式<code>5 * 2</code>既可以放在<code>reset (fun () -> 3 + [...])</code>中, 也可以放在<code>reset (fun () -> string_of_int [...])</code>中, 因为在这两种情况下洞的类型都是<code>int</code>. 换言之, <code>5 * 2</code>的延续的回答类型是任意的. 这一性质称为<em>回答类型多态</em>.</p>
+    <p>当表达式含有<code>shift</code>时, 情况就不同了. 由于<code>shift</code>捕获当前延续并安装一个新的延续 (即<code>shift</code>的主体), 它可以改变回答类型. 回到printf的例子:<pre><code>reset (fun () -> [...] ^ " world")</code></pre>原来的回答类型是<code>string</code>. 因此, 这个上下文 (下面将被捕获) 的类型是<code>string -> string</code>. 假设我们在<code>[...]</code>中执行:<pre><code>shift (fun k -> fun () -> k "hello")</code></pre>由于被捕获的延续<code>k</code>的类型是<code>string -> string</code>, <code>shift</code>返回给外围<code>reset</code>的是一个类型为<code>unit -> string</code>的thunk <code>fun () -> k "hello"</code>. 换言之, 由于<code>shift</code>表达式的执行, 外围<code>reset</code>的回答类型从<code>string</code>变成了<code>unit -> string</code>. 这一现象称为<em>回答类型修改</em>. 这就是上面的<code>reset</code>表达式能够接受<code>()</code>作为参数的原因.</p>
+    <p>由于<code>shift</code>表达式的执行可以改变外围上下文的回答类型, 为了正确地对带<code>shift</code>和<code>reset</code>的表达式做类型检查, 有必要始终跟踪回答类型. OchaCaml中的程序就是这样做类型检查的. 技术细节见第<cite>第<a href="#typing-rules">3.4</a>节</cite>节.</p>
+    <h3 id="state-monad">第2.10节 如何包装定界延续: 状态单子</h3>
+    <p>通过包装延续, 我们可以访问位于外围<code>reset</code>之外的信息. 利用这一想法, 我们可以通过在外围<code>reset</code>之外传递状态的当前值来实现可变状态.</p>
+    <p>例如, 让我们考虑以一个整数作为状态. 就像printf例子中的<code>"world"</code>一样, 我们把一个整数作为上下文的参数传来传去, 如下所示:<pre><code>reset (fun () -> M) 3</code></pre>在这个例子中, 状态的初始值是<math><mn>3</mn></math>. 在主体<math><mi>M</mi></math>中, 我们可以用下面的函数访问这个状态:<pre><code># let get () =
+    shift (fun k -> fun state -> k state state) ;;
+get : unit => 'a = &lt;fun>
+#</code></pre>在把当前延续捕获到<code>k</code>中之后, 函数<code>get</code>中止它, 并向外围上下文返回一个函数<code>fun state -> k state state</code>. 于是, 状态的当前值被传给<code>state</code>. 之后, <code>k</code>中的计算以<code>state</code>恢复. 也就是说, <code>get ()</code>的值成为当前状态的值.</p>
+    <p>在上面的定义中, <code>state</code>被传给了<code>k</code>两次. 第一个成为<code>get ()</code>的值, 而第二个成为执行<code>get ()</code>之后新状态的值. 被<code>shift</code>捕获的延续包括最外层的外围<code>reset</code>. 因此, 把<code>k</code>应用于<code>state</code>构成了一个新的上下文. 为了在<code>k</code>的执行过程中提供状态的值, 我们传入执行<code>get</code>之后的状态的值. 由于<code>get</code>不应改变状态的值, 我们传入<code>state</code>作为状态的新值. 如果我们想定义一个改变状态的函数, 就在那里传入新值. 例如, 下面的函数给当前状态加一 (并返回一个unit):<pre><code># let tick () =
+    shift (fun k -> fun state -> k () (state + 1)) ;;
+tick : unit => unit = &lt;fun>
+#</code></pre></p>
+    <p>为了开始计算, 我们使用下面的函数:<pre><code># let run_state thunk =
+    reset (fun () -> let result = thunk () in
+                     fun state -> result) 0 ;;
+run_state : (unit => 'a) => 'b = &lt;fun>
+#</code></pre>它以<math><mn>0</mn></math>为状态的初始值执行<code>thunk</code>. 当<code>thunk</code>的执行结束时, 状态的值被忽略, 结果被返回. 使用这些函数, 我们有:<pre><code># run_state (fun () ->
+    tick ();               (* state = 1 *)
+    tick ();               (* state = 2 *)
+    let a = get () in
+    tick ();               (* state = 3 *)
+    get () - a) ;;
+- : int = 1
+#</code></pre></p>
+    <div class="exercise" id="ex-9"><b>练习9. </b>下面的程序的值会是什么?<pre><code>run_state (fun () ->
+  (tick (); get ()) - (tick (); get ())) ;;</code></pre>通过实际执行它来检查你的结果. (注意OchaCaml的求值顺序.)</div>
+    <div class="exercise" id="ex-10"><b>练习10. </b>类似地, 编写一个函数<code>put</code>. 它用<code>put</code>的参数更新状态, 并返回一个unit.</div>
+    <p>本节介绍的方法实际上是在延续单子之上实现了一个状态单子.</p>
+    <h3 id="reorder">第2.11节 如何重排定界延续 (进阶)</h3>
+    <p>如果我们在尾位置应用一个延续, 被捕获的计算只是简单地恢复. 如果我们在非尾位置应用一个延续, 就可以在恢复的计算结束之后进行额外的计算. 换个说法, 我们可以交换外围上下文 (被捕获的延续) 和局部 (额外) 计算的执行顺序. 例如, 在下面的表达式中:<pre><code># reset (fun () -> 1 + (shift (fun k -> 2 * k 3))) ;;
+- : int = 8
+#</code></pre><code>2 * [...]</code>的执行与外围上下文<code>1 + [...]</code>的执行被交换了, 后者在前者之前执行. 这个简单的想法可以推广到实现A范式化.</p>
+    <p>考虑下面的<math><mi>&lambda;</mi></math>项的定义:<pre><code>type term_t = Var of string
+            | Lam of string * term_t
+            | App of term_t * term_t ;;</code></pre>给定一个<math><mi>&lambda;</mi></math>项, 我们想得到它的A范式, 即一个与之等价, 但其中所有应用都被赋予了唯一名字的项. 例如, <math><mi>S</mi></math>组合子<math><mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo><mrow><mi>&lambda;</mi><mi>y</mi><mo lspace="0">.</mo><mrow><mi>&lambda;</mi><mi>z</mi><mo lspace="0">.</mo><mrow><mrow><mo stretchy="false">(</mo><mrow><mi>x</mi><mspace width="0.5ex"/><mi>z</mi></mrow><mo stretchy="false">)</mo></mrow><mspace width="0.5ex"/><mrow><mo stretchy="false">(</mo><mrow><mi>y</mi><mspace width="0.5ex"/><mi>z</mi></mrow><mo stretchy="false">)</mo></mrow></mrow></mrow></mrow></mrow></math>的A范式是
+      <math display="block">
+        <mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo>
+          <mrow><mi>&lambda;</mi><mi>y</mi><mo lspace="0">.</mo>
+            <mrow><mi>&lambda;</mi><mi>z</mi><mo lspace="0">.</mo>
+              <mrow><mi mathvariant="sans-serif">let</mi><mspace width="1ex"/>
+                <mrow>
+                  <msub><mi>t</mi><mn>1</mn></msub>
+                  <mo>=</mo>
+                  <mrow><mi>x</mi><mspace width="0.5ex"/><mi>z</mi></mrow>
+                </mrow>
+                <mspace width="1ex"/><mi mathvariant="sans-serif">in</mi><mspace width="1ex"/>
+                <mrow><mi mathvariant="sans-serif">let</mi><mspace width="1ex"/>
+                  <mrow>
+                    <msub><mi>t</mi><mn>2</mn></msub>
+                    <mo>=</mo>
+                    <mrow><mi>y</mi><mspace width="0.5ex"/><mi>z</mi></mrow>
+                  </mrow>
+                  <mspace width="1ex"/><mi mathvariant="sans-serif">in</mi><mspace width="1ex"/>
+                  <mrow><mi mathvariant="sans-serif">let</mi><mspace width="1ex"/>
+                    <mrow>
+                      <msub><mi>t</mi><mn>3</mn></msub>
+                      <mo>=</mo>
+                      <mrow>
+                        <msub><mi>t</mi><mn>1</mn></msub>
+                        <mspace width="0.5ex"/>
+                        <msub><mi>t</mi><mn>2</mn></msub>
+                      </mrow>
+                    </mrow>
+                    <mspace width="1ex"/><mi mathvariant="sans-serif">in</mi><mspace width="1ex"/>
+                    <msub><mi>t</mi><mn>3</mn></msub>
+                  </mrow>
+                </mrow>
+              </mrow>
+            </mrow>
+          </mrow>
+        </mrow>
+      </math>
+    </p>
+    <p>为了编写一个A范式化器, 我们首先定义一个恒等函数, 它遍历所有子项并重新构造它们:<pre><code>(* id_term : term_t -> term_t *)
+let rec id_term term = match term with
+    Var (x) -> Var (x)
+  | Lam (x, t) -> Lam (x, id_term t)
+  | App (t1, t2) -> App (id_term t1, id_term t2) ;;</code></pre>由于我们想给每个应用赋予一个唯一的名字, 我们稍微修改上面的函数, 为每个应用引入一个let表达式, 如下所示:<pre><code>(* id_term' : term_t -> term_t *)
+let rec id_term' term = match term with
+    Var (x) -> Var (x)
+  | Lam (x, t) -> Lam (x, id_term' t)
+  | App (t1, t2) ->
+      let t = gensym () in       (* generate fresh variable *)
+      App (Lam (t, Var (t)),     (* let expression *)
+           App (id_term' t1, id_term' t2)) ;;</code></pre>这里, 我们用<math><mrow><mrow><mo stretchy="false">(</mo><mrow><mi>&lambda;</mi><mi>t</mi><mo lspace="0">.</mo><mi>N</mi></mrow><mo stretchy="false">)</mo></mrow><mspace width="0.5ex"/><mi>M</mi></mrow></math>来模拟<math><mrow><mi mathvariant="sans-serif">let</mi><mspace width="1ex"/><mrow><mi>t</mi><mo>=</mo><mi>M</mi></mrow><mspace width="1ex"/><mi mathvariant="sans-serif">in</mi><mspace width="1ex"/><mi>N</mi></mrow></math>. 使用这个新的恒等函数, <math><mi>S</mi></math>组合子被翻译为下面的项:
+      <math display="block">
+        <mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo>
+          <mrow><mi>&lambda;</mi><mi>y</mi><mo lspace="0">.</mo>
+            <mrow><mi>&lambda;</mi><mi>z</mi><mo lspace="0">.</mo>
+              <mrow><mi mathvariant="sans-serif">let</mi><mspace width="1ex"/>
+                <mrow>
+                  <msub><mi>t</mi><mn>1</mn></msub>
+                  <mo>=</mo>
+                  <mrow>
+                    <mrow><mo stretchy="false">(</mo>
+                      <mrow><mi mathvariant="sans-serif">let</mi><mspace width="1ex"/>
+                        <mrow>
+                          <msub><mi>t</mi><mn>2</mn></msub>
+                          <mo>=</mo>
+                          <mrow><mi>x</mi><mspace width="0.5ex"/><mi>z</mi></mrow>
+                        </mrow>
+                        <mspace width="1ex"/><mi mathvariant="sans-serif">in</mi><mspace width="1ex"/>
+                        <msub><mi>t</mi><mn>2</mn></msub>
+                      </mrow>
+                      <mo stretchy="false">)</mo></mrow>
+                    <mspace width="0.5ex"/>
+                    <mrow><mo stretchy="false">(</mo>
+                      <mrow><mi mathvariant="sans-serif">let</mi><mspace width="1ex"/>
+                        <mrow>
+                          <msub><mi>t</mi><mn>3</mn></msub>
+                          <mo>=</mo>
+                          <mrow><mi>y</mi><mspace width="0.5ex"/><mi>z</mi></mrow>
+                        </mrow>
+                        <mspace width="1ex"/><mi mathvariant="sans-serif">in</mi><mspace width="1ex"/>
+                        <msub><mi>t</mi><mn>3</mn></msub>
+                      </mrow>
+                      <mo stretchy="false">)</mo></mrow>
+                  </mrow>
+                </mrow>
+                <mspace width="1ex"/><mi mathvariant="sans-serif">in</mi><mspace width="1ex"/>
+                <msub><mi>t</mi><mn>1</mn></msub>
+              </mrow>
+            </mrow>
+          </mrow>
+        </mrow>
+      </math>
+      然而, 这不完全是我们想要的. 我们想要的是一个嵌套的let表达式被展平了的项.</p>
+    <p>现在, 假设我们正在用<code>id_term'</code>遍历<math><mi>S</mi></math>组合子的语法树, 当前正在查看第一个应用<math><mrow><mi>x</mi><mspace width="0.5ex"/><mi>z</mi></mrow></math>. 此时, 当前延续是<q>遍历<math><mrow><mi>y</mi><mspace width="0.5ex"/><mi>z</mi></mrow></math>, 重新构造外层的应用, 再重新构造三个lambda</q>:
+      <math display="block">
+        <mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo>
+          <mrow><mi>&lambda;</mi><mi>y</mi><mo lspace="0">.</mo>
+            <mrow><mi>&lambda;</mi><mi>z</mi><mo lspace="0">.</mo>
+              <mrow><mi mathvariant="sans-serif">let</mi><mspace width="1ex"/>
+                <mrow>
+                  <msub><mi>t</mi><mn>1</mn></msub>
+                  <mo>=</mo>
+                  <mrow>
+                    <mrow><mo stretchy="false">[</mo><mo>&sdot;</mo><mo stretchy="false">]</mo></mrow>
+                    <mspace width="0.5ex"/>
+                    <mrow><mo stretchy="false">(</mo>
+                      <mrow><mi mathvariant="sans-serif">let</mi><mspace width="1ex"/>
+                        <mrow>
+                          <msub><mi>t</mi><mn>3</mn></msub>
+                          <mo>=</mo>
+                          <mrow><mi>y</mi><mspace width="0.5ex"/><mi>z</mi></mrow>
+                        </mrow>
+                        <mspace width="1ex"/><mi mathvariant="sans-serif">in</mi><mspace width="1ex"/>
+                        <msub><mi>t</mi><mn>3</mn></msub>
+                      </mrow>
+                      <mo stretchy="false">)</mo></mrow>
+                  </mrow>
+                </mrow>
+                <mspace width="1ex"/><mi mathvariant="sans-serif">in</mi><mspace width="1ex"/>
+                <msub><mi>t</mi><mn>1</mn></msub>
+              </mrow>
+            </mrow>
+          </mrow>
+        </mrow>
+      </math>
+      为了展平嵌套的let表达式, 我们现在把<math><mrow><mi>x</mi><mspace width="0.5ex"/><mi>z</mi></mrow></math>的let表达式的构造 (即<math><mrow><mi mathvariant="sans-serif">let</mi><mspace width="1ex"/><mrow><msub><mi>t</mi><mn>2</mn></msub><mo>=</mo><mrow><mi>x</mi><mspace width="0.5ex"/><mi>z</mi></mrow></mrow><mspace width="1ex"/><mi mathvariant="sans-serif">in</mi><mspace width="1ex"/><mrow><mo stretchy="false">[</mo><mo>&sdot;</mo><mo stretchy="false">]</mo></mrow></mrow></math>) 与直到lambda为止的其余重构 (即<math><mrow><mi mathvariant="sans-serif">let</mi><mspace width="1ex"/><mrow><msub><mi>t</mi><mn>1</mn></msub><mo>=</mo><mrow><mrow><mo stretchy="false">[</mo><mo>&sdot;</mo><mo stretchy="false">]</mo></mrow><mspace width="0.5ex"/><mrow><mo stretchy="false">(</mo><mrow><mi mathvariant="sans-serif">let</mi><mspace width="1ex"/><mrow><msub><mi>t</mi><mn>3</mn></msub><mo>=</mo><mrow><mi>y</mi><mspace width="0.5ex"/><mi>z</mi></mrow></mrow><mspace width="1ex"/><mi mathvariant="sans-serif">in</mi><mspace width="1ex"/><msub><mi>t</mi><mn>3</mn></msub></mrow><mo stretchy="false">)</mo></mrow></mrow></mrow><mspace width="1ex"/><mi mathvariant="sans-serif">in</mi><mspace width="1ex"/><msub><mi>t</mi><mn>1</mn></msub></mrow></math>) 重新排序, 如下所示:<pre><code>(* a_normal : term_t => term_t *)
+let rec a_normal term = match term with
+    Var (x) -> Var (x)
+  | Lam (x, t) -> Lam (x, reset (fun () -> a_normal t))
+  | App (t1, t2) ->
+      shift (fun k ->
+        let t = gensym () in     (* generate fresh variable *)
+        App (Lam (t,             (* let expression *)
+                  k (Var (t))),  (* continue with new variable *)
+             App (a_normal t1, a_normal t2))) ;;</code></pre>在<code>App</code>的情况中, 把当前延续捕获到<code>k</code>中之后, 以一个新生成的变量<code>t</code>恢复它. 因此, 原来项中的应用被翻译为这个新变量. 整个项的翻译结束之后, <code>t</code>的定义被添加到它的前面.</p>
+    <p>由于我们不希望变量的定义越出lambda的作用域, 在<code>Lam</code>的情况中划定了上下文的界限. 有了这个定义, 我们就实现了A范式化. 这里介绍的残余化let表达式的方法, 在部分求值界称为<em>let插入</em>.</p>
+    <div class="exercise" id="ex-11"><b>练习11. </b>用上面的函数<code>a_normal</code>把<math><mi>S</mi></math>组合子变换为A范式. 我们能观察到什么?</div>
+    <h3 id="duplicate">第2.12节 如何复制定界延续</h3>
+    <p>到目前为止, 我们只使用了被捕获的延续一次. 如果我们多次使用它们, 就可以以各种方式执行计算的剩余部分. 这可以用来实现回溯.</p>
+    <p>考虑下面的函数:<pre><code>(* either : 'a -> 'a -> 'a *)
+let either a b =
+  shift (fun k -> k a; k b) ;;</code></pre>函数<code>either</code>接收两个参数<code>a</code>和<code>b</code>, 把当前延续捕获到<code>k</code>中, 并按顺序把它分别应用于<code>a</code>和<code>b</code>. 由于<code>k</code>被应用了两次, 调用<code>either</code>的计算的剩余部分被执行两次. 也可以把<code>either</code>理解为返回两个值. 事实上, 如果我们在下面的上下文中执行<code>either</code>, 就可以真的看到<code>either</code>之后的计算确实被执行了两次.<pre><code># reset (fun () ->
+    let x = either 0 1 in
+    print_int x;
+    print_newline ()) ;;
+0
+1
+- : unit = ()
+#</code></pre>由于<code>either</code>执行它的延续两次, <code>x</code>的值被打印两次, 一次对应<code>either</code>的第一个参数, 另一次对应第二个参数.</p>
+    <div class="exercise" id="ex-12"><b>练习12. </b>定义一个递归函数<code>choice</code>, 它接收一个值的列表, 并把列表的所有元素一个接一个地返回给延续.</div>
+    <p>使用<code>either</code>, 我们可以轻松地写出简单的生成并测试风格的函数. 例如, 假设我们有两个布尔变量<math><mi>P</mi></math>和<math><mi>Q</mi></math>, 想知道下面的布尔公式是否可满足:
+      <math display="block">
+        <mrow>
+          <mrow><mo stretchy="false">(</mo>
+            <mrow><mi>P</mi><mo>&or;</mo><mi>Q</mi></mrow>
+            <mo stretchy="false">)</mo></mrow>
+          <mo>&and;</mo>
+          <mrow><mo stretchy="false">(</mo>
+            <mrow><mi>P</mi><mo>&or;</mo>
+              <mrow><mo>&not;</mo><mi>Q</mi></mrow>
+            </mrow>
+            <mo stretchy="false">)</mo></mrow>
+          <mo>&and;</mo>
+          <mrow><mo stretchy="false">(</mo>
+            <mrow>
+              <mrow><mo>&not;</mo><mi>P</mi></mrow>
+              <mo>&or;</mo>
+              <mrow><mo>&not;</mo><mi>Q</mi></mrow>
+            </mrow>
+            <mo stretchy="false">)</mo></mrow>
+        </mrow>
+      </math>
+      由于<math><mi>P</mi></math>和<math><mi>Q</mi></math>取<code>true</code>或<code>false</code>, 我们可以写出下面的程序:<pre><code># reset (fun () ->
+    let p = either true false in
+    let q = either true false in
+    if (p || q) &amp;&amp; (p || not q) &amp;&amp; (not p || not q)
+    then (print_string (string_of_bool p);
+          print_string ", ";
+          print_string (string_of_bool q);
+          print_newline ())) ;;
+true, false
+- : unit = ()
+#</code></pre>注意, 这个程序看起来像一个直线式程序. 它绑定两个变量<code>p</code>和<code>q</code>, 检查布尔公式是否被满足, 如果满足就打印变量的值. 没有循环, 没有回溯. 在实际执行中, 算子<code>either</code>把它的计算的剩余部分执行两次. 由于<code>either</code>出现了两次, 测试总共执行四次, 每次对应<code>p</code>和<code>q</code>的一种可能的赋值. 我们可以把<code>either</code>看作非确定性地返回它的参数之一.</p>
+    <div class="exercise" id="ex-13"><b>练习13. </b>使用<code>choice</code>, 定义一个函数, 搜索<math><mn>1</mn></math>到<math><mn>5</mn></math>之间满足勾股定理的三个自然数. 换言之, 找出满足<math><mrow><mrow><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><msup><mi>y</mi><mn>2</mn></msup></mrow><mo>=</mo><msup><mi>z</mi><mn>2</mn></msup></mrow></math>的<math><mrow><mn>1</mn><mo>&le;</mo><mrow><mi>x</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>z</mi></mrow><mo>&le;</mo><mn>5</mn></mrow></math>.</div>
+    <h2 id="foundations">第3章 <code>shift</code>和<code>reset</code>的基础</h2>
+    <p>本章简要概述<code>shift</code>和<code>reset</code>的基础. 我们考虑的语言是一个从左到右 {原注: 与OchaCaml不同.} 的传值 (CBV) <math><mi>&lambda;</mi></math>演算, 它扩展了多态let表达式和两个控制算子<code>shift</code>和<code>reset</code>.</p>
+    <h3 id="syntax">第3.1节 语法</h3>
+    <p>
+      <math display="block">
+        <mtable columnalign="right right center left">
+          <mtr>
+            <mtd><mtext>(值)</mtext></mtd>
+            <mtd><mi>V</mi></mtd>
+            <mtd><mo>&Colone;</mo></mtd>
+            <mtd>
+              <mrow><mi>x</mi><mo>|</mo>
+                <mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo><mi>M</mi></mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd><mtext>(项)</mtext></mtd>
+            <mtd><mi>M</mi></mtd>
+            <mtd><mo>&Colone;</mo></mtd>
+            <mtd>
+              <mrow><mi>V</mi><mo>|</mo>
+                <mrow><mi>M</mi><mspace width="0.5ex"/><mi>M</mi></mrow>
+                <mo>|</mo>
+                <mrow><mi mathvariant="sans-serif">let</mi><mspace width="1ex"/>
+                  <mrow><mi>x</mi><mo>=</mo><mi>M</mi></mrow>
+                  <mspace width="1ex"/><mi mathvariant="sans-serif">in</mi><mspace width="1ex"/><mi>M</mi></mrow>
+                <mo>|</mo>
+                <mrow><mi mathvariant="script">S</mi><mi>k</mi><mo lspace="0">.</mo><mi>M</mi></mrow>
+                <mo>|</mo>
+                <mrow><mo stretchy="false">&lang;</mo><mi>M</mi><mo stretchy="false">&rang;</mo></mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd><mtext>(纯求值上下文)</mtext></mtd>
+            <mtd><mi>F</mi></mtd>
+            <mtd><mo>&Colone;</mo></mtd>
+            <mtd>
+              <mrow>
+                <mrow><mo stretchy="false">[</mo><mo stretchy="false">]</mo></mrow>
+                <mo>|</mo>
+                <mrow><mi>F</mi><mspace width="0.5ex"/><mi>M</mi></mrow>
+                <mo>|</mo>
+                <mrow><mi>V</mi><mspace width="0.5ex"/><mi>F</mi></mrow>
+                <mo>|</mo>
+                <mrow><mi mathvariant="sans-serif">let</mi><mspace width="1ex"/>
+                  <mrow><mi>x</mi><mo>=</mo><mi>F</mi></mrow>
+                  <mspace width="1ex"/><mi mathvariant="sans-serif">in</mi><mspace width="1ex"/><mi>M</mi></mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd><mtext>(求值上下文)</mtext></mtd>
+            <mtd><mi>E</mi></mtd>
+            <mtd><mo>&Colone;</mo></mtd>
+            <mtd>
+              <mrow>
+                <mrow><mo stretchy="false">[</mo><mo stretchy="false">]</mo></mrow>
+                <mo>|</mo>
+                <mrow><mi>E</mi><mspace width="0.5ex"/><mi>M</mi></mrow>
+                <mo>|</mo>
+                <mrow><mi>V</mi><mspace width="0.5ex"/><mi>E</mi></mrow>
+                <mo>|</mo>
+                <mrow><mi mathvariant="sans-serif">let</mi><mspace width="1ex"/>
+                  <mrow><mi>x</mi><mo>=</mo><mi>E</mi></mrow>
+                  <mspace width="1ex"/><mi mathvariant="sans-serif">in</mi><mspace width="1ex"/><mi>M</mi></mrow>
+                <mo>|</mo>
+                <mrow><mo stretchy="false">&lang;</mo><mi>E</mi><mo stretchy="false">&rang;</mo></mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+      在这个演算中, <code>shift (fun k -> <i>M</i>)</code>写作<math><mrow><mi mathvariant="script">S</mi><mi>k</mi><mo lspace="0">.</mo><mi>M</mi></mrow></math>, <code>reset (fun () -> <i>M</i>)</code>写作<math><mrow><mo stretchy="false">&lang;</mo><mi>M</mi><mo stretchy="false">&rang;</mo></mrow></math>. 求值上下文分为两种. 纯求值上下文是洞没有被任何<code>reset</code>括起来的求值上下文.</p>
+    <h3 id="reduction-rules">第3.2节 归约规则</h3>
+    <p>
+      <math display="block">
+        <mtable columnalign="right center left left" columnspacing="0.8em 0.8em 2em">
+          <mtr>
+            <mtd>
+              <mrow>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo><mi>M</mi></mrow>
+                  <mo stretchy="false">)</mo></mrow>
+                <mspace width="0.5ex"/><mi>V</mi></mrow>
+            </mtd>
+            <mtd><mo>&rarrw;</mo></mtd>
+            <mtd>
+              <mrow><mi>M</mi>
+                <mrow><mo stretchy="false">[</mo>
+                  <mrow><mi>x</mi><mo>&colone;</mo><mi>V</mi></mrow>
+                  <mo stretchy="false">]</mo></mrow>
+              </mrow>
+            </mtd>
+            <mtd>
+              <mrow/>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mi mathvariant="sans-serif">let</mi><mspace width="1ex"/>
+                <mrow><mi>x</mi><mo>=</mo><mi>V</mi></mrow>
+                <mspace width="1ex"/><mi mathvariant="sans-serif">in</mi><mspace width="1ex"/><mi>M</mi></mrow>
+            </mtd>
+            <mtd><mo>&rarrw;</mo></mtd>
+            <mtd>
+              <mrow><mi>M</mi>
+                <mrow><mo stretchy="false">[</mo>
+                  <mrow><mi>x</mi><mo>&colone;</mo><mi>V</mi></mrow>
+                  <mo stretchy="false">]</mo></mrow>
+              </mrow>
+            </mtd>
+            <mtd>
+              <mrow/>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mo stretchy="false">&lang;</mo><mi>V</mi><mo stretchy="false">&rang;</mo></mrow>
+            </mtd>
+            <mtd><mo>&rarrw;</mo></mtd>
+            <mtd><mi>V</mi></mtd>
+            <mtd>
+              <mrow/>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mo stretchy="false">&lang;</mo>
+                <mrow><mi>F</mi>
+                  <mrow><mo stretchy="false">[</mo>
+                    <mrow><mi mathvariant="script">S</mi><mspace width="0.5ex"/><mi>V</mi></mrow>
+                    <mo stretchy="false">]</mo></mrow>
+                </mrow>
+                <mo stretchy="false">&rang;</mo></mrow>
+            </mtd>
+            <mtd><mo>&rarrw;</mo></mtd>
+            <mtd>
+              <mrow><mo stretchy="false">&lang;</mo>
+                <mrow><mi>V</mi><mspace width="0.5ex"/>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo>
+                      <mrow><mo stretchy="false">&lang;</mo>
+                        <mrow><mi>F</mi>
+                          <mrow><mo stretchy="false">[</mo><mi>x</mi><mo stretchy="false">]</mo></mrow>
+                        </mrow>
+                        <mo stretchy="false">&rang;</mo></mrow>
+                    </mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                </mrow>
+                <mo stretchy="false">&rang;</mo></mrow>
+            </mtd>
+            <mtd>
+              <mrow><mi>x</mi><mtext>是新的变量</mtext></mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+      前两条规则来自普通的<math><mi>&lambda;</mi></math>演算. 第三条规则说, 包在值外面的<code>reset</code>可以去掉. 最后一条规则说明了如何捕获表示为纯求值上下文<math><mrow><mi>F</mi><mrow><mo stretchy="false">[</mo><mrow/><mo stretchy="false">]</mo></mrow></mrow></math>的当前延续. 它被具体化为函数<math><mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo><mrow><mo stretchy="false">&lang;</mo><mrow><mi>F</mi><mrow><mo stretchy="false">[</mo><mi>x</mi><mo stretchy="false">]</mo></mrow></mrow><mo stretchy="false">&rang;</mo></mrow></mrow></math>并传给<math><mi>V</mi></math>. 注意, 外围的<code>reset</code>仍保留在规则的右边, 并且具体化得到的函数内部也有一个外围的<code>reset</code>. (如果去掉这两个<code>reset</code>中的一个或两个, 我们就得到其他种类的控制算子.)</p>
+    <h3 id="evaluation-rule">第3.3节 求值规则</h3>
+    <p>求值规则定义如下:
+      <math display="block">
+        <mrow>
+          <mrow>
+            <mrow><mi>E</mi>
+              <mrow><mo stretchy="false">[</mo><mi>M</mi><mo stretchy="false">]</mo></mrow>
+            </mrow>
+            <mo>&rarr;</mo>
+            <mrow><mi>E</mi>
+              <mrow><mo stretchy="false">[</mo>
+                <msup><mi>M</mi><mo>&prime;</mo></msup>
+                <mo stretchy="false">]</mo></mrow>
+            </mrow>
+          </mrow>
+          <mspace width="6ex"/><mtext>若</mtext><mspace width="6ex"/>
+          <mrow><mi>M</mi><mo>&rarrw;</mo>
+            <msup><mi>M</mi><mo>&prime;</mo></msup>
+          </mrow>
+        </mrow>
+      </math>
+      求值上下文的定义规定了这个演算的求值顺序是从左到右的 (即函数部分先于参数部分求值).</p>
+    <p>求值规则可以分为三步:
+      <ol>
+        <li>如果要求值的表达式已经是一个值, 它就是求值的结果. 如果不是, 它可以被分解为<math><mrow><mi>E</mi><mrow><mo stretchy="false">[</mo><mi>M</mi><mo stretchy="false">]</mo></mrow></mrow></math>的形式, 其中<math><mi>M</mi></math>是一个可约式.</li>
+        <li>可约式<math><mi>M</mi></math>按照归约规则归约为<math><msup><mi>M</mi><mo>&prime;</mo></msup></math>.</li>
+        <li>结果<math><msup><mi>M</mi><mo>&prime;</mo></msup></math>被填回原来的求值上下文<math><mrow><mi>E</mi><mrow><mo stretchy="false">[</mo><mrow/><mo stretchy="false">]</mo></mrow></mrow></math>, 得到结果<math><mrow><mi>E</mi><mrow><mo stretchy="false">[</mo><msup><mi>M</mi><mo>&prime;</mo></msup><mo stretchy="false">]</mo></mrow></mrow></math>. 这就是一步归约的结果.</li>
+      </ol>
+    </p>
+    <h3 id="typing-rules">第3.4节 类型规则</h3>
+    <p>类型和类型模式定义如下, 其中<math><mi>t</mi></math>表示类型变量.
+      <math display="block">
+        <mtable columnalign="right center center left">
+          <mtr>
+            <mtd><mtext>类型</mtext></mtd>
+            <mtd><mi>&tau;</mi></mtd>
+            <mtd><mo>&Colone;</mo></mtd>
+            <mtd>
+              <mrow><mi>t</mi><mo>|</mo>
+                <mrow>
+                  <mrow><mi>&tau;</mi><mo>/</mo><mi>&tau;</mi></mrow>
+                  <mo>&rarr;</mo>
+                  <mrow><mi>&tau;</mi><mo>/</mo><mi>&tau;</mi></mrow>
+                </mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd><mtext>类型模式</mtext></mtd>
+            <mtd><mi>&sigma;</mi></mtd>
+            <mtd><mo>&Colone;</mo></mtd>
+            <mtd>
+              <mrow><mi>&tau;</mi><mo>|</mo>
+                <mrow><mo>&forall;</mo><mi>t</mi><mo lspace="0">.</mo><mi>&sigma;</mi></mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+      这里, 类型<math><mrow><mrow><msub><mi>&tau;</mi><mn>1</mn></msub><mo>/</mo><mi>&alpha;</mi></mrow><mo>&rarr;</mo><mrow><msub><mi>&tau;</mi><mn>2</mn></msub><mo>/</mo><mi>&beta;</mi></mrow></mrow></math>表示从<math><msub><mi>&tau;</mi><mn>1</mn></msub></math>到<math><msub><mi>&tau;</mi><mn>2</mn></msub></math>的函数的类型, 但在这个函数的执行过程中, 回答类型从<math><mi>&alpha;</mi></math>变为<math><mi>&beta;</mi></math> <span>[<a href="#ref3">3</a>]</span>. 如果一个函数没有任何控制效应 (粗略地说, 这个函数不使用<code>shift</code>), 两个回答类型<math><mi>&alpha;</mi></math>和<math><mi>&beta;</mi></math>就都成为同一个不在其他任何地方出现的类型变量. 这样的函数称为<em>纯的</em>. 它也被称为<em>回答类型多态的</em>. 关于回答类型, 见下一节.</p>
+    <p>在OchaCaml中, 纯函数的类型写作<math><mrow><msub><mi>&tau;</mi><mn>1</mn></msub><mo mathvariant="monospace">-&gt;</mo><msub><mi>&tau;</mi><mn>2</mn></msub></mrow></math>, 省略了回答类型. 另一方面, 非纯函数 (含有<code>shift</code>表达式) 的类型写作<math><mrow><msub><mi>&tau;</mi><mn>1</mn></msub><mo mathvariant="monospace">=&gt;</mo><msub><mi>&tau;</mi><mn>2</mn></msub></mrow></math>, 表示 (同样被省略的) 回答类型不是多态的. 当人们想看到所有回答类型时, OchaCaml支持指令<code>#answer "all";;</code>. OchaCaml随后会把非纯函数的类型显示为<math><mrow><mrow><msub><mi>&tau;</mi><mn>1</mn></msub><mo mathvariant="monospace">/</mo><mi>&alpha;</mi></mrow><mo mathvariant="monospace">-&gt;</mo><mrow><msub><mi>&tau;</mi><mn>2</mn></msub><mo mathvariant="monospace">/</mo><mi>&beta;</mi></mrow></mrow></math>.</p>
+    <p>类型判断具有以下两种形式之一:
+      <math display="block">
+        <mtable columnalign="left">
+          <mtr>
+            <mtd>
+              <mrow><mi mathvariant="normal">&Gamma;</mi>
+                <msub><mo>&vdash;</mo><mi>p</mi></msub>
+                <mrow><mi>M</mi><mo>:</mo><mi>&tau;</mi></mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow>
+                <mrow><mi mathvariant="normal">&Gamma;</mi><mo>,</mo><mi>&alpha;</mi></mrow>
+                <mo>&vdash;</mo>
+                <mrow>
+                  <mrow><mi>M</mi><mo>:</mo><mi>&tau;</mi></mrow>
+                  <mo>,</mo><mi>&beta;</mi></mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+      前者读作: 在类型环境<math><mi mathvariant="normal">&Gamma;</mi></math>下, 表达式<math><mi>M</mi></math>是纯的, 并且具有类型<math><mi>&tau;</mi></math>. 后者读作: 在类型环境<math><mi mathvariant="normal">&Gamma;</mi></math>下, 表达式<math><mi>M</mi></math>具有类型<math><mi>&tau;</mi></math>, 并且<math><mi>M</mi></math>的执行把回答类型从<math><mi>&alpha;</mi></math>变为<math><mi>&beta;</mi></math>. 类型规则如下:
+      <math display="block">
+        <mrow>
+          <mrow>
+            <mfrac displaystyle="true">
+              <mrow>
+                <mrow>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow><mi>x</mi><mo>:</mo><mi>&sigma;</mi></mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                  <mo>&in;</mo><mi mathvariant="normal">&Gamma;</mi></mrow>
+                <mspace width="8ex"/>
+                <mrow><mi>&sigma;</mi><mo>&succ;</mo><mi>&tau;</mi></mrow>
+              </mrow>
+              <mrow><mi mathvariant="normal">&Gamma;</mi>
+                <msub><mo>&vdash;</mo><mi>p</mi></msub>
+                <mrow><mi>x</mi><mo>:</mo><mi>&tau;</mi></mrow>
+              </mrow>
+            </mfrac>
+            <mspace width="0.5ex"/><mtext>(var)</mtext></mrow>
+          <mspace width="6ex"/>
+          <mrow>
+            <mfrac displaystyle="true">
+              <mrow>
+                <mrow>
+                  <mrow><mi mathvariant="normal">&Gamma;</mi><mo>,</mo>
+                    <mrow><mi>x</mi><mo>:</mo>
+                      <msub><mi>&tau;</mi><mn>1</mn></msub>
+                    </mrow>
+                  </mrow>
+                  <mo>,</mo><mi>&alpha;</mi></mrow>
+                <mo>&vdash;</mo>
+                <mrow>
+                  <mrow><mi>M</mi><mo>:</mo>
+                    <msub><mi>&tau;</mi><mn>2</mn></msub>
+                  </mrow>
+                  <mo>,</mo><mi>&beta;</mi></mrow>
+              </mrow>
+              <mrow><mi mathvariant="normal">&Gamma;</mi>
+                <msub><mo>&vdash;</mo><mi>p</mi></msub>
+                <mrow>
+                  <mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo><mi>M</mi></mrow>
+                  <mo>:</mo>
+                  <mrow>
+                    <mrow>
+                      <msub><mi>&tau;</mi><mn>1</mn></msub>
+                      <mo>/</mo><mi>&alpha;</mi></mrow>
+                    <mo>&rarr;</mo>
+                    <mrow>
+                      <msub><mi>&tau;</mi><mn>2</mn></msub>
+                      <mo>/</mo><mi>&beta;</mi></mrow>
+                  </mrow>
+                </mrow>
+              </mrow>
+            </mfrac>
+            <mspace width="0.5ex"/><mtext>(fun)</mtext></mrow>
+        </mrow>
+      </math>
+      <math display="block">
+        <mrow>
+          <mrow>
+            <mfrac displaystyle="true">
+              <mrow>
+                <mrow>
+                  <mrow><mi mathvariant="normal">&Gamma;</mi><mo>,</mo><mi>&gamma;</mi></mrow>
+                  <mo>&vdash;</mo>
+                  <mrow>
+                    <mrow>
+                      <msub><mi>M</mi><mn>1</mn></msub>
+                      <mo>:</mo>
+                      <mrow>
+                        <mrow>
+                          <msub><mi>&tau;</mi><mn>1</mn></msub>
+                          <mo>/</mo><mi>&alpha;</mi></mrow>
+                        <mo>&rarr;</mo>
+                        <mrow>
+                          <msub><mi>&tau;</mi><mn>2</mn></msub>
+                          <mo>/</mo><mi>&beta;</mi></mrow>
+                      </mrow>
+                    </mrow>
+                    <mo>,</mo><mi>&delta;</mi></mrow>
+                </mrow>
+                <mspace width="8ex"/>
+                <mrow>
+                  <mrow><mi mathvariant="normal">&Gamma;</mi><mo>,</mo><mi>&beta;</mi></mrow>
+                  <mo>&vdash;</mo>
+                  <mrow>
+                    <mrow>
+                      <msub><mi>M</mi><mn>2</mn></msub>
+                      <mo>:</mo>
+                      <msub><mi>&tau;</mi><mn>1</mn></msub>
+                    </mrow>
+                    <mo>,</mo><mi>&gamma;</mi></mrow>
+                </mrow>
+              </mrow>
+              <mrow>
+                <mrow><mi mathvariant="normal">&Gamma;</mi><mo>,</mo><mi>&alpha;</mi></mrow>
+                <mo>&vdash;</mo>
+                <mrow>
+                  <mrow>
+                    <mrow>
+                      <msub><mi>M</mi><mn>1</mn></msub>
+                      <mspace width="0.5ex"/>
+                      <msub><mi>M</mi><mn>2</mn></msub>
+                    </mrow>
+                    <mo>:</mo>
+                    <msub><mi>&tau;</mi><mn>2</mn></msub>
+                  </mrow>
+                  <mo>,</mo><mi>&delta;</mi></mrow>
+              </mrow>
+            </mfrac>
+            <mspace width="0.5ex"/><mtext>(app)</mtext></mrow>
+          <mspace width="6ex"/>
+          <mrow>
+            <mfrac displaystyle="true">
+              <mrow><mi mathvariant="normal">&Gamma;</mi>
+                <msub><mo>&vdash;</mo><mi>p</mi></msub>
+                <mrow><mi>M</mi><mo>:</mo><mi>&tau;</mi></mrow>
+              </mrow>
+              <mrow>
+                <mrow><mi mathvariant="normal">&Gamma;</mi><mo>,</mo><mi>&alpha;</mi></mrow>
+                <mo>&vdash;</mo>
+                <mrow>
+                  <mrow><mi>M</mi><mo>:</mo><mi>&tau;</mi></mrow>
+                  <mo>,</mo><mi>&alpha;</mi></mrow>
+              </mrow>
+            </mfrac>
+            <mspace width="0.5ex"/><mtext>(exp)</mtext></mrow>
+        </mrow>
+      </math>
+      <math display="block">
+        <mrow>
+          <mfrac displaystyle="true">
+            <mrow>
+              <mrow><mi mathvariant="normal">&Gamma;</mi>
+                <msub><mo>&vdash;</mo><mi>p</mi></msub>
+                <mrow>
+                  <msub><mi>M</mi><mn>1</mn></msub>
+                  <mo>:</mo>
+                  <msub><mi>&tau;</mi><mn>1</mn></msub>
+                </mrow>
+              </mrow>
+              <mspace width="8ex"/>
+              <mrow>
+                <mrow>
+                  <mrow><mi mathvariant="normal">&Gamma;</mi><mo>,</mo>
+                    <mrow><mi>x</mi><mo>:</mo>
+                      <mrow><mi mathvariant="sans-serif">Gen</mi><mo>&af;</mo>
+                        <mrow><mo stretchy="false">(</mo>
+                          <mrow>
+                            <msub><mi>&tau;</mi><mn>1</mn></msub>
+                            <mo>,</mo><mi mathvariant="normal">&Gamma;</mi></mrow>
+                          <mo stretchy="false">)</mo></mrow>
+                      </mrow>
+                    </mrow>
+                  </mrow>
+                  <mo>,</mo><mi>&alpha;</mi></mrow>
+                <mo>&vdash;</mo>
+                <mrow>
+                  <mrow>
+                    <msub><mi>M</mi><mn>2</mn></msub>
+                    <mo>:</mo>
+                    <msub><mi>&tau;</mi><mn>2</mn></msub>
+                  </mrow>
+                  <mo>,</mo><mi>&beta;</mi></mrow>
+              </mrow>
+            </mrow>
+            <mrow>
+              <mrow><mi mathvariant="normal">&Gamma;</mi><mo>,</mo><mi>&alpha;</mi></mrow>
+              <mo>&vdash;</mo>
+              <mrow>
+                <mrow>
+                  <mrow><mi mathvariant="sans-serif">let</mi><mspace width="1ex"/>
+                    <mrow><mi>x</mi><mo>=</mo>
+                      <msub><mi>M</mi><mn>1</mn></msub>
+                    </mrow>
+                    <mspace width="1ex"/><mi mathvariant="sans-serif">in</mi><mspace width="1ex"/>
+                    <msub><mi>M</mi><mn>2</mn></msub>
+                  </mrow>
+                  <mo>:</mo>
+                  <msub><mi>&tau;</mi><mn>2</mn></msub>
+                </mrow>
+                <mo>,</mo><mi>&beta;</mi></mrow>
+            </mrow>
+          </mfrac>
+          <mspace width="0.5ex"/><mtext>(let)</mtext></mrow>
+      </math>
+      <math display="block">
+        <mrow>
+          <mrow>
+            <mfrac displaystyle="true">
+              <mrow>
+                <mrow>
+                  <mrow><mi mathvariant="normal">&Gamma;</mi><mo>,</mo>
+                    <mrow><mi>k</mi><mo>:</mo>
+                      <mrow><mo>&forall;</mo><mi>t</mi><mo lspace="0">.</mo>
+                        <mrow><mo stretchy="false">(</mo>
+                          <mrow>
+                            <mrow><mi>&tau;</mi><mo>/</mo><mi>t</mi></mrow>
+                            <mo>&rarr;</mo>
+                            <mrow><mi>&alpha;</mi><mo>/</mo><mi>t</mi></mrow>
+                          </mrow>
+                          <mo stretchy="false">)</mo></mrow>
+                      </mrow>
+                    </mrow>
+                  </mrow>
+                  <mo>,</mo><mi>&gamma;</mi></mrow>
+                <mo>&vdash;</mo>
+                <mrow>
+                  <mrow><mi>M</mi><mo>:</mo><mi>&gamma;</mi></mrow>
+                  <mo>,</mo><mi>&beta;</mi></mrow>
+              </mrow>
+              <mrow>
+                <mrow><mi mathvariant="normal">&Gamma;</mi><mo>,</mo><mi>&alpha;</mi></mrow>
+                <mo>&vdash;</mo>
+                <mrow>
+                  <mrow>
+                    <mrow><mi mathvariant="script">S</mi><mi>k</mi><mo lspace="0">.</mo><mi>M</mi></mrow>
+                    <mo>:</mo><mi>&tau;</mi></mrow>
+                  <mo>,</mo><mi>&beta;</mi></mrow>
+              </mrow>
+            </mfrac>
+            <mspace width="0.5ex"/><mtext>(shift)</mtext></mrow>
+          <mspace width="6ex"/>
+          <mrow>
+            <mfrac displaystyle="true">
+              <mrow>
+                <mrow><mi mathvariant="normal">&Gamma;</mi><mo>,</mo><mi>&gamma;</mi></mrow>
+                <mo>&vdash;</mo>
+                <mrow>
+                  <mrow><mi>M</mi><mo>:</mo><mi>&gamma;</mi></mrow>
+                  <mo>,</mo><mi>&tau;</mi></mrow>
+              </mrow>
+              <mrow><mi mathvariant="normal">&Gamma;</mi>
+                <msub><mo>&vdash;</mo><mi>p</mi></msub>
+                <mrow>
+                  <mrow><mo stretchy="false">&lang;</mo><mi>M</mi><mo stretchy="false">&rang;</mo></mrow>
+                  <mo>:</mo><mi>&tau;</mi></mrow>
+              </mrow>
+            </mfrac>
+            <mspace width="0.5ex"/><mtext>(reset)</mtext></mrow>
+        </mrow>
+      </math>
+      和通常一样, <math><mrow><mi>&sigma;</mi><mo>&succ;</mo><mi>&tau;</mi></mrow></math>表示类型<math><mi>&tau;</mi></math>是类型模式<math><mi>&sigma;</mi></math>的一个实例, <math><mrow><mi mathvariant="sans-serif">Gen</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mrow><mi>&tau;</mi><mo>,</mo><mi mathvariant="normal">&Gamma;</mi></mrow><mo stretchy="false">)</mo></mrow></mrow></math>表示把<math><mi>&tau;</mi></math>中不在<math><mi mathvariant="normal">&Gamma;</mi></math>中自由出现的类型变量泛化后得到的类型模式.</p>
+    <h3 id="answer-types">第3.5节 回答类型</h3>
+    <p>回答类型是当前上下文的类型. 例如, 在下面的表达式中:<pre><code>reset (fun () -> 3 + [5 * 2] - 1)</code></pre>当前表达式<code>[5 * 2]</code>的类型是<code>int</code>, 其外围上下文<code>3 + [5 * 2] - 1</code>返回的值的类型是<code>int</code> (在<code>5 * 2</code>执行之前和之后都是). 因此, <code>[5 * 2]</code>的回答类型是<code>int</code>. 我们用下面的判断来表示这一类型:
+      <math display="block">
+        <mrow>
+          <mrow><mi mathvariant="normal">&Gamma;</mi><mo>,</mo><mi mathvariant="monospace">int</mi></mrow>
+          <mo>&vdash;</mo>
+          <mrow>
+            <mrow><mi mathvariant="monospace">5 * 2</mi><mo>:</mo><mi mathvariant="monospace">int</mi></mrow>
+            <mo>,</mo><mi mathvariant="monospace">int</mi></mrow>
+        </mrow>
+      </math>
+      第一个<code>int</code>是<code>5 * 2</code>执行之前的回答类型; 第二个<code>int</code>是<code>5 * 2</code>的类型; 第三个<code>int</code>是<code>5 * 2</code>执行之后的回答类型.</p>
+    <p>表达式的类型与它的回答类型并不总是相同. 例如, 在表达式<pre><code>reset (fun () -> if [2 = 3] then 1 + 2 else 3 - 1)</code></pre>中 {译注: 原文此处漏掉了<code>fun</code>后面的<code>()</code>.}, 当前表达式<code>2 = 3</code>具有类型<code>bool</code>, 但回答类型是<code>int</code>. 因此, 类型判断变为:
+      <math display="block">
+        <mrow>
+          <mrow><mi mathvariant="normal">&Gamma;</mi><mo>,</mo><mi mathvariant="monospace">int</mi></mrow>
+          <mo>&vdash;</mo>
+          <mrow>
+            <mrow><mi mathvariant="monospace">2 = 3</mi><mo>:</mo><mi mathvariant="monospace">bool</mi></mrow>
+            <mo>,</mo><mi mathvariant="monospace">int</mi></mrow>
+        </mrow>
+      </math>
+    </p>
+    <p>如果当前表达式是纯的, 两个回答类型总是相同的. 由于回答类型不影响纯表达式的类型, 当我们只处理纯表达式时, 可以忘掉回答类型.</p>
+    <p>接下来, 让我们考虑回答类型发生变化的例子.<pre><code>reset (fun () ->
+  [shift (fun k -> fun () -> k "hello")] ^ " world")</code></pre>当前表达式<code>[...]</code>的类型是什么, 并不是一眼就能看清的, 但它是<code>string</code>, 因为当前表达式的结果被传给了需要两个字符串参数的<code>^</code>. 回答类型是什么? 在<code>[...]</code>执行之前, 当前上下文的回答类型是<code>string</code>, 因为它是返回字符串值的<code>^</code>的结果. 然而, 在<code>[...]</code>执行之后, 当前延续被捕获到<code>k</code>中, 外围<code>reset</code>实际返回的是一个函数<code>fun () -> k "hello"</code>. 由于这个函数接收一个unit <code>()</code> 并返回字符串<code>"hello world"</code>, 它大致具有类型<code>unit -> string</code>. 更精确地说, 由于这个函数的类型也必须提及回答类型, 而这个函数原来是纯的, 它具有类型<code>unit / 'a -> string / 'a</code>. 因此, 类型判断变为:
+      <math display="block">
+        <mrow>
+          <mrow><mi mathvariant="normal">&Gamma;</mi><mo>,</mo><mi mathvariant="monospace">string</mi></mrow>
+          <mo>&vdash;</mo>
+          <mrow>
+            <mrow><mi mathvariant="monospace">shift (fun k -> ...)</mi><mo>:</mo><mi mathvariant="monospace">string</mi></mrow>
+            <mo>,</mo><mi mathvariant="monospace">unit / 'a -> string / 'a</mi></mrow>
+        </mrow>
+      </math>
+      因此, <code>shift</code>的使用可以以各种方式改变回答类型. 这一现象称为<em>回答类型修改</em>.</p>
+    <p>我们可以用类似的方式理解函数的类型. 例如, 考虑第<cite>第<a href="#state-monad">2.10</a>节</cite>节 {译注: 原文此处写作Section 2.8, 应为笔误.} 中引入的<code>get</code>. 由于这个函数接收<code>()</code>并返回一个整数 (状态的当前值), 如果忽略回答类型, 它的类型是<code>unit -> int</code>. 为了看清回答类型是什么, 我们考虑<code>get</code>被使用的上下文. 例如, 在下面的表达式中:<pre><code>reset (fun () ->
+  let result = [get ()] + 2 * get () in
+  fun state -> result)</code></pre>由于上下文返回一个函数<code>fun state -> result</code>作为结果, 回答类型(大致)是<code>int -> int</code>. 因此, <code>get</code>的类型变成类似<code>unit / (int -> int) -> int / (int -> int)</code>的东西. 更精确地说, 由于从<code>get</code>的定义来看<code>state</code>的类型并没有被约束为<code>int</code>, 并且上下文的类型可以更一般, <code>get</code>的确切类型是:<pre><code>unit / ('a / 'b -> 'c / 'd) -> 'a / ('a / 'b -> 'c / 'd)</code></pre></p>
+    <p><code>shift/reset</code>的引入迫使我们思考回答类型. 这相当于考虑上下文的类型是什么, 以及它在执行过程中如何变化.</p>
+    <h2>参考文献</h2>
+    <ol>
+      <li id="ref1">Asai, K. <q>On Typing Delimited Continuations: Three New Solutions to the Printf Problem</q>, <i>Higher-Order and Symbolic Computation</i>, Vol. 22, No. 3, pp. 275&ndash;291, Kluwer Academic Publishers (September 2009).</li>
+      <li id="ref2">Asai, K., and Y. Kameyama <q>Polymorphic Delimited Continuations</q>, <i>Proceedings of the Fifth Asian Symposium on Programming Languages and Systems (APLAS'07), LNCS 4807</i>, pp. 239&ndash;254 (November 2007).</li>
+      <li id="ref3">Danvy, O., and A. Filinski <q>A Functional Abstraction of Typed Contexts</q>, Technical Report 89/12, DIKU, University of Copenhagen (July 1989).</li>
+      <li id="ref4">Danvy, O., and A. Filinski <q>Abstracting Control</q>, <i>Proceedings of the 1990 ACM Conference on Lisp and Functional Programming</i>, pp. 151&ndash;160 (June 1990).</li>
+      <li id="ref5">Filinski, A. <q>Representing Monads</q>, <i>Conference Record of the 21st Annual ACM Symposium on Principles of Programming Languages</i>, pp. 446&ndash;457 (January 1994).</li>
+      <li id="ref6">Felleisen, M. <q>The Theory and Practice of First-Class Prompts</q>, <i>Conference Record of the 15th Annual ACM Symposium on Principles of Programming Languages</i>, pp. 180&ndash;190 (January 1988).</li>
+      <li id="ref7">Gasbichler, M., and M. Sperber <q>Final Shift for Call/cc: Direct Implementation of Shift and Reset</q>, <i>Proceedings of the ACM SIGPLAN International Conference on Functional Programming (ICFP'02)</i>, pp. 271&ndash;282 (October 2002).</li>
+      <li id="ref8">Gunter, C. A., D. Rémy, and J. G. Riecke <q>A Generalization of Exceptions and Control in ML-Like Languages</q>, <i>Proceedings of the Seventh International Conference on Functional Programming Languages and Computer Architecture (FPCA'95)</i>, pp. 12&ndash;23 (June 1995).</li>
+      <li id="ref9">Kameyama, Y., and M. Hasegawa <q>A Sound and Complete Axiomatization of Delimited Continuations</q>, <i>Proceedings of the eighth ACM SIGPLAN International Conference on Functional Programming (ICFP'03)</i>, pp. 177&ndash;188 (August 2003).</li>
+      <li id="ref10">Kiselyov, O. <q>Delimited Control in OCaml, Abstractly and Concretely: System Description</q>, In M. Blume, N. Kobayashi, and G. Vidal, editors, <i>Functional and Logic Programming (LNCS 6009)</i>, pp. 304&ndash;320 (April 2010).</li>
+      <li id="ref11">Masuko, M., and K. Asai <q>Direct Implementation of Shift and Reset in the MinCaml Compiler</q>, <i>Proceedings of the 2009 ACM SIGPLAN Workshop on ML</i>, pp. 49&ndash;60 (September 2009).</li>
+      <li id="ref12">Masuko, M., and K. Asai <q>Caml Light + shift/reset = Caml Shift</q>, <i>Theory and Practice of Delimited Continuations (TPDC 2011)</i>, pp. 33&ndash;46 (May 2011).</li>
+      <li id="ref13">Plotkin, G. D. <q>Call-by-name, call-by-value, and the <math><mi>&lambda;</mi></math>-calculus</q>, <i>Theoretical Computer Science</i>, Vol. 1, No. 2, pp. 125&ndash;159 (December 1975).</li>
+    </ol>
+  </body>
+</html>

@@ -1,0 +1,1391 @@
+<html>
+  <head>
+    <meta charset="utf-8"/>
+    <title>lambda演算与lambda计算器</title>
+    <link href="styles.css" rel="stylesheet"/>
+  </head>
+  <body>
+    <h1><math><mi>&lambda;</mi></math>演算与<math><mi>&lambda;</mi></math>计算器</h1>
+    <p>Oleg Kiselyov (okmij.org). 原文标题为<q>Lambda Calculus and Lambda Calculators</q>, 页面最后更新于2026年12月12日.</p>
+    <h2>翻译术语对照</h2>
+    <table align="center">
+      <tr>
+        <td>英文</td>
+        <td>中文</td>
+      </tr>
+      <tr>
+        <td>lambda calculator</td>
+        <td><span><math><mi>&lambda;</mi></math>计算器</span></td>
+      </tr>
+      <tr>
+        <td>Church numeral</td>
+        <td>Church数码</td>
+      </tr>
+      <tr>
+        <td>successor / predecessor</td>
+        <td>后继 / 前驱</td>
+      </tr>
+      <tr>
+        <td>beta-congruence</td>
+        <td><span><math><mi>&beta;</mi></math>同余</span></td>
+      </tr>
+      <tr>
+        <td>meta-circular</td>
+        <td>元循环的</td>
+      </tr>
+      <tr>
+        <td>alpha-conversion</td>
+        <td><span><math><mi>&alpha;</mi></math>转换</span></td>
+      </tr>
+      <tr>
+        <td>beta-reduction / eta-reduction</td>
+        <td><span><math><mi>&beta;</mi></math>归约 / <math><mi>&eta;</mi></math>归约</span></td>
+      </tr>
+      <tr>
+        <td>eta-expanded</td>
+        <td><span><math><mi>&eta;</mi></math>展开的</span></td>
+      </tr>
+      <tr>
+        <td>shadow</td>
+        <td>遮蔽</td>
+      </tr>
+      <tr>
+        <td>binder</td>
+        <td>约束子</td>
+      </tr>
+      <tr>
+        <td>staged language</td>
+        <td>分阶段语言</td>
+      </tr>
+      <tr>
+        <td>P-numeral</td>
+        <td>P数码</td>
+      </tr>
+      <tr>
+        <td>recursor</td>
+        <td>递归子</td>
+      </tr>
+      <tr>
+        <td>for-any / for-all</td>
+        <td>对任意 / 对所有</td>
+      </tr>
+      <tr>
+        <td>bluff combinator</td>
+        <td>虚张组合子</td>
+      </tr>
+      <tr>
+        <td>reduction cycle</td>
+        <td>归约环</td>
+      </tr>
+      <tr>
+        <td>redex</td>
+        <td>可约式</td>
+      </tr>
+      <tr>
+        <td>normal order / applicative order</td>
+        <td>正规序 / 应用序</td>
+      </tr>
+      <tr>
+        <td>weak reduction / strong reduction</td>
+        <td>弱归约 / 强归约</td>
+      </tr>
+      <tr>
+        <td>weak normal form</td>
+        <td>弱规范形式</td>
+      </tr>
+      <tr>
+        <td>call-by-name / call-by-value</td>
+        <td>按名调用 / 按值调用</td>
+      </tr>
+      <tr>
+        <td>self-application</td>
+        <td>自应用</td>
+      </tr>
+      <tr>
+        <td>higher-order abstract syntax</td>
+        <td>高阶抽象语法</td>
+      </tr>
+      <tr>
+        <td>normalization-by-evaluation</td>
+        <td>基于求值的规范化</td>
+      </tr>
+      <tr>
+        <td>delayed substitution</td>
+        <td>延迟代换</td>
+      </tr>
+      <tr>
+        <td>pretty-printer</td>
+        <td>美观打印器</td>
+      </tr>
+      <tr>
+        <td>shift / reduce</td>
+        <td>移进 / 归约</td>
+      </tr>
+      <tr>
+        <td>coloring of identifiers</td>
+        <td>标识符着色</td>
+      </tr>
+      <tr>
+        <td>tail-divergent</td>
+        <td>尾发散的</td>
+      </tr>
+      <tr>
+        <td>type-level</td>
+        <td>类型层面的</td>
+      </tr>
+      <tr>
+        <td>functional dependency</td>
+        <td>函数依赖</td>
+      </tr>
+      <tr>
+        <td>explicit substitution</td>
+        <td>显式代换</td>
+      </tr>
+      <tr>
+        <td>higher-ranked type</td>
+        <td>高阶秩类型</td>
+      </tr>
+    </table>
+    <h2 id="predecessors">第1章 更多更多的前驱: 一次表示法锻炼</h2>
+    <p>[摘要]</p>
+    <p>从一开始, <math><mi>&lambda;</mi></math>演算就通过迭代的应用来表示自然数. 因此, 后继多加一次应用, 而前驱则去掉一次. 实际上, 前驱要对一个项进行反应用&mdash;&mdash;这看起来是不可能的, 即便在Church看来也是如此. Kleene不得不以相当迂回的眼光, 才瞥见了一种相关的数的表示, 它有更容易的前驱. 让我们看看, 如果以今天的眼光看待这个老问题, 我们能做些什么. 我们会辨识出<em>推导</em>更多前驱的系统化方法&mdash;&mdash;更小, 更快, 更锋利&mdash;&mdash;同时保住所有的牙齿.</p>
+    <p><math><mi>&lambda;</mi></math>演算的运作是平庸的&mdash;&mdash;然而它又是令人愉快的谜题的无尽源泉. 最早的谜题之一就是前驱: 把它应用于表示数<code>n+1</code>的项, 应该归约到<code>n</code>的表示. 当数<code>n</code>表示为<code>n</code>次重复的应用时, 前驱就相当于一次反应用&mdash;&mdash;而这不是<math><mi>&lambda;</mi></math>演算所支持的运算. 正当Church将要放弃表达算术的希望时, 他的学生Kleene正在拔智齿, 并在麻醉之下 (至少Barendregt是这么说的) 预见到了解法. 这个拔牙的故事和Kleene前驱已经成为函数式经典的一部分, 在教程和教科书中被一讲再讲, 并总是被称为<q>非常巧妙</q>. 我能够感同身受, 因为我在1992年也寻找过, 并最终找到了一个不同的前驱. 顺带一提, 那一年我也拔了一颗牙.</p>
+    <p>这篇文章 (见下面的参考文献) 表明, 把这个谜题看作一个表示转换问题, 我们就能一眼看到越来越多的解法&mdash;&mdash;它们更有洞见, 更容易解释, 可以写在一行之内, 并且能够推广到数以外的东西. 我们甚至发现了一种反应用. 我们将通过参悟下面的公案 (*) 并沿着它展开的三条思路, 推导出许多前驱, 其中有些是已知的, 大多数是新的, 并且全都是规范形式. 最后, 在第8节中, 我们手持地图回顾全程, 辨识出其中的主题以及进一步的联系和推广. 推导前驱的一般方法确实是一般的: 它让我们能为其他数据结构得到小而快的<q>前驱</q>, 我们在论文的附录B中对二叉树展示了这一点. 我们强调的是直觉而非形式化. 形式化的陈述和正确性证明的概要收集在附录A中.</p>
+    <p>下面我们给出最有洞见的那个前驱的推导. 它只需要四行不言自明的式子. (请与对Kleene前驱的典型解释相比较.) 第一行是Church数码的基本恒真式, 它很容易被忽视:
+      <math display="block">
+        <mtable columnalign="left center right" displaystyle="true" width="100%">
+          <mtr>
+            <mtd>
+              <mphantom><mtext>(*)</mtext></mphantom>
+            </mtd>
+            <mtd>
+              <mrow>
+                <msub><mi>c</mi><mi>n</mi></msub>
+                <mo>=</mo>
+                <mrow>
+                  <msub><mi>c</mi><mi>n</mi></msub>
+                  <mspace width="1ex"/><mi>succ</mi><mspace width="1ex"/>
+                  <msub><mi>c</mi><mn>0</mn></msub>
+                </mrow>
+              </mrow>
+            </mtd>
+            <mtd><mtext>(*)</mtext></mtd>
+          </mtr>
+        </mtable>
+      </math>
+      这里<math><msub><mi>c</mi><mi>n</mi></msub></math>代表Church数码<math><mi>n</mi></math>, 而<math><mi>succ</mi></math>是Church数码上的后继; 符号<math><mo>=</mo></math>表示<math><mi>&beta;</mi></math>同余 (相等). (*) 是平凡且显然的: 一个数<math><mi>n</mi></math>是零的第<math><mi>n</mi></math>个后继&mdash;&mdash;这本质上就是数的定义.</p>
+    <p>如果我们从一而非从零开始数<math><mi>n</mi></math>次, 最后就会多走一步:
+      <math display="block">
+        <mtable columnalign="left center right" displaystyle="true" width="100%">
+          <mtr>
+            <mtd>
+              <mphantom><mtext>(1)</mtext></mphantom>
+            </mtd>
+            <mtd>
+              <mrow>
+                <msub><mi>c</mi>
+                  <mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow>
+                </msub>
+                <mo>=</mo>
+                <mrow>
+                  <msub><mi>c</mi><mi>n</mi></msub>
+                  <mspace width="1ex"/><mi>succ</mi><mspace width="1ex"/>
+                  <msub><mi>c</mi><mn>1</mn></msub>
+                </mrow>
+              </mrow>
+            </mtd>
+            <mtd><mtext>(1)</mtext></mtd>
+          </mtr>
+        </mtable>
+      </math>
+    </p>
+    <p>因此, 如下定义的项<math><mi>succO</mi></math>
+      <math display="block">
+        <mrow><mi>succO</mi><mo>&colone;</mo>
+          <mrow><mi>&lambda;</mi><mi>n</mi><mo lspace="0">.</mo>
+            <mrow><mi>n</mi><mspace width="1ex"/><mi>succ</mi><mspace width="1ex"/>
+              <msub><mi>c</mi><mn>1</mn></msub>
+            </mrow>
+          </mrow>
+        </mrow>
+      </math>
+      是Church数码上的一个后继. 也就是说, 把它应用于第<math><mi>n</mi></math>个数码, 会归约到第<math><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></math>个数码, 如 (1) 所示.</p>
+    <p>项<math><mi>succO</mi></math>也可以应用于Church数码以外的东西. 例如, 很容易看出
+      <math display="block">
+        <mrow>
+          <mrow><mi>succO</mi><mspace width="1ex"/>
+            <mrow><mo stretchy="false">(</mo>
+              <mrow><mi>&lambda;</mi>
+                <mrow><mi>f</mi><mi>x</mi></mrow>
+                <mo lspace="0">.</mo>
+                <msub><mi>c</mi><mn>0</mn></msub>
+              </mrow>
+              <mo stretchy="false">)</mo></mrow>
+          </mrow>
+          <mo>=</mo>
+          <msub><mi>c</mi><mn>0</mn></msub>
+        </mrow>
+      </math>
+      如果应用后继的结果是零, 那么它的参数必定是负一. 因此项<math><mrow><mi>&lambda;</mi><mrow><mi>f</mi><mi>x</mi></mrow><mo lspace="0">.</mo><msub><mi>c</mi><mn>0</mn></msub></mrow></math>扮演了<math><msub><mi>c</mi><mrow><mo>&minus;</mo><mn>1</mn></mrow></msub></math>的角色.</p>
+    <p>如果按照 (1), 我们从一开始数<math><mi>n</mi></math>次得到<math><mi>n</mi></math>的后继, 那么从负一开始数就得到了前驱:
+      <math display="block">
+        <mrow><mi>&lambda;</mi><mi>n</mi><mo lspace="0">.</mo>
+          <mrow><mi>n</mi><mspace width="1ex"/><mi>succO</mi><mspace width="1ex"/>
+            <mrow><mo stretchy="false">(</mo>
+              <mrow><mi>&lambda;</mi>
+                <mrow><mi>f</mi><mi>x</mi></mrow>
+                <mo lspace="0">.</mo>
+                <msub><mi>c</mi><mn>0</mn></msub>
+              </mrow>
+              <mo stretchy="false">)</mo></mrow>
+          </mrow>
+        </mrow>
+      </math>
+      或者, 把<math><mi>succO</mi></math>, <math><msub><mi>c</mi><mn>0</mn></msub></math>等缩写展开并规范化:
+      <math display="block">
+        <mrow><mi>&lambda;</mi><mi>n</mi><mo lspace="0">.</mo>
+          <mrow><mi>n</mi><mspace width="1ex"/>
+            <mrow><mo stretchy="false">(</mo>
+              <mrow><mi>&lambda;</mi><mi>p</mi><mo lspace="0">.</mo>
+                <mrow><mi>p</mi><mspace width="1ex"/>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow><mi>&lambda;</mi>
+                      <mrow><mi>c</mi><mi>f</mi><mi>x</mi></mrow>
+                      <mo lspace="0">.</mo>
+                      <mrow><mi>f</mi><mspace width="1ex"/>
+                        <mrow><mo stretchy="false">(</mo>
+                          <mrow><mi>c</mi><mspace width="1ex"/><mi>f</mi><mspace width="1ex"/><mi>x</mi></mrow>
+                          <mo stretchy="false">)</mo></mrow>
+                      </mrow>
+                    </mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                  <mspace width="1ex"/>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo><mi>x</mi></mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                </mrow>
+              </mrow>
+              <mo stretchy="false">)</mo></mrow>
+            <mspace width="1ex"/>
+            <mrow><mo stretchy="false">(</mo>
+              <mrow><mi>&lambda;</mi>
+                <mrow><mi>f</mi><mi>x</mi><mi>s</mi><mi>z</mi></mrow>
+                <mo lspace="0">.</mo><mi>z</mi></mrow>
+              <mo stretchy="false">)</mo></mrow>
+          </mrow>
+        </mrow>
+      </math>
+      这是Church数码上的一个新颖的前驱. 它不同于Kleene前驱: 明显更短, 也容易理解得多. 或许它也更有洞见.</p>
+    <p>名字<math><mi>succO</mi></math>的选取是有原因的: <math><mi>succO</mi></math>是一个元循环的后继. 可以说, 通过提升后继的阶段, 我们找到了容纳负一的办法.</p>
+    <p><b>版本</b></p>
+    <p>当前版本为2021年6月.</p>
+    <p><b>参考文献</b>
+      <ul>
+        <li><a href="https://okmij.org/ftp/Computation/pred.pdf">pred.pdf</a>&mdash;&mdash;完整的论文, 发表于J. Functional Programming, v30, 2020, e7, pp. 1-13 <a href="http://doi.org/10.1017/S095679682000009X">doi:10.1017/S095679682000009X</a></li>
+        <li><a href="https://okmij.org/ftp/Computation/pred-talk.pdf">pred-talk.pdf</a>&mdash;&mdash;在LFCS研讨会 (University of Edinburgh) 上的报告的幻灯片, 2021年5月28日. 录像可以在YouTube上找到.</li>
+        <li>第<cite>第<a href="#lambda-normalizer-ocaml">12</a>章</cite>章 (嵌入OCaml的<math><mi>&lambda;</mi></math>演算及其规范化)&mdash;&mdash;用来测试这些前驱, 计算它们的大小, 估计其性能 (以及把它们表示为Scheme代码) 的规范化器.</li>
+        <li>第<cite>第<a href="#predecessor">11</a>章</cite>章 (前驱与列表在简单类型<math><mi>&lambda;</mi></math>演算中不可表示)</li>
+        <li>第<cite>第<a href="#p-numerals">3</a>章</cite>章 (<math><mi>&lambda;</mi></math>演算中的数码与列表: P数码)&mdash;&mdash;一种不同的数码表示, 其前驱和后继一样简单.</li>
+        <li>第<cite>第<a href="#bluff">5</a>章</cite>章 (虚张组合子)</li>
+      </ul>
+    </p>
+    <h2 id="alpha-conv">第2章 <math><mi>&alpha;</mi></math>转换是不可避免的</h2>
+    <p>在<math><mi>&lambda;</mi></math>演算的所有 (三种) 运算中, 让人觉得麻烦的是<math><mi>&alpha;</mi></math>转换&mdash;&mdash;无论是编程实现归约还是手工归约. 当一个已有的变量被一个<math><mi>&lambda;</mi></math>子表达式<em>遮蔽</em>&mdash;&mdash;即局部地重新绑定&mdash;&mdash;时, 我们就不得不做<math><mi>&alpha;</mi></math>转换. 例如, 在<math><mrow><mo stretchy="false">(</mo><mrow><mrow><mo stretchy="false">(</mo><mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo><mrow><mi>&lambda;</mi><mi>y</mi><mo lspace="0">.</mo><mrow><mi>x</mi><mspace width="1ex"/><mi>y</mi></mrow></mrow></mrow><mo stretchy="false">)</mo></mrow><mspace width="1ex"/><mi>y</mi></mrow><mo stretchy="false">)</mo></mrow></math>中, 子表达式<math><mrow><mi>&lambda;</mi><mi>y</mi><mo lspace="0">.</mo><mrow><mi>x</mi><mspace width="1ex"/><mi>y</mi></mrow></mrow></math>遮蔽了 (自由) 变量<math><mi>y</mi></math>. <math><mi>&alpha;</mi></math>转换对局部绑定的变量重新命名, 从而消除遮蔽: <math><mrow><mrow><mo stretchy="false">(</mo><mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo><mrow><mi>&lambda;</mi><mi>z</mi><mo lspace="0">.</mo><mrow><mi>x</mi><mspace width="1ex"/><mi>z</mi></mrow></mrow></mrow><mo stretchy="false">)</mo></mrow><mspace width="1ex"/><mi>y</mi></mrow></math>. 人们常常听说, 变量遮蔽使程序更难理解, 容易出错, 应当尽可能通过使用不同的变量名来避免. OCaml和GHC Haskell编译器等都把这条建议放在心上: GHC有一个专门的初始编译阶段, 为程序中的所有变量赋予唯一的名字.</p>
+    <p>这就引出了一个问题: 假设我们在写<math><mi>&lambda;</mi></math>项时有意费心避免变量遮蔽, 为约束标识符选择新鲜 (唯一) 的名字. 那么在对这样的项求值时, 我们还需要<math><mi>&alpha;</mi></math>转换吗? 换言之, 我们能否在一开始对项做<math><mi>&alpha;</mi></math>转换, 使所有约束子的名字都各不相同&mdash;&mdash;然后在求值的剩余过程中就把<math><mi>&alpha;</mi></math>转换忘掉? <math><mi>&alpha;</mi></math>转换究竟有多必要?</p>
+    <p>约束子的唯一命名确实使<math><mi>&alpha;</mi></math>转换不再必要&mdash;&mdash;在非常多的情况下是这样. 然而在一般情况下它是无法避免的. 我们展示几个微妙的例子, 其中的项的约束子都是唯一命名的, 但在求值的中途仍然需要<math><mi>&alpha;</mi></math>转换. 事实上, 在某些情况下, 这种<q>动态的</q><math><mi>&alpha;</mi></math>转换需要做无限多次.</p>
+    <p>这个答案满足了一个由来已久的好奇: 为什么所有对<math><mi>&lambda;</mi></math>演算的形式化介绍都以<q>设V是一个可数无限的变量名集合</q>这样的话开头. 我们将看到为什么<math><mi>&lambda;</mi></math>演算需要无限多个名字. 出人意料的是, 这还有实际的影响, 关系到分阶段语言的实现. 事实上, 下面的例子之一就是仿照MetaScheme的第一个实现中偶然发现的一个bug而构造的.</p>
+    <p>首先回忆一下, (闭的) <math><mi>&lambda;</mi></math>项中的变量扮演着指针的角色, 它们连接约束子 (<math><mi>&lambda;</mi></math>) 和将来的应用应当插入其参数的位置. 因此名字本身并不重要, 重要的只是它们是否相等: <math><mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo><mi>x</mi></mrow></math>和<math><mrow><mi>&lambda;</mi><mi>y</mi><mo lspace="0">.</mo><mi>y</mi></mrow></math>表示同一个恒等函数. 形式上, <math><mi>&lambda;</mi></math>项之间的恒等关系和其他关系都是模<math><mi>&alpha;</mi></math>转换 (即约束标识符的重命名) 来理解的.</p>
+    <p><math><mi>&alpha;</mi></math>转换并不只是一种形式化的产物: 它是我们在求值时可能真的要做的事情. 考虑下面的<math><mi>&beta;</mi></math>归约:
+      <math display="block">
+        <mtable displaystyle="true" columnalign="right center left left">
+          <mtr>
+            <mtd>
+              <mrow>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo>
+                    <mrow><mi>&lambda;</mi><mi>y</mi><mo lspace="0">.</mo>
+                      <mrow><mi>x</mi><mspace width="1ex"/><mi>y</mi></mrow>
+                    </mrow>
+                  </mrow>
+                  <mo stretchy="false">)</mo></mrow>
+                <mspace width="1ex"/><mi>y</mi></mrow>
+            </mtd>
+            <mtd><mo>&rarr;</mo></mtd>
+            <mtd>
+              <mrow><mi>&lambda;</mi><mi>y</mi><mo lspace="0">.</mo>
+                <mrow><mi>y</mi><mspace width="1ex"/><mi>y</mi></mrow>
+              </mrow>
+            </mtd>
+            <mtd>
+              <mrow><mspace width="1em"/><mtext>错误!</mtext></mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo>
+                    <mrow><mi>&lambda;</mi><mi>z</mi><mo lspace="0">.</mo>
+                      <mrow><mi>x</mi><mspace width="1ex"/><mi>z</mi></mrow>
+                    </mrow>
+                  </mrow>
+                  <mo stretchy="false">)</mo></mrow>
+                <mspace width="1ex"/><mi>y</mi></mrow>
+            </mtd>
+            <mtd><mo>&rarr;</mo></mtd>
+            <mtd>
+              <mrow><mi>&lambda;</mi><mi>z</mi><mo lspace="0">.</mo>
+                <mrow><mi>y</mi><mspace width="1ex"/><mi>z</mi></mrow>
+              </mrow>
+            </mtd>
+            <mtd>
+              <mrow/>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo>
+                    <mrow><mi>&lambda;</mi><mi>u</mi><mo lspace="0">.</mo>
+                      <mrow><mi>x</mi><mspace width="1ex"/><mi>u</mi></mrow>
+                    </mrow>
+                  </mrow>
+                  <mo stretchy="false">)</mo></mrow>
+                <mspace width="1ex"/><mi>y</mi></mrow>
+            </mtd>
+            <mtd><mo>&rarr;</mo></mtd>
+            <mtd>
+              <mrow><mi>&lambda;</mi><mi>u</mi><mo lspace="0">.</mo>
+                <mrow><mi>y</mi><mspace width="1ex"/><mi>u</mi></mrow>
+              </mrow>
+            </mtd>
+            <mtd>
+              <mrow/>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+      要归约的这些项都是等价的, 只在一个约束变量的名字上有所不同. 后两个归约的结果也是等价的: 都是<math><mi>y</mi></math>的<math><mi>&eta;</mi></math>展开版本. 但第一个归约破坏了等价性. 因此它是被禁止的. 项<math><mrow><mrow><mo stretchy="false">(</mo><mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo><mrow><mi>&lambda;</mi><mi>y</mi><mo lspace="0">.</mo><mrow><mi>x</mi><mspace width="1ex"/><mi>y</mi></mrow></mrow></mrow><mo stretchy="false">)</mo></mrow><mspace width="1ex"/><mi>y</mi></mrow></math>必须先做<math><mi>&alpha;</mi></math>转换, 比如转换为<math><mrow><mrow><mo stretchy="false">(</mo><mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo><mrow><mi>&lambda;</mi><mi>z</mi><mo lspace="0">.</mo><mrow><mi>x</mi><mspace width="1ex"/><mi>z</mi></mrow></mrow></mrow><mo stretchy="false">)</mo></mrow><mspace width="1ex"/><mi>y</mi></mrow></math>, 然后才能进行<math><mi>&beta;</mi></math>归约. 另一方面, <math><mi>&alpha;</mi></math>转换让人觉得和<math><mi>&beta;</mi></math>归约颇为相似: 两种情况下我们都要遍历一个<math><mi>&lambda;</mi></math>抽象的体, 寻找某个特定的变量并替换它. 在<math><mi>&beta;</mi></math>归约之前还得先做一次复杂度大致相同的运算, 这显得麻烦而不优雅.</p>
+    <p>在上面的情况以及许多其他情况下, 如果我们一开始就给约束变量起唯一的名字, <math><mi>&alpha;</mi></math>转换是可以避免的. 但并非所有情况都如此. 无论一开始如何给变量命名, 在求值过程中都可能有某个时刻出现遮蔽. 这发生在把一个项代换进它自身的时候:
+      <math display="block">
+        <mtable displaystyle="true" columnalign="right center left">
+          <mtr>
+            <mtd>
+              <mrow>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow><mi>&lambda;</mi><mi>y</mi><mo lspace="0">.</mo>
+                    <mrow><mi>y</mi><mspace width="1ex"/><mi>y</mi></mrow>
+                  </mrow>
+                  <mo stretchy="false">)</mo></mrow>
+                <mspace width="1ex"/>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow><mi>&lambda;</mi><mi>z</mi><mo lspace="0">.</mo>
+                    <mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo>
+                      <mrow><mi>z</mi><mspace width="1ex"/><mi>x</mi></mrow>
+                    </mrow>
+                  </mrow>
+                  <mo stretchy="false">)</mo></mrow>
+              </mrow>
+            </mtd>
+            <mtd><mo>&rarr;</mo></mtd>
+            <mtd>
+              <mrow>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow><mi>&lambda;</mi><mi>z</mi><mo lspace="0">.</mo>
+                    <mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo>
+                      <mrow><mi>z</mi><mspace width="1ex"/><mi>x</mi></mrow>
+                    </mrow>
+                  </mrow>
+                  <mo stretchy="false">)</mo></mrow>
+                <mspace width="1ex"/>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow><mi>&lambda;</mi><mi>z</mi><mo lspace="0">.</mo>
+                    <mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo>
+                      <mrow><mi>z</mi><mspace width="1ex"/><mi>x</mi></mrow>
+                    </mrow>
+                  </mrow>
+                  <mo stretchy="false">)</mo></mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow/>
+            </mtd>
+            <mtd><mo>&rarr;</mo></mtd>
+            <mtd>
+              <mrow><mo stretchy="false">(</mo>
+                <mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo>
+                  <mrow>
+                    <mrow><mo stretchy="false">(</mo>
+                      <mrow><mi>&lambda;</mi><mi>z</mi><mo lspace="0">.</mo>
+                        <mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo>
+                          <mrow><mi>z</mi><mspace width="1ex"/><mi>x</mi></mrow>
+                        </mrow>
+                      </mrow>
+                      <mo stretchy="false">)</mo></mrow>
+                    <mspace width="1ex"/><mi>x</mi></mrow>
+                </mrow>
+                <mo stretchy="false">)</mo></mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+      要继续下去, <math><mi>&alpha;</mi></math>转换就无法避免.</p>
+    <p>事实上, 我们可能不得不做无限多次<math><mi>&alpha;</mi></math>转换, 例如在归约下面的项时:
+      <math display="block">
+        <mtable displaystyle="true" columnalign="right center left">
+          <mtr>
+            <mtd>
+              <mrow>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow><mi>&lambda;</mi><mi>y</mi><mo lspace="0">.</mo>
+                    <mrow><mi>y</mi><mspace width="1ex"/><mi>s</mi><mspace width="1ex"/><mi>y</mi></mrow>
+                  </mrow>
+                  <mo stretchy="false">)</mo></mrow>
+                <mspace width="1ex"/>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow><mi>&lambda;</mi><mi>t</mi><mo lspace="0">.</mo>
+                    <mrow><mi>&lambda;</mi><mi>z</mi><mo lspace="0">.</mo>
+                      <mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo>
+                        <mrow><mi>z</mi><mspace width="1ex"/>
+                          <mrow><mo stretchy="false">(</mo>
+                            <mrow><mi>t</mi><mspace width="1ex"/><mi>x</mi></mrow>
+                            <mo stretchy="false">)</mo></mrow>
+                          <mspace width="1ex"/><mi>z</mi></mrow>
+                      </mrow>
+                    </mrow>
+                  </mrow>
+                  <mo stretchy="false">)</mo></mrow>
+              </mrow>
+            </mtd>
+            <mtd><mo>&rarr;</mo></mtd>
+            <mtd>
+              <mrow>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow><mi>&lambda;</mi><mi>t</mi><mo lspace="0">.</mo>
+                    <mrow><mi>&lambda;</mi><mi>z</mi><mo lspace="0">.</mo>
+                      <mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo>
+                        <mrow><mi>z</mi><mspace width="1ex"/>
+                          <mrow><mo stretchy="false">(</mo>
+                            <mrow><mi>t</mi><mspace width="1ex"/><mi>x</mi></mrow>
+                            <mo stretchy="false">)</mo></mrow>
+                          <mspace width="1ex"/><mi>z</mi></mrow>
+                      </mrow>
+                    </mrow>
+                  </mrow>
+                  <mo stretchy="false">)</mo></mrow>
+                <mspace width="1ex"/><mi>s</mi><mspace width="1ex"/>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow><mi>&lambda;</mi><mi>t</mi><mo lspace="0">.</mo>
+                    <mrow><mi>&lambda;</mi><mi>z</mi><mo lspace="0">.</mo>
+                      <mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo>
+                        <mrow><mi>z</mi><mspace width="1ex"/>
+                          <mrow><mo stretchy="false">(</mo>
+                            <mrow><mi>t</mi><mspace width="1ex"/><mi>x</mi></mrow>
+                            <mo stretchy="false">)</mo></mrow>
+                          <mspace width="1ex"/><mi>z</mi></mrow>
+                      </mrow>
+                    </mrow>
+                  </mrow>
+                  <mo stretchy="false">)</mo></mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow/>
+            </mtd>
+            <mtd><mo>&rarr;</mo></mtd>
+            <mtd>
+              <mrow>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow><mi>&lambda;</mi><mi>z</mi><mo lspace="0">.</mo>
+                    <mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo>
+                      <mrow><mi>z</mi><mspace width="1ex"/>
+                        <mrow><mo stretchy="false">(</mo>
+                          <mrow><mi>s</mi><mspace width="1ex"/><mi>x</mi></mrow>
+                          <mo stretchy="false">)</mo></mrow>
+                        <mspace width="1ex"/><mi>z</mi></mrow>
+                    </mrow>
+                  </mrow>
+                  <mo stretchy="false">)</mo></mrow>
+                <mspace width="1ex"/>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow><mi>&lambda;</mi><mi>t</mi><mo lspace="0">.</mo>
+                    <mrow><mi>&lambda;</mi><mi>z</mi><mo lspace="0">.</mo>
+                      <mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo>
+                        <mrow><mi>z</mi><mspace width="1ex"/>
+                          <mrow><mo stretchy="false">(</mo>
+                            <mrow><mi>t</mi><mspace width="1ex"/><mi>x</mi></mrow>
+                            <mo stretchy="false">)</mo></mrow>
+                          <mspace width="1ex"/><mi>z</mi></mrow>
+                      </mrow>
+                    </mrow>
+                  </mrow>
+                  <mo stretchy="false">)</mo></mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow/>
+            </mtd>
+            <mtd><mo>&rarr;</mo></mtd>
+            <mtd>
+              <mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo>
+                <mrow>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow><mi>&lambda;</mi><mi>t</mi><mo lspace="0">.</mo>
+                      <mrow><mi>&lambda;</mi><mi>z</mi><mo lspace="0">.</mo>
+                        <mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo>
+                          <mrow><mi>z</mi><mspace width="1ex"/>
+                            <mrow><mo stretchy="false">(</mo>
+                              <mrow><mi>t</mi><mspace width="1ex"/><mi>x</mi></mrow>
+                              <mo stretchy="false">)</mo></mrow>
+                            <mspace width="1ex"/><mi>z</mi></mrow>
+                        </mrow>
+                      </mrow>
+                    </mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                  <mspace width="1ex"/>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow><mi>s</mi><mspace width="1ex"/><mi>x</mi></mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                  <mspace width="1ex"/>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow><mi>&lambda;</mi><mi>t</mi><mo lspace="0">.</mo>
+                      <mrow><mi>&lambda;</mi><mi>z</mi><mo lspace="0">.</mo>
+                        <mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo>
+                          <mrow><mi>z</mi><mspace width="1ex"/>
+                            <mrow><mo stretchy="false">(</mo>
+                              <mrow><mi>t</mi><mspace width="1ex"/><mi>x</mi></mrow>
+                              <mo stretchy="false">)</mo></mrow>
+                            <mspace width="1ex"/><mi>z</mi></mrow>
+                        </mrow>
+                      </mrow>
+                    </mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                </mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow/>
+            </mtd>
+            <mtd>
+              <mrow/>
+            </mtd>
+            <mtd>
+              <mrow><mtext>{</mtext><mi>&alpha;</mi><mtext>转换是必要的}</mtext></mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow/>
+            </mtd>
+            <mtd>
+              <msub><mo>=</mo><mi>&alpha;</mi></msub>
+            </mtd>
+            <mtd>
+              <mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo>
+                <mrow>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow><mi>&lambda;</mi><mi>t</mi><mo lspace="0">.</mo>
+                      <mrow><mi>&lambda;</mi><mi>z</mi><mo lspace="0">.</mo>
+                        <mrow><mi>&lambda;</mi>
+                          <msub><mi>x</mi><mn>1</mn></msub>
+                          <mo lspace="0">.</mo>
+                          <mrow><mi>z</mi><mspace width="1ex"/>
+                            <mrow><mo stretchy="false">(</mo>
+                              <mrow><mi>t</mi><mspace width="1ex"/>
+                                <msub><mi>x</mi><mn>1</mn></msub>
+                              </mrow>
+                              <mo stretchy="false">)</mo></mrow>
+                            <mspace width="1ex"/><mi>z</mi></mrow>
+                        </mrow>
+                      </mrow>
+                    </mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                  <mspace width="1ex"/>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow><mi>s</mi><mspace width="1ex"/><mi>x</mi></mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                  <mspace width="1ex"/>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow><mi>&lambda;</mi><mi>t</mi><mo lspace="0">.</mo>
+                      <mrow><mi>&lambda;</mi><mi>z</mi><mo lspace="0">.</mo>
+                        <mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo>
+                          <mrow><mi>z</mi><mspace width="1ex"/>
+                            <mrow><mo stretchy="false">(</mo>
+                              <mrow><mi>t</mi><mspace width="1ex"/><mi>x</mi></mrow>
+                              <mo stretchy="false">)</mo></mrow>
+                            <mspace width="1ex"/><mi>z</mi></mrow>
+                        </mrow>
+                      </mrow>
+                    </mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                </mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow/>
+            </mtd>
+            <mtd><mo>&rarr;</mo></mtd>
+            <mtd>
+              <mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo>
+                <mrow>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow><mi>&lambda;</mi><mi>z</mi><mo lspace="0">.</mo>
+                      <mrow><mi>&lambda;</mi>
+                        <msub><mi>x</mi><mn>1</mn></msub>
+                        <mo lspace="0">.</mo>
+                        <mrow><mi>z</mi><mspace width="1ex"/>
+                          <mrow><mo stretchy="false">(</mo>
+                            <mrow><mi>s</mi><mspace width="1ex"/><mi>x</mi><mspace width="1ex"/>
+                              <msub><mi>x</mi><mn>1</mn></msub>
+                            </mrow>
+                            <mo stretchy="false">)</mo></mrow>
+                          <mspace width="1ex"/><mi>z</mi></mrow>
+                      </mrow>
+                    </mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                  <mspace width="1ex"/>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow><mi>&lambda;</mi><mi>t</mi><mo lspace="0">.</mo>
+                      <mrow><mi>&lambda;</mi><mi>z</mi><mo lspace="0">.</mo>
+                        <mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo>
+                          <mrow><mi>z</mi><mspace width="1ex"/>
+                            <mrow><mo stretchy="false">(</mo>
+                              <mrow><mi>t</mi><mspace width="1ex"/><mi>x</mi></mrow>
+                              <mo stretchy="false">)</mo></mrow>
+                            <mspace width="1ex"/><mi>z</mi></mrow>
+                        </mrow>
+                      </mrow>
+                    </mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                </mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow/>
+            </mtd>
+            <mtd><mo>&rarr;</mo></mtd>
+            <mtd>
+              <mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo>
+                <mrow><mi>&lambda;</mi>
+                  <msub><mi>x</mi><mn>1</mn></msub>
+                  <mo lspace="0">.</mo>
+                  <mrow>
+                    <mrow><mo stretchy="false">(</mo>
+                      <mrow><mi>&lambda;</mi><mi>t</mi><mo lspace="0">.</mo>
+                        <mrow><mi>&lambda;</mi><mi>z</mi><mo lspace="0">.</mo>
+                          <mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo>
+                            <mrow><mi>z</mi><mspace width="1ex"/>
+                              <mrow><mo stretchy="false">(</mo>
+                                <mrow><mi>t</mi><mspace width="1ex"/><mi>x</mi></mrow>
+                                <mo stretchy="false">)</mo></mrow>
+                              <mspace width="1ex"/><mi>z</mi></mrow>
+                          </mrow>
+                        </mrow>
+                      </mrow>
+                      <mo stretchy="false">)</mo></mrow>
+                    <mspace width="1ex"/>
+                    <mrow><mo stretchy="false">(</mo>
+                      <mrow><mi>s</mi><mspace width="1ex"/><mi>x</mi><mspace width="1ex"/>
+                        <msub><mi>x</mi><mn>1</mn></msub>
+                      </mrow>
+                      <mo stretchy="false">)</mo></mrow>
+                    <mspace width="1ex"/>
+                    <mrow><mo stretchy="false">(</mo>
+                      <mrow><mi>&lambda;</mi><mi>t</mi><mo lspace="0">.</mo>
+                        <mrow><mi>&lambda;</mi><mi>z</mi><mo lspace="0">.</mo>
+                          <mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo>
+                            <mrow><mi>z</mi><mspace width="1ex"/>
+                              <mrow><mo stretchy="false">(</mo>
+                                <mrow><mi>t</mi><mspace width="1ex"/><mi>x</mi></mrow>
+                                <mo stretchy="false">)</mo></mrow>
+                              <mspace width="1ex"/><mi>z</mi></mrow>
+                          </mrow>
+                        </mrow>
+                      </mrow>
+                      <mo stretchy="false">)</mo></mrow>
+                  </mrow>
+                </mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow/>
+            </mtd>
+            <mtd>
+              <mrow/>
+            </mtd>
+            <mtd>
+              <mrow><mtext>{又需要一次</mtext><mi>&alpha;</mi><mtext>转换, 把</mtext><mi>x</mi><mtext>重命名为不同于</mtext><mi>x</mi><mtext>和</mtext>
+                <msub><mi>x</mi><mn>1</mn></msub>
+                <mtext>的东西}</mtext></mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow/>
+            </mtd>
+            <mtd>
+              <msub><mo>=</mo><mi>&alpha;</mi></msub>
+            </mtd>
+            <mtd>
+              <mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo>
+                <mrow><mi>&lambda;</mi>
+                  <msub><mi>x</mi><mn>1</mn></msub>
+                  <mo lspace="0">.</mo>
+                  <mrow>
+                    <mrow><mo stretchy="false">(</mo>
+                      <mrow><mi>&lambda;</mi><mi>t</mi><mo lspace="0">.</mo>
+                        <mrow><mi>&lambda;</mi><mi>z</mi><mo lspace="0">.</mo>
+                          <mrow><mi>&lambda;</mi>
+                            <msub><mi>x</mi><mn>2</mn></msub>
+                            <mo lspace="0">.</mo>
+                            <mrow><mi>z</mi><mspace width="1ex"/>
+                              <mrow><mo stretchy="false">(</mo>
+                                <mrow><mi>t</mi><mspace width="1ex"/>
+                                  <msub><mi>x</mi><mn>2</mn></msub>
+                                </mrow>
+                                <mo stretchy="false">)</mo></mrow>
+                              <mspace width="1ex"/><mi>z</mi></mrow>
+                          </mrow>
+                        </mrow>
+                      </mrow>
+                      <mo stretchy="false">)</mo></mrow>
+                    <mspace width="1ex"/>
+                    <mrow><mo stretchy="false">(</mo>
+                      <mrow><mi>s</mi><mspace width="1ex"/><mi>x</mi><mspace width="1ex"/>
+                        <msub><mi>x</mi><mn>1</mn></msub>
+                      </mrow>
+                      <mo stretchy="false">)</mo></mrow>
+                    <mspace width="1ex"/>
+                    <mrow><mo stretchy="false">(</mo>
+                      <mrow><mi>&lambda;</mi><mi>t</mi><mo lspace="0">.</mo>
+                        <mrow><mi>&lambda;</mi><mi>z</mi><mo lspace="0">.</mo>
+                          <mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo>
+                            <mrow><mi>z</mi><mspace width="1ex"/>
+                              <mrow><mo stretchy="false">(</mo>
+                                <mrow><mi>t</mi><mspace width="1ex"/><mi>x</mi></mrow>
+                                <mo stretchy="false">)</mo></mrow>
+                              <mspace width="1ex"/><mi>z</mi></mrow>
+                          </mrow>
+                        </mrow>
+                      </mrow>
+                      <mo stretchy="false">)</mo></mrow>
+                  </mrow>
+                </mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow/>
+            </mtd>
+            <mtd><mo>&rarr;</mo></mtd>
+            <mtd><mo>&hellip;</mo></mtd>
+          </mtr>
+        </mtable>
+      </math>
+      {译注: 原文用<code>--></code>标出每一步, 包括<math><mi>&alpha;</mi></math>转换的步骤; 这里把<math><mi>&alpha;</mi></math>转换的步骤记作<math><msub><mo>=</mo><mi>&alpha;</mi></msub></math>.} </p>
+    <p>到目前为止, 我们的例子都依赖于自应用, 并且是用无类型<math><mi>&lambda;</mi></math>演算写的. 有人可能想知道, 在排除了自应用的简单类型<math><mi>&lambda;</mi></math>演算中, 是否可以摆脱<math><mi>&alpha;</mi></math>转换. 不能. 即便在这里也可能需要不定次数的<math><mi>&alpha;</mi></math>转换, 如下面这个用到第二个Church数码的例子所示:<pre><code>fun t -> (fun y -> y (y t)) (fun u z x -> u x z);;
+->
+    fun t -> (fun u z x -> u x z) (fun z x -> t x z)
+->
+    fun t -> (fun z x -> (fun z x -> t x z) x z)</code></pre>这个例子用OCaml记号书写, 以便再次确认它是简单类型的.</p>
+    <p>因此, 无论有类型还是无类型, <math><mi>&alpha;</mi></math>重命名的步骤都可能需要在求值过程中做任意多次. 我们可能需要取之不尽的新鲜名字. 这是在实现 (例如) 分阶段语言时需要牢记的.</p>
+    <p><b>版本</b></p>
+    <p>当前版本为2016年7月.</p>
+    <h2 id="p-numerals">第3章 <math><mi>&lambda;</mi></math>演算中的数码与列表: P数码</h2>
+    <p>本文推导出纯无类型<math><mi>&lambda;</mi></math>演算中的一个项, 它<em>高效地</em>计算两个Church数码的对称差. 我们引入另一种数码, 即所谓的P数码, 它们对算术而言更方便. 我们展示P数码与列表折叠之间的联系.</p>
+    <p>P数码是列表的函数式对应物: P数码上的递增, <em>递减</em>和零测试运算都只需常数时间&mdash;&mdash;正如<code>cons</code>, <code>car</code>和<code>null?</code>在列表上那样.</p>
+    <p>Peter G. Hancock观察到, P数码与Gödel的递归子<code>R</code>密切相关.</p>
+    <p>Paul Brauner指出, P数码早在1988年就由Michel Parigot引入了, 动机不同, 而且是在有类型的设定之中. 它们后来被称为<q>Parigot整数</q>. Paul Brauner还指出了得到P数码的另一条途径, 即从演绎模 (deduction modulo) 中整数的定义出发.</p>
+    <p>Andrew Hodges在<i>Alan Turing: The Enigma</i>中写道: <q>但在底下潜藏着Gödel曾经用过的那个强有力的想法, 即数与对数的运算之间没有本质的区别.</q> 因此, <math><mi>&lambda;</mi></math>演算和Turing机是对偶的: 在 (通用) Turing机中, 一个整数编码一个运算. 在<math><mi>&lambda;</mi></math>演算中, 一个运算编码一个整数.</p>
+    <p><b>版本</b></p>
+    <p>当前版本为1.5, 2010年11月.</p>
+    <p><b>参考文献</b>
+      <ul>
+        <li><a href="https://okmij.org/ftp/Haskell/LC_Pnum.lhs">LC_Pnum.lhs</a>&mdash;&mdash;文章本身. 它也是完整的文学化Haskell代码, 定义了这些数码和对称差, 展示了它们的用法, 并比较了Church数码和P数码. 这篇文章最初以<q>Symmetric difference in LC, P-numerals, and fold</q>为题, 于2002年8月30日 (星期五) 01:49:31发表在comp.lang.functional上.</li>
+        <li>Michel Parigot: Programming with proofs: A second order type theory. LNCS 300, pp. 145-159, 1988.</li>
+        <li>Peter G. Hancock: The AMEN combinators and their reduction. 关于组合完备的算术运算, 以及完全建立在加法, 乘法, 乘方和零之上的算术表达式的重写演算.</li>
+      </ul>
+    </p>
+    <h2 id="forany-v-forall">第4章 对任意 vs 对所有</h2>
+    <p>对比Church数码与P数码, 可以借机展示<q>对任意</q>与<q>对所有</q>之间的区别. <math><mi>&lambda;</mi></math>演算让我们能对<em>任意</em>Church数码证明命题<q>前驱是后继的左逆</q>的真实性, 却无法对<em>所有</em>数码证明它. 然而对于P数码, 我们可以在<math><mi>&lambda;</mi></math>演算自身之中对所有数码证明这个命题. 换言之, 与Church数码截然相反, 对于P数码, 复合<code>pred . succ</code>会规范化为恒等函数.</p>
+    <p>用Haskell的<math><mi>&lambda;</mi></math>计算器的记号, Church数码, 后继和前驱定义如下:<pre><code>c1 = f ^ x ^ f # x                    -- Church numeral 1
+succ = n ^ f ^ x ^ f # (n # f # x)
+pred = n ^ f ^ x ^ n # (g ^ h ^ h # (g # f)) # (y ^ x) # (y ^ y)</code></pre>以<code>c1</code>为例, 下面的记录展示了: 应用后继, 再应用前驱, 然后检查最终结果与原来的数码<code>c1</code>是<math><mrow><mi>&beta;</mi><mi>&eta;</mi></mrow></math>等价的.<pre><code>*LC_Pnum> eval (succ # c1)
+(\f. (\x. f (f x)))
+*LC_Pnum> eval (pred # (succ # c1))
+(\f. f)
+*LC_Pnum> eval (pred # (succ # c1)) == eval c1
+True</code></pre></p>
+    <p>我们可以对<em>任意</em>具体的数码做这些运算. 然而, 当我们试图证明对<em>所有</em>数码而言, 先取后继再取前驱都是恒等时, 我们就卡住了. 定义前驱与后继的复合并把它规范化是很容易的:<pre><code>*LC_Pnum> let predsucc_c = n ^ pred # (succ # n)
+*LC_Pnum> eval predsucc_c
+(\n. (\f. (\x. n (\g. (\h. h (g f))) (\y. x) f)))</code></pre>可惜, 规范化的结果看起来完全不像恒等函数. 我们必须使用<math><mi>&lambda;</mi></math>演算之外的归纳原理. 下面是归纳步骤:<pre><code>*LC_Pnum> eval (predsucc_c # (succ # n))
+(\f. (\x. f (n (\g. (\h. h (g f))) (\y. x) f)))
+*LC_Pnum> eval (succ # (predsucc_c # n))
+(\f. (\x. f (n (\g. (\h. h (g f))) (\y. x) f)))
+*LC_Pnum> eval (succ # (predsucc_c # n)) == eval (predsucc_c # (succ # n))
+True</code></pre>这让人想起Robinson算术, 即Q, 它本质上就是去掉了归纳模式的Peano算术. 在Q中可以证明任意两个具体自然数的加法是交换的, 但不能对所有自然数证明加法的交换性.</p>
+    <p>现在我们转向P数码, 其后继和前驱如下:<pre><code>p0 = c0                         -- the same as Church 0
+succp = n ^ f ^ x ^ f # n # (n # f # x)
+predp = n ^ n # combK # combI
+p1 = succp # p0</code></pre>(在<code>predp</code>中, 可以用任何东西代替<code>I</code>组合子<code>combI</code>. 更恰当的做法是用-1.) 和之前一样, 我们对一个具体的数码, 在这个例子中是<code>p1</code>, 检查前驱是后继的左逆:<pre><code>*LC_Pnum> eval p1 -- The P-numeral 1
+(\f. f (\f. (\x. x)))
+*LC_Pnum> eval (succp # p1)
+(\f. (\x. f (\f. f (\f. (\x. x))) (f (\f. (\x. x)) x)))
+*LC_Pnum> eval (predp # (succp # p1))
+(\f. f (\f. (\x. x)))
+*LC_Pnum> eval (predp # (succp # p1)) == eval p1
+True</code></pre>同样可以证明, 对于任意数码<code>pn</code>, <code>(predp # (succp # pn))</code>与<code>pn</code>是<math><mrow><mi>&beta;</mi><mi>&eta;</mi></mrow></math>等价的. {译注: 原文此处写作<code>(predp # (succp # p1))</code>, 应为笔误.} 现在我们在<math><mi>&lambda;</mi></math>演算自身之中证明一个更强的论断&mdash;&mdash;对所有数码而言, 前驱都是后继的左逆. 我们定义<code>predp</code>与<code>succp</code>的复合:<pre><code>predsucc = n ^ predp # (succp # n)</code></pre>并把它规范化<pre><code>*LC_Pnum> eval predsucc
+(\n. n)</code></pre>在句法上得到了恒等函数. 因此谓词<code>predsucc n == n</code><em>一致地</em>成立, 也就是说, 对所有<code>n</code>成立.</p>
+    <p>虽然对任意与对所有的区别是直觉主义的标志, 但Whitehead和Russell在写<i>Principia Mathematica</i>时就已经意识到了它. 他们坚持对<q>任意</q>和<q>所有</q>使用不同的记号 (尽管承认在他们的理论中这两个概念是等价的) [第1章, 第18页, <q>Ambiguous assertion and the real variable</q>一段].</p>
+    <p>这篇文章是由Benedikt Ahrens的一个问题引发的.</p>
+    <p><b>版本</b></p>
+    <p>当前版本为1.5, 2010年11月.</p>
+    <p><b>参考文献</b>
+      <ul>
+        <li>第<cite>第<a href="#p-numerals">3</a>章</cite>章 (<math><mi>&lambda;</mi></math>演算中的数码与列表: P数码)</li>
+      </ul>
+    </p>
+    <h2 id="bluff">第5章 虚张组合子</h2>
+    <p>纯无类型<math><mi>&lambda;</mi></math>演算中的虚张组合子问题是Mayer Goldberg在1990年代提出的:</p>
+    <p>令<math><msub><mi>c</mi><mi>i</mi></msub></math>表示数<math><mi>i</mi></math>的Church数码. 我们要设计两个项<math><mi>beq</mi></math>和<math><mi>bluff</mi></math>, 使得以下归约成立:
+      <math display="block">
+        <mtable displaystyle="true" columnalign="right center left left">
+          <mtr>
+            <mtd>
+              <mrow><mi>beq</mi><mspace width="1ex"/>
+                <msub><mi>c</mi><mi>i</mi></msub>
+                <mspace width="1ex"/>
+                <msub><mi>c</mi><mi>j</mi></msub>
+              </mrow>
+            </mtd>
+            <mtd><mo>&twoheadrightarrow;</mo></mtd>
+            <mtd>
+              <mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo>
+                <mrow><mi>&lambda;</mi><mi>y</mi><mo lspace="0">.</mo><mi>x</mi></mrow>
+              </mrow>
+            </mtd>
+            <mtd>
+              <mrow><mspace width="1em"/>
+                <mrow><mtext>(即布尔值</mtext><mi>true</mi><mtext>), 当且仅当</mtext>
+                  <mrow><mi>i</mi><mo>=</mo><mi>j</mi></mrow>
+                </mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow/>
+            </mtd>
+            <mtd><mo>&twoheadrightarrow;</mo></mtd>
+            <mtd>
+              <mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo>
+                <mrow><mi>&lambda;</mi><mi>y</mi><mo lspace="0">.</mo><mi>y</mi></mrow>
+              </mrow>
+            </mtd>
+            <mtd>
+              <mrow><mspace width="1em"/>
+                <mrow><mtext>(即布尔值</mtext><mi>false</mi><mtext>), 其他情况</mtext></mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mi>beq</mi><mspace width="1ex"/><mi>bluff</mi><mspace width="1ex"/>
+                <msub><mi>c</mi><mi>i</mi></msub>
+              </mrow>
+            </mtd>
+            <mtd><mo>&twoheadrightarrow;</mo></mtd>
+            <mtd>
+              <mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo>
+                <mrow><mi>&lambda;</mi><mi>y</mi><mo lspace="0">.</mo><mi>x</mi></mrow>
+              </mrow>
+            </mtd>
+            <mtd>
+              <mrow><mspace width="1em"/>
+                <mrow><mtext>(即布尔值</mtext><mi>true</mi><mtext>), 对所有</mtext><mi>i</mi></mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mi>beq</mi><mspace width="1ex"/>
+                <msub><mi>c</mi><mi>i</mi></msub>
+                <mspace width="1ex"/><mi>bluff</mi></mrow>
+            </mtd>
+            <mtd><mo>&twoheadrightarrow;</mo></mtd>
+            <mtd>
+              <mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo>
+                <mrow><mi>&lambda;</mi><mi>y</mi><mo lspace="0">.</mo><mi>x</mi></mrow>
+              </mrow>
+            </mtd>
+            <mtd>
+              <mrow><mspace width="1em"/>
+                <mrow><mtext>(即布尔值</mtext><mi>true</mi><mtext>), 对所有</mtext><mi>i</mi></mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mi>beq</mi><mspace width="1ex"/><mi>bluff</mi><mspace width="1ex"/><mi>bluff</mi></mrow>
+            </mtd>
+            <mtd><mo>&twoheadrightarrow;</mo></mtd>
+            <mtd>
+              <mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo>
+                <mrow><mi>&lambda;</mi><mi>y</mi><mo lspace="0">.</mo><mi>y</mi></mrow>
+              </mrow>
+            </mtd>
+            <mtd>
+              <mrow><mspace width="1em"/>
+                <mrow><mtext>(即布尔值</mtext><mi>false</mi><mtext>)</mtext></mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+    </p>
+    <p>换言之, <math><mi>beq</mi></math>应当充当Church数码上的相等. 虚张组合子应当与任何数码都<math><mi>beq</mi></math>相等. 然而, 这个组合子不应与自身相等. 这个问题的要点在于把<em>任意</em>Church数码与另外某个项区分开来.</p>
+    <p><b>版本</b></p>
+    <p>当前版本为1.2, 2002年10月14日.</p>
+    <p><b>参考文献</b>
+      <ul>
+        <li><a href="https://okmij.org/ftp/Haskell/bluff.lhs">bluff.lhs</a>&mdash;&mdash;展示该问题的一个解法的完整代码. 其他解法见下面的文章.</li>
+        <li>Mayer Goldberg and Mads Torgersen: Circumventing Church Numerals. Nordic Journal of Computing, v9, 2002年1月, pp. 1-12.</li>
+      </ul>
+    </p>
+    <h2 id="reduction-puzzle">第6章 归约环的老谜题</h2>
+    <p>这是一个我曾经<q>解决</q>过, 最近又偶然重温的谜题. 我是在USENET新闻组 (一个原始的社交网络, 是这个词真正的, 未被扭曲的意义上的社交网络) <code>comp.lang.functional</code>上2002年12月6日的一个题为<q>Simple but perplexing lambda calc question</q>的帖子中遇到它的. 实际上, 我看到的是那个帖子的末尾, 它部分地引用了另一个人对原始消息的部分引用, 其中有问题陈述的一个片段: 找出三个<math><mi>&lambda;</mi></math>项<math><mi>A</mi></math>, <math><mi>B</mi></math>和<math><mi>C</mi></math>, 使得
+      <math display="block">
+        <mrow>
+          <mrow><mi>A</mi><mo>&harr;</mo><mi>B</mi></mrow>
+          <mo>&rarr;</mo><mi>C</mi></mrow>
+      </math>
+      其中箭头表示单步归约. 不清楚它们是<math><mi>&beta;</mi></math>归约还是也包括<math><mi>&eta;</mi></math>归约, 是否是弱的 (即不在<math><mi>&lambda;</mi></math>之下进行), 是否应遵循某种特定的策略 (例如正规序), 以及是否允许所示之外的其他归约. 在我的回复中, 我试图证明在最严格的意义下&mdash;&mdash;箭头是强归约, 并且没有其他归约&mdash;&mdash;这个问题无解. 回头看那条消息, 我似乎没有错. 然而, 我当时没有认识到可能的选择是多么多样, 其中一些有着吸引人的解法.</p>
+    <p>总而言之, 这是一族有着共同主题的谜题: 项<math><mi>A</mi></math>和<math><mi>B</mi></math>在一步之内互相归约. 人们不禁会想到著名的<math><mi>&Omega;</mi></math>项
+      <math display="block">
+        <mrow>
+          <mrow><mo stretchy="false">(</mo>
+            <mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo>
+              <mrow><mi>x</mi><mspace width="1ex"/><mi>x</mi></mrow>
+            </mrow>
+            <mo stretchy="false">)</mo></mrow>
+          <mspace width="1ex"/>
+          <mrow><mo stretchy="false">(</mo>
+            <mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo>
+              <mrow><mi>x</mi><mspace width="1ex"/><mi>x</mi></mrow>
+            </mrow>
+            <mo stretchy="false">)</mo></mrow>
+        </mrow>
+      </math>
+      它在一步之内归约到自身. 然而在我们的问题中, 归约环的长度是2. 加长一条归约链的一种办法是在某处塞进恒等<math><mi>I</mi></math> (即<math><mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo><mi>x</mi></mrow></math>) 或一次<math><mi>&eta;</mi></math>展开. 由此得到第一批解法.</p>
+    <p>令<math><mi>&delta;</mi></math>为自应用, 即项<math><mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo><mrow><mi>x</mi><mspace width="1ex"/><mi>x</mi></mrow></mrow></math>. 那么
+      <math display="block">
+        <mrow>
+          <mrow>
+            <mrow><mi>&delta;</mi><mspace width="1ex"/>
+              <mrow><mo stretchy="false">(</mo>
+                <mrow><mi>I</mi><mspace width="1ex"/><mi>&delta;</mi></mrow>
+                <mo stretchy="false">)</mo></mrow>
+            </mrow>
+            <mo>&harr;</mo>
+            <mrow>
+              <mrow><mo stretchy="false">(</mo>
+                <mrow><mi>I</mi><mspace width="1ex"/><mi>&delta;</mi></mrow>
+                <mo stretchy="false">)</mo></mrow>
+              <mspace width="1ex"/>
+              <mrow><mo stretchy="false">(</mo>
+                <mrow><mi>I</mi><mspace width="1ex"/><mi>&delta;</mi></mrow>
+                <mo stretchy="false">)</mo></mrow>
+            </mrow>
+          </mrow>
+          <mo>&rarr;</mo>
+          <mrow>
+            <mrow><mo stretchy="false">(</mo>
+              <mrow><mi>I</mi><mspace width="1ex"/><mi>&delta;</mi></mrow>
+              <mo stretchy="false">)</mo></mrow>
+            <mspace width="1ex"/><mi>&delta;</mi></mrow>
+        </mrow>
+      </math>
+      <math><mi>B</mi></math>只有两个可约式. 正规序 (即最左) 归约在<math><mi>A</mi></math>和<math><mi>B</mi></math>之间振荡; 最右归约把<math><mi>B</mi></math>变成<math><mi>C</mi></math>. 缺点是: 严格来说, <math><mi>A</mi></math>有不止一个可约式, 而且<math><mi>C</mi></math>还可以进一步归约. 这是否符合原始的问题陈述, 我不知道. 看起来, 没有哪个解法能同时免于这两个缺点.</p>
+    <p>可以交换<math><mi>A</mi></math>和<math><mi>B</mi></math>:
+      <math display="block">
+        <mrow>
+          <mrow>
+            <mrow>
+              <mrow><mo stretchy="false">(</mo>
+                <mrow><mi>I</mi><mspace width="1ex"/><mi>&delta;</mi></mrow>
+                <mo stretchy="false">)</mo></mrow>
+              <mspace width="1ex"/>
+              <mrow><mo stretchy="false">(</mo>
+                <mrow><mi>I</mi><mspace width="1ex"/><mi>&delta;</mi></mrow>
+                <mo stretchy="false">)</mo></mrow>
+            </mrow>
+            <mo>&harr;</mo>
+            <mrow><mi>&delta;</mi><mspace width="1ex"/>
+              <mrow><mo stretchy="false">(</mo>
+                <mrow><mi>I</mi><mspace width="1ex"/><mi>&delta;</mi></mrow>
+                <mo stretchy="false">)</mo></mrow>
+            </mrow>
+          </mrow>
+          <mo>&rarr;</mo>
+          <mrow><mi>&delta;</mi><mspace width="1ex"/><mi>&delta;</mi></mrow>
+        </mrow>
+      </math>
+      和之前一样, 正规序归约使<math><mi>A</mi></math>和<math><mi>B</mi></math>相互转换; 应用序 (即先归约参数) 归约把<math><mi>B</mi></math>变成<math><mi>C</mi></math>. 虽然<math><mi>C</mi></math>, 也就是<math><mi>&Omega;</mi></math>, 技术上还可以进一步归约, 但它只归约到自身: 可以说, 它是终点. 这或许是最接近问题本意的解法之一.</p>
+    <p>另一批解法涉及弱归约: <math><mi>&lambda;</mi></math>之下的可约式保持原样. 令<math><mi>D</mi></math>为<math><mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo><mrow><mi>I</mi><mspace width="1ex"/><mrow><mo stretchy="false">(</mo><mrow><mi>x</mi><mspace width="1ex"/><mi>x</mi></mrow><mo stretchy="false">)</mo></mrow></mrow></mrow></math>, 它是弱规范形式. 那么
+      <math display="block">
+        <mrow>
+          <mrow>
+            <mrow><mi>D</mi><mspace width="1ex"/><mi>D</mi></mrow>
+            <mo>&harr;</mo>
+            <mrow><mi>I</mi><mspace width="1ex"/>
+              <mrow><mo stretchy="false">(</mo>
+                <mrow><mi>D</mi><mspace width="1ex"/><mi>D</mi></mrow>
+                <mo stretchy="false">)</mo></mrow>
+            </mrow>
+          </mrow>
+          <mo>&rarr;</mo>
+          <mrow><mi>I</mi><mspace width="1ex"/>
+            <mrow><mo stretchy="false">(</mo>
+              <mrow><mi>I</mi><mspace width="1ex"/>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow><mi>D</mi><mspace width="1ex"/><mi>D</mi></mrow>
+                  <mo stretchy="false">)</mo></mrow>
+              </mrow>
+              <mo stretchy="false">)</mo></mrow>
+          </mrow>
+        </mrow>
+      </math>
+      这里, 项<math><mi>A</mi></math>, 即<math><mrow><mi>D</mi><mspace width="1ex"/><mi>D</mi></mrow></math>, 只有一个弱归约 (只有一个不在<math><mi>&lambda;</mi></math>之内的可约式). <math><mi>B</mi></math>有两个弱可约式. 按名调用的归约使<math><mi>A</mi></math>和<math><mi>B</mi></math>交替出现; 从<math><mi>B</mi></math>出发的按值调用归约给出<math><mi>C</mi></math> (以及后续的项).</p>
+    <p>下面是一个使用<math><mi>&eta;</mi></math>归约的版本: 令<math><mi>D</mi></math>为<math><mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo><mrow><mi>x</mi><mspace width="1ex"/><mrow><mo stretchy="false">(</mo><mrow><mi>&lambda;</mi><mi>y</mi><mo lspace="0">.</mo><mrow><mi>x</mi><mspace width="1ex"/><mi>y</mi></mrow></mrow><mo stretchy="false">)</mo></mrow></mrow></mrow></math>.
+      <math display="block">
+        <mrow>
+          <mrow>
+            <mrow><mi>D</mi><mspace width="1ex"/><mi>D</mi></mrow>
+            <mo>&harr;</mo>
+            <mrow><mi>D</mi><mspace width="1ex"/>
+              <mrow><mo stretchy="false">(</mo>
+                <mrow><mi>&lambda;</mi><mi>y</mi><mo lspace="0">.</mo>
+                  <mrow><mi>D</mi><mspace width="1ex"/><mi>y</mi></mrow>
+                </mrow>
+                <mo stretchy="false">)</mo></mrow>
+            </mrow>
+          </mrow>
+          <mo>&rarr;</mo>
+          <mrow>
+            <mrow><mo stretchy="false">(</mo>
+              <mrow><mi>&lambda;</mi><mi>y</mi><mo lspace="0">.</mo>
+                <mrow><mi>D</mi><mspace width="1ex"/><mi>y</mi></mrow>
+              </mrow>
+              <mo stretchy="false">)</mo></mrow>
+            <mspace width="1ex"/>
+            <mrow><mo stretchy="false">(</mo>
+              <mrow><mi>&lambda;</mi>
+                <msup><mi>y</mi><mo>&prime;</mo></msup>
+                <mo lspace="0">.</mo>
+                <mrow>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow><mi>&lambda;</mi><mi>y</mi><mo lspace="0">.</mo>
+                      <mrow><mi>D</mi><mspace width="1ex"/><mi>y</mi></mrow>
+                    </mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                  <mspace width="1ex"/>
+                  <msup><mi>y</mi><mo>&prime;</mo></msup>
+                </mrow>
+              </mrow>
+              <mo stretchy="false">)</mo></mrow>
+          </mrow>
+        </mrow>
+      </math>
+      {译注: 原文中<math><mi>C</mi></math>写作<code>(\y. D y) ((\y'. ((\y. D y)) y')</code>, 括号不配对, 这里按归约结果改正.} </p>
+    <p>令<math><mi>D</mi></math>为<math><mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo><mrow><mi>x</mi><mspace width="1ex"/><mrow><mo stretchy="false">(</mo><mrow><mi>I</mi><mspace width="1ex"/><mi>x</mi></mrow><mo stretchy="false">)</mo></mrow></mrow></mrow></math>, 它仍然是弱规范形式. 那么
+      <math display="block">
+        <mrow>
+          <mrow>
+            <mrow>
+              <mrow><mo stretchy="false">(</mo>
+                <mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo><mi>I</mi></mrow>
+                <mo stretchy="false">)</mo></mrow>
+              <mspace width="1ex"/>
+              <mrow><mo stretchy="false">(</mo>
+                <mrow><mi>D</mi><mspace width="1ex"/><mi>D</mi></mrow>
+                <mo stretchy="false">)</mo></mrow>
+            </mrow>
+            <mo>&harr;</mo>
+            <mrow>
+              <mrow><mo stretchy="false">(</mo>
+                <mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo><mi>I</mi></mrow>
+                <mo stretchy="false">)</mo></mrow>
+              <mspace width="1ex"/>
+              <mrow><mo stretchy="false">(</mo>
+                <mrow><mi>D</mi><mspace width="1ex"/>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow><mi>I</mi><mspace width="1ex"/><mi>D</mi></mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                </mrow>
+                <mo stretchy="false">)</mo></mrow>
+            </mrow>
+          </mrow>
+          <mo>&rarr;</mo><mi>I</mi></mrow>
+      </math>
+      现在是按值调用的归约使<math><mi>A</mi></math>和<math><mi>B</mi></math>相互转换. 从<math><mi>B</mi></math>出发的按名调用归约给出项<math><mi>I</mi></math>, 它再也没有任何归约. 可惜<math><mi>A</mi></math>有两个可约式. 这个解法或许也接近问题的本意.</p>
+    <p>还有一批解法来自构造任意长度归约环的另一种办法. 下面是长度为2的环. 令<math><mi>E</mi></math>为<math><mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo><mrow><mi>x</mi><mspace width="1ex"/><mi>x</mi><mspace width="1ex"/><mi>x</mi></mrow></mrow></math>, <math><mi>F</mi></math>为<math><mrow><mi>&lambda;</mi><mi>y</mi><mo lspace="0">.</mo><mi>E</mi></mrow></math>. 那么
+      <math display="block">
+        <mrow>
+          <mrow><mi>F</mi><mspace width="1ex"/><mi>F</mi><mspace width="1ex"/><mi>F</mi></mrow>
+          <mo>&harr;</mo>
+          <mrow><mi>E</mi><mspace width="1ex"/><mi>F</mi></mrow>
+        </mrow>
+      </math>
+      这个循环的序列可以与之前的解法结合起来.</p>
+    <p>经验多了是否会使人更明智, 是有争议的, 但它确实会让人注意到更多的东西.</p>
+    <h2 id="misc-equalities">第7章 杂项: 奇妙的等式</h2>
+    <p>本章收集了一些特定<math><mi>&lambda;</mi></math>项的奇妙性质. 其中一些性质曾被用于证明本站所描述的定理或解决其中的谜题. 在本章中, <math><msub><mi>c</mi><mi>i</mi></msub></math>表示整数<math><mi>i</mi></math>的Church数码, <math><mi>true</mi></math>代表项<math><mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo><mrow><mi>&lambda;</mi><mi>y</mi><mo lspace="0">.</mo><mi>x</mi></mrow></mrow></math>, 而<math><mi>false</mi></math>代表<math><mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo><mrow><mi>&lambda;</mi><mi>y</mi><mo lspace="0">.</mo><mi>y</mi></mrow></mrow></math>. 符号<math><mo>&twoheadrightarrow;</mo></math>表示一步或多步的归约.
+      <dl>
+        <dt><math><mrow><mrow><msub><mi>c</mi><mi>i</mi></msub><mspace width="1ex"/><mrow><mo stretchy="false">(</mo><mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo><mi>false</mi></mrow><mo stretchy="false">)</mo></mrow><mspace width="1ex"/><mi>false</mi></mrow><mo>&twoheadrightarrow;</mo><mi>false</mi></mrow></math></dt>
+        <dd>Church数码的这一性质帮助解决了虚张组合子问题.</dd>
+        <dt><math><mrow><mrow><msub><mi>c</mi><mi>i</mi></msub><mspace width="1ex"/><mi>combI</mi></mrow><mo>&twoheadrightarrow;</mo><mi>combI</mi></mrow></math></dt>
+        <dd>其中<math><mi>combI</mi></math>是恒等组合子<math><mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo><mi>x</mi></mrow></math>. 因此, 恒等组合子是任何Church数码的不动点.</dd>
+        <dt><math><mrow><mrow><msub><mi>c</mi><mi>i</mi></msub><mspace width="1ex"/><msub><mi>c</mi><mi>j</mi></msub><mspace width="1ex"/><msub><mi>c</mi><mi>k</mi></msub></mrow><mo>&twoheadrightarrow;</mo><msub><mi>c</mi><mi>n</mi></msub></mrow></math>, 其中<math><mrow><mi>n</mi><mo>=</mo><msup><mi>k</mi><msup><mi>j</mi><mi>i</mi></msup></msup></mrow></math></dt>
+        <dd>这个性质说的是, 一个Church数码应用于另外两个Church数码, 其本身也是一个Church数码, 对应于乘方得到的整数.</dd>
+        <dt><math><mrow><msub><mi>c</mi><mn>1</mn></msub><mo>&equiv;</mo><mi>combI</mi></mrow></math>, <math><mrow><mi>true</mi><mo>&equiv;</mo><mi>K</mi></mrow></math>, <math><mrow><msub><mi>c</mi><mn>0</mn></msub><mo>&equiv;</mo><mi>false</mi></mrow></math></dt>
+        <dd>平凡的陈述: <math><msub><mi>c</mi><mn>1</mn></msub></math>是恒等组合子, 而<math><mi>true</mi></math>是<math><mi>K</mi></math> (又名const) 组合子. 在<math><mi>&lambda;</mi></math>演算中&mdash;&mdash;和在C, Perl以及其他编程语言中一样&mdash;&mdash;数码<math><mn>0</mn></math>和布尔值false是同一个东西.</dd>
+        <dt><math><mrow><mrow><msub><mi>c</mi><mi>i</mi></msub><mspace width="1ex"/><mrow><mo stretchy="false">(</mo><mrow><mi>&lambda;</mi><mi>y</mi><mo lspace="0">.</mo><mi>x</mi></mrow><mo stretchy="false">)</mo></mrow><mspace width="1ex"/><mi>u</mi></mrow><mo>&twoheadrightarrow;</mo><mi>x</mi></mrow></math>, <math><mrow><mrow><msub><mi>c</mi><mn>0</mn></msub><mspace width="1ex"/><mrow><mo stretchy="false">(</mo><mrow><mi>&lambda;</mi><mi>y</mi><mo lspace="0">.</mo><mi>x</mi></mrow><mo stretchy="false">)</mo></mrow><mspace width="1ex"/><mi>u</mi></mrow><mo>&twoheadrightarrow;</mo><mi>u</mi></mrow></math>, <math><mrow><mi>i</mi><mo>></mo><mn>0</mn></mrow></math></dt>
+        <dd>这个性质给出了把<math><msub><mi>c</mi><mn>0</mn></msub></math>与任何其他Church数码区分开来的简单检验.</dd>
+        <dt><math><mrow><mrow><mi>cons</mi><mspace width="1ex"/><mi>a</mi><mspace width="1ex"/><mi>x</mi><mspace width="1ex"/><mrow><mo stretchy="false">(</mo><mrow><mi>cons</mi><mspace width="1ex"/><mi>b</mi><mspace width="1ex"/><mi>y</mi></mrow><mo stretchy="false">)</mo></mrow></mrow><mo>&twoheadrightarrow;</mo><mrow><mi>a</mi><mspace width="1ex"/><mi>b</mi><mspace width="1ex"/><mi>y</mi><mspace width="1ex"/><mi>x</mi></mrow></mrow></math></dt>
+        <dd>其中<math><mi>cons</mi></math>是<math><mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo><mrow><mi>&lambda;</mi><mi>y</mi><mo lspace="0">.</mo><mrow><mi>&lambda;</mi><mi>p</mi><mo lspace="0">.</mo><mrow><mi>p</mi><mspace width="1ex"/><mi>x</mi><mspace width="1ex"/><mi>y</mi></mrow></mrow></mrow></mrow></math>.</dd>
+      </dl>
+    </p>
+    <p><b>版本</b></p>
+    <p>当前版本为1.2, 2002年12月24日.</p>
+    <h2 id="switch">第8章 <math><mi>&lambda;</mi></math>演算中的<q>switch</q></h2>
+    <p>我们实现<code>switch</code>组合子: 具有如下归约规则的<math><mi>&lambda;</mi></math>项.
+      <math display="block">
+        <mtable displaystyle="true" columnalign="left center left">
+          <mtr>
+            <mtd>
+              <mrow><mi>switch</mi><mspace width="1ex"/><mn>0</mn></mrow>
+            </mtd>
+            <mtd><mo>&rarr;</mo></mtd>
+            <mtd><mi>id</mi></mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mi>switch</mi><mspace width="1ex"/><mi>n</mi><mspace width="1ex"/>
+                <msub><mi>test</mi><mn>1</mn></msub>
+                <mspace width="1ex"/>
+                <msub><mi>stmt</mi><mn>1</mn></msub>
+                <mspace width="1ex"/>
+                <msub><mi>test</mi><mn>2</mn></msub>
+                <mspace width="1ex"/>
+                <msub><mi>stmt</mi><mn>2</mn></msub>
+                <mspace width="1ex"/><mo>&hellip;</mo><mspace width="1ex"/>
+                <msub><mi>test</mi><mi>n</mi></msub>
+                <mspace width="1ex"/>
+                <msub><mi>stmt</mi><mi>n</mi></msub>
+                <mspace width="1ex"/><mi>default</mi></mrow>
+            </mtd>
+            <mtd>
+              <mrow/>
+            </mtd>
+            <mtd>
+              <mrow/>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow/>
+            </mtd>
+            <mtd><mo>&rarr;</mo></mtd>
+            <mtd>
+              <mrow>
+                <msub><mi>stmt</mi><mi>i</mi></msub>
+                <mrow><mspace width="1em"/>
+                  <mrow><mtext>对于使得</mtext>
+                    <mrow>
+                      <msub><mi>test</mi><mi>i</mi></msub>
+                      <mo>&rarr;</mo><mi>true</mi></mrow>
+                    <mtext>的第一个</mtext><mi>i</mi></mrow>
+                </mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow/>
+            </mtd>
+            <mtd><mo>&rarr;</mo></mtd>
+            <mtd>
+              <mrow><mi>default</mi>
+                <mrow><mspace width="1em"/><mtext>否则</mtext></mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+      这里<math><mi>n</mi></math>是Church数码, <math><msub><mi>test</mi><mi>i</mi></msub></math>是Church布尔值, <math><msub><mi>stmt</mi><mi>i</mi></msub></math>和<math><mi>default</mi></math>是任意的项. 我们施加了一个额外的约束: 避免一般递归.</p>
+    <p>例如, 假设<code>c2</code>代表Church数码2, 等等, 而<code>true</code>, <code>false</code>和<code>zerop</code>是含义显然的组合子,<pre><code>((switch c2) true  x true y z)               ; reduces to: x
+((switch c2) false x true y z)               ; reduces to: y
+((switch c3) false x false y (zerop c1) z h) ; reduces to: h</code></pre></p>
+    <p><b>版本</b></p>
+    <p>当前版本为1.1, 2003年3月25日.</p>
+    <p><b>参考文献</b>
+      <ul>
+        <li><a href="https://okmij.org/ftp/Haskell/LC_switch.lhs">LC_switch.lhs</a>&mdash;&mdash;完整的代码, 附有解释和例子. 这段代码最初发表在2003年3月25日 (星期二) 14:13:34 -0800于comp.lang.functional上的消息<q>Re: Lambda Calculus Question</q>中.</li>
+      </ul>
+    </p>
+    <h2 id="neg">第9章 <math><mi>&lambda;</mi></math>演算中的负数, 减法与除法</h2>
+    <p>本文将展示非负整数和负整数上的基本算术运算&mdash;&mdash;比较, 加法, 减法, 乘法和除法. 整数及其上的运算都表示为纯无类型<math><mi>&lambda;</mi></math>演算中的项. 唯一的构件是标识符, 抽象和应用. 没有使用常量或<math><mi>&delta;</mi></math>规则. 归约只遵循熟悉的<math><mi>&beta;</mi></math>代换和<math><mi>&eta;</mi></math>规则. 我们还展示了定义Church数码的前驱的两种方法. 奇妙的是, 所有算术运算都不涉及Y组合子; 即便是除法也不需要Y.</p>
+    <p>加法, 乘法, 平方和乘方很容易在<math><mi>&lambda;</mi></math>演算中表达. 我们讨论它们的<q>逆运算</q>&mdash;&mdash;减法, 除法, 求平方根和离散对数&mdash;&mdash;的两种方法. 逆运算是相当大的挑战. 一种基于不动点的方法更优雅, 但相当不实用. 对偶的方法依赖于计数, 它得到构造性的, 有用的, 尽管凌乱的项.</p>
+    <p><b>版本</b></p>
+    <p>当前版本为1.2, 2002年7月14日.</p>
+    <p><b>参考文献</b>
+      <ul>
+        <li><a href="https://okmij.org/ftp/Computation/lambda-calc-div-neg.txt">lambda-calc-div-neg.txt</a>&mdash;&mdash;文章本身. 它最初以<q>Negativism and division in lambda-calculus</q>为题, 于2001年5月13日 (星期日) 23:12:25 GMT发表在新闻组comp.lang.functional上.</li>
+        <li><a href="https://okmij.org/ftp/Computation/lambda-arithm-neg.scm">lambda-arithm-neg.scm</a>&mdash;&mdash;负数与整数上的四则运算. 这份源代码在<math><mi>&lambda;</mi></math>演算中定义并测试了正负整数上的全部四则运算. 这份代码要用Scheme中的实用<math><mi>&lambda;</mi></math>计算器来求值.</li>
+        <li><a href="https://okmij.org/ftp/Haskell/LC_neg.lhs">LC_neg.lhs</a>&mdash;&mdash;负数与整数上的四则运算 [Haskell版本].</li>
+        <li><a href="https://okmij.org/ftp/Computation/lambda-calc-opposites.txt">lambda-calc-opposites.txt</a>&mdash;&mdash;文章<q>Subtraction, division, logarithms and other opposites in Lambda calculus</q>, 于2001年5月29日 (星期二) 20:58:02 -0700发表在comp.lang.functional上.</li>
+        <li><a href="https://okmij.org/ftp/Computation/lambda-arithm-div-term.scm">lambda-arithm-div-term.scm</a>&mdash;&mdash;除法的<math><mi>&lambda;</mi></math>项. 实现两个有符号整数 (同样表示为<math><mi>&lambda;</mi></math>项) 的除法的不加修饰的<math><mi>&lambda;</mi></math>项. 上面的文章详细解释了这个除法项是如何推导出来的.</li>
+      </ul>
+    </p>
+    <h2 id="basic">第10章 基本的<math><mi>&lambda;</mi></math>演算项</h2>
+    <p>基本<math><mi>&lambda;</mi></math>项的定义: Church数码, 组合子, 布尔值等. 这些是运行更高级的例子所需的基本<math><mi>&lambda;</mi></math>演算项. 给出了两个版本的项, 分别使用Scheme计算器和Haskell计算器的记号.</p>
+    <p><b>版本</b></p>
+    <p>当前版本为1.3, 2002年8月18日.</p>
+    <p><b>参考文献</b>
+      <ul>
+        <li><a href="https://okmij.org/ftp/Scheme/lambda-arithm-basic.scm">lambda-arithm-basic.scm</a>&mdash;&mdash;Scheme计算器版本.</li>
+        <li><a href="https://okmij.org/ftp/Haskell/LC_basic.lhs">LC_basic.lhs</a>&mdash;&mdash;Haskell计算器版本: 定义这些项并展示其用法的文学化Haskell代码.</li>
+      </ul>
+    </p>
+    <h2 id="predecessor">第11章 前驱与列表在简单类型<math><mi>&lambda;</mi></math>演算中不可表示</h2>
+    <p>Church编码的数码的前驱, 或者一般地说, 带有<code>car</code>和<code>cdr</code>运算的列表的编码, 在简单类型<math><mi>&lambda;</mi></math>演算中都是不可能的. Henk Barendregt的<q>The impact of the lambda-calculus in logic and computer science</q> (The Bulletin of Symbolic Logic, v3, N2, 1997年6月) 第186页上有这样一段话:
+      <blockquote>
+        <p>即便对于像前驱这样简单的函数, <math><mi>&lambda;</mi></math>可定义性也一度是个悬而未决的问题. 从我们现在的知识来看, 人们不禁想这样解释: 虽然<math><mi>&lambda;</mi></math>演算是作为一种无类型理论构想的, 但可类型化的项更符合直觉. 而加法和乘法函数都可以由可类型化的项定义, [101] 和 [108] 刻画了(简单)类型<math><mi>&lambda;</mi></math>演算中<math><mi>&lambda;</mi></math>可定义的函数, 而前驱不在其中 [Kleene拔掉四颗智齿的故事从略...]</p>
+        <p>(参考文献108是R.Statman: The typed lambda calculus is not elementary recursive. Theoretical Comp. Sci., vol 9 (1979), pp. 73-81.)</p>
+      </blockquote>
+    </p>
+    <p>由于列表是数码的推广&mdash;&mdash;<code>cons</code>是后继, <code>append</code>是加法, <code>tail</code> (又名<code>cdr</code>) 是前驱&mdash;&mdash;由此可知列表不能在简单类型<math><mi>&lambda;</mi></math>演算中编码.</p>
+    <p>要编码这两种运算, 我们需要归纳 (一般地, 递归) 类型, 或者带有多态性的System F. 第一种方法最常见. 确实, 熟悉的列表定义<pre><code>data List a = Nil | Cons a (List a)</code></pre>给出了一个 (同构) 递归数据类型 (在Haskell中如此. 在ML中, 它是一个归纳数据类型).</p>
+    <p>列表也可以在System F中表示. 事实上, 我们并不需要完整的System F (其中类型重建是不可判定的). 我们只需要带有高阶秩类型的Hindley-Milner系统的扩展, 它只需要少量的类型标注, 却能推断出所有其他项的类型. Haskell和OCaml都支持这一扩展. 借助这样的扩展, 我们可以用列表的折叠来表示列表, 如下面的代码所示. 较少为人所知的是, 这种表示是忠实的: 我们可以实现所有的列表运算, 包括<code>tail</code>, <code>drop</code>, 甚至<code>zip</code>.</p>
+    <p><b>参考文献</b>
+      <ul>
+        <li><a href="https://okmij.org/ftp/Streams.html#zip-folds">How to zip folds: A library of fold transformers (streams)</a></li>
+        <li><a href="https://okmij.org/ftp/Computation/list-representations.txt">list-representations.txt</a>&mdash;&mdash;详细讨论了Haskell中列表的各种表示及其类型问题. 这条消息最初以<q>Re: Lists vs. Monads</q>为题, 于2005年7月21日 (星期四) 19:30:38 -0700 (PDT) 发表在Haskell-Cafe邮件列表上.</li>
+      </ul>
+    </p>
+    <h2 id="lambda-normalizer-ocaml">第12章 嵌入OCaml的<math><mi>&lambda;</mi></math>演算及其规范化</h2>
+    <p>我们展示<math><mi>&lambda;</mi></math>演算在OCaml中的一种实用, 方便, 无需预处理器的嵌入及其规范化. 被嵌入的项的解释器之一是一个规范化器, 它通过相当于正规序归约的过程产生<math><mi>&beta;</mi></math>规范的项. 确切地说, 规范形式是通过基于求值的规范化与延迟代换的结合得到的. 不过我们确实保持了与正规序归约步骤的紧密对应, 因而能准确地给出正规序归约的计数.</p>
+    <p>源演算是无类型纯<math><mi>&lambda;</mi></math>演算, 以tagless-final风格, 使用高阶抽象语法嵌入OCaml. 开项通过包进<math><mi>&lambda;</mi></math>来表示; 由于我们在<math><mi>&lambda;</mi></math>之下规范化, 这其实不构成限制.</p>
+    <p>我们的<math><mi>&lambda;</mi></math>演算是纯的, 没有常量或原始运算 (除了应用). 然而, 由于嵌入在OCaml之中, 我们可以用OCaml的let绑定给项起方便的名字, 并通过名字引用项. 下面是几个例子:<pre><code>let id = lam "x" (fun x -> x)</code></pre><math><mi>&lambda;</mi></math>抽象的体是一个OCaml函数. OCaml变量照原样充当<math><mi>&lambda;</mi></math>演算的变量. 构造子<code>lam</code>的第一个参数是一个字符串&mdash;&mdash;在美观打印该项时给约束变量起的名字. OCaml中缀运算符<code>@@</code>是低优先级的OCaml应用, 让我们可以不加括号地写出恒等项:<pre><code>let id = lam "x" @@ fun x -> x</code></pre>可以把<code>@@</code>读作传统记号中的<q>点</q>. <math><mi>&lambda;</mi></math>演算的应用用左结合的中缀运算符<q>斜杠</q>表示.<pre><code>let cmp = lam "f" @@ fun f -> lam "g" @@ fun g -> lam "x" @@ fun x -> f / (g / x)
+let delta = lam "x" (fun x -> x / x)
+let omega = delta / delta
+let fix   = lam "f" @@ fun f -> delta / (lam"u" @@ fun u -> f / (u / u))</code></pre></p>
+    <p>一个被嵌入的<math><mi>&lambda;</mi></math>演算项可以有多种解释方式: 美观打印, 转换为Scheme表达式以在Scheme中求值, 测量大小, 规范化&mdash;&mdash;包括带有正规序归约步数计数的规范化. 很容易扩展规范化器使之也产生归约轨迹. 美观打印器试图聪明一些, 尽可能保留用户给出的变量名 (仅当冲突迫在眉睫时才通过在名字后面附加整数计数器来重命名变量).</p>
+    <p>作为一个例子,<pre><code>lam "x" @@ fun x -> lam "y" @@ fun y -> fst / (pair / x / y)</code></pre>在六步归约内规范化为等于<code>lam "x" @@ fun x -> lam "y" @@ fun y -> x</code>的项. 可以通过手工规范化来确认这个计数.</p>
+    <p><b>版本</b></p>
+    <p>当前版本为2019年9月.</p>
+    <p><b>参考文献</b>
+      <ul>
+        <li><a href="https://okmij.org/ftp/tagless-final/pred.ml">pred.ml</a>&mdash;&mdash;规范化器, 美观打印器和其他解释器的完整OCaml代码. 这份代码包含非常多的测试, 以及一个较大的应用: 数和树上的前驱.</li>
+      </ul>
+    </p>
+    <h2 id="lambda-calculator-haskell">第13章 Haskell中的一个实用<math><mi>&lambda;</mi></math>计算器</h2>
+    <p>这个计算器实现了一个看起来高效而优雅的正规序归约算法. 它和yacc所用的算法几乎相同, 只有一个关键的区别. 这个计算器在<math><mi>&beta;</mi></math>代换的卫生性上也采取了一种更函数式的方法, 即只在绝对必要之处给标识符着色. 这种方法之所以<q>更函数式</q>, 是因为它避免了全局计数器, 也避免了在整个过程中传递颜料桶. 计算器与Haskell的集成让我们可以把项存放在变量中, 并方便直观地组合它们.</p>
+    <p>正规序归约的传统做法包含一个令人不快的说法<q>一直煮到熟为止</q>. 这个说法使得必须记录归约的尝试, 并意味着一个丑陋的迭代算法. 我们提出一种看起来高效而优雅的技术, 它可以通过直观的重写规则来实现. 我们的计算器像yacc一样拥有一个栈, 通过一系列<code>shift</code>和<code>reduce</code>步骤工作. 与yacc唯一显著的区别在于, <math><mi>&lambda;</mi></math>计算器在一次成功的归约步骤之后会<q>重新分析</q>结果. 我们的<q>分析器</q> (<math><mi>&lambda;</mi></math>计算器) 的源语言和目标语言是相同的; 因此, 分析器确实可以应用于自身.</p>
+    <p>分析栈可以是隐式的. 在那种情况下, 这个算法可以用于Twelf中有类型<math><mi>&lambda;</mi></math>项的规范化.</p>
+    <p>下面的例子表明, <math><mi>&lambda;</mi></math>演算变成了嵌入Haskell的领域特定语言:<pre><code>> c0 = f ^ x ^ x                -- Church numeral 0
+> succ = c ^ f ^ x ^ f # (c # f # x)            -- Successor
+
+> c1 = eval $ succ # c0   -- pre-evaluate other numerals
+> c2 = eval $ succ # c1
+> c3 = eval $ succ # c2
+> c4 = eval $ succ # c3</code></pre></p>
+    <p>把项存放在Haskell变量中并预先求值 (即规范化) 确实很方便. 它们确实是项. 我们随时可以让解释器显示一个项. 例如, <code>show c4</code>得到<code>(\f. (\x. f (f (f (f x)))))</code>.<pre><code>let mul = a ^ b ^ f ^ a # (b # f)                 -- multiplication
+eval $ mul # c1 ---> (\b. b), the identity function
+eval $ mul # c0 ---> (\b. (\f. (\x. x))), which is "const 0"</code></pre>这些是代数的结果: 任何数乘以零总是得零. 我们现在可以看到<math><mi>&lambda;</mi></math>演算如何能用于定理证明, 甚至是对全称量化的公式.</p>
+    <p>这个计算器实现了Fairbairn博士的建议, 即限制打印的项的深度. 这使得求值和打印某些发散的项 (所谓尾发散的项) 成为可能:<pre><code>Lambda_calc> let y_comb = f^((p^p#p) # (c ^ f#(c#c))) in eval $ y_comb#c
+    c (c (c (c (c (c (c (c (c (c (...))))))))))</code></pre><math><mi>&lambda;</mi></math>演算与Haskell配合得如此之好, 令人惊叹.</p>
+    <p>计算器的一个单子版本会显示归约步骤的轨迹.</p>
+    <p><b>版本</b></p>
+    <p>当前版本为2.3, 2005年5月5日.</p>
+    <p><b>参考文献</b>
+      <ul>
+        <li><a href="https://okmij.org/ftp/Haskell/Lambda_calc.lhs">Lambda_calc.lhs</a>&mdash;&mdash;这个计算器的完整的文学化Haskell代码. 这份代码还包括一些便利函数, 用于列出项的自由变量, 以及模<math><mi>&alpha;</mi></math>重命名比较两个项. 后者在内置的回归测试中被大量使用. 要运行测试, 对<code>all_tests</code>求值即可. 这份代码最初发表在2002年4月28日 (星期日) 14:11:59 -0700于Haskell邮件列表上的消息<q>ANN: Normal-order evaluation as bottom-up parsing</q>中.</li>
+        <li>第<cite>第<a href="#basic">10</a>章</cite>章 (基本的<math><mi>&lambda;</mi></math>演算项)</li>
+        <li>Reynald Affeldt. Abstract machines for functional languages. A Survey&mdash;&mdash;这篇综述描述了SECD, Krivine, CAM和ZAM机器以及它们的若干变体. 顺带一提, <code>Lambda_calc.lhs</code>看起来与Krivine, SECD或其他机器没有多少共同之处. <code>Lambda_calc.lhs</code>这台机器有栈, 但没有环境的概念. {译注: 原网页此处因排版错误把下划线变成了强调, 显示为<code>Lambda&lt;em&gt;calc.lhs</code>; 这里改正为<code>Lambda_calc.lhs</code>.} 这表明了一个更大的区别: 在<code>Lambda_calc.lhs</code>中, 变量<q>没有意义</q>. 对这台机器来说, <math><mi>&lambda;</mi></math>项的规范化是一种纯句法的变换, 类似于普通的分析器把<code>(((a+b)))</code>变换为<code>a+b</code>.</li>
+      </ul>
+    </p>
+    <h2 id="lambda-calculator-scheme">第14章 Scheme中的一个实用<math><mi>&lambda;</mi></math>计算器</h2>
+    <p>下面的代码实现了一个无类型<math><mi>&lambda;</mi></math>演算的正规序解释器. 这个解释器允许项的<q>快捷方式</q>. 快捷方式不是一等的, 也不改变<math><mi>&lambda;</mi></math>演算的语义. 但它们使复杂的项更容易定义和应用.</p>
+    <p>这份代码还包括一些便利工具: 跟踪所有的归约, 模<math><mi>&alpha;</mi></math>重命名比较两个项, 等等.</p>
+    <p><b>版本</b></p>
+    <p>当前版本为1.1, 2001年3月30日.</p>
+    <p><b>参考文献</b>
+      <ul>
+        <li><a href="https://okmij.org/ftp/Scheme/index.html#lambda-calc">A practical lambda-calculator in Scheme</a></li>
+        <li>第<cite>第<a href="#basic">10</a>章</cite>章 (基本的<math><mi>&lambda;</mi></math>演算项)</li>
+      </ul>
+    </p>
+    <h2 id="lambda-calculator-macro-cps">第15章 作为CPS R5RS宏的<math><mi>&lambda;</mi></math>计算器</h2>
+    <p>又一个无类型<math><mi>&lambda;</mi></math>演算的正规序解释器, 实现为一个syntax-rule宏. 计算器的源语言和对象语言都是普通的Scheme项. 计算器的<math><mi>&lambda;</mi></math>抽象就是Scheme的普通<code>lambda</code>形式:<pre><code>(?lc-calc
+ ((lambda (x) (x x)) (lambda (y) (y z))) ; term to reduce
+ (??!lambda (result) (display '(??! result)))
+)</code></pre>展开为<code>(display '(z z))</code>. 那个奇怪的<code>??!lambda</code>是一个宏<math><mi>&lambda;</mi></math>&mdash;&mdash;(元)计算器的抽象.</p>
+    <p>这个计算器规范化普通的Scheme项. 其结果可以在带常量的按值调用<math><mi>&lambda;</mi></math>演算 (即Scheme) 中编译和求值. 因此, 这个<math><mi>&lambda;</mi></math>计算器充当了部分求值器.</p>
+    <p><b>版本</b></p>
+    <p>当前版本为2001年12月16日.</p>
+    <p><b>参考文献</b>
+      <ul>
+        <li><a href="https://okmij.org/ftp/Scheme/macros.html#macro-lambda-calc">Lambda-calculator as a R5RS macro</a></li>
+      </ul>
+    </p>
+    <h2 id="lambda-calculator-macro-direct">第16章 作为简短的直接风格R5RS宏的<math><mi>&lambda;</mi></math>计算器</h2>
+    <p>又一个无类型<math><mi>&lambda;</mi></math>演算的正规序解释器, 实现为一个<em>直接风格</em>的syntax-rule宏. 这个实现是最短也是最快的. 它不直接做<math><mi>&alpha;</mi></math>重命名, 也不直接做代换. 一切都与规范化融为一体, 一切都被推迟到尽可能晚的时刻. 计算器的源语言和对象语言都是普通的Scheme项. 计算器的<math><mi>&lambda;</mi></math>抽象就是Scheme的普通<code>lambda</code>形式:<pre><code>(((NORM ((lambda (c)     ; succ
+            (lambda (f) (lambda (x) (f ((c f) x)))))
+         (lambda (f) f)  ; c1
+        ))
+  (lambda (u) (+ 1 u))) 0)</code></pre>对把<code>succ</code> <math><mi>&lambda;</mi></math>项应用于Church数码1 (即<code>c1</code>) 的应用式进行规范化. 结果是一个Scheme过程, 再把它应用于Scheme值<code>(lambda (u) (+ 1 u))</code>和<code>0</code>, 得到2&mdash;&mdash;这表明规范化的结果是Church数码2.</p>
+    <p>这个计算器规范化普通的Scheme项. 其结果可以在带常量的按值调用<math><mi>&lambda;</mi></math>演算 (即Scheme) 中编译和求值. 因此, 这个<math><mi>&lambda;</mi></math>计算器充当了部分求值器.</p>
+    <p><b>版本</b></p>
+    <p>当前版本为2004年12月.</p>
+    <p><b>参考文献</b>
+      <ul>
+        <li><a href="https://okmij.org/ftp/Scheme/macros.html#macro-lambda-calc">Lambda-calculator as a R5RS macro</a></li>
+      </ul>
+    </p>
+    <h2 id="haskell-type-level">第17章 三行代码的类型层面按值调用<math><mi>&lambda;</mi></math>计算器</h2>
+    <p>我们展示一个带有布尔值, 自然数和情况判别的按值调用<math><mi>&lambda;</mi></math>演算的<em>类型层面</em>解释器. 它的项是Haskell类型. 用函数依赖来进行类型层面的归约是众所周知的. 此前所缺少的是带有具名参数和闭包的抽象的编码.</p>
+    <p>这个解释器的核心确实只需三行:<pre><code>instance                                   E (F x)           (F x)
+instance (E y y', A (F x) y' r)         => E ((F x) :&lt; y)    r
+instance (E (x :&lt; y) r', E (r' :&lt; z) r) => E ((x :&lt; y) :&lt; z) r</code></pre>第一行说抽象求值为自身, 第二行执行可约式, 第三行递归地寻找可约式. 抽象的表示从<code>S</code>组合子的表达式中一目了然, 它同样只需三行:<pre><code>instance A (F CombS)     f (F (CombS,f))
+instance A (F (CombS,f)) g (F (CombS,f,g))
+instance E (f :&lt; x :&lt; (g :&lt; x)) r => A (F (CombS,f,g)) x r</code></pre>类型类<code>A f x r</code>的实例定义了把<code>f</code>应用于<code>x</code>的结果<code>r</code>. 最后一行给出了熟悉的<code>S</code>的<math><mi>&lambda;</mi></math>表达式, 用的是熟悉的变量名<code>f</code>, <code>g</code>和<code>x</code>. 另外两行构建闭包<q>记录</q>. 闭包转换确实就是诀窍所在. 第二个诀窍是利用实例选择机制. 当类型检查器选择一个类型类实例时, 它会实例化这个实例, 对实例头部中的类型变量进行代换. 类型检查器因而完成了作为<math><mi>&beta;</mi></math>归约之基础的代换这一基本运算. 难怪我们的<math><mi>&lambda;</mi></math>计算器如此简单.</p>
+    <p>应用序不动点组合子的编码甚至更简单:<pre><code>data Rec l
+instance E (l :&lt; (F (Rec l)) :&lt; x) r => A (F (Rec l)) x r</code></pre>它表达了把应用<code>(fix l) x</code>归约为<code>l (fix l) x</code>. 文章展示了使用这个不动点组合子的几个例子, 例如计算Fibonacci数. 顺带一提, 这份代码似乎构成了对带有undecidable instances扩展的Haskell类型系统确实是Turing完备的这一事实的最短证明.</p>
+    <p>这个类型层面的<math><mi>&lambda;</mi></math>计算器虽然平凡, 却具有所期望的性质, 例如对闭包和高阶函数的处理. 它使用具名的函数参数而非De Bruijn索引, 并且基于显式代换. 我们同样依靠Haskell类型检查器来进行适当的<math><mi>&alpha;</mi></math>转换.</p>
+    <p><b>版本</b></p>
+    <p>当前版本为1.1, 2006年9月14日.</p>
+    <p><b>参考文献</b>
+      <ul>
+        <li><a href="https://okmij.org/ftp/Haskell/TypeLC.lhs">TypeLC.lhs</a>&mdash;&mdash;完整的文学化Haskell代码, 附有解释和测试, 包括Fibonacci, S和K组合子以及组合子算术. 这份代码最初发表在2006年9月14日 (星期四) 19:07:29 -0700 (PDT) 于Haskell邮件列表上的消息<q>On computable types. I. Typed lambda and type closures</q>中.</li>
+        <li><a href="https://okmij.org/ftp/Haskell/dependent-types.html#computable-types">Applications of computable types</a></li>
+      </ul>
+    </p>
+  </body>
+</html>

@@ -1,0 +1,578 @@
+<html>
+  <head>
+    <meta charset="utf-8"/>
+    <title>系统T: 一个现代的呈现</title>
+    <link href="styles.css" rel="stylesheet"/>
+  </head>
+  <body>
+    <h1>系统T: 一个现代的呈现</h1>
+    <p>这不是译文, 而是在翻译Tait的<a href="intensional_functionals.html">有穷类型泛函的内涵解释 I</a>之后写的一份整理: 用今天的教科书写法 (有类型<math><mi>&lambda;</mi></math>演算, 归约, 可约性) 重新呈现Gödel的系统T, 并在最后一章与Tait的原文逐项对照. 主要参考了Girard, Lafont和Taylor的<i>Proofs and Types</i>第7章.</p>
+    <h2>第1章 概览</h2>
+    <p>系统T是Gödel在1958年的Dialectica论文中引入的: 它是简单类型<math><mi>&lambda;</mi></math>演算加上自然数类型<math><mi>&Nopf;</mi></math>, 以及一个可以在任意类型上做原始递归的递归子<math><mi mathvariant="normal">R</mi></math>. Gödel用它来解释Heyting算术, 从而把算术的一致性归结为一个无量词的高阶函数理论的一致性. Gödel原文对T的描述相当简略, 项的句法, 计算规则以及<q>定义相等</q>的含义都没有给出精确定义. Tait在1967年把T写成了一个带转换规则的有类型项系统, 并用一种按类型归纳定义的谓词证明了每个项都有唯一的规范形式. 这一证明方法后来被称为<em>Tait的方法</em>, 也就是今天的可约性 (reducibility) 或逻辑关系.</p>
+    <p>本文依次给出: 句法与类型规则 (<cite>第<a href="#sec-syntax">2</a>章</cite>), 归约与类型保持 (<cite>第<a href="#sec-reduction">3</a>章</cite>), T能定义哪些函数 (<cite>第<a href="#sec-expressive">4</a>章</cite>), 用Tait的方法证明强规范化 (<cite>第<a href="#sec-sn">5</a>章</cite>), 合流性与规范形式 (<cite>第<a href="#sec-cr">6</a>章</cite>), T在证明论中的位置 (<cite>第<a href="#sec-meta">7</a>章</cite>), 以及与Tait原文的对照 (<cite>第<a href="#sec-tait">8</a>章</cite>).</p>
+    <h2 id="sec-syntax">第2章 句法与类型</h2>
+    <div class="definition"><b>定义2.1. </b><b>[类型与项]</b> 类型和项由下面的文法给出:
+      <math display="block">
+        <mtable columnalign="right center left" columnspacing="0.5em">
+          <mtr>
+            <mtd>
+              <mrow><mi>A</mi><mo>,</mo><mi>B</mi></mrow>
+            </mtd>
+            <mtd><mo>&Colone;</mo></mtd>
+            <mtd>
+              <mrow><mi>&Nopf;</mi><mo>|</mo>
+                <mrow><mi>A</mi><mo>&rarr;</mo><mi>B</mi></mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mi>t</mi><mo>,</mo><mi>u</mi><mo>,</mo><mi>v</mi></mrow>
+            </mtd>
+            <mtd><mo>&Colone;</mo></mtd>
+            <mtd>
+              <mrow><mi>x</mi><mo>|</mo>
+                <mrow>
+                  <mrow><mi>&lambda;</mi>
+                    <msup><mi>x</mi><mi>A</mi></msup>
+                    <mo lspace="0">.</mo></mrow>
+                  <mspace width="1ex"/><mi>t</mi></mrow>
+                <mo>|</mo>
+                <mrow><mi>t</mi><mspace width="1ex"/><mi>u</mi></mrow>
+                <mo>|</mo><mn>0</mn><mo>|</mo>
+                <mrow><mi mathvariant="normal">S</mi><mspace width="1ex"/><mi>t</mi></mrow>
+                <mo>|</mo>
+                <mrow><mi mathvariant="normal">R</mi><mspace width="1ex"/><mi>u</mi><mspace width="1ex"/><mi>v</mi><mspace width="1ex"/><mi>t</mi></mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+      其中<math><mi>x</mi></math>取遍一个可数无穷的变量集合. <math><mo>&rarr;</mo></math>向右结合, 应用向左结合. <math><mrow><mrow><mi>&lambda;</mi><msup><mi>x</mi><mi>A</mi></msup><mo lspace="0">.</mo></mrow><mspace width="1ex"/><mi>t</mi></mrow></math>中的<math><mi>x</mi></math>是约束变量; 项总是在约束变量改名 (<math><mi>&alpha;</mi></math>等价) 的意义下考虑的. <math><mrow><mi>t</mi><mrow><mo stretchy="false">[</mo><mrow><mi>u</mi><mo lspace="0" rspace="0">/</mo><mi>x</mi></mrow><mo stretchy="false">]</mo></mrow></mrow></math>表示把<math><mi>t</mi></math>中自由出现的<math><mi>x</mi></math>替换为<math><mi>u</mi></math>的结果 (必要时先给约束变量改名, 避免捕获). 我们记<math><mrow><mover><mi>n</mi><mo>&OverBar;</mo></mover><mo>=</mo><mrow><msup><mi mathvariant="normal">S</mi><mi>n</mi></msup><mspace width="1ex"/><mn>0</mn></mrow></mrow></math>, 称为<em>数码</em>.</div>
+    <div class="definition"><b>定义2.2. </b><b>[类型规则]</b> <em>上下文</em><math><mi mathvariant="normal">&Gamma;</mi></math>是互不相同的变量带上类型的有穷列表<math><mrow><mrow><msub><mi>x</mi><mn>1</mn></msub><mo lspace="0" rspace="0">:</mo><msub><mi>A</mi><mn>1</mn></msub></mrow><mo>,</mo><mo>&hellip;</mo><mo>,</mo><mrow><msub><mi>x</mi><mi>n</mi></msub><mo lspace="0" rspace="0">:</mo><msub><mi>A</mi><mi>n</mi></msub></mrow></mrow></math>. 判断<math><mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo><mrow><mi>t</mi><mo lspace="0" rspace="0">:</mo><mi>A</mi></mrow></mrow></math>由下面的规则归纳定义:
+      <math display="block">
+        <mtable columnalign="center" rowspacing="1.5em" columnspacing="3em">
+          <mtr>
+            <mtd>
+              <mrow>
+                <mrow>
+                  <mfrac displaystyle="true">
+                    <mrow/>
+                    <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo>
+                      <mrow><mi>x</mi><mo lspace="0" rspace="0">:</mo><mi>A</mi></mrow>
+                    </mrow>
+                  </mfrac>
+                  <mtext>(var)</mtext></mrow>
+                <mrow><mspace width="1em"/>
+                  <mrow><mtext>若</mtext>
+                    <mrow><mi>x</mi><mo lspace="0" rspace="0">:</mo><mi>A</mi></mrow>
+                    <mtext>在</mtext><mi mathvariant="normal">&Gamma;</mi><mtext>中</mtext></mrow>
+                </mrow>
+              </mrow>
+            </mtd>
+            <mtd>
+              <mrow>
+                <mfrac displaystyle="true">
+                  <mrow>
+                    <mrow><mi mathvariant="normal">&Gamma;</mi><mo>,</mo>
+                      <mrow><mi>x</mi><mo lspace="0" rspace="0">:</mo><mi>A</mi></mrow>
+                    </mrow>
+                    <mo>&vdash;</mo>
+                    <mrow><mi>t</mi><mo lspace="0" rspace="0">:</mo><mi>B</mi></mrow>
+                  </mrow>
+                  <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo>
+                    <mrow>
+                      <mrow>
+                        <mrow><mi>&lambda;</mi>
+                          <msup><mi>x</mi><mi>A</mi></msup>
+                          <mo lspace="0">.</mo></mrow>
+                        <mspace width="1ex"/><mi>t</mi></mrow>
+                      <mo lspace="0" rspace="0">:</mo>
+                      <mrow><mi>A</mi><mo>&rarr;</mo><mi>B</mi></mrow>
+                    </mrow>
+                  </mrow>
+                </mfrac>
+                <mtext>(abs)</mtext></mrow>
+            </mtd>
+            <mtd>
+              <mrow>
+                <mfrac displaystyle="true">
+                  <mrow>
+                    <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo>
+                      <mrow><mi>t</mi><mo lspace="0" rspace="0">:</mo>
+                        <mrow><mi>A</mi><mo>&rarr;</mo><mi>B</mi></mrow>
+                      </mrow>
+                    </mrow>
+                    <mspace width="8ex"/>
+                    <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo>
+                      <mrow><mi>u</mi><mo lspace="0" rspace="0">:</mo><mi>A</mi></mrow>
+                    </mrow>
+                  </mrow>
+                  <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo>
+                    <mrow>
+                      <mrow><mi>t</mi><mspace width="1ex"/><mi>u</mi></mrow>
+                      <mo lspace="0" rspace="0">:</mo><mi>B</mi></mrow>
+                  </mrow>
+                </mfrac>
+                <mtext>(app)</mtext></mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow>
+                <mfrac displaystyle="true">
+                  <mrow/>
+                  <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo>
+                    <mrow><mn>0</mn><mo lspace="0" rspace="0">:</mo><mi>&Nopf;</mi></mrow>
+                  </mrow>
+                </mfrac>
+                <mtext>(zero)</mtext></mrow>
+            </mtd>
+            <mtd>
+              <mrow>
+                <mfrac displaystyle="true">
+                  <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo>
+                    <mrow><mi>t</mi><mo lspace="0" rspace="0">:</mo><mi>&Nopf;</mi></mrow>
+                  </mrow>
+                  <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo>
+                    <mrow>
+                      <mrow><mi mathvariant="normal">S</mi><mspace width="1ex"/><mi>t</mi></mrow>
+                      <mo lspace="0" rspace="0">:</mo><mi>&Nopf;</mi></mrow>
+                  </mrow>
+                </mfrac>
+                <mtext>(succ)</mtext></mrow>
+            </mtd>
+            <mtd>
+              <mrow>
+                <mfrac displaystyle="true">
+                  <mrow>
+                    <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo>
+                      <mrow><mi>u</mi><mo lspace="0" rspace="0">:</mo><mi>A</mi></mrow>
+                    </mrow>
+                    <mspace width="8ex"/>
+                    <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo>
+                      <mrow><mi>v</mi><mo lspace="0" rspace="0">:</mo>
+                        <mrow><mi>A</mi><mo>&rarr;</mo><mi>&Nopf;</mi><mo>&rarr;</mo><mi>A</mi></mrow>
+                      </mrow>
+                    </mrow>
+                    <mspace width="8ex"/>
+                    <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo>
+                      <mrow><mi>t</mi><mo lspace="0" rspace="0">:</mo><mi>&Nopf;</mi></mrow>
+                    </mrow>
+                  </mrow>
+                  <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo>
+                    <mrow>
+                      <mrow><mi mathvariant="normal">R</mi><mspace width="1ex"/><mi>u</mi><mspace width="1ex"/><mi>v</mi><mspace width="1ex"/><mi>t</mi></mrow>
+                      <mo lspace="0" rspace="0">:</mo><mi>A</mi></mrow>
+                  </mrow>
+                </mfrac>
+                <mtext>(rec)</mtext></mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+    </div>
+    <p>直觉上, <math><mrow><mi mathvariant="normal">R</mi><mspace width="1ex"/><mi>u</mi><mspace width="1ex"/><mi>v</mi><mspace width="1ex"/><mi>t</mi></mrow></math>就是按<math><mi>t</mi></math>做原始递归: 初值是<math><mi>u</mi></math>, 步进函数<math><mi>v</mi></math>接受<q>上一步的值</q>和<q>当前的序号</q>这两个参数. 关键在于<math><mi>A</mi></math>可以是任意类型, 包括函数类型; 这正是T比原始递归算术强得多的原因 (见<cite>第<a href="#sec-expressive">4</a>章</cite>).</p>
+    <div class="lemma" id="lem-subst"><b>引理2.3. </b><b>[弱化与代换]</b> (1) 若<math><mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo><mrow><mi>t</mi><mo lspace="0" rspace="0">:</mo><mi>B</mi></mrow></mrow></math>且<math><mi>x</mi></math>不在<math><mi mathvariant="normal">&Gamma;</mi></math>中, 则<math><mrow><mrow><mi mathvariant="normal">&Gamma;</mi><mo>,</mo><mrow><mi>x</mi><mo lspace="0" rspace="0">:</mo><mi>A</mi></mrow></mrow><mo>&vdash;</mo><mrow><mi>t</mi><mo lspace="0" rspace="0">:</mo><mi>B</mi></mrow></mrow></math>. (2) 若<math><mrow><mrow><mi mathvariant="normal">&Gamma;</mi><mo>,</mo><mrow><mi>x</mi><mo lspace="0" rspace="0">:</mo><mi>A</mi></mrow></mrow><mo>&vdash;</mo><mrow><mi>t</mi><mo lspace="0" rspace="0">:</mo><mi>B</mi></mrow></mrow></math>且<math><mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo><mrow><mi>u</mi><mo lspace="0" rspace="0">:</mo><mi>A</mi></mrow></mrow></math>, 则<math><mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo><mrow><mrow><mi>t</mi><mrow><mo stretchy="false">[</mo><mrow><mi>u</mi><mo lspace="0" rspace="0">/</mo><mi>x</mi></mrow><mo stretchy="false">]</mo></mrow></mrow><mo lspace="0" rspace="0">:</mo><mi>B</mi></mrow></mrow></math>.</div>
+    <div class="proof"><b>证明.</b> 两者都对<math><mi>t</mi></math>的类型推导归纳, 每种情形都是直接的. (2) 的<math><mtext>(abs)</mtext></math>情形用到 (1), 以便把<math><mi>u</mi></math>的推导搬到更大的上下文中.
+      <div class="qed"><math><mo>&EmptySmallSquare;</mo></math></div>
+    </div>
+    <p>由于每个约束变量都带有类型, 每个项在给定上下文下至多有一个类型, 而且类型检查显然是可判定的.</p>
+    <h2 id="sec-reduction">第3章 归约与定义相等</h2>
+    <div class="definition"><b>定义3.1. </b><b>[归约]</b> 一步归约<math><mo>&#8605;</mo></math>是由下面三条规则生成的, 并对所有项构造封闭 (即可以在任意位置归约: 若<math><mrow><mi>t</mi><mo>&#8605;</mo><msup><mi>t</mi><mo>&prime;</mo></msup></mrow></math>, 则<math><mrow><mrow><mrow><mi>&lambda;</mi><msup><mi>x</mi><mi>A</mi></msup><mo lspace="0">.</mo></mrow><mspace width="1ex"/><mi>t</mi></mrow><mo>&#8605;</mo><mrow><mrow><mi>&lambda;</mi><msup><mi>x</mi><mi>A</mi></msup><mo lspace="0">.</mo></mrow><mspace width="1ex"/><msup><mi>t</mi><mo>&prime;</mo></msup></mrow></mrow></math>, <math><mrow><mrow><mi>t</mi><mspace width="1ex"/><mi>u</mi></mrow><mo>&#8605;</mo><mrow><msup><mi>t</mi><mo>&prime;</mo></msup><mspace width="1ex"/><mi>u</mi></mrow></mrow></math>, <math><mrow><mrow><mi>u</mi><mspace width="1ex"/><mi>t</mi></mrow><mo>&#8605;</mo><mrow><mi>u</mi><mspace width="1ex"/><msup><mi>t</mi><mo>&prime;</mo></msup></mrow></mrow></math>, <math><mrow><mrow><mi mathvariant="normal">S</mi><mspace width="1ex"/><mi>t</mi></mrow><mo>&#8605;</mo><mrow><mi mathvariant="normal">S</mi><mspace width="1ex"/><msup><mi>t</mi><mo>&prime;</mo></msup></mrow></mrow></math>, 对<math><mi mathvariant="normal">R</mi></math>的三个参数也一样) 的最小关系:
+      <math display="block">
+        <mtable columnalign="right center left left" columnspacing="0.8em 0.8em 3em">
+          <mtr>
+            <mtd>
+              <mrow>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow>
+                    <mrow><mi>&lambda;</mi>
+                      <msup><mi>x</mi><mi>A</mi></msup>
+                      <mo lspace="0">.</mo></mrow>
+                    <mspace width="1ex"/><mi>t</mi></mrow>
+                  <mo stretchy="false">)</mo></mrow>
+                <mspace width="1ex"/><mi>u</mi></mrow>
+            </mtd>
+            <mtd><mo>&#8605;</mo></mtd>
+            <mtd>
+              <mrow><mi>t</mi>
+                <mrow><mo stretchy="false">[</mo>
+                  <mrow><mi>u</mi><mo lspace="0" rspace="0">/</mo><mi>x</mi></mrow>
+                  <mo stretchy="false">]</mo></mrow>
+              </mrow>
+            </mtd>
+            <mtd>
+              <mrow><mo stretchy="false">(</mo><mi>&beta;</mi><mo stretchy="false">)</mo></mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mi mathvariant="normal">R</mi><mspace width="1ex"/><mi>u</mi><mspace width="1ex"/><mi>v</mi><mspace width="1ex"/><mn>0</mn></mrow>
+            </mtd>
+            <mtd><mo>&#8605;</mo></mtd>
+            <mtd><mi>u</mi></mtd>
+            <mtd><mtext>(R0)</mtext></mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mi mathvariant="normal">R</mi><mspace width="1ex"/><mi>u</mi><mspace width="1ex"/><mi>v</mi><mspace width="1ex"/>
+                <mrow><mi mathvariant="normal">S</mi><mspace width="1ex"/><mi>t</mi></mrow>
+              </mrow>
+            </mtd>
+            <mtd><mo>&#8605;</mo></mtd>
+            <mtd>
+              <mrow><mi>v</mi><mspace width="1ex"/>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow><mi mathvariant="normal">R</mi><mspace width="1ex"/><mi>u</mi><mspace width="1ex"/><mi>v</mi><mspace width="1ex"/><mi>t</mi></mrow>
+                  <mo stretchy="false">)</mo></mrow>
+                <mspace width="1ex"/><mi>t</mi></mrow>
+            </mtd>
+            <mtd><mtext>(RS)</mtext></mtd>
+          </mtr>
+        </mtable>
+      </math>
+      左边的项称为<em>可约式</em>. <math><msup><mo>&#8605;</mo><mo>*</mo></msup></math>是<math><mo>&#8605;</mo></math>的自反传递闭包, 而<em>定义相等</em><math><mo>&equiv;</mo></math>是<math><mo>&#8605;</mo></math>生成的等价关系. 不含可约式的项称为<em>规范的</em>.</div>
+    <div class="theorem" id="thm-sr"><b>定理3.2. </b><b>[类型保持]</b> 若<math><mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo><mrow><mi>t</mi><mo lspace="0" rspace="0">:</mo><mi>A</mi></mrow></mrow></math>且<math><mrow><mi>t</mi><mo>&#8605;</mo><msup><mi>t</mi><mo>&prime;</mo></msup></mrow></math>, 则<math><mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo><mrow><msup><mi>t</mi><mo>&prime;</mo></msup><mo lspace="0" rspace="0">:</mo><mi>A</mi></mrow></mrow></math>.</div>
+    <div class="proof"><b>证明.</b> 对<math><mrow><mi>t</mi><mo>&#8605;</mo><msup><mi>t</mi><mo>&prime;</mo></msup></mrow></math>的推导归纳. 封闭性的情形直接由归纳假设得出. (<math><mi>&beta;</mi></math>) 的情形: 由<math><mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo><mrow><mrow><mrow><mo stretchy="false">(</mo><mrow><mrow><mi>&lambda;</mi><msup><mi>x</mi><mi>A</mi></msup><mo lspace="0">.</mo></mrow><mspace width="1ex"/><mi>t</mi></mrow><mo stretchy="false">)</mo></mrow><mspace width="1ex"/><mi>u</mi></mrow><mo lspace="0" rspace="0">:</mo><mi>B</mi></mrow></mrow></math>得<math><mrow><mrow><mi mathvariant="normal">&Gamma;</mi><mo>,</mo><mrow><mi>x</mi><mo lspace="0" rspace="0">:</mo><mi>A</mi></mrow></mrow><mo>&vdash;</mo><mrow><mi>t</mi><mo lspace="0" rspace="0">:</mo><mi>B</mi></mrow></mrow></math>和<math><mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo><mrow><mi>u</mi><mo lspace="0" rspace="0">:</mo><mi>A</mi></mrow></mrow></math>, 再用<cite>引理<a href="#lem-subst">2.3</a></cite>. (R0) 的情形由<math><mtext>(rec)</mtext></math>的第一个前提得出. (RS) 的情形: 由<math><mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo><mrow><mi>v</mi><mo lspace="0" rspace="0">:</mo><mrow><mi>A</mi><mo>&rarr;</mo><mi>&Nopf;</mi><mo>&rarr;</mo><mi>A</mi></mrow></mrow></mrow></math>, <math><mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo><mrow><mrow><mi mathvariant="normal">R</mi><mspace width="1ex"/><mi>u</mi><mspace width="1ex"/><mi>v</mi><mspace width="1ex"/><mi>t</mi></mrow><mo lspace="0" rspace="0">:</mo><mi>A</mi></mrow></mrow></math>和<math><mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo><mrow><mi>t</mi><mo lspace="0" rspace="0">:</mo><mi>&Nopf;</mi></mrow></mrow></math>用两次<math><mtext>(app)</mtext></math>即得.
+      <div class="qed"><math><mo>&EmptySmallSquare;</mo></math></div>
+    </div>
+    <h2 id="sec-expressive">第4章 表达力</h2>
+    <p>下面在例子中省略<math><mi>&lambda;</mi></math>后面的类型标注. 加法, 乘法和前驱都只需在<math><mi>&Nopf;</mi></math>上递归:
+      <math display="block">
+        <mtable columnalign="right center left" columnspacing="0.5em">
+          <mtr>
+            <mtd><mi>add</mi></mtd>
+            <mtd><mo>=</mo></mtd>
+            <mtd>
+              <mrow>
+                <mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo></mrow>
+                <mspace width="1ex"/>
+                <mrow>
+                  <mrow><mi>&lambda;</mi><mi>y</mi><mo lspace="0">.</mo></mrow>
+                  <mspace width="1ex"/>
+                  <mrow><mi mathvariant="normal">R</mi><mspace width="1ex"/><mi>x</mi><mspace width="1ex"/>
+                    <mrow><mo stretchy="false">(</mo>
+                      <mrow>
+                        <mrow><mi>&lambda;</mi><mi>z</mi><mo lspace="0">.</mo></mrow>
+                        <mspace width="1ex"/>
+                        <mrow>
+                          <mrow><mi>&lambda;</mi><mi>w</mi><mo lspace="0">.</mo></mrow>
+                          <mspace width="1ex"/>
+                          <mrow><mi mathvariant="normal">S</mi><mspace width="1ex"/><mi>z</mi></mrow>
+                        </mrow>
+                      </mrow>
+                      <mo stretchy="false">)</mo></mrow>
+                    <mspace width="1ex"/><mi>y</mi></mrow>
+                </mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd><mi>mul</mi></mtd>
+            <mtd><mo>=</mo></mtd>
+            <mtd>
+              <mrow>
+                <mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo></mrow>
+                <mspace width="1ex"/>
+                <mrow>
+                  <mrow><mi>&lambda;</mi><mi>y</mi><mo lspace="0">.</mo></mrow>
+                  <mspace width="1ex"/>
+                  <mrow><mi mathvariant="normal">R</mi><mspace width="1ex"/><mn>0</mn><mspace width="1ex"/>
+                    <mrow><mo stretchy="false">(</mo>
+                      <mrow>
+                        <mrow><mi>&lambda;</mi><mi>z</mi><mo lspace="0">.</mo></mrow>
+                        <mspace width="1ex"/>
+                        <mrow>
+                          <mrow><mi>&lambda;</mi><mi>w</mi><mo lspace="0">.</mo></mrow>
+                          <mspace width="1ex"/>
+                          <mrow><mi>add</mi><mspace width="1ex"/><mi>z</mi><mspace width="1ex"/><mi>x</mi></mrow>
+                        </mrow>
+                      </mrow>
+                      <mo stretchy="false">)</mo></mrow>
+                    <mspace width="1ex"/><mi>y</mi></mrow>
+                </mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd><mi>pred</mi></mtd>
+            <mtd><mo>=</mo></mtd>
+            <mtd>
+              <mrow>
+                <mrow><mi>&lambda;</mi><mi>y</mi><mo lspace="0">.</mo></mrow>
+                <mspace width="1ex"/>
+                <mrow><mi mathvariant="normal">R</mi><mspace width="1ex"/><mn>0</mn><mspace width="1ex"/>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow>
+                      <mrow><mi>&lambda;</mi><mi>z</mi><mo lspace="0">.</mo></mrow>
+                      <mspace width="1ex"/>
+                      <mrow>
+                        <mrow><mi>&lambda;</mi><mi>w</mi><mo lspace="0">.</mo></mrow>
+                        <mspace width="1ex"/><mi>w</mi></mrow>
+                    </mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                  <mspace width="1ex"/><mi>y</mi></mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+      例如<math><mrow><mrow><mi>add</mi><mspace width="1ex"/><mover><mi>m</mi><mo>&OverBar;</mo></mover><mspace width="1ex"/><mrow><mo stretchy="false">(</mo><mrow><mi mathvariant="normal">S</mi><mspace width="1ex"/><mover><mi>n</mi><mo>&OverBar;</mo></mover></mrow><mo stretchy="false">)</mo></mrow></mrow><msup><mo>&#8605;</mo><mo>*</mo></msup><mrow><mrow><mo stretchy="false">(</mo><mrow><mrow><mi>&lambda;</mi><mi>z</mi><mo lspace="0">.</mo></mrow><mspace width="1ex"/><mrow><mrow><mi>&lambda;</mi><mi>w</mi><mo lspace="0">.</mo></mrow><mspace width="1ex"/><mrow><mi mathvariant="normal">S</mi><mspace width="1ex"/><mi>z</mi></mrow></mrow></mrow><mo stretchy="false">)</mo></mrow><mspace width="1ex"/><mrow><mo stretchy="false">(</mo><mrow><mi mathvariant="normal">R</mi><mspace width="1ex"/><mover><mi>m</mi><mo>&OverBar;</mo></mover><mspace width="1ex"/><mrow><mo stretchy="false">(</mo><mrow><mrow><mi>&lambda;</mi><mi>z</mi><mo lspace="0">.</mo></mrow><mspace width="1ex"/><mrow><mrow><mi>&lambda;</mi><mi>w</mi><mo lspace="0">.</mo></mrow><mspace width="1ex"/><mrow><mi mathvariant="normal">S</mi><mspace width="1ex"/><mi>z</mi></mrow></mrow></mrow><mo stretchy="false">)</mo></mrow><mspace width="1ex"/><mover><mi>n</mi><mo>&OverBar;</mo></mover></mrow><mo stretchy="false">)</mo></mrow><mspace width="1ex"/><mover><mi>n</mi><mo>&OverBar;</mo></mover></mrow><msup><mo>&#8605;</mo><mo>*</mo></msup><mrow><mi mathvariant="normal">S</mi><mspace width="1ex"/><mrow><mo stretchy="false">(</mo><mrow><mi>add</mi><mspace width="1ex"/><mover><mi>m</mi><mo>&OverBar;</mo></mover><mspace width="1ex"/><mover><mi>n</mi><mo>&OverBar;</mo></mover></mrow><mo stretchy="false">)</mo></mrow></mrow></mrow></math> (最后一步把<math><mrow><mi mathvariant="normal">R</mi><mspace width="1ex"/><mover><mi>m</mi><mo>&OverBar;</mo></mover><mspace width="1ex"/><mo>&hellip;</mo><mspace width="1ex"/><mover><mi>n</mi><mo>&OverBar;</mo></mover></mrow></math>写回成<math><mrow><mi>add</mi><mspace width="1ex"/><mover><mi>m</mi><mo>&OverBar;</mo></mover><mspace width="1ex"/><mover><mi>n</mi><mo>&OverBar;</mo></mover></mrow></math>, 二者是定义相等的). 一般地, 每个原始递归函数都可以这样在T中定义.</p>
+    <p>在高类型上递归才显出T的力量. 先定义每个类型<math><mi>A</mi></math>上的迭代子
+      <math display="block">
+        <mrow>
+          <mrow>
+            <msub><mi>It</mi><mi>A</mi></msub>
+            <mo>=</mo>
+            <mrow>
+              <mrow><mi>&lambda;</mi><mi>a</mi><mo lspace="0">.</mo></mrow>
+              <mspace width="1ex"/>
+              <mrow>
+                <mrow><mi>&lambda;</mi><mi>f</mi><mo lspace="0">.</mo></mrow>
+                <mspace width="1ex"/>
+                <mrow>
+                  <mrow><mi>&lambda;</mi><mi>n</mi><mo lspace="0">.</mo></mrow>
+                  <mspace width="1ex"/>
+                  <mrow><mi mathvariant="normal">R</mi><mspace width="1ex"/><mi>a</mi><mspace width="1ex"/>
+                    <mrow><mo stretchy="false">(</mo>
+                      <mrow>
+                        <mrow><mi>&lambda;</mi><mi>z</mi><mo lspace="0">.</mo></mrow>
+                        <mspace width="1ex"/>
+                        <mrow>
+                          <mrow><mi>&lambda;</mi><mi>w</mi><mo lspace="0">.</mo></mrow>
+                          <mspace width="1ex"/>
+                          <mrow><mi>f</mi><mspace width="1ex"/><mi>z</mi></mrow>
+                        </mrow>
+                      </mrow>
+                      <mo stretchy="false">)</mo></mrow>
+                    <mspace width="1ex"/><mi>n</mi></mrow>
+                </mrow>
+              </mrow>
+            </mrow>
+          </mrow>
+          <mo>,</mo></mrow>
+      </math>
+      它满足<math><mrow><mrow><msub><mi>It</mi><mi>A</mi></msub><mspace width="1ex"/><mi>a</mi><mspace width="1ex"/><mi>f</mi><mspace width="1ex"/><mover><mi>n</mi><mo>&OverBar;</mo></mover></mrow><msup><mo>&#8605;</mo><mo>*</mo></msup><mrow><msup><mi>f</mi><mi>n</mi></msup><mspace width="1ex"/><mi>a</mi></mrow></mrow></math>, 即把<math><mi>f</mi></math>迭代<math><mi>n</mi></math>次. 于是Ackermann函数可以写成
+      <math display="block">
+        <mrow>
+          <mrow><mi>ack</mi><mo>=</mo>
+            <mrow>
+              <mrow><mi>&lambda;</mi><mi>m</mi><mo lspace="0">.</mo></mrow>
+              <mspace width="1ex"/>
+              <mrow>
+                <msub><mi>It</mi>
+                  <mrow><mi>&Nopf;</mi><mo>&rarr;</mo><mi>&Nopf;</mi></mrow>
+                </msub>
+                <mspace width="1ex"/><mi>succ</mi><mspace width="1ex"/>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow>
+                    <mrow><mi>&lambda;</mi><mi>f</mi><mo lspace="0">.</mo></mrow>
+                    <mspace width="1ex"/>
+                    <mrow>
+                      <mrow><mi>&lambda;</mi><mi>n</mi><mo lspace="0">.</mo></mrow>
+                      <mspace width="1ex"/>
+                      <mrow>
+                        <msub><mi>It</mi><mi>&Nopf;</mi></msub>
+                        <mspace width="1ex"/>
+                        <mover><mn>1</mn><mo>&OverBar;</mo></mover>
+                        <mspace width="1ex"/><mi>f</mi><mspace width="1ex"/>
+                        <mrow><mo stretchy="false">(</mo>
+                          <mrow><mi mathvariant="normal">S</mi><mspace width="1ex"/><mi>n</mi></mrow>
+                          <mo stretchy="false">)</mo></mrow>
+                      </mrow>
+                    </mrow>
+                  </mrow>
+                  <mo stretchy="false">)</mo></mrow>
+                <mspace width="1ex"/><mi>m</mi></mrow>
+            </mrow>
+          </mrow>
+          <mo>,</mo></mrow>
+      </math>
+      其中<math><mrow><mi>succ</mi><mo>=</mo><mrow><mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo></mrow><mspace width="1ex"/><mrow><mi mathvariant="normal">S</mi><mspace width="1ex"/><mi>x</mi></mrow></mrow></mrow></math>. 它满足<math><mrow><mrow><msub><mi>ack</mi><mn>0</mn></msub><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>n</mi><mo stretchy="false">)</mo></mrow></mrow><mo>=</mo><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></mrow></math>以及<math><mrow><mrow><msub><mi>ack</mi><mrow><mi>m</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>n</mi><mo stretchy="false">)</mo></mrow></mrow><mo>=</mo><mrow><msup><msub><mi>ack</mi><mi>m</mi></msub><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msup><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mn>1</mn><mo stretchy="false">)</mo></mrow></mrow></mrow></math>, 这里<math><msub><mi>ack</mi><mi>m</mi></msub></math>表示<math><mrow><mi>ack</mi><mspace width="1ex"/><mover><mi>m</mi><mo>&OverBar;</mo></mover></mrow></math>. 关键在于迭代是在类型<math><mrow><mi>&Nopf;</mi><mo>&rarr;</mo><mi>&Nopf;</mi></mrow></math>上进行的: 每迭代一步就把一个函数变成另一个函数. Ackermann函数不是原始递归的, 所以T严格地比原始递归算术强.</p>
+    <div class="remark"><b>评注4.1. </b>能在T中用闭项定义的<math><mrow><mi>&Nopf;</mi><mo>&rarr;</mo><mi>&Nopf;</mi></mrow></math>函数, 恰好是Peano算术 (或Heyting算术) 能证明其为全函数的递归函数, 也恰好是可以用小于<math><msub><mi>&epsilon;</mi><mn>0</mn></msub></math>的序数上的超穷递归定义的函数. 参见<cite>第<a href="#sec-meta">7</a>章</cite>.</div>
+    <h2 id="sec-sn">第5章 强规范化: Tait的方法</h2>
+    <p>本章证明每个可类型化的项都是强规范化的: 不存在从它出发的无穷归约序列. 直接对项归纳行不通, 因为<math><mrow><mi>t</mi><mspace width="1ex"/><mi>u</mi></mrow></math>归约时可能产生比<math><mi>t</mi></math>和<math><mi>u</mi></math>都大的项. Tait的想法是按类型归纳定义一个比<q>强规范化</q>更强的性质, 让它对应用自动封闭.</p>
+    <div class="definition"><b>定义5.1. </b>记<math><mi mathvariant="normal">SN</mi></math>为强规范化的项的集合. 由于每个项只有有限个一步归约结果, 由König引理, 对<math><mrow><mi>t</mi><mo>&in;</mo><mi mathvariant="normal">SN</mi></mrow></math>, 从<math><mi>t</mi></math>出发的归约序列的长度有上界; 记最大长度为<math><mrow><mi>&nu;</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo></mrow></mrow></math>. 记<math><mrow><mo stretchy="false">|</mo><mi>t</mi><mo stretchy="false">|</mo></mrow></math>为<math><mi>t</mi></math>的大小. 若<math><mi>t</mi></math>不具有<math><mrow><mrow><mi>&lambda;</mi><msup><mi>x</mi><mi>A</mi></msup><mo lspace="0">.</mo></mrow><mspace width="1ex"/><mi>u</mi></mrow></math>的形式, 则称<math><mi>t</mi></math>是<em>中性的</em>.</div>
+    <p>中性项的意义在于: 把中性项<math><mi>t</mi></math>应用到<math><mi>u</mi></math>上时, <math><mrow><mi>t</mi><mspace width="1ex"/><mi>u</mi></mrow></math>本身不是可约式, 所以<math><mrow><mi>t</mi><mspace width="1ex"/><mi>u</mi></mrow></math>的一步归约结果只能来自<math><mi>t</mi></math>或<math><mi>u</mi></math>内部. 注意<math><mrow><mi mathvariant="normal">R</mi><mspace width="1ex"/><mi>u</mi><mspace width="1ex"/><mi>v</mi><mspace width="1ex"/><mi>t</mi></mrow></math>是中性的.</p>
+    <div class="definition" id="def-red"><b>定义5.2. </b><b>[可约性]</b> 对每个类型<math><mi>A</mi></math>, 定义<math><mi>A</mi></math>型项的集合<math><msub><mi>Red</mi><mi>A</mi></msub></math>:
+      <math display="block">
+        <mtable columnalign="right center left" columnspacing="0.5em">
+          <mtr>
+            <mtd>
+              <msub><mi>Red</mi><mi>&Nopf;</mi></msub>
+            </mtd>
+            <mtd><mo>=</mo></mtd>
+            <mtd>
+              <mrow><mo stretchy="false">{</mo>
+                <mrow><mi>t</mi><mo>|</mo>
+                  <mrow><mi>t</mi><mo>&in;</mo><mi mathvariant="normal">SN</mi></mrow>
+                </mrow>
+                <mo stretchy="false">}</mo></mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <msub><mi>Red</mi>
+                <mrow><mi>A</mi><mo>&rarr;</mo><mi>B</mi></mrow>
+              </msub>
+            </mtd>
+            <mtd><mo>=</mo></mtd>
+            <mtd>
+              <mrow><mo stretchy="false">{</mo>
+                <mrow><mi>t</mi><mo>|</mo>
+                  <mrow><mo>&forall;</mo><mi>u</mi>
+                    <mrow><mo stretchy="false">[</mo>
+                      <mrow>
+                        <mrow><mi>u</mi><mo>&in;</mo>
+                          <msub><mi>Red</mi><mi>A</mi></msub>
+                        </mrow>
+                        <mo>&rarr;</mo>
+                        <mrow>
+                          <mrow><mi>t</mi><mspace width="1ex"/><mi>u</mi></mrow>
+                          <mo>&in;</mo>
+                          <msub><mi>Red</mi><mi>B</mi></msub>
+                        </mrow>
+                      </mrow>
+                      <mo stretchy="false">]</mo></mrow>
+                  </mrow>
+                </mrow>
+                <mo stretchy="false">}</mo></mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+      <math><msub><mi>Red</mi><mi>A</mi></msub></math>中的项称为<em>可约的</em>.</div>
+    <div class="lemma" id="lem-cr"><b>引理5.3. </b>对每个类型<math><mi>A</mi></math>:
+      <ol>
+        <li><b>(CR1)</b> 若<math><mrow><mi>t</mi><mo>&in;</mo><msub><mi>Red</mi><mi>A</mi></msub></mrow></math>, 则<math><mrow><mi>t</mi><mo>&in;</mo><mi mathvariant="normal">SN</mi></mrow></math>.</li>
+        <li><b>(CR2)</b> 若<math><mrow><mi>t</mi><mo>&in;</mo><msub><mi>Red</mi><mi>A</mi></msub></mrow></math>且<math><mrow><mi>t</mi><mo>&#8605;</mo><msup><mi>t</mi><mo>&prime;</mo></msup></mrow></math>, 则<math><mrow><msup><mi>t</mi><mo>&prime;</mo></msup><mo>&in;</mo><msub><mi>Red</mi><mi>A</mi></msub></mrow></math>.</li>
+        <li><b>(CR3)</b> 若<math><mi>t</mi></math>是中性的, 并且对所有满足<math><mrow><mi>t</mi><mo>&#8605;</mo><msup><mi>t</mi><mo>&prime;</mo></msup></mrow></math>的<math><msup><mi>t</mi><mo>&prime;</mo></msup></math>都有<math><mrow><msup><mi>t</mi><mo>&prime;</mo></msup><mo>&in;</mo><msub><mi>Red</mi><mi>A</mi></msub></mrow></math>, 则<math><mrow><mi>t</mi><mo>&in;</mo><msub><mi>Red</mi><mi>A</mi></msub></mrow></math>.</li>
+      </ol>
+    </div>
+    <div class="proof"><b>证明.</b> 对<math><mi>A</mi></math>归纳. 对于<math><mrow><mi>A</mi><mo>=</mo><mi>&Nopf;</mi></mrow></math>, 三条都直接来自<math><mi mathvariant="normal">SN</mi></math>的定义 (CR3: 一个项的所有一步归约结果都强规范化, 它自己也就强规范化). 设<math><mrow><mi>A</mi><mo>=</mo><mrow><mi>B</mi><mo>&rarr;</mo><mi>C</mi></mrow></mrow></math>, 且三条对<math><mi>B</mi></math>和<math><mi>C</mi></math>成立.
+      <ul>
+        <li>CR1: 变量<math><mi>x</mi></math>是中性的且没有归约结果, 由<math><mi>B</mi></math>的CR3, <math><mrow><mi>x</mi><mo>&in;</mo><msub><mi>Red</mi><mi>B</mi></msub></mrow></math>. 于是<math><mrow><mrow><mi>t</mi><mspace width="1ex"/><mi>x</mi></mrow><mo>&in;</mo><msub><mi>Red</mi><mi>C</mi></msub></mrow></math>, 由<math><mi>C</mi></math>的CR1, <math><mrow><mrow><mi>t</mi><mspace width="1ex"/><mi>x</mi></mrow><mo>&in;</mo><mi mathvariant="normal">SN</mi></mrow></math>. 而<math><mi>t</mi></math>的每条归约序列都给出<math><mrow><mi>t</mi><mspace width="1ex"/><mi>x</mi></mrow></math>的一条同样长的归约序列, 所以<math><mrow><mi>t</mi><mo>&in;</mo><mi mathvariant="normal">SN</mi></mrow></math>.</li>
+        <li>CR2: 对<math><mrow><mi>u</mi><mo>&in;</mo><msub><mi>Red</mi><mi>B</mi></msub></mrow></math>, <math><mrow><mrow><mi>t</mi><mspace width="1ex"/><mi>u</mi></mrow><mo>&#8605;</mo><mrow><msup><mi>t</mi><mo>&prime;</mo></msup><mspace width="1ex"/><mi>u</mi></mrow></mrow></math>, 由<math><mi>C</mi></math>的CR2, <math><mrow><mrow><msup><mi>t</mi><mo>&prime;</mo></msup><mspace width="1ex"/><mi>u</mi></mrow><mo>&in;</mo><msub><mi>Red</mi><mi>C</mi></msub></mrow></math>.</li>
+        <li>CR3: 设<math><mrow><mi>u</mi><mo>&in;</mo><msub><mi>Red</mi><mi>B</mi></msub></mrow></math>, 要证<math><mrow><mrow><mi>t</mi><mspace width="1ex"/><mi>u</mi></mrow><mo>&in;</mo><msub><mi>Red</mi><mi>C</mi></msub></mrow></math>. 由<math><mi>B</mi></math>的CR1, <math><mrow><mi>u</mi><mo>&in;</mo><mi mathvariant="normal">SN</mi></mrow></math>, 对<math><mrow><mi>&nu;</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>u</mi><mo stretchy="false">)</mo></mrow></mrow></math>归纳. 由于<math><mi>t</mi></math>是中性的, <math><mrow><mi>t</mi><mspace width="1ex"/><mi>u</mi></mrow></math>的一步归约结果只有两种: <math><mrow><msup><mi>t</mi><mo>&prime;</mo></msup><mspace width="1ex"/><mi>u</mi></mrow></math> (其中<math><mrow><mi>t</mi><mo>&#8605;</mo><msup><mi>t</mi><mo>&prime;</mo></msup></mrow></math>), 按假设<math><mrow><msup><mi>t</mi><mo>&prime;</mo></msup><mo>&in;</mo><msub><mi>Red</mi><mi>A</mi></msub></mrow></math>, 所以<math><mrow><mrow><msup><mi>t</mi><mo>&prime;</mo></msup><mspace width="1ex"/><mi>u</mi></mrow><mo>&in;</mo><msub><mi>Red</mi><mi>C</mi></msub></mrow></math>; 以及<math><mrow><mi>t</mi><mspace width="1ex"/><msup><mi>u</mi><mo>&prime;</mo></msup></mrow></math> (其中<math><mrow><mi>u</mi><mo>&#8605;</mo><msup><mi>u</mi><mo>&prime;</mo></msup></mrow></math>), 由CR2, <math><mrow><msup><mi>u</mi><mo>&prime;</mo></msup><mo>&in;</mo><msub><mi>Red</mi><mi>B</mi></msub></mrow></math>, 且<math><mrow><mrow><mi>&nu;</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><msup><mi>u</mi><mo>&prime;</mo></msup><mo stretchy="false">)</mo></mrow></mrow><mo>&lt;</mo><mrow><mi>&nu;</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>u</mi><mo stretchy="false">)</mo></mrow></mrow></mrow></math>, 由归纳假设<math><mrow><mrow><mi>t</mi><mspace width="1ex"/><msup><mi>u</mi><mo>&prime;</mo></msup></mrow><mo>&in;</mo><msub><mi>Red</mi><mi>C</mi></msub></mrow></math>. <math><mrow><mi>t</mi><mspace width="1ex"/><mi>u</mi></mrow></math>是中性的 (它不是<math><mi>&lambda;</mi></math>抽象), 由<math><mi>C</mi></math>的CR3即得.</li>
+      </ul>
+      <div class="qed"><math><mo>&EmptySmallSquare;</mo></math></div>
+    </div>
+    <p>特别地, 每个变量都是可约的. 在Tait的原文中, 这个角色由每个类型的标准项<math><msub><mi>&theta;</mi><mi>&tau;</mi></msub></math>来扮演.</p>
+    <div class="lemma" id="lem-abs"><b>引理5.4. </b>若对所有<math><mrow><mi>u</mi><mo>&in;</mo><msub><mi>Red</mi><mi>A</mi></msub></mrow></math>都有<math><mrow><mrow><mi>t</mi><mrow><mo stretchy="false">[</mo><mrow><mi>u</mi><mo lspace="0" rspace="0">/</mo><mi>x</mi></mrow><mo stretchy="false">]</mo></mrow></mrow><mo>&in;</mo><msub><mi>Red</mi><mi>B</mi></msub></mrow></math>, 则<math><mrow><mrow><mrow><mi>&lambda;</mi><msup><mi>x</mi><mi>A</mi></msup><mo lspace="0">.</mo></mrow><mspace width="1ex"/><mi>t</mi></mrow><mo>&in;</mo><msub><mi>Red</mi><mrow><mi>A</mi><mo>&rarr;</mo><mi>B</mi></mrow></msub></mrow></math>.</div>
+    <div class="proof"><b>证明.</b> 取<math><mrow><mi>u</mi><mo>=</mo><mi>x</mi></mrow></math>可知<math><mrow><mi>t</mi><mo>&in;</mo><msub><mi>Red</mi><mi>B</mi></msub></mrow></math>, 从而<math><mrow><mi>t</mi><mo>&in;</mo><mi mathvariant="normal">SN</mi></mrow></math>. 设<math><mrow><mi>u</mi><mo>&in;</mo><msub><mi>Red</mi><mi>A</mi></msub></mrow></math>, 对<math><mrow><mrow><mi>&nu;</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo></mrow></mrow><mo>+</mo><mrow><mi>&nu;</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>u</mi><mo stretchy="false">)</mo></mrow></mrow></mrow></math>归纳证明<math><mrow><mrow><mrow><mo stretchy="false">(</mo><mrow><mrow><mi>&lambda;</mi><msup><mi>x</mi><mi>A</mi></msup><mo lspace="0">.</mo></mrow><mspace width="1ex"/><mi>t</mi></mrow><mo stretchy="false">)</mo></mrow><mspace width="1ex"/><mi>u</mi></mrow><mo>&in;</mo><msub><mi>Red</mi><mi>B</mi></msub></mrow></math>. 这个项是中性的, 它的一步归约结果有三种: <math><mrow><mi>t</mi><mrow><mo stretchy="false">[</mo><mrow><mi>u</mi><mo lspace="0" rspace="0">/</mo><mi>x</mi></mrow><mo stretchy="false">]</mo></mrow></mrow></math>, 按假设可约; <math><mrow><mrow><mo stretchy="false">(</mo><mrow><mrow><mi>&lambda;</mi><msup><mi>x</mi><mi>A</mi></msup><mo lspace="0">.</mo></mrow><mspace width="1ex"/><msup><mi>t</mi><mo>&prime;</mo></msup></mrow><mo stretchy="false">)</mo></mrow><mspace width="1ex"/><mi>u</mi></mrow></math> (其中<math><mrow><mi>t</mi><mo>&#8605;</mo><msup><mi>t</mi><mo>&prime;</mo></msup></mrow></math>), 由于<math><mrow><mrow><mi>t</mi><mrow><mo stretchy="false">[</mo><mrow><mi>w</mi><mo lspace="0" rspace="0">/</mo><mi>x</mi></mrow><mo stretchy="false">]</mo></mrow></mrow><mo>&#8605;</mo><mrow><msup><mi>t</mi><mo>&prime;</mo></msup><mrow><mo stretchy="false">[</mo><mrow><mi>w</mi><mo lspace="0" rspace="0">/</mo><mi>x</mi></mrow><mo stretchy="false">]</mo></mrow></mrow></mrow></math>, 由CR2, <math><msup><mi>t</mi><mo>&prime;</mo></msup></math>也满足引理的假设, 而<math><mrow><mrow><mi>&nu;</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><msup><mi>t</mi><mo>&prime;</mo></msup><mo stretchy="false">)</mo></mrow></mrow><mo>&lt;</mo><mrow><mi>&nu;</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo></mrow></mrow></mrow></math>, 由归纳假设可约; <math><mrow><mrow><mo stretchy="false">(</mo><mrow><mrow><mi>&lambda;</mi><msup><mi>x</mi><mi>A</mi></msup><mo lspace="0">.</mo></mrow><mspace width="1ex"/><mi>t</mi></mrow><mo stretchy="false">)</mo></mrow><mspace width="1ex"/><msup><mi>u</mi><mo>&prime;</mo></msup></mrow></math> (其中<math><mrow><mi>u</mi><mo>&#8605;</mo><msup><mi>u</mi><mo>&prime;</mo></msup></mrow></math>), 同样由CR2和归纳假设可约. 由CR3即得.
+      <div class="qed"><math><mo>&EmptySmallSquare;</mo></math></div>
+    </div>
+    <div class="lemma" id="lem-zero-succ"><b>引理5.5. </b><math><mrow><mn>0</mn><mo>&in;</mo><msub><mi>Red</mi><mi>&Nopf;</mi></msub></mrow></math>; 若<math><mrow><mi>t</mi><mo>&in;</mo><msub><mi>Red</mi><mi>&Nopf;</mi></msub></mrow></math>, 则<math><mrow><mrow><mi mathvariant="normal">S</mi><mspace width="1ex"/><mi>t</mi></mrow><mo>&in;</mo><msub><mi>Red</mi><mi>&Nopf;</mi></msub></mrow></math>.</div>
+    <div class="proof"><b>证明.</b> <math><mn>0</mn></math>是规范的. <math><mrow><mi mathvariant="normal">S</mi><mspace width="1ex"/><mi>t</mi></mrow></math>的归约恰好是<math><mi>t</mi></math>的归约前面加上<math><mi mathvariant="normal">S</mi></math>, 所以<math><mrow><mrow><mi>&nu;</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mrow><mi mathvariant="normal">S</mi><mspace width="1ex"/><mi>t</mi></mrow><mo stretchy="false">)</mo></mrow></mrow><mo>=</mo><mrow><mi>&nu;</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo></mrow></mrow></mrow></math>.
+      <div class="qed"><math><mo>&EmptySmallSquare;</mo></math></div>
+    </div>
+    <div class="lemma" id="lem-rec"><b>引理5.6. </b>若<math><mrow><mi>u</mi><mo>&in;</mo><msub><mi>Red</mi><mi>A</mi></msub></mrow></math>, <math><mrow><mi>v</mi><mo>&in;</mo><msub><mi>Red</mi><mrow><mi>A</mi><mo>&rarr;</mo><mi>&Nopf;</mi><mo>&rarr;</mo><mi>A</mi></mrow></msub></mrow></math>且<math><mrow><mi>t</mi><mo>&in;</mo><msub><mi>Red</mi><mi>&Nopf;</mi></msub></mrow></math>, 则<math><mrow><mrow><mi mathvariant="normal">R</mi><mspace width="1ex"/><mi>u</mi><mspace width="1ex"/><mi>v</mi><mspace width="1ex"/><mi>t</mi></mrow><mo>&in;</mo><msub><mi>Red</mi><mi>A</mi></msub></mrow></math>.</div>
+    <div class="proof"><b>证明.</b> 对<math><mrow><mo stretchy="false">(</mo><mrow><mrow><mi>&nu;</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo></mrow></mrow><mo>,</mo><mrow><mo stretchy="false">|</mo><mi>t</mi><mo stretchy="false">|</mo></mrow></mrow><mo stretchy="false">)</mo></mrow></math>按字典序归纳, 并在其中对<math><mrow><mrow><mi>&nu;</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>u</mi><mo stretchy="false">)</mo></mrow></mrow><mo>+</mo><mrow><mi>&nu;</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>v</mi><mo stretchy="false">)</mo></mrow></mrow></mrow></math>归纳 (由CR1, 这些量都有定义). <math><mrow><mi mathvariant="normal">R</mi><mspace width="1ex"/><mi>u</mi><mspace width="1ex"/><mi>v</mi><mspace width="1ex"/><mi>t</mi></mrow></math>是中性的, 由CR3, 只需证明它的每个一步归约结果都可约:
+      <ul>
+        <li><math><mrow><mi mathvariant="normal">R</mi><mspace width="1ex"/><msup><mi>u</mi><mo>&prime;</mo></msup><mspace width="1ex"/><mi>v</mi><mspace width="1ex"/><mi>t</mi></mrow></math>或<math><mrow><mi mathvariant="normal">R</mi><mspace width="1ex"/><mi>u</mi><mspace width="1ex"/><msup><mi>v</mi><mo>&prime;</mo></msup><mspace width="1ex"/><mi>t</mi></mrow></math>: 由CR2, <math><msup><mi>u</mi><mo>&prime;</mo></msup></math>和<math><msup><mi>v</mi><mo>&prime;</mo></msup></math>可约, 且<math><mrow><mrow><mi>&nu;</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>u</mi><mo stretchy="false">)</mo></mrow></mrow><mo>+</mo><mrow><mi>&nu;</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>v</mi><mo stretchy="false">)</mo></mrow></mrow></mrow></math>变小, 由内层归纳假设.</li>
+        <li><math><mrow><mi mathvariant="normal">R</mi><mspace width="1ex"/><mi>u</mi><mspace width="1ex"/><mi>v</mi><mspace width="1ex"/><msup><mi>t</mi><mo>&prime;</mo></msup></mrow></math>, 其中<math><mrow><mi>t</mi><mo>&#8605;</mo><msup><mi>t</mi><mo>&prime;</mo></msup></mrow></math>: <math><mrow><mrow><mi>&nu;</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><msup><mi>t</mi><mo>&prime;</mo></msup><mo stretchy="false">)</mo></mrow></mrow><mo>&lt;</mo><mrow><mi>&nu;</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo></mrow></mrow></mrow></math>, 由外层归纳假设.</li>
+        <li>当<math><mrow><mi>t</mi><mo>=</mo><mn>0</mn></mrow></math>时的<math><mi>u</mi></math>: 按假设可约.</li>
+        <li>当<math><mrow><mi>t</mi><mo>=</mo><mrow><mi mathvariant="normal">S</mi><mspace width="1ex"/><msup><mi>t</mi><mo>&prime;</mo></msup></mrow></mrow></math>时的<math><mrow><mi>v</mi><mspace width="1ex"/><mrow><mo stretchy="false">(</mo><mrow><mi mathvariant="normal">R</mi><mspace width="1ex"/><mi>u</mi><mspace width="1ex"/><mi>v</mi><mspace width="1ex"/><msup><mi>t</mi><mo>&prime;</mo></msup></mrow><mo stretchy="false">)</mo></mrow><mspace width="1ex"/><msup><mi>t</mi><mo>&prime;</mo></msup></mrow></math>: <math><mrow><mrow><mi>&nu;</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><msup><mi>t</mi><mo>&prime;</mo></msup><mo stretchy="false">)</mo></mrow></mrow><mo>=</mo><mrow><mi>&nu;</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo></mrow></mrow></mrow></math>而<math><mrow><mrow><mo stretchy="false">|</mo><msup><mi>t</mi><mo>&prime;</mo></msup><mo stretchy="false">|</mo></mrow><mo>&lt;</mo><mrow><mo stretchy="false">|</mo><mi>t</mi><mo stretchy="false">|</mo></mrow></mrow></math>, 由外层归纳假设<math><mrow><mrow><mi mathvariant="normal">R</mi><mspace width="1ex"/><mi>u</mi><mspace width="1ex"/><mi>v</mi><mspace width="1ex"/><msup><mi>t</mi><mo>&prime;</mo></msup></mrow><mo>&in;</mo><msub><mi>Red</mi><mi>A</mi></msub></mrow></math>; 又<math><mrow><msup><mi>t</mi><mo>&prime;</mo></msup><mo>&in;</mo><msub><mi>Red</mi><mi>&Nopf;</mi></msub></mrow></math>, 所以由<cite>定义<a href="#def-red">5.2</a></cite>, <math><mrow><mi>v</mi><mspace width="1ex"/><mrow><mo stretchy="false">(</mo><mrow><mi mathvariant="normal">R</mi><mspace width="1ex"/><mi>u</mi><mspace width="1ex"/><mi>v</mi><mspace width="1ex"/><msup><mi>t</mi><mo>&prime;</mo></msup></mrow><mo stretchy="false">)</mo></mrow><mspace width="1ex"/><msup><mi>t</mi><mo>&prime;</mo></msup></mrow></math>可约.</li>
+      </ul>
+      <div class="qed"><math><mo>&EmptySmallSquare;</mo></math></div>
+    </div>
+    <div class="theorem" id="thm-adequacy"><b>定理5.7. </b><b>[可约性定理]</b> 设<math><mrow><mrow><mrow><msub><mi>x</mi><mn>1</mn></msub><mo lspace="0" rspace="0">:</mo><msub><mi>A</mi><mn>1</mn></msub></mrow><mo>,</mo><mo>&hellip;</mo><mo>,</mo><mrow><msub><mi>x</mi><mi>n</mi></msub><mo lspace="0" rspace="0">:</mo><msub><mi>A</mi><mi>n</mi></msub></mrow></mrow><mo>&vdash;</mo><mrow><mi>t</mi><mo lspace="0" rspace="0">:</mo><mi>B</mi></mrow></mrow></math>, 且对每个<math><mi>i</mi></math>有<math><mrow><msub><mi>u</mi><mi>i</mi></msub><mo>&in;</mo><msub><mi>Red</mi><msub><mi>A</mi><mi>i</mi></msub></msub></mrow></math>. 那么<math><mrow><mrow><mi>t</mi><mrow><mo stretchy="false">[</mo><mrow><mrow><msub><mi>u</mi><mn>1</mn></msub><mo lspace="0" rspace="0">/</mo><msub><mi>x</mi><mn>1</mn></msub></mrow><mo>,</mo><mo>&hellip;</mo><mo>,</mo><mrow><msub><mi>u</mi><mi>n</mi></msub><mo lspace="0" rspace="0">/</mo><msub><mi>x</mi><mi>n</mi></msub></mrow></mrow><mo stretchy="false">]</mo></mrow></mrow><mo>&in;</mo><msub><mi>Red</mi><mi>B</mi></msub></mrow></math>.</div>
+    <div class="proof"><b>证明.</b> 对<math><mi>t</mi></math>的类型推导归纳, 把同时代换简记为<math><mrow><mi>t</mi><mrow><mo stretchy="false">[</mo><mrow><mover><mi>u</mi><mo stretchy="false">&rarr;</mo></mover><mo lspace="0" rspace="0">/</mo><mover><mi>x</mi><mo stretchy="false">&rarr;</mo></mover></mrow><mo stretchy="false">]</mo></mrow></mrow></math>. <math><mtext>(var)</mtext></math>: 由假设. <math><mtext>(app)</mtext></math>: 由归纳假设和<cite>定义<a href="#def-red">5.2</a></cite>. <math><mtext>(zero)</mtext></math>, <math><mtext>(succ)</mtext></math>: 由<cite>引理<a href="#lem-zero-succ">5.5</a></cite>. <math><mtext>(rec)</mtext></math>: 由<cite>引理<a href="#lem-rec">5.6</a></cite>. <math><mtext>(abs)</mtext></math>: <math><mrow><mi>t</mi><mo>=</mo><mrow><mrow><mi>&lambda;</mi><msup><mi>y</mi><mi>C</mi></msup><mo lspace="0">.</mo></mrow><mspace width="1ex"/><msub><mi>t</mi><mn>0</mn></msub></mrow></mrow></math>, 约束变量<math><mi>y</mi></math>可以取得不在<math><mover><mi>u</mi><mo stretchy="false">&rarr;</mo></mover></math>中自由出现. 那么<math><mrow><mrow><mi>t</mi><mrow><mo stretchy="false">[</mo><mrow><mover><mi>u</mi><mo stretchy="false">&rarr;</mo></mover><mo lspace="0" rspace="0">/</mo><mover><mi>x</mi><mo stretchy="false">&rarr;</mo></mover></mrow><mo stretchy="false">]</mo></mrow></mrow><mo>=</mo><mrow><mrow><mi>&lambda;</mi><msup><mi>y</mi><mi>C</mi></msup><mo lspace="0">.</mo></mrow><mspace width="1ex"/><mrow><msub><mi>t</mi><mn>0</mn></msub><mrow><mo stretchy="false">[</mo><mrow><mover><mi>u</mi><mo stretchy="false">&rarr;</mo></mover><mo lspace="0" rspace="0">/</mo><mover><mi>x</mi><mo stretchy="false">&rarr;</mo></mover></mrow><mo stretchy="false">]</mo></mrow></mrow></mrow></mrow></math>, 而对<math><mrow><mi>w</mi><mo>&in;</mo><msub><mi>Red</mi><mi>C</mi></msub></mrow></math>, <math><mrow><mrow><msub><mi>t</mi><mn>0</mn></msub><mrow><mo stretchy="false">[</mo><mrow><mover><mi>u</mi><mo stretchy="false">&rarr;</mo></mover><mo lspace="0" rspace="0">/</mo><mover><mi>x</mi><mo stretchy="false">&rarr;</mo></mover></mrow><mo stretchy="false">]</mo></mrow><mrow><mo stretchy="false">[</mo><mrow><mi>w</mi><mo lspace="0" rspace="0">/</mo><mi>y</mi></mrow><mo stretchy="false">]</mo></mrow></mrow><mo>=</mo><mrow><msub><mi>t</mi><mn>0</mn></msub><mrow><mo stretchy="false">[</mo><mrow><mrow><mover><mi>u</mi><mo stretchy="false">&rarr;</mo></mover><mo lspace="0" rspace="0">/</mo><mover><mi>x</mi><mo stretchy="false">&rarr;</mo></mover></mrow><mo>,</mo><mrow><mi>w</mi><mo lspace="0" rspace="0">/</mo><mi>y</mi></mrow></mrow><mo stretchy="false">]</mo></mrow></mrow></mrow></math>, 由归纳假设可约. 由<cite>引理<a href="#lem-abs">5.4</a></cite>即得.
+      <div class="qed"><math><mo>&EmptySmallSquare;</mo></math></div>
+    </div>
+    <div class="corollary" id="cor-sn"><b>推论5.8. </b><b>[强规范化]</b> 每个可类型化的项都是强规范化的.</div>
+    <div class="proof"><b>证明.</b> 在<cite>定理<a href="#thm-adequacy">5.7</a></cite>中取<math><mrow><msub><mi>u</mi><mi>i</mi></msub><mo>=</mo><msub><mi>x</mi><mi>i</mi></msub></mrow></math> (由<cite>引理<a href="#lem-cr">5.3</a></cite>, 变量是可约的), 得到<math><mrow><mi>t</mi><mo>&in;</mo><msub><mi>Red</mi><mi>B</mi></msub></mrow></math>, 再用CR1.
+      <div class="qed"><math><mo>&EmptySmallSquare;</mo></math></div>
+    </div>
+    <h2 id="sec-cr">第6章 合流性与规范形式</h2>
+    <div class="lemma" id="lem-wcr"><b>引理6.1. </b><b>[局部合流]</b> 若<math><mrow><mi>t</mi><mo>&#8605;</mo><msub><mi>t</mi><mn>1</mn></msub></mrow></math>且<math><mrow><mi>t</mi><mo>&#8605;</mo><msub><mi>t</mi><mn>2</mn></msub></mrow></math>, 则存在<math><msub><mi>t</mi><mn>3</mn></msub></math>使得<math><mrow><msub><mi>t</mi><mn>1</mn></msub><msup><mo>&#8605;</mo><mo>*</mo></msup><msub><mi>t</mi><mn>3</mn></msub></mrow></math>且<math><mrow><msub><mi>t</mi><mn>2</mn></msub><msup><mo>&#8605;</mo><mo>*</mo></msup><msub><mi>t</mi><mn>3</mn></msub></mrow></math>.</div>
+    <div class="proof"><b>证明.</b> 对<math><mi>t</mi></math>归纳. 两次归约发生在互不重叠的位置时, 依次做另一步即可. 三条规则的左边互不重叠, 剩下的情形是一次归约发生在某个可约式的内部. 这时用到两个代换性质: 若<math><mrow><mi>t</mi><mo>&#8605;</mo><msup><mi>t</mi><mo>&prime;</mo></msup></mrow></math>, 则<math><mrow><mrow><mi>t</mi><mrow><mo stretchy="false">[</mo><mrow><mi>u</mi><mo lspace="0" rspace="0">/</mo><mi>x</mi></mrow><mo stretchy="false">]</mo></mrow></mrow><mo>&#8605;</mo><mrow><msup><mi>t</mi><mo>&prime;</mo></msup><mrow><mo stretchy="false">[</mo><mrow><mi>u</mi><mo lspace="0" rspace="0">/</mo><mi>x</mi></mrow><mo stretchy="false">]</mo></mrow></mrow></mrow></math>; 若<math><mrow><mi>u</mi><mo>&#8605;</mo><msup><mi>u</mi><mo>&prime;</mo></msup></mrow></math>, 则<math><mrow><mrow><mi>t</mi><mrow><mo stretchy="false">[</mo><mrow><mi>u</mi><mo lspace="0" rspace="0">/</mo><mi>x</mi></mrow><mo stretchy="false">]</mo></mrow></mrow><msup><mo>&#8605;</mo><mo>*</mo></msup><mrow><mi>t</mi><mrow><mo stretchy="false">[</mo><mrow><msup><mi>u</mi><mo>&prime;</mo></msup><mo lspace="0" rspace="0">/</mo><mi>x</mi></mrow><mo stretchy="false">]</mo></mrow></mrow></mrow></math>. 例如对 (RS), 若归约发生在<math><mi>t</mi></math>内部, <math><mrow><mi>t</mi><mo>&#8605;</mo><msup><mi>t</mi><mo>&prime;</mo></msup></mrow></math>, 则<math><mrow><mi>v</mi><mspace width="1ex"/><mrow><mo stretchy="false">(</mo><mrow><mi mathvariant="normal">R</mi><mspace width="1ex"/><mi>u</mi><mspace width="1ex"/><mi>v</mi><mspace width="1ex"/><mi>t</mi></mrow><mo stretchy="false">)</mo></mrow><mspace width="1ex"/><mi>t</mi></mrow></math>经过两步归约到达<math><mrow><mi>v</mi><mspace width="1ex"/><mrow><mo stretchy="false">(</mo><mrow><mi mathvariant="normal">R</mi><mspace width="1ex"/><mi>u</mi><mspace width="1ex"/><mi>v</mi><mspace width="1ex"/><msup><mi>t</mi><mo>&prime;</mo></msup></mrow><mo stretchy="false">)</mo></mrow><mspace width="1ex"/><msup><mi>t</mi><mo>&prime;</mo></msup></mrow></math>, 而<math><mrow><mi mathvariant="normal">R</mi><mspace width="1ex"/><mi>u</mi><mspace width="1ex"/><mi>v</mi><mspace width="1ex"/><mrow><mi mathvariant="normal">S</mi><mspace width="1ex"/><msup><mi>t</mi><mo>&prime;</mo></msup></mrow></mrow></math>一步归约也到达这个项.
+      <div class="qed"><math><mo>&EmptySmallSquare;</mo></math></div>
+    </div>
+    <div class="theorem" id="thm-cr"><b>定理6.2. </b><b>[合流性]</b> 对可类型化的项, 若<math><mrow><mi>t</mi><msup><mo>&#8605;</mo><mo>*</mo></msup><msub><mi>t</mi><mn>1</mn></msub></mrow></math>且<math><mrow><mi>t</mi><msup><mo>&#8605;</mo><mo>*</mo></msup><msub><mi>t</mi><mn>2</mn></msub></mrow></math>, 则存在<math><msub><mi>t</mi><mn>3</mn></msub></math>使得<math><mrow><msub><mi>t</mi><mn>1</mn></msub><msup><mo>&#8605;</mo><mo>*</mo></msup><msub><mi>t</mi><mn>3</mn></msub></mrow></math>且<math><mrow><msub><mi>t</mi><mn>2</mn></msub><msup><mo>&#8605;</mo><mo>*</mo></msup><msub><mi>t</mi><mn>3</mn></msub></mrow></math>.</div>
+    <div class="proof"><b>证明.</b> 由<cite>推论<a href="#cor-sn">5.8</a></cite>和<cite>引理<a href="#lem-wcr">6.1</a></cite>, 用Newman引理: 强规范化的局部合流关系是合流的. (不用强规范化也能证明合流性, 例如用Tait和Martin-Löf的平行归约.)
+      <div class="qed"><math><mo>&EmptySmallSquare;</mo></math></div>
+    </div>
+    <div class="corollary"><b>推论6.3. </b>每个可类型化的项<math><mi>t</mi></math>都恰有一个规范形式, 记为<math><mrow><mi>nf</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo></mrow></mrow></math>; 并且<math><mrow><mi>t</mi><mo>&equiv;</mo><mi>u</mi></mrow></math>当且仅当<math><mrow><mrow><mi>nf</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo></mrow></mrow><mo>=</mo><mrow><mi>nf</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>u</mi><mo stretchy="false">)</mo></mrow></mrow></mrow></math>. 因此定义相等是可判定的: 只需把两边都归约到规范形式再比较.</div>
+    <div class="theorem" id="thm-canonical"><b>定理6.4. </b><b>[典范形式]</b> 类型为<math><mi>&Nopf;</mi></math>的闭规范项都是数码<math><mover><mi>n</mi><mo>&OverBar;</mo></mover></math>.</div>
+    <div class="proof"><b>证明.</b> 对项的大小归纳. 设<math><mi>t</mi></math>是闭的, 规范的, 类型为<math><mi>&Nopf;</mi></math>. <math><mi>t</mi></math>不是<math><mi>&lambda;</mi></math>抽象 (类型不对), 也不是变量 (它是闭的). 若<math><mrow><mi>t</mi><mo>=</mo><mn>0</mn></mrow></math>, 结论成立; 若<math><mrow><mi>t</mi><mo>=</mo><mrow><mi mathvariant="normal">S</mi><mspace width="1ex"/><msup><mi>t</mi><mo>&prime;</mo></msup></mrow></mrow></math>, 由归纳假设<math><msup><mi>t</mi><mo>&prime;</mo></msup></math>是数码, 结论成立. 剩下的情形是<math><mrow><mi>t</mi><mo>=</mo><mrow><mi>h</mi><mspace width="1ex"/><msub><mi>t</mi><mn>1</mn></msub><mspace width="1ex"/><mo>&hellip;</mo><mspace width="1ex"/><msub><mi>t</mi><mi>k</mi></msub></mrow></mrow></math>, 其中<math><mrow><mi>k</mi><mo>&ge;</mo><mn>0</mn></mrow></math>, 而<math><mi>h</mi></math>是<math><mi>&lambda;</mi></math>抽象或<math><mrow><mi mathvariant="normal">R</mi><mspace width="1ex"/><mi>u</mi><mspace width="1ex"/><mi>v</mi><mspace width="1ex"/><mi>s</mi></mrow></math> (<math><mi>h</mi></math>不能是<math><mn>0</mn></math>或<math><mrow><mi mathvariant="normal">S</mi><mspace width="1ex"/><mi>s</mi></mrow></math>, 因为它们的类型是<math><mi>&Nopf;</mi></math>, 不能被应用; 当<math><mrow><mi>k</mi><mo>=</mo><mn>0</mn></mrow></math>时<math><mi>h</mi></math>就是<math><mi>t</mi></math>本身). 若<math><mi>h</mi></math>是<math><mi>&lambda;</mi></math>抽象, 则<math><mrow><mi>k</mi><mo>&ge;</mo><mn>1</mn></mrow></math>, <math><mrow><mi>h</mi><mspace width="1ex"/><msub><mi>t</mi><mn>1</mn></msub></mrow></math>是 (<math><mi>&beta;</mi></math>) 可约式, 矛盾. 若<math><mrow><mi>h</mi><mo>=</mo><mrow><mi mathvariant="normal">R</mi><mspace width="1ex"/><mi>u</mi><mspace width="1ex"/><mi>v</mi><mspace width="1ex"/><mi>s</mi></mrow></mrow></math>, 则<math><mi>s</mi></math>是类型为<math><mi>&Nopf;</mi></math>的闭规范项, 而且比<math><mi>t</mi></math>小, 由归纳假设它是<math><mn>0</mn></math>或<math><mrow><mi mathvariant="normal">S</mi><mspace width="1ex"/><msup><mi>s</mi><mo>&prime;</mo></msup></mrow></math>, 于是<math><mi>h</mi></math>是 (R0) 或 (RS) 可约式, 矛盾.
+      <div class="qed"><math><mo>&EmptySmallSquare;</mo></math></div>
+    </div>
+    <p>结合以上结果: 每个闭项<math><mrow><mi>t</mi><mo lspace="0" rspace="0">:</mo><mrow><mi>&Nopf;</mi><mo>&rarr;</mo><mi>&Nopf;</mi></mrow></mrow></math>都定义了一个全的可计算函数<math><mrow><mi>n</mi><mo>&mapsto;</mo><mi>m</mi></mrow></math>, 其中<math><mrow><mover><mi>m</mi><mo>&OverBar;</mo></mover><mo>=</mo><mrow><mi>nf</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mrow><mi>t</mi><mspace width="1ex"/><mover><mi>n</mi><mo>&OverBar;</mo></mover></mrow><mo stretchy="false">)</mo></mrow></mrow></mrow></math>.</p>
+    <h2 id="sec-meta">第7章 系统T在证明论中的位置</h2>
+    <p>下面这些事实是T之所以重要的原因, 这里只陈述, 不证明; 详见Avigad和Feferman的综述.</p>
+    <ul>
+      <li><b>Dialectica解释.</b> Gödel把Heyting算术HA的每个公式<math><mi>A</mi></math>翻译成形如<math><mrow><mo>&exist;</mo><mi>x</mi><mo>&forall;</mo><mi>y</mi><mrow><msub><mi>A</mi><mi>D</mi></msub><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mrow><mi>x</mi><mo>,</mo><mi>y</mi></mrow><mo stretchy="false">)</mo></mrow></mrow></mrow></math>的公式, 其中<math><msub><mi>A</mi><mi>D</mi></msub></math>无量词, <math><mi>x</mi></math>, <math><mi>y</mi></math>是有穷类型的变量串. 若HA证明了<math><mi>A</mi></math>, 则可以找到T的闭项<math><mi>s</mi></math>, 使得<math><mrow><msub><mi>A</mi><mi>D</mi></msub><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mrow><mi>s</mi><mo>,</mo><mi>y</mi></mrow><mo stretchy="false">)</mo></mrow></mrow></math>在T的无量词部分中可证. 因此HA的一致性归结为T的一致性.</li>
+      <li><b>强度.</b> 由此可以证明: T可定义的<math><mrow><mi>&Nopf;</mi><mo>&rarr;</mo><mi>&Nopf;</mi></mrow></math>函数恰好是Peano算术可证全的递归函数, 即可以用小于<math><msub><mi>&epsilon;</mi><mn>0</mn></msub></math>的序数上的超穷递归定义的函数.</li>
+      <li><b>规范化定理不能在算术中证明.</b> <cite>推论<a href="#cor-sn">5.8</a></cite>作为一个整体的命题蕴涵Peano算术的一致性, 因而不能在Peano算术中证明. 原因在于<cite>定义<a href="#def-red">5.2</a></cite>中的<math><msub><mi>Red</mi><mi>A</mi></msub></math>随<math><mi>A</mi></math>的复杂度增加而需要越来越多的量词交替, 谓词<q><math><mrow><mi>t</mi><mo>&in;</mo><msub><mi>Red</mi><mi>A</mi></msub></mrow></math></q>作为<math><mi>A</mi></math>和<math><mi>t</mi></math>的二元谓词不是算术的.</li>
+      <li><b>但每个具体的项可以.</b> 对每个固定的类型, <math><msub><mi>Red</mi><mi>A</mi></msub></math>是一个算术公式; 因此对每个具体的项<math><mi>t</mi></math>, <q><math><mi>t</mi></math>是强规范化的</q>都能在算术中证明. 这就是Tait原文中命题VI的意思, Girard在书评中也指出了这一点.</li>
+      <li><b>对角线论证.</b> 令<math><mrow><mi>eval</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mrow><mi>n</mi><mo>,</mo><mi>m</mi></mrow><mo stretchy="false">)</mo></mrow></mrow></math>为第<math><mi>n</mi></math>个类型为<math><mrow><mi>&Nopf;</mi><mo>&rarr;</mo><mi>&Nopf;</mi></mrow></math>的闭项作用于<math><mover><mi>m</mi><mo>&OverBar;</mo></mover></math>所得的数码的值. 由<cite>推论<a href="#cor-sn">5.8</a></cite>和<cite>定理<a href="#thm-canonical">6.4</a></cite>, <math><mrow><mi>n</mi><mo>&mapsto;</mo><mrow><mrow><mi>eval</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mrow><mi>n</mi><mo>,</mo><mi>n</mi></mrow><mo stretchy="false">)</mo></mrow></mrow><mo>+</mo><mn>1</mn></mrow></mrow></math>是全的可计算函数, 但它与每个T可定义的函数都至少在一点上不同, 所以不能在T中定义. 也就是说, T不能定义它自己的求值器.</li>
+    </ul>
+    <h2 id="sec-tait">第8章 与Tait原文的对照</h2>
+    <p>下表把Tait原文中的概念与本文的现代写法对应起来.</p>
+    <table style="margin: auto" border="1" cellpadding="6" style="margin: auto; border-collapse: collapse">
+      <tr>
+        <th>Tait (1967)</th>
+        <th>现代写法</th>
+      </tr>
+      <tr>
+        <td><span>类型<math><mrow><mo stretchy="false">(</mo><mrow><mi>&sigma;</mi><mo>,</mo><mi>&tau;</mi></mrow><mo stretchy="false">)</mo></mrow></math>, 1, 2</span></td>
+        <td><span><math><mrow><mi>&sigma;</mi><mo>&rarr;</mo><mi>&tau;</mi></mrow></math>, <math><mrow><mi>&Nopf;</mi><mo>&rarr;</mo><mi>&Nopf;</mi></mrow></math>, <math><mrow><mrow><mo stretchy="false">(</mo><mrow><mi>&Nopf;</mi><mo>&rarr;</mo><mi>&Nopf;</mi></mrow><mo stretchy="false">)</mo></mrow><mo>&rarr;</mo><mi>&Nopf;</mi></mrow></math></span></td>
+      </tr>
+      <tr>
+        <td><span>组合子<math><mi>P</mi></math>, <math><mi>K</mi></math>, 用它们定义<math><mrow><mi>&lambda;</mi><mi>b</mi><mo>&sdot;</mo><mi>t</mi></mrow></math></span></td>
+        <td><span>原生的<math><mi>&lambda;</mi></math>抽象</span></td>
+      </tr>
+      <tr>
+        <td><span>常项<math><mi>R</mi></math>, 转换规则<math><mrow><mi>R</mi><mspace width="1ex"/><mi>r</mi><mspace width="1ex"/><mi>s</mi><mspace width="1ex"/><mn>0</mn></mrow></math><math><mo>&rArr;</mo></math><math><mi>r</mi></math>, 等等</span></td>
+        <td><span>项构造<math><mrow><mi mathvariant="normal">R</mi><mspace width="1ex"/><mi>u</mi><mspace width="1ex"/><mi>v</mi><mspace width="1ex"/><mi>t</mi></mrow></math>, 规则 (R0), (RS) 完全相同</span></td>
+      </tr>
+      <tr>
+        <td><span>严格转换: 限制归约的顺序</span></td>
+        <td><span>任意位置的归约<math><mo>&#8605;</mo></math></span></td>
+      </tr>
+      <tr>
+        <td><span>每个可转换项有<math><mi>&alpha;</mi></math>规范形式 (III), 且唯一 (II)</span></td>
+        <td><span>强规范化 (<cite>推论<a href="#cor-sn">5.8</a></cite>) 与合流性 (<cite>定理<a href="#thm-cr">6.2</a></cite>)</span></td>
+      </tr>
+      <tr>
+        <td><span>可转换性谓词<math><mrow><msub><mi>C</mi><mi>&tau;</mi></msub><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mrow><mi>&alpha;</mi><mo>,</mo><mi>x</mi></mrow><mo stretchy="false">)</mo></mrow></mrow></math></span></td>
+        <td><span>可约性<math><msub><mi>Red</mi><mi>A</mi></msub></math></span></td>
+      </tr>
+      <tr>
+        <td><span>对扩张的单调性<math><mrow><mi>&beta;</mi><mo>&supe;</mo><mi>&alpha;</mi></mrow></math></span></td>
+        <td><span>不需要 (没有自由的1变量)</span></td>
+      </tr>
+      <tr>
+        <td><span>标准项<math><msub><mi>&theta;</mi><mi>&tau;</mi></msub></math></span></td>
+        <td><span>变量 (CR3保证变量可约)</span></td>
+      </tr>
+      <tr>
+        <td><span>弱定义相等: 相同的<math><mi>&alpha;</mi></math>规范形式</span></td>
+        <td><span><math><mo>&equiv;</mo></math>: 相同的规范形式</span></td>
+      </tr>
+      <tr>
+        <td><span>命题VI: 每个常项可转换, 在<math><msub><mi>U</mi><mn>0</mn></msub></math>中逐个证明</span></td>
+        <td><span><cite>引理<a href="#lem-zero-succ">5.5</a></cite>, <cite>引理<a href="#lem-rec">5.6</a></cite>, 在元理论中一次证明</span></td>
+      </tr>
+      <tr>
+        <td><span>命题V: <math><mrow><mrow><mi>s</mi><mo>=</mo><mi>t</mi></mrow><mo>&or;</mo><mrow><mo>&not;</mo><mrow><mi>s</mi><mo>=</mo><mi>t</mi></mrow></mrow></mrow></math>成立</span></td>
+        <td><span>定义相等可判定</span></td>
+      </tr>
+      <tr>
+        <td><span>第3章: 杆递归<math><mi>B</mi></math>, 用杆归纳证明可转换</span></td>
+        <td><span>超出系统T, 属于Spector的扩张</span></td>
+      </tr>
+    </table>
+    <p>两者最大的区别在于目的. Tait不只要证明规范化, 还要在<math><msub><mi>U</mi><mn>0</mn></msub></math> (Heyting算术) 中为每个类型分别形式化这个证明, 从而把T解释进算术并得到保守扩张; 因此他要用Gödel编号把项和归约算术化, 并为<math><msub><mi>T</mi><mn>1</mn></msub></math>引入对自由1变量的指派<math><mi>&alpha;</mi></math>. 本文只在通常的数学元理论中证明规范化, 这些包袱就都不需要了. 另外, Tait通过限制归约顺序得到的是<q>每个项都能归约到唯一的规范形式</q>, 相当于弱规范化加上唯一性; 本文证明的强规范化 (任意归约顺序都终止) 则是后来才成为标准写法的.</p>
+    <h2>参考文献</h2>
+    <ul>
+      <li>K. Gödel, <i>Über eine bisher noch nicht benützte Erweiterung des finiten Standpunktes</i>, Dialectica, vol. 12 (1958), pp. 280-287.</li>
+      <li>W. W. Tait, <i>Intensional interpretations of functionals of finite type I</i>, The Journal of Symbolic Logic, vol. 32 (1967), pp. 198-212. 中译: <a href="intensional_functionals.html">有穷类型泛函的内涵解释 I</a>.</li>
+      <li>J.-Y. Girard, Y. Lafont, P. Taylor, <i>Proofs and Types</i>, Cambridge University Press, 1989, 第6章与第7章.</li>
+      <li>J. Avigad, S. Feferman, <i>Gödel's functional ("Dialectica") interpretation</i>, in S. Buss (ed.), Handbook of Proof Theory, Elsevier, 1998, pp. 337-405.</li>
+      <li>R. Harper, <i>Practical Foundations for Programming Languages</i>, 2nd ed., Cambridge University Press, 2016, 第9章.</li>
+    </ul>
+  </body>
+</html>

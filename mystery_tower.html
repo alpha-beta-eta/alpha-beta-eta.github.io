@@ -1,0 +1,674 @@
+<html>
+  <head>
+    <meta charset="utf-8"/>
+    <title>塔之谜揭晓: 对反射塔的一个非反射式描述</title>
+    <link href="styles.css" rel="stylesheet"/>
+  </head>
+  <body>
+    <h1>塔之谜揭晓: 对反射塔的一个非反射式描述</h1>
+    <p>Mitchell Wand (东北大学, 波士顿) 与 Daniel P. Friedman (印第安纳大学, 布卢明顿). 原文标题为<q>The Mystery of the Tower Revealed: A Non-Reflective Description of the Reflective Tower</q>, 印第安纳大学计算机科学系技术报告第196号, 1986年5月. 该报告将收录于1986年ACM LISP与函数式程序设计研讨会论文集.</p>
+    <p>本材料基于美国国家科学基金会资助的工作, 资助号为MCS 83-03325, MCS 83-04567和DCR 86-05218.</p>
+    <h2>翻译术语对照</h2>
+    <table style="margin: auto">
+      <tr>
+        <td>英文</td>
+        <td>中文</td>
+      </tr>
+      <tr>
+        <td>reflection / reflective</td>
+        <td>反射 / 反射式的</td>
+      </tr>
+      <tr>
+        <td>reification / reify / reifier</td>
+        <td>具体化 / 具体化 / 具体化器</td>
+      </tr>
+      <tr>
+        <td>reflective tower</td>
+        <td>反射塔</td>
+      </tr>
+      <tr>
+        <td>meta-circular interpreter</td>
+        <td>元循环解释器</td>
+      </tr>
+      <tr>
+        <td>continuation / metacontinuation</td>
+        <td>延续 / 元延续</td>
+      </tr>
+      <tr>
+        <td>environment / store</td>
+        <td>环境 / 存储</td>
+      </tr>
+      <tr>
+        <td>register</td>
+        <td>寄存器</td>
+      </tr>
+      <tr>
+        <td>valuation</td>
+        <td>估值函数</td>
+      </tr>
+      <tr>
+        <td>thunk</td>
+        <td>thunk (不译)</td>
+      </tr>
+      <tr>
+        <td>special form</td>
+        <td>特殊形式</td>
+      </tr>
+      <tr>
+        <td>first-class citizen</td>
+        <td>一等公民</td>
+      </tr>
+      <tr>
+        <td>actuals / formal parameters</td>
+        <td>实际参数 / 形式参数</td>
+      </tr>
+      <tr>
+        <td>call-by-text</td>
+        <td>按文本调用</td>
+      </tr>
+      <tr>
+        <td>read-eval-print loop</td>
+        <td>读取-求值-打印循环</td>
+      </tr>
+      <tr>
+        <td>readloop</td>
+        <td>读取循环 (readloop)</td>
+      </tr>
+      <tr>
+        <td>extensional if</td>
+        <td>外延if</td>
+      </tr>
+      <tr>
+        <td>pairing combinator / fixpoint combinator</td>
+        <td>配对组合子 / 不动点组合子</td>
+      </tr>
+      <tr>
+        <td>applicative-order</td>
+        <td>应用序</td>
+      </tr>
+      <tr>
+        <td>Curried / Currying</td>
+        <td>柯里化的 / 柯里化</td>
+      </tr>
+      <tr>
+        <td>rib</td>
+        <td>肋 (rib, 即环境中的一帧)</td>
+      </tr>
+      <tr>
+        <td>cell</td>
+        <td>单元</td>
+      </tr>
+      <tr>
+        <td>handle</td>
+        <td>句柄</td>
+      </tr>
+      <tr>
+        <td>defined language / defining language</td>
+        <td>被定义语言 / 定义语言</td>
+      </tr>
+      <tr>
+        <td>unsolvable term / head normal form</td>
+        <td>不可解项 / 头正规形</td>
+      </tr>
+    </table>
+    <h2 id="abstract">第1章 摘要</h2>
+    <p>在一系列重要的论文 <span>[<a href="#ref-smith82">Smith 82</a>, <a href="#ref-smith84">84</a>]</span> 中, Brian Smith讨论了一类程序的本质: 这类程序被允许拥有关于其自身文本以及其执行所在上下文的知识. 他把这类知识称为<em>反射</em>. Smith提出了一种名为3-LISP的程序设计语言, 它在元循环解释器的领域中体现了这种自我知识. 每个3-LISP程序都由一个同样用3-LISP写成的元循环解释器解释. 这就产生了一幅元循环解释器的无穷塔的图景, 其中每个解释器都由它上面的那个解释器解释. 这样一个隐喻对于理解程序设计语言的常规方式构成了严峻的挑战.</p>
+    <p>在我们早先关于反射的工作 <span>[<a href="#ref-fw84">Friedman &amp; Wand 84</a>]</span> 中, 我们展示了如何不使用塔来对一类有用的反射建模. 在那次报告之后的提问环节中, Smith向我们发起挑战, 要求我们扩展自己的技术, 也为塔给出一个模型. 在本文中, 我们通过给出反射塔的一个语义解释来回应这一挑战. 这个解释是自足的, 意思是它并不借助反射来解释反射.</p>
+    <p>作者地址: Mitchell Wand, 东北大学计算机科学学院, 360 Huntington Avenue #161CN, Boston, MA 02115. Daniel P. Friedman, 印第安纳大学计算机科学系, Lindley Hall 101, Bloomington, IN 47405.</p>
+    <h2 id="modelling-reflection">第2章 对反射建模</h2>
+    <p>让我们首先考虑常规的指称语义是如何对计算发生于其中的上下文进行建模的. 在常规语言中, 表达式在一个由若干部分组成的上下文中求值:</p>
+    <ol>
+      <li>一个<em>环境</em>, 它描述标识符的绑定, 依语言的不同, 这些绑定可能是值或位置.</li>
+      <li>一个<em>延续</em>, 它描述控制上下文. 它通常被建模为一个函数, 其职责是从当前表达式接收答案, 然后完成整个计算.</li>
+      <li>一个<em>存储</em>, 它描述计算的<q>全局状态</q>, 包括各个位置的内容以及输入输出系统的状态. 在本文中, 我们不处理上下文的存储部分.</li>
+    </ol>
+    <p>这些上下文片段是通过作为参数传递给估值函数或解释器而被纳入考虑的. 因此, 解释器或估值函数的类型是</p>
+    <math display="block">
+      <mrow><mi mathvariant="script">E</mi><mo>:</mo>
+        <mrow>
+          <mrow>
+            <mrow><mo stretchy="false">&lang;</mo><mi mathvariant="italic">Exp</mi><mo stretchy="false">&rang;</mo></mrow>
+            <mo>&rarr;</mo><mi mathvariant="italic">Env</mi><mo>&rarr;</mo><mi>K</mi><mo>&rarr;</mo><mi>A</mi></mrow>
+          <mo>=</mo>
+          <mrow><mi>&lambda;</mi>
+            <mrow><mi>e</mi><mi>&rho;</mi><mi>&kappa;</mi></mrow>
+            <mo lspace="0">.</mo><mo>&hellip;</mo></mrow>
+        </mrow>
+      </mrow>
+    </math>
+    <p>其中<math><mi>A</mi></math>是某个答案论域. 因此, 我们可以把<math><mi mathvariant="script">E</mi></math> (一旦我们把它写出来) 看作定义了一个操纵三个寄存器<math><mi>e</mi></math>, <math><mi>&rho;</mi></math>和<math><mi>&kappa;</mi></math>的解释器.</p>
+    <p>在 <span>[<a href="#ref-fw84">Friedman &amp; Wand 84</a>]</span> 中, 我们展示了Smith的反射概念可以如何分解为两个过程, 我们称之为<em>具体化</em>和<em>反射</em>. 我们用具体化这个术语来指这样一个过程: 解释器寄存器<math><mi>e</mi></math>, <math><mi>&rho;</mi></math>和<math><mi>&kappa;</mi></math>的内容经过适当包装 (或者说<em>被具体化</em>) 之后被传递给程序本身, 从而程序可以操纵它们. 我们把这个过程看作是把程序转换为数据. 反过来, 反射是这样一个过程: 某个表达式, 某个环境和某个延续的程序值被重新安装为解释器寄存器的值. 这个过程可以被看作是把数据转换为程序.</p>
+    <p>仿照Smith, 我们通过使用一类特殊的过程 (被称为<em>反射式过程</em>, 尽管这个名字容易引起混淆) 把具体化构建进了我们的语言. 这样一个过程被调用时, 把解释器寄存器的被具体化的内容绑定到形式参数上, 然后执行过程体. 这一机制推广了Lisp的Fexpr机制. 反射是通过一个名为<code>meaning</code>的函数构建进来的, 它接受三个参数, 并把它们安装为解释器寄存器的值 (从而推广了Lisp的<code>eval</code>). 借助这个模型, 我们得以推广对特殊形式的常规处理, 使特殊形式成为一等公民. 所有这一切都是在无需引入反射塔的概念的情况下完成的.</p>
+    <p>既然已经展示了具体化的概念独立于无穷塔的想法, 我们接下来便被引向考虑为塔本身提供一个合理模型的问题. 反射式模型 (如 <span>[<a href="#ref-smith84">Smith 84</a>]</span> 中的模型) 出于基础性的原因而不能令人满意: 它们依赖于对定义语言中的反射塔的理解, 而这恰恰是我们希望解释的特性. 仅有的非反射式模型 (<span>[<a href="#ref-smith82">Smith 82, 第5章</a>, <a href="#ref-sdr84">Smith &amp; des Rivières 84b</a>]</span>) 都是极其操作性的. 的确, 当时尚不清楚指称语义的技术是否足以描述这个塔.</p>
+    <p>在下一节中, 我们将展示如何使用指称语义来描述一个计算之塔.</p>
+    <h2 id="modelling-tower">第3章 对塔建模</h2>
+    <p>3-LISP为反射结构增添了对元循环解释器这一想法的严肃承诺. 每个3-LISP程序都由一个同样用3-LISP写成的元循环解释器解释, 而这个解释器又由它上面的一个元循环解释器解释, 以此类推. 这就导致了一个解释器的无穷塔, 其中每个解释器都操纵一个表达式, 一个环境和一个延续. 每个解释器都在一个由它上面所有解释器的状态构成的上下文中运行.</p>
+    <p>这产生了一幅关于具体化和反射的略有不同的图景. 当反射发生时 (通过调用函数<code>meaning</code>), 一个新的解释器在当前解释器的下方被派生出来. 当下层解释器退出时, 控制返回到派生它的那个解释器. 当下层解释器调用一个反射式过程时, 它的寄存器被具体化并被传递给反射式过程的过程体, 这与我们早先的模型一样. 然而, 在3-LISP中, 反射式过程的过程体接下来被执行时<em>就好像它位于上层解释器之中一样</em>. 因此, 3-LISP的反射式过程, 就像Lisp的特殊形式那样, 实际上是向解释器添加了新的代码行.</p>
+    <p>我们对上下文信息的标准处理方式为这种情形的建模提供了一条直截了当的途径. 我们只需改变语义函数的类型, 使得它除了通常的表达式, 环境和延续之外, 还接受一份新的上下文信息, 我们称之为<em>元延续</em>. 于是<math><mi mathvariant="script">E</mi></math>的类型现在是</p>
+    <math display="block">
+      <mrow><mi mathvariant="script">E</mi><mo>:</mo>
+        <mrow>
+          <mrow><mo stretchy="false">&lang;</mo><mi mathvariant="italic">Exp</mi><mo stretchy="false">&rang;</mo></mrow>
+          <mo>&rarr;</mo><mi mathvariant="italic">Env</mi><mo>&rarr;</mo><mi>K</mi><mo>&rarr;</mo><mi mathvariant="italic">MK</mi><mo>&rarr;</mo><mi>A</mi></mrow>
+      </mrow>
+    </math>
+    <p>问题在于刻画论域<math><mi mathvariant="italic">MK</mi></math>. 一个元延续表示上层解释器 (以及由此隐含的, 它上面的整个塔) 等待下层解释器给出结果时的状态. 因此<math><mi mathvariant="italic">MK</mi></math>将具有如下形式</p>
+    <math display="block">
+      <mrow><mi mathvariant="italic">MK</mi><mo>=</mo>
+        <mrow><mi>R</mi><mo>&rarr;</mo><mi>A</mi></mrow>
+      </mrow>
+    </math>
+    <p>其中<math><mi>R</mi></math>是解释器结果的论域. 我们的下一个任务是确定论域<math><mi>R</mi></math>. 为此, 我们将主要思考当下层解释器调用一个反射式过程并返回到上一层时会发生什么.</p>
+    <p>当下层解释器执行一个反射式过程时, 该过程的过程体在上层解释器中调用meaning函数的地方运行. 这里我们所说的<q>过程体</q>是什么意思呢? 显然我们指的是一个由一个表达式 (过程的过程体) 和一个环境 (由过程的词法环境扩展上绑定到实际参数的形式参数而构建) 构建起来的对象. 换言之, 是一个thunk. 观察<math><mi mathvariant="script">E</mi></math>的函数性 (functionality), 我们看到把一个表达式和一个环境结合起来会给出一个类型为<math><mrow><mi>K</mi><mo>&rarr;</mo><mi mathvariant="italic">MK</mi><mo>&rarr;</mo><mi>A</mi></mrow></math>的对象. 当一个反射式过程被调用时, 相应的thunk被构建出来并被传递给元延续. 因此, 元延续的论域应该是</p>
+    <math display="block">
+      <mrow><mi mathvariant="italic">MK</mi><mo>=</mo>
+        <mrow>
+          <mrow><mo>[</mo>
+            <mrow><mi>K</mi><mo>&rarr;</mo><mi mathvariant="italic">MK</mi><mo>&rarr;</mo><mi>A</mi></mrow>
+            <mo>]</mo></mrow>
+          <mo>&rarr;</mo><mi>A</mi></mrow>
+      </mrow>
+    </math>
+    <p>这个thunk是如何构建的? 它是一个由过程的过程体和一个环境构建的对象, 这个环境由过程的词法环境扩展上绑定到实际参数的形式参数构成. 在反射式过程的情形下, 实际参数是经过适当包装 (或者说<em>被具体化</em>) 的<math><mi>e</mi></math>, <math><mi>&rho;</mi></math>和<math><mi>&kappa;</mi></math>, 从而过程体可以使用它们.</p>
+    <p>我们所说的<q>地方</q>又是什么意思呢? 我们指的是调用<code>meaning</code>时有效的延续 (以及元延续). 当一个新的解释器在延续<math><mi>&kappa;</mi></math>和元延续<math><mi>&mu;</mi></math>处被派生时, 我们期望它返回一个thunk <math><mi>&theta;</mi></math>, 这个thunk将在延续<math><mi>&kappa;</mi></math>和元延续<math><mi>&mu;</mi></math>上运行. 因此, 下层解释器应该以如下元延续运行</p>
+    <math display="block">
+      <mrow><mi>&lambda;</mi><mi>&theta;</mi><mo lspace="0">.</mo>
+        <mrow><mi>&theta;</mi><mspace width="1ex"/><mi>&kappa;</mi><mspace width="1ex"/><mi>&mu;</mi></mrow>
+      </mrow>
+    </math>
+    <p>也就是说, 构建这个新的元延续的操作是</p>
+    <math display="block">
+      <mrow><mi mathvariant="italic">meta-cons</mi><mo>=</mo>
+        <mrow><mi>&lambda;</mi>
+          <mrow><mi>&kappa;</mi><mi>&mu;</mi><mi>&theta;</mi></mrow>
+          <mo lspace="0">.</mo>
+          <mrow><mi>&theta;</mi><mspace width="1ex"/><mi>&kappa;</mi><mspace width="1ex"/><mi>&mu;</mi></mrow>
+        </mrow>
+      </mrow>
+    </math>
+    <p>在Scheme中, 这可以写成:</p>
+    <pre><code>(define meta-cons
+  (lambda (k)
+    (lambda (mk)
+      (lambda (theta)
+        ((theta k) mk)))))</code></pre>
+    <p>这个组合子正是Church的配对组合子 <span>[<a href="#ref-barendregt81">Barendregt 81, 第129页</a>]</span>, 因此把元延续看作一个解释器 (或延续) 的列表并不算离谱. 然而, 以函数式的方式书写它, 使我们得以用标准的不动点组合子构成一个无穷塔:</p>
+    <math display="block">
+      <mrow>
+        <msub><mi>&mu;</mi><mi>&infin;</mi></msub>
+        <mo>=</mo>
+        <mrow><mi>Y</mi><mspace width="1ex"/>
+          <mrow><mo stretchy="false">(</mo>
+            <mrow><mi>&lambda;</mi><mi>&mu;</mi><mo lspace="0">.</mo>
+              <mrow><mi mathvariant="italic">meta-cons</mi><mspace width="1ex"/>
+                <msub><mi>&kappa;</mi><mn>0</mn></msub>
+                <mspace width="1ex"/><mi>&mu;</mi></mrow>
+            </mrow>
+            <mo stretchy="false">)</mo></mrow>
+        </mrow>
+      </mrow>
+    </math>
+    <p>其中<math><msub><mi>&kappa;</mi><mn>0</mn></msub></math>是用来初始化塔中每个解释器的初始延续.</p>
+    <p>在Scheme中, 这可以写成</p>
+    <pre><code>(define tower
+  (letrec
+    ([loop
+      (lambda (n)
+        (lambda (theta)
+          ((theta (R-E-P n)) (loop (add1 n)))))])
+    (loop 0)))</code></pre>
+    <p>其中<code>(R-E-P n)</code>为第<code>n</code>层的解释器生成初始延续 (一个读取-求值-打印循环). 因此每个解释器都以一个作为读取-求值-打印循环的延续开始.</p>
+    <p>那么下层解释器的终止又如何呢? 让我们设想我们想要以值<math><mi>v</mi></math>终止下层解释器. 为此, 我们必须把<math><mi>v</mi></math>传递给在上层解释器中等待着的延续<math><mi>&kappa;</mi></math>. 因此我们必须向元延续传递一个thunk, 这个thunk在给定<math><mi>&kappa;</mi></math>时把<math><mi>v</mi></math>传递给它. 这可以通过调用如下定义的延续<code>initk</code>来做到:</p>
+    <pre><code>(define initk
+  (lambda (v)
+    (lambda (mk)
+      (mk (lambda (k) (k v))))))</code></pre>
+    <h2 id="up-and-down">第4章 在塔中上上下下</h2>
+    <p>在本节中, 我们将管窥在塔中成为可能的一些程序设计技术, 并试着把它们与 <span>[<a href="#ref-fw84">Friedman &amp; Wand 84</a>]</span> 中无塔的具体化相比较. 我们对这一强大工具的理解仍然粗浅, 但我们会尝试分享我们确实理解的东西.</p>
+    <p>我们把这个语言称为<em>Brown</em>. 它的表层语法是人们熟悉的. 它有标识符, 抽象 (我们为抽象使用记号<code>(lambda (id ...) body)</code>), 以及任意多个参数的组合 (combination, 即应用). 这个语言的这部分表现得就像常规的应用序语言.</p>
+    <p>反射通过两个原语构建进语言之中: <code>meaning</code>和<code>make-reifier</code>. <code>meaning</code>接受三个参数: 一个表达式, 一个环境和一个延续, 并以这三个值作为寄存器的初始内容启动一个新的解释器. <code>make-reifier</code>接受一个3参数的抽象, 并把它转换为一个反射式过程, 后者在被调用时, 把寄存器<math><mi>e</mi></math>, <math><mi>&rho;</mi></math>和<math><mi>&kappa;</mi></math>具体化为Brown值, 创建一个合适的thunk, 并把它传递给元延续. 这样一个反射式过程表现得就好像它的过程体正在被解释器执行一样. 例如考虑:</p>
+    <pre><code>(make-reifier
+  (lambda (e r k)
+    (meaning (car (cdr e)) r
+      (lambda (v)
+        (k (set-cell! (r (car e)) v))))))</code></pre>
+    <p>这构建了一个具体化器, 当它在一个由两个参数组成的表达式上被调用时, 做如下的事: 首先, 对第二个参数求值, 得到一个值<code>v</code>. 然后用第一个参数 (未求值的) 查询环境以得到一个单元, 所得的单元被修改 (使用原语<code>set-cell!</code>), 所得的值被发送给延续<code>k</code>. 这将是一个适合绑定到名字<code>set!</code>的具体化器. 我们可以通过把它用在它自己身上来做到这一点, 代码如下 (在Brown中执行!):</p>
+    <pre><code>((lambda (setter)
+   (setter set! setter))
+ (make-reifier
+   (lambda (e r k)
+     (meaning (car (cdr e)) r
+       (lambda (v)
+         (k (set-cell! (r (car e)) v)))))))</code></pre>
+    <p>一旦定义了<code>set!</code>, 我们就可以在语言内部进行所有后续的定义. 因此在本文中, 所有用<code>set!</code>进行的定义都在Brown中, 而所有用<code>define</code>进行的定义都在Scheme中. 于是, 例如, 我们可以在Brown中执行如下代码:</p>
+    <pre><code>(set! if
+  (make-reifier
+    (lambda (e r k)
+      (meaning (car e) r
+        (lambda (v)
+          (meaning
+            (ef v
+                (car (cdr e))
+                (car (cdr (cdr e))))
+            r k))))))</code></pre>
+    <p>这段代码定义了<code>if</code>, 使得在<code>(if exp0 exp1 exp2)</code>中, <code>exp0</code>首先被求值, 其延续根据<code>exp0</code>返回的值来对<code>exp1</code>或<code>exp2</code>求值. 这段代码使用了<q>外延if</q>函数<code>ef</code>, 它接受一个布尔值和两个值, 并返回这两个值之一. 与<code>if</code>不同, <code>ef</code>是纯函数式的; 它可以在Scheme中定义为:</p>
+    <pre><code>(define ef
+  (lambda (bool x y)
+    (if bool x y)))</code></pre>
+    <p>我们现在可以开始探索塔世界的种种奇特之处了. 我们从<code>quote</code>开始, 它可以定义为:</p>
+    <pre><code>(set! quote
+  (make-reifier
+    (lambda (e r k) (k (car e)))))</code></pre>
+    <p>这个函数被调用时, 接受它的第一个参数并将其不加求值地传递给调用时的延续. 当然, 这正是<code>quote</code>应该做的事. 现在考虑</p>
+    <pre><code>(set! jump
+  (make-reifier
+    (lambda (e r k) (car e))))</code></pre>
+    <p>这个函数被调用时, 仅仅不加求值地返回它的第一个参数. 但是返回给什么呢? 在一个无塔的世界里, 这只会终止计算. 然而, 有了塔, 其效果是终止当前解释器, 并把这个值返回给在上层解释器中等待着的延续. 因此:</p>
+    <pre><code>>>> (boot-tower)      ; 启动塔
+
+0:: starting-up
+0-> (jump foo)
+1:: foo
+1-> (jump bar)
+2:: bar
+2-> (jump baz)
+3:: baz
+3-></code></pre>
+    <p>以此类推. 一个对其参数求值然后退出的函数可以写成如下形式:</p>
+    <pre><code>(set! exit
+  (lambda (x)
+    ((make-reifier
+       (lambda (e r k) x)))))</code></pre>
+    <p>这个函数被调用时接收一个值<code>x</code>. 然后它创建并立即调用一个具体化器, 该具体化器以<code>x</code>为值从当前解释器退出.</p>
+    <p>我们可以用<code>openloop</code>打开一个新的读取-求值-打印循环:</p>
+    <pre><code>(set! openloop
+  (lambda (prompt)
+    ((readloop prompt) 'starting-up)))</code></pre>
+    <p>这里<code>readloop</code>是一个原语函数, 它接受一个提示符并产生一个Brown延续 (见下面的<cite>第<a href="#the-tower">5.6</a>节</cite>). 我们调用<code>readloop</code>来创建这个延续, 然后用一个任意的值<code>starting-up</code>调用它, 这个值作为该读取循环的第一个响应被打印出来.</p>
+    <p>于是我们可能得到如下的对话:</p>
+    <pre><code>0:: starting-up
+0-> (exit 'foo)          ; 从这个读取器退出
+                         ; 并沿塔向上走.
+1:: foo                  ; 现在我们位于第1层.
+1-> (exit 'bar)          ; 让我们再来一次.
+2:: bar
+2-> (exit 'baz)          ; 再来一次.
+3:: baz
+3-> (openloop 'N)        ; 现在让我们在第3号循环之下
+                         ; 打开一个新的循环.
+                         ; 提示符是任意的.
+N:: starting-up
+N-> (exit 'bow)          ; 现在我们将回到
+                         ; 这个循环的创建者,
+3:: bow                  ; 正如预期,
+                         ; 它是第3号.
+3-></code></pre>
+    <p>现在我们可以如下定义<code>call/cc</code>:</p>
+    <pre><code>(set! call/cc
+  (lambda (f)
+    ((make-reifier
+       (lambda (e r k) (k (f k)))))))</code></pre>
+    <p>这个函数接收一个函数, 立即进行具体化 (就像上面的<code>exit</code>所做的那样), 并把<code>f</code>应用于延续<code>k</code>. 如果对<code>f</code>的调用正常返回, 控制应当返回到延续<code>k</code>. 因此</p>
+    <pre><code>(call/cc (lambda (k) '3))</code></pre>
+    <p>应当与<code>'3</code>相同. 然而, 如果<code>k</code>在<code>f</code>之中被调用, 会发生什么呢? 在一个无塔的世界里, 对一个延续的调用是一个<q>黑洞</q>: 当前延续被丢弃, 新的延续被安装到它的位置上. 在塔模型中, 事情没有这么简单. 考虑如下的例子 [J. des Rivières, 私人通信]:</p>
+    <pre><code>0:: starting-up
+0-> (call/cc
+      (lambda (k)
+        (cons (k '2) (k '3))))
+0:: 2</code></pre>
+    <p>这里<code>k</code>被绑定到第0层的读取循环. 然后<code>(cons (k '2) (k '3))</code>由上层解释器求值. 当它在<code>2</code>上调用<code>k</code>时, 它打印出<code>2</code>并以第0层的读取循环继续, 同时 (通过<code>meta-cons</code>) 记住下层解释器是从<code>cons</code>内部被调用的. 因此, 当下层解释器终止时, 它返回的值将作为第一个参数传递给<code>cons</code>. 下一步是对<code>cons</code>的第二个参数求值, 在这里就是<code>(k '3)</code>. 同样, 由于<code>k</code>被绑定到第0层的读取循环, 第0层被再次启动. 所以, 如果我们执行一次<code>exit</code>, 我们并不会到达第1层的读取循环, 而是立即又弹回第0层:</p>
+    <pre><code>0-> (exit 'foo)
+0:: 3                    ; 而不是 1:: foo</code></pre>
+    <p>如果我们让第0层的读取循环退出, 它的终止值就成为<code>(k '3)</code>的值. 然后第1层执行<code>cons</code>, 并把所得的值传递给<code>k</code>, 后者 (第三次) 重新启动第0层的读取循环:</p>
+    <pre><code>0-> (exit 'bar)
+0:: (foo . bar)
+0-></code></pre>
+    <p>如果我们使用<code>call/cc</code>的另一个变体, 一个更接近 <span>[<a href="#ref-felleisen86">Felleisen <em>et al.</em> 86</a>]</span> 中所分析的变体, 会发生什么呢?</p>
+    <pre><code>(set! new-call/cc
+  (lambda (f)
+    ((make-reifier (lambda (e r k) (f k))))))</code></pre>
+    <p>这与之前的版本类似, 只不过它期望<code>(f k)</code>通过调用<code>k</code>来终止. 它的行为将与前一个例子完全相同, 只是当<code>cons</code>终止时, 它把自己的值发送给第1层的读取循环, 而不是重新调用第0层, 因此最后几行将是:</p>
+    <pre><code>0-> (exit 'bar)
+1:: (foo . bar)
+1-></code></pre>
+    <p>其他稀奇古怪的事情也是可能的. 考虑</p>
+    <pre><code>(set! strange
+  (lambda ()
+    (new-call/cc
+      (lambda (k) (set! new-k k)))))</code></pre>
+    <p>这是一个这样的函数: 它被调用时, 把一个全局变量<code>new-k</code>设置为当前的读取循环, 然后退出当前的读取循环. 随后对<code>new-k</code>的调用将跳回调用<code>strange</code>时所在的那个读取循环. 如果那个读取循环被终止 (通过<code>exit</code>甚至通过再次调用<code>strange</code>), 那么控制将返回到调用<code>new-k</code>时所在的那个读取循环.</p>
+    <p>显然, 对于塔模型中所固有的种种可能性, 我们才刚刚开始探索.</p>
+    <h2 id="the-model">第5章 模型</h2>
+    <p>在本节中, 我们开始对模型进行一次附带注释的巡览. 我们用<q>纯</q>Scheme表达了这个模型, 除了用于实现与外部世界之间的接口之外, 不使用副作用或<code>call/cc</code>. 我们相信这与指称语义足够接近, 从而允许一个相对直截了当的转写. 这里所呈现的模型也是完整且可测试的. 大部分代码包含在正文之中; 少量辅助函数留到了附录中.</p>
+    <h3 id="currying">第5.1节 柯里化</h3>
+    <p>语义中几乎每个函数都是完全柯里化的. 这使我们能够删去多余的参数, 正如在语义规范中通常所做的那样. 为了使这一点更容易, 我们从一些语法扩展开始, 它们使我们无需把所有的应用和嵌套的lambda都完全加上括号. 我们使用宏声明工具<code>extend-syntax</code> <span>[<a href="#ref-kohlbecker86">Kohlbecker 86</a>]</span>来做到这一点.</p>
+    <pre><code>(extend-syntax (C)
+  [(C m n) (m n)]
+  [(C m n p ...) (C (m n) p ...)])</code></pre><pre><code>(extend-syntax (curry)
+  [(curry (i) b ...) (lambda (i) b ...)]
+  [(curry (i j ...) b ...)
+   (lambda (i)
+     (curry (j ...) b ...))])</code></pre>
+    <p>有了这些, 我们可以把<code>meta-cons</code>重写如下:</p>
+    <pre><code>(define meta-cons
+  (curry (k mk theta)
+    (C theta k mk)))</code></pre>
+    <h3 id="denotations">第5.2节 指称</h3>
+    <p>语义中的主函数是<code>denotation</code>, 它根据表达式的语法类型进行分支, 然后分派到三个语义函数之一:</p>
+    <pre><code>(define denotation
+  (lambda (e)
+    (cond
+      [(atom? e) (denotation-of-identifier e)]
+      [(eq? (first e) 'lambda)
+       (denotation-of-abstraction e)]
+      [else (denotation-of-application e)])))</code></pre>
+    <p>与上面所讨论的函数性保持一致, 每个语义函数的类型都是</p>
+    <math display="block">
+      <mrow><mi mathvariant="italic">Exp</mi><mo>&rarr;</mo><mi mathvariant="italic">Env</mi><mo>&rarr;</mo><mi>K</mi><mo>&rarr;</mo><mi mathvariant="italic">MK</mi><mo>&rarr;</mo><mi>A</mi></mrow>
+    </math>
+    <p>表达式按通常的方式表示为一个表结构. 环境表示为一个接受两个 (柯里化的) 参数的函数: 一个标识符, 以及一个等待着与该标识符相关联的L值的延续. 延续或元延续表示为一个单参数的函数. 元延续并不出现在语义函数中, 因为 (目前) 我们只是在对单个解释器建模. 它们将出现在某些原语之中, 因为反射和具体化正是通过原语而发生的. (这类似于指称语义的常规表述, 在其中, 例如, 存储参数几乎总是出现在原语的定义中, 而不是出现在主要的语义方程中. 这是使方程得以模块化的一种方式.)</p>
+    <p>如果表达式是一个标识符, 那么该标识符会连同一个用于对返回的单元进行解引用的延续一起被传递给环境. 按照约定, 即使对于一个未绑定的标识符, 也会返回一个单元.</p>
+    <pre><code>(define denotation-of-identifier
+  (curry (e r k)
+    (C r e
+      (lambda (cell)
+        (let ([v (deref-cell cell)])
+          (if (eq? v 'UNASSIGNED)
+              (wrong
+                (list "Brown: unbound id " e))
+              (k v)))))))</code></pre>
+    <p>为了容纳具体化, Brown使用按文本调用. 一个Brown函数具有函数性</p>
+    <math display="block">
+      <mrow><mi mathvariant="italic">BF</mi><mo>=</mo>
+        <mrow>
+          <msup><mi mathvariant="italic">Exp</mi><mo>*</mo></msup>
+          <mo>&rarr;</mo><mi mathvariant="italic">Env</mi><mo>&rarr;</mo><mi>K</mi><mo>&rarr;</mo><mi mathvariant="italic">MK</mi><mo>&rarr;</mo><mi>A</mi></mrow>
+      </mrow>
+    </math>
+    <p>它得到实际参数的文本, 调用时的环境, 以及调用时的延续和元延续, 并根据这些信息计算出一个答案:</p>
+    <pre><code>(define denotation-of-application
+  (curry (e r k)
+    (C denotation (first e) r
+      (lambda (f) (C f (rest e) r k)))))</code></pre>
+    <p>如果表达式是一个抽象, 我们就产生通常的过程对象&mdash;&mdash;一个接受一个值序列, 然后在一个适当扩展了的环境中对抽象的过程体求值的函数&mdash;&mdash;使用辅助函数<code>F->BF</code>把它转换为一个按文本调用的函数, 并把结果传递给延续:</p>
+    <pre><code>(define denotation-of-abstraction
+  (curry (e r k)
+    (k (F->BF
+         (lambda (v*)
+           (C denotation (third e)
+              (extend r (second e) v*)))))))</code></pre>
+    <p>函数<code>F->BF</code>接受<math><mi>F</mi></math>的一个元素 (<math><mrow><mi>F</mi><mo>=</mo><mrow><mi>V</mi><mo>&rarr;</mo><mi>K</mi><mo>&rarr;</mo><mi mathvariant="italic">MK</mi><mo>&rarr;</mo><mi>A</mi></mrow></mrow></math>), 并把它转变为一个Brown函数, 这个Brown函数在调用时的环境中对其实际参数求值, 并把结果的列表传递给该函数:</p>
+    <pre><code>(define F->BF
+  (curry (fun e r k)
+    (C Y (curry (eval-args e k)
+           (if (null? e) (k '())
+               (C denotation (first e) r
+                 (lambda (v)
+                   (C eval-args (rest e)
+                     (lambda (w)
+                       (k (cons v w))))))))
+       e (curry (v* mk) (C fun v* k mk)))))</code></pre>
+    <p>这段代码使用了应用序的<code>Y</code>组合子 (见<a href="#appendix">附录</a>).</p>
+    <h3 id="reification">第5.3节 具体化</h3>
+    <p>接下来我们转向具体化函数. 这些函数从底层论域<math><mi>K</mi></math>和<math><mi mathvariant="italic">Env</mi></math>中取出对象, 并把它们转变为可以被操纵的Brown函数 <span>[<a href="#ref-fw84">Friedman &amp; Wand 84</a>]</span>. 一个环境被转变为一个单参数的Brown函数, 它对其参数求值并把结果传递给该环境:</p>
+    <pre><code>(define U->BF
+  (curry (r1 e r k)
+    (if (= (length e) 1)
+        (C denotation (first e) r
+          (lambda (v) (C r1 v k)))
+        (wrong (list
+                 "U->BF: wrong number of args "
+                 e)))))</code></pre>
+    <p>延续的处理与之类似. 这里<code>k1</code>是要被转换的延续, 而<code>e</code>, <code>r</code>和<code>k</code>是<code>k1</code>被调用时Brown解释器的寄存器. 由于一个延续被视为重新启动一个下层解释器, 我们通过使用<code>meta-cons</code>把延续<code>k</code>放入元延续之中来保存它, 正如<cite>第<a href="#modelling-tower">3</a>章</cite>中所讨论的那样:</p>
+    <pre><code>(define K->BF
+  (curry (k1 e r k)
+    (if (= (length e) 1)
+        (lambda (mk)
+          (C denotation (first e) r
+             k1 (C meta-cons k mk)))
+        (wrong (list
+                 "K->BF: wrong number of args "
+                 e)))))</code></pre>
+    <p>正是在这里, 塔模型开始与非塔模型截然不同. 我们有两个延续需要处理, 但如果没有塔, 我们就只有一个延续寄存器. 元延续的存在给了我们一个保存第二个延续的地方. 在 <span>[<a href="#ref-fw84">Friedman &amp; Wand 84</a>]</span> 中相应的函数<code>schemeK-to-brown</code>里, 我们干脆丢掉了延续<code>k</code>, 它对应于<code>(K->BF k1)</code>被调用的那个点.</p>
+    <h3 id="building-reflective-procedures">第5.4节 构建反射式过程</h3>
+    <p>我们需要编写一个函数, 它接受一个简单的Brown函数, 并把它转换为一个反射式过程: 一个具体化其参数并把所得的thunk传递给元延续的Brown函数. 对此的第一次尝试可能是:</p>
+    <pre><code>(define make-reifier
+  (curry (bf e r k mk)
+    (mk (bf
+          (list e (U->BF r) (K->BF k))))))</code></pre>
+    <p>其中<code>U->BF</code>和<code>K->BF</code>分别具体化环境和延续.</p>
+    <p>然而, 这个版本并不能完全正常工作. 问题在于<code>bf</code>是一个按文本调用的函数, 它接受的是一个文本 (实际参数) 的序列, 而不是一个值的列表.</p>
+    <p>我们怎样才能骗过一个像<code>bf</code>这样的按文本调用的函数, 使它转而接受值呢? 我们假定<code>bf</code>是一个简单的抽象, 它会对自己的参数求值. 在这种情况下, 一种方法是把值包裹在<code>quote</code>中, 这是我们在 <span>[<a href="#ref-fw84">Friedman &amp; Wand 84</a>]</span> 中大量使用的方法. 这在当前的上下文中行不通, 因为我们想要用<code>make-reifier</code>来定义<code>quote</code>. 一种确实可行的方法是, 传给<code>bf</code>三个标识符以及一个环境, 在该环境中这些标识符被绑定到正确的值. 即使在<code>quote</code>可以奏效的地方 (如下面的反射函数中), 这种方法也是更可取的, 因为它不再依赖于<code>quote</code>的正确定义, 而且它还进一步避免了句柄的使用 <span>[<a href="#ref-smith82">Smith 82</a>]</span>. 这就引出了如下定义:</p>
+    <pre><code>(define make-reifier
+  (let ([ERK '(E R K)])
+    (curry (bf e r k mk)
+      (mk (C bf ERK
+             (extend r ERK
+               (list e (U->BF r) (K->BF k))))))))</code></pre>
+    <p>这里<code>E</code>, <code>R</code>和<code>K</code>是被绑定到正确的值的三个标识符. 这把<code>make-reifier</code>定义为Scheme中的一个原语操作, 其类型为<math><mrow><mi mathvariant="italic">BF</mi><mo>&rarr;</mo><mi mathvariant="italic">BF</mi></mrow></math>. 然后可以通过我们将在下面解释的技术把它导入到初始环境之中.</p>
+    <p>这段代码假定<code>bf</code>是一个简单的抽象. 通过编写<code>bf</code>不是简单抽象的代码, 可以做各种有趣的事情. 例如, 形式参数<code>E</code>, <code>R</code>和<code>K</code>的名字可以通过不带参数地调用如下函数来探知:</p>
+    <pre><code>(set! find-make-reifier-formals
+  (make-reifier
+    (lambda (a b c)
+      ((make-reifier
+         (make-reifier
+           (lambda (x y z) (c x))))))))</code></pre>
+    <p>在 <span>[<a href="#ref-smith82">Smith 82</a>, <a href="#ref-smith84">84</a>]</span> 中, 类似的技术可以用来探知解释器的基本上全部文本; 因此, 正如Smith所指出的, 对3-LISP解释器的<em>任何</em>改变, 无论多么微小 (包括约束变量的改名), 都会导致一个不同的语言. 通过在Brown中限制这类访问, 我们在获得塔模型的好处的同时, 保持了被定义语言与定义语言之间的传统区分. 通过这一选择, 我们对反射式语言的设计空间有了更多的了解.</p>
+    <h3 id="reflection">第5.5节 反射</h3>
+    <p>接下来我们转向反射函数. 这些函数接受Brown函数, 并把它们转变回类型为<math><mi>K</mi></math>或<math><mi mathvariant="italic">Env</mi></math>的对象. 与<code>make-reifier</code>一样, 这里的技术问题在于Brown函数<code>bf</code>通常是一个会对其参数求值的按文本调用的函数 (很可能是通过对形如<code>(lambda (...) ...)</code>的表达式求值而创建的). 与对待<code>make-reifier</code>的做法一样, 我们解决这个问题的办法是把一个标识符作为实际参数传递给该函数, 同时传递一个在其中该标识符被绑定到正确的值的环境.</p>
+    <pre><code>(let ([z '(v)])
+  (define BF->K
+    (curry (bf v)
+      (C bf z
+        (extend global-env z (list v)) initk)))
+  (define BF->U
+    (curry (bf v)
+      (C bf z
+        (extend global-env z (list v))))))</code></pre>
+    <p>这些函数在我们启动一个下层解释器时被使用. 这是通过函数<code>meaning</code>完成的, 它接受一个Brown值的列表, 这些值表示一个表达式, 一个环境和一个延续, 并启动一个新的解释器. 新解释器启动时的延续被构建进新的元延续之中, 就像在<code>K->BF</code>中那样:</p>
+    <pre><code>(define meaning
+  (curry (erk k mk)
+    (C denotation
+       (first erk)
+       (BF->U (second erk))
+       (BF->K (third erk))
+       (C meta-cons k mk))))</code></pre>
+    <h3 id="the-tower">第5.6节 塔</h3>
+    <p>我们现在已经准备好编写读取-求值-打印循环和塔了. 我们在这里用我们的柯里化风格重写塔.</p>
+    <pre><code>(define R-E-P
+  (lambda (prompt)
+    (Y (curry (loop v)
+         (C denotation
+            (prompt&amp;read
+              (print&amp;prompt prompt v))
+            global-env
+            loop)))))
+
+(define tower
+  ((Y (curry (loop n theta)
+        (C theta (R-E-P n) (loop (add1 n)))))
+   0))</code></pre>
+    <p>我们还定义了一个适合作为原语导入到Brown中的<code>readloop</code>版本:</p>
+    <pre><code>(define readloop
+  (lambda (prompt)
+    (K->BF (R-E-P prompt))))</code></pre>
+    <p>我们通过调用<code>boot-tower</code>来启动系统:</p>
+    <pre><code>(define boot-tower
+  (lambda ()
+    (C initk 'starting-up tower)))</code></pre>
+    <h3 id="initial-environment">第5.7节 初始环境</h3>
+    <p>在启动塔之前, 我们必须为它提供一个合适的全局环境, 这个环境将由所有的解释器层共享.</p>
+    <p>我们首先定义<code>extend</code>, 它扩展一个给定的环境: 把一个名字列表绑定到一组新的单元上, 这些单元中装着一个值列表. 这是相对常规的; 我们所做的唯一编码技巧是使用一个函数<code>rib-lookup</code>, 它接受一个要查找的名字, 一个名字列表, 一个对应的单元列表, 一个成功延续 (匹配到的单元将被发送给它), 以及一个失败延续 (一个无参数的函数, 在查找失败时被调用):</p>
+    <pre><code>(define extend
+  (lambda (r names vals)
+    (if (= (length names) (length vals))
+        (let ([cells (map make-cell vals)])
+          (curry (name k)
+            (rib-lookup name names cells k
+              (lambda () (C r name k)))))
+        (wrong (list "extend: "
+                     "Formals: " names
+                     "Actuals: " vals)))))
+
+(define rib-lookup
+  (lambda (id names cells sk fk)
+    (C Y (curry (lookup names cells)
+           (cond
+             [(null? names) (fk)]
+             [(eq? (first names) id)
+              (sk (first cells))]
+             [else
+              (C lookup
+                 (rest names)
+                 (rest cells))]))
+       names cells)))</code></pre>
+    <p>我们选择按名字从Scheme导入值. 为此, 我们使用函数<code>id->BF</code>. 它接受一个标识符, 找到它在Scheme中的全局绑定, 把它转换为<math><mi>F</mi></math>的一个元素 (一个接受一个参数列表和一个延续的函数), 然后把它转换为一个简单的Brown函数:</p>
+    <pre><code>(define id->BF
+  (let ([host->F
+         (curry (f v* k) (k (apply f v*)))])
+    (lambda (x)
+      (F->BF (host->F (host-value x))))))</code></pre>
+    <p>我们现在可以描述初始环境的创建了. 函数<code>boot-global-env</code>创建一个初始的肋 (rib), 它由一个名字列表和一个包含相应值的单元的对应列表组成. 名字列表由若干特殊情形以及一个名为<code>primop-name-table</code>的名字列表构成, 后者列出的是要从宿主导入的函数. 对应于这些名字, 它创建一个单元的列表; 对于被导入的函数, 其值使用<code>id->BF</code>导入.</p>
+    <p>然后创建函数<code>global-env</code>; 它是这样一个函数, 它仅仅以这个初始肋调用<code>rib-lookup</code>, 并带上一个失败延续, 该失败延续指明在查找一个不出现在全局环境中的标识符的情况下该做什么. 这个失败延续向全局环境添加一个对应于先前未知的标识符的单元. 这使我们能够容纳全局环境的运行时扩展, 如在上面<code>if</code>的定义中那样.</p>
+    <pre><code>(define boot-global-env
+  (let ([id->F-cell
+         (lambda (x) (make-cell (id->BF x)))])
+    (lambda ()
+      (let ([initnames
+             (append
+               (list 'nil 't 'wrong 'meaning)
+               primop-name-table)]
+            [initcells
+             (append
+               (map make-cell
+                    (list 'nil 't
+                          (K->BF wrong)
+                          (F->BF meaning)))
+               (map id->F-cell
+                    primop-name-table))])
+        (define global-env
+          (curry (id k)
+            (rib-lookup
+              id initnames initcells k
+              (lambda ()
+                (let
+                  ([c (make-cell 'UNASSIGNED)])
+                  (set! initnames
+                        (cons id initnames))
+                  (set! initcells
+                        (cons c initcells))
+                  (k c))))))))))</code></pre>
+    <h3 id="side-effects">第5.8节 副作用</h3>
+    <p>一个毫无副作用 (包括打印它的结果!) 的纯函数式语言将是无用的, 因为它没有任何能力与真实世界交互. 因此, 有必要构建某种带副作用的接口. 管理这一接口的关键问题在于需要确保带副作用的操作在正确的时刻完成. 在像Scheme这样的应用序语言中, 这是通过把每个可能具有破坏性的操作包裹在一个<code>lambda</code>中来做到的; 这样我们就确信该操作在函数被应用之前不会执行. 在我们的情形中, 我们把每个破坏性的操作包裹在<code>(lambda (mk) ...)</code>中, 因此在指称真正被应用于一个元延续之前不会执行任何副作用. 于是我们使用如下代码报告错误</p>
+    <pre><code>(define wrong
+  (curry (v mk)
+    (writeln "wrong: " v)
+    (C initk 'wrong mk)))</code></pre>
+    <p>并且错误直到<code>(wrong v)</code>被应用于一个元延续时才会被报告. 类似地, 由于从Scheme导入的任意函数都可能有副作用, 我们特意在<code>F->BF</code>的定义中写下</p>
+    <pre><code>(curry (v* mk) (C fun v* k mk))</code></pre>
+    <p>由于<code>F->BF</code>被用作导入过程的一部分, 这就保证了没有任何被导入的原语会被过早地执行.</p>
+    <h2 id="necessary">第6章 元延续是必要的吗?</h2>
+    <p>人们可能会问引入元延续是否是必要的, 因为它们是不可具体化的, 而且塔维持着严格的栈纪律: 塔中没有任何东西像那些迫使我们在解释器中引入常规延续的非局部跳转. 实际上, 人们可以为塔构造一个看似合理的<q>直接</q>语义. 在这一语义中, 我们不让<math><mi mathvariant="script">E</mi></math>是尾递归的并让元延续作为一个参数出现, 而是保留<math><mi mathvariant="script">E</mi></math>原来的函数性, 并让下层解释器以非尾递归的方式被派生, 通过类似这样的东西</p>
+    <math display="block">
+      <mrow><mi>&mu;</mi><mspace width="1ex"/>
+        <mrow><mo stretchy="false">(</mo>
+          <mrow>
+            <mrow><mi mathvariant="script">E</mi>
+              <mrow><mo stretchy="false">&LeftDoubleBracket;</mo><mi>e</mi><mo stretchy="false">&RightDoubleBracket;</mo></mrow>
+            </mrow>
+            <mspace width="1ex"/><mi>&rho;</mi><mspace width="1ex"/><mi>&kappa;</mi></mrow>
+          <mo stretchy="false">)</mo></mrow>
+      </mrow>
+    </math>
+    <p>初始的元延续 (塔) 将被构造为如下表达式的值</p>
+    <math display="block">
+      <mrow>
+        <msub><mi>&mu;</mi><mi>&infin;</mi></msub>
+        <mo>=</mo>
+        <mrow><mi>Y</mi><mspace width="1ex"/>
+          <mrow><mo stretchy="false">(</mo>
+            <mrow><mi>&lambda;</mi><mi>&mu;</mi><mo lspace="0">.</mo>
+              <mrow><mi>&mu;</mi><mspace width="1ex"/>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow>
+                    <mrow><mi mathvariant="script">E</mi>
+                      <mrow><mo stretchy="false">&LeftDoubleBracket;</mo>
+                        <msub><mi>e</mi><mn>0</mn></msub>
+                        <mo stretchy="false">&RightDoubleBracket;</mo></mrow>
+                    </mrow>
+                    <mspace width="1ex"/>
+                    <msub><mi>&rho;</mi><mn>0</mn></msub>
+                    <mspace width="1ex"/>
+                    <msub><mi>&kappa;</mi><mn>0</mn></msub>
+                  </mrow>
+                  <mo stretchy="false">)</mo></mrow>
+              </mrow>
+            </mrow>
+            <mo stretchy="false">)</mo></mrow>
+        </mrow>
+      </mrow>
+    </math>
+    <p>这一语义在Smith的方法论中将会远为吸引人, 因为它将避免引入一个不可具体化的成分. 不幸的是, 关于<math><msub><mi>&mu;</mi><mi>&infin;</mi></msub></math>的那个项是λ演算的一个不可解项: 它没有头正规形. 因此, 它在λ演算的任何合理模型 <span>[<a href="#ref-barendregt81">Barendregt 81</a>]</span> 中都指称最小元, 包括所有的标准模型. 因此, 要使这一语义非平凡, 就需要一个非常非标准的λ演算模型.</p>
+    <h2 id="conclusion">第7章 结论</h2>
+    <p>我们通过引入一个新的上下文成分, 称为元延续, 它抽象了当前解释器之上的塔的状态, 从而给出了Smith的元循环解释器之塔的一个语义解释. 这个解释是纯函数式的, 只做了极少的实现决策, 并且没有借助反射来解释反射.</p>
+    <h2>致谢</h2>
+    <p>作者们希望感谢Bruce Duba对本文的贡献. 特别地, 自定义的<code>set!</code>以及避免使用<code>quote</code>的技巧都出自他之手. 还要感谢Matthias Felleisen的意见.</p>
+    <h2>参考文献</h2>
+    <ul style="list-style: none">
+      <li id="ref-barendregt81">[Barendregt 81] Barendregt, H.P. <em>The Lambda Calculus: Its Syntax and Semantics</em>, North-Holland, Amsterdam, 1981.</li>
+      <li id="ref-felleisen86">[Felleisen et al. 86] Felleisen, M., Friedman, D.P., Kohlbecker, E., and Duba, B. “Reasoning with Continuations” <em>Proc. First Ann. IEEE Symp. on Logic in Computer Science</em> (Cambridge, MA, June, 1986).</li>
+      <li id="ref-fw84">[Friedman &amp; Wand 84] Friedman, D.P., and Wand, M. “Reification: Reflection without Metaphysics” <em>Proc. 1984 ACM Symposium on Lisp and Functional Programming</em> (August, 1984), 348&ndash;355.</li>
+      <li id="ref-kohlbecker86">[Kohlbecker 86] Kohlbecker, E. <em>Syntactic Extensions in a Lexically Scoped Language</em>, Ph.D. dissertation, Indiana University, to appear.</li>
+      <li id="ref-smith82">[Smith 82] Smith, B.C., <em>Reflection and Semantics in a Procedural Language</em>, MIT-LCS-TR-272, Mass. Inst. of Tech., Cambridge, MA, January, 1982.</li>
+      <li id="ref-smith84">[Smith 84] Smith, B.C., “Reflection and Semantics in Lisp,” <em>Conf. Rec. 11th ACM Symp. on Principles of Programming Languages</em> (1984), 23&ndash;35.</li>
+      <li id="ref-sdr84">[Smith &amp; des Rivières 84] Smith, B.C., and des Rivières, J. “The Implementation of Procedurally Reflective Languages,” <em>Proc. 1984 ACM Symposium on Lisp and Functional Programming</em> (August, 1984), 331&ndash;347.</li>
+    </ul>
+    <h2 id="appendix">附录: 辅助函数</h2>
+    <p>本附录列出了使正文中的代码可以运行所必需的全部辅助函数.</p>
+    <pre><code>; 应用序的Y组合子
+
+(define Y
+  (lambda (f)
+    (let ([d (lambda (x)
+               (f (lambda (arg)
+                    (C x x arg))))])
+      (d d))))
+
+; 分解表达式
+
+(define first car)
+(define second cadr)
+(define third caddr)
+(define rest cdr)
+
+; 单元
+
+(define deref-cell car)
+(define make-cell (lambda (x) (cons x '())))
+(define set-cell!
+  (lambda (x y) (set-car! x y) y))
+
+; 带提示符的输入/输出
+
+(define prompt&amp;read
+  (lambda (prompt)
+    (print prompt) (print "-> ") (read)))
+(define print&amp;prompt
+  (lambda (prompt v)
+    (writeln prompt ":: " v) prompt))
+
+; 找到一个标识符的全局绑定
+
+(define host-value
+  (lambda (id) (eval id)))
+
+; 要从宿主导入的名字的列表
+
+(define primop-name-table
+  (list 'car 'cdr 'cons 'eq? 'atom? 'symbol?
+        'null? 'not 'add1 'sub1 'zero? '+ '- '*
+        'set-car! 'set-cdr!
+        'print 'length 'read 'newline 'reset
+        'make-cell 'deref-cell 'set-cell!
+        'ef 'readloop 'make-reifier))</code></pre></body>
+</html>

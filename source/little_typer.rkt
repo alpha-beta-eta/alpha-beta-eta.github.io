@@ -135,14 +135,14 @@
   (apply Code (optimize (T exp))))
 (define CB (compose Pre C))
 (define (Dim . html*)
-  `(span ((style "color: grey;")) . ,html*))
+  `(span ((style "color: var(--code-dim);")) . ,html*))
 (define (Frame . html*)
   `(span ((style
-           "border: 2px solid white; display: inline-block;"))
+           "border: 2px solid currentColor; display: inline-block;"))
          . ,html*))
 (define (WB . html*)
   `(span ((style
-           "background-color: white; color: black;"))
+           "background-color: var(--code-fg); color: var(--code-bg);"))
          . ,html*))
 (define (CodeD . html*)
   (Pre #:attr* '((class "dashed"))
@@ -211,7 +211,7 @@
 (define (CodeI . html*)
   (set-attr*
    (apply CodeB html*)
-   'style "display: inline-block"))
+   'style "display: inline-block; vertical-align: top; margin: 0 0 0.4em; padding: 0 0.4em; border-left: none"))
 (define (same-as #:attr* [attr* '()] . x*)
   (keyword-apply
    Ol '(#:attr*) (list attr*)

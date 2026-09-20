@@ -1,0 +1,1203 @@
+<html>
+  <head>
+    <meta charset="utf-8"/>
+    <title>没有单子的效应: 非确定性</title>
+    <link href="styles.css" rel="stylesheet"/>
+  </head>
+  <body>
+    <h1>没有单子的效应: 非确定性&mdash;&mdash;回到元语言</h1>
+    <p>Oleg Kiselyov (日本东北大学). 原文标题为<q>Effects Without Monads: Non-determinism -- Back to the Meta Language</q>, 发表于ML Family / OCaml Users and Developers workshops 2017 (EPTCS 294, 2019, 第15&ndash;40页).</p>
+    <h2>翻译术语对照</h2>
+    <table align="center">
+      <tr>
+        <td>英文</td>
+        <td>中文</td>
+      </tr>
+      <tr>
+        <td>effect / effectful</td>
+        <td>效应 / 带效应的</td>
+      </tr>
+      <tr>
+        <td>monad / monadic</td>
+        <td>单子 / 单子式的</td>
+      </tr>
+      <tr>
+        <td>non-determinism / deterministic</td>
+        <td>非确定性 / 确定性的</td>
+      </tr>
+      <tr>
+        <td>committed choice</td>
+        <td>承诺选择</td>
+      </tr>
+      <tr>
+        <td>don't care non-determinism</td>
+        <td>不在乎非确定性</td>
+      </tr>
+      <tr>
+        <td>degree of non-determinism</td>
+        <td>非确定性程度</td>
+      </tr>
+      <tr>
+        <td>Meta Language / metalanguage</td>
+        <td>元语言</td>
+      </tr>
+      <tr>
+        <td>tagless-final</td>
+        <td>tagless-final (不译)</td>
+      </tr>
+      <tr>
+        <td>factoring</td>
+        <td>分解</td>
+      </tr>
+      <tr>
+        <td>first-order / higher-order</td>
+        <td>一阶 / 高阶</td>
+      </tr>
+      <tr>
+        <td>macro / preprocessor</td>
+        <td>宏 / 预处理器</td>
+      </tr>
+      <tr>
+        <td>embedding / embedded DSL</td>
+        <td>嵌入 / 嵌入式DSL</td>
+      </tr>
+      <tr>
+        <td>signature</td>
+        <td>签名</td>
+      </tr>
+      <tr>
+        <td>functor (OCaml)</td>
+        <td>函子</td>
+      </tr>
+      <tr>
+        <td>first-class module</td>
+        <td>第一级模块</td>
+      </tr>
+      <tr>
+        <td>modular implicits</td>
+        <td>模块隐式参数</td>
+      </tr>
+      <tr>
+        <td>semantic domain</td>
+        <td>语义域</td>
+      </tr>
+      <tr>
+        <td>compositionally</td>
+        <td>组合式地</td>
+      </tr>
+      <tr>
+        <td>recursor</td>
+        <td>递归子</td>
+      </tr>
+      <tr>
+        <td>(algebraic) identity</td>
+        <td>(代数)恒等式</td>
+      </tr>
+      <tr>
+        <td>algebraic specification</td>
+        <td>代数规约</td>
+      </tr>
+      <tr>
+        <td>sort (of a signature) / carrier</td>
+        <td>种类 / 载体</td>
+      </tr>
+      <tr>
+        <td>thunk</td>
+        <td>thunk (不译)</td>
+      </tr>
+      <tr>
+        <td>list of successes</td>
+        <td>成功列表</td>
+      </tr>
+      <tr>
+        <td>slow sort</td>
+        <td>慢排序</td>
+      </tr>
+      <tr>
+        <td>guard</td>
+        <td>守卫</td>
+      </tr>
+      <tr>
+        <td>abstract interpretation</td>
+        <td>抽象解释</td>
+      </tr>
+      <tr>
+        <td>join semi-lattice / least upper bound</td>
+        <td>并半格 / 最小上界</td>
+      </tr>
+      <tr>
+        <td>over-approximation / sound</td>
+        <td>过近似 / 可靠的</td>
+      </tr>
+      <tr>
+        <td>code generation / code value</td>
+        <td>代码生成 / 代码值</td>
+      </tr>
+      <tr>
+        <td>bracket / escape / splice</td>
+        <td>括号 / 逃逸 / 拼接</td>
+      </tr>
+      <tr>
+        <td>antiquotation</td>
+        <td>反引用</td>
+      </tr>
+      <tr>
+        <td>lift / liftable</td>
+        <td>提升 / 可提升的</td>
+      </tr>
+      <tr>
+        <td>binding-time analysis / annotation</td>
+        <td>绑定时间分析 / 注解</td>
+      </tr>
+      <tr>
+        <td>applicative functor / arrow</td>
+        <td>应用函子 / 箭头</td>
+      </tr>
+      <tr>
+        <td>purity / desugar</td>
+        <td>纯粹性 / 去糖</td>
+      </tr>
+      <tr>
+        <td>parameterized programming</td>
+        <td>参数化编程</td>
+      </tr>
+      <tr>
+        <td>lax modality</td>
+        <td>松弛模态</td>
+      </tr>
+      <tr>
+        <td>position paper</td>
+        <td>立场论文</td>
+      </tr>
+    </table>
+    <h2>摘要</h2>
+    <p>我们反思带有复杂效应的编程, 回顾一种被不公正地遗忘了的单子式编程的替代方案, 并检验它在现代函数式语言中实际上能运作得多好.</p>
+    <p>我们采纳并论证这样一种立场: 把一个带效应的程序分解为一个一阶的带效应的DSL, 外加一个丰富的高阶<q>宏</q>系统. 并非所有程序都能这样分解. 尽管这种方法不是通用的, 它确实容许有趣的程序. 这个带效应的DSL同样相当针对具体问题, 缺乏通用的单子式复合, 甚至没有函数. 好的一面是, 它优雅地表达了问题, 易于实现和推理, 并且适合于诸如代码生成 (编译) 和抽象解释这样的非标准解释. 一个专门化的DSL很可能会被频繁地扩展; tagless-final风格的DSL嵌入的经验表明, DSL的演化可以做到毫不痛苦, 并最大限度地重用代码.</p>
+    <p>我们用一个简单但有代表性的例子来阐明这一论点, 它涉及一种相当复杂的效应&mdash;&mdash;非确定性, 包括承诺选择. 出乎意料的是, 原来我们可以在一门类ML语言中编写有趣的非确定性程序, 就像在函数式逻辑语言Curry中一样自然而优雅&mdash;&mdash;而且不仅能运行它们, 还能对它们进行静态分析, 优化和编译. 元语言的丰富性确实弥补了带效应的DSL的简单性.</p>
+    <p>关键想法可以追溯到ML的起源: ML是Edinburgh LCF定理证明器的元语言 (Meta Language). 我们现在用ML构建的不是定理, 而是(DSL)程序.</p>
+    <h2 id="introduction">第1章 引言</h2>
+    <p>如何应对编写程序的复杂性? 如何组织计算? 几十年来人们提出了许多方法论: 过程, 结构化编程, OOP, AOP, 代数规约和模块, 高阶函数, 惰性&mdash;&mdash;以及近来的单子及其许多推广. 尽管单子并不是组织(带效应的)计算的唯一方式, 但从各方面来看, 它们都受到了不成比例的关注 (只需快速Google搜索一下). 在ML中, 单子已经被或多 <span>[<a href="#ref38">38</a>]</span> 或少 <span>[<a href="#ref7">7</a>]</span> 形式地引入, 并且是广泛使用的OCaml库Lwt {原注: <a href="http://ocsigen.org/lwt/">http://ocsigen.org/lwt/</a>} 和Async {原注: <a href="https://github.com/janestreet/async">https://github.com/janestreet/async</a>} 的基础.</p>
+    <p>这篇立场论文旨在引起人们对一种非单子式替代方案的注意: 我们不把(带效应的)程序组织成单子&mdash;&mdash;或者应用函子, 箭头等等&mdash;&mdash;而是把编程当作一种(微型)语言设计来对待. 我们确定对于手头的问题而言, 哪些数据结构和(带效应的)操作似乎是不可或缺的&mdash;&mdash;然后设计一门恰好只有这些领域特定特性的朴素语言. 我们把这门简陋的DSL嵌入到OCaml中, 依靠OCaml丰富的抽象和程序复合设施 (模块, 对象, 高阶函数), 以及它的语法分析和类型检查.</p>
+    <p>我们在<cite>第<a href="#points-to-argue">1.2</a>节</cite>中陈述我们论证的要点. 我们要赶紧说明, 关键的洞见相当古老 <span>[<a href="#ref41">41</a>]</span>, 与代数规约颇为相似 (见Wirsing的全面综述 <span>[<a href="#ref43">43</a>]</span>). 事实上, 这正是最初的ML背后的洞见, 当时ML是Edinburgh LCF定理证明器的脚本语言 <span>[<a href="#ref14">14</a>]</span>&mdash;&mdash;只不过应用于程序而不是定理. 尚不清楚的是, 一个带效应的DSL可以简单到什么程度而仍然有用. 它有多方便, 尤其是与单子式编码相比? 放弃第一级函数和单子的一般性有多可行, 又可能带来什么好处? 我们报告一个为探索这些问题而进行的实验.</p>
+    <p>本文沿袭Hughes <span>[<a href="#ref20">20</a>]</span>, Hudak <span>[<a href="#ref18">18</a>]</span>和Goguen <span>[<a href="#ref13">13</a>]</span>的风格&mdash;&mdash;或者对于有数学倾向的人来说, Pólya <span>[<a href="#ref32">32</a>]</span>的风格&mdash;&mdash;通过例子来论证. 正如那些论证一样, 确实很难把握其局限和适用性, 也很难将其形式化. 一般而言, 解决问题是一种需要学习的技能, 而不是一个需要实现的算法; 它本质上是非形式的. 即便在数学中, 如何证明定理也是一门艺术和一种判断; 人们获得它, 不是靠遵循严格的描述, 而是靠阅读已有的证明并做练习. 这就是我们在本文中采用的形式.</p>
+    <h3 id="motivation">第1.1节 动机</h3>
+    <p>本文是十年来使用tagless-final风格的DSL嵌入 <span>[<a href="#ref24">24</a>]</span> 以及重新发现 {原注: <a href="http://okmij.org/ftp/Computation/having-effect.html">http://okmij.org/ftp/Computation/having-effect.html</a>} 并打磨可扩展效应 (<span>[<a href="#ref26">26</a>, <a href="#ref25">25</a>]</span>) 的经验的结果. 然而, 促成本文的是Christoph Höger于2017年3月在Caml-list上发布的如下消息: {原注: Christoph Höger: Transforming side-effects to a monad. 于2017年3月23日 (星期四) 20:56:16 +0100发布到<code>caml-list@inria.fr</code>.}</p>
+    <blockquote>
+      <p>假设有一个简单的OCaml程序, 它带有两个可能引起副作用的原语:<pre><code>let counter = ref 0
+let incr x = counter := !counter + x ; !counter
+let put n = counter := n; !counter
+put (5 + let f x = incr x in f 3)</code></pre></p>
+      <p>这个例子可以用计数器单子 (使用<code>ppx_monadic</code>语法) 变换为一个纯的程序:<pre><code>do_;
+  i &lt;-- let f x = incr x in f 3 ;
+  p &lt;-- put (5 + i)
+  return p</code></pre></p>
+      <p>对于适当定义的bind和return, 两个程序的行为是等价的. 我的问题是: 怎样才能把前一种程序自动地翻译成后一种?</p>
+    </blockquote>
+    <p>这条消息让我对其作者的目标和动机感到困惑. 很难想象他之所以偏爱单子式程序, 是因为它那冗长的记法, 充斥着像<code>i</code>和<code>p</code>这样无关紧要的名字. 作者追求的是纯粹性吗? 那是一种海市蜃楼, 我们将在<cite>第<a href="#objections">6</a>章</cite>中揭穿它. 他是被带效应代码与无效应代码的分离, 以及对效应进行多种解释的可能性 (<q>覆盖分号</q>) 所吸引吗? 这些良好性质并不是单子所独有的. 其他常被遗忘的处理副作用的方式应该更广为人知.</p>
+    <p>第二个提示出现在大约一个月之后, 当时我观察学生们解决一个练习: 计算给定整数列表的所有排列. 读者也许想在自己喜欢的语言中试着做一下. 尽管是个简单的练习, 代码往往相当凌乱, 并且不是<em>显然</em>正确的. 在围绕非确定性构建的函数式逻辑语言Curry <span>[<a href="#ref15">15</a>]</span> 中, 计算一个排列优雅得惊人: 仅仅是<code>foldr insert []</code>. 它是对规约的重新陈述: 一个排列就是把源列表的元素逐个移动到初始为空的列表中的某个位置. 代码立刻告诉我们, <math><mi>n</mi></math>个元素的可能排列 (排列的可能选择) 的数目是<math><mrow><mi>n</mi><mi>!</mi></mrow></math>. 从它在1950年代被构想出来开始 <span>[<a href="#ref33">33</a>]</span>, 非确定性就被用来编写清晰的规约&mdash;&mdash;然后使它们可执行. 我们能否在一门在设计时没有考虑非确定性, 也不为之提供任何支持的语言中, 同样优雅地写出列表排列的代码? 我们又能把它扩展到多远?</p>
+    <h3 id="points-to-argue">第1.2节 要论证的观点</h3>
+    <p>本文的首要目标是报告一个实验, 它旨在探索一种编写带效应程序的特定方法的可行性及其后果. 尽管所有组成部分都早已为人所知 (其中一些由来已久, 以至于几乎被遗忘), 但这种方法对于有趣的问题实际上运作得多好, 只能通过经验来确定.</p>
+    <p>在描述实验及其影响的同时, 我们也提出一个论证: 为什么这种方法首先就值得探索. 论证的要点贯穿全文, 汇总如下:</p>
+    <ul>
+      <li><b>效应并非与单子成婚</b> 本文在ML Family workshop 2017上首次报告之后的讨论, 是众多迹象之一, 表明单子在函数式程序员的心目中具有一种特殊的, 几乎是崇拜的地位. 毫无疑问, 单子在语法上和类型上清楚地划分出带效应的计算, 并提供关于带效应程序的推理原则 (等式定律). 许多人似乎没有意识到的是, 这些好处并不是单子所独有的, 或者说并非所有效应都能用单子表达 {原注: Wadler <span>[<a href="#ref40">40</a>]</span> 已经注意到并非所有效应都能表达为单子. 这一事实推动了各种类单子接口 (相对单子 <span>[<a href="#ref2">2</a>]</span>, 参数化单子 <span>[<a href="#ref3">3</a>]</span>) 和非类单子接口 (应用函子 <span>[<a href="#ref27">27</a>]</span> 和箭头 <span>[<a href="#ref19">19</a>]</span>) 的发展.}, 又或者说单子式编码的灵活性 (<q>覆盖分号</q>) 是有限的. 例如, 代码生成和抽象解释就不适合单子式的框架 (见<cite>第<a href="#when-monads-will-not-do">5</a>章</cite>).
+        <p>尽管这一点对某些人来说可能是显然的, 但caml-list (如<cite>第<a href="#motivation">1.1</a>节</cite>所述), Reddit, Stack Overflow等讨论场所充斥着对单子的误解和非理性的狂热. {原注: 这里是一小部分链接: <a href="https://stackoverflow.com/questions/44965/what-is-a-monad">https://stackoverflow.com/questions/44965/what-is-a-monad</a> <a href="https://news.ycombinator.com/item?id=16422452">https://news.ycombinator.com/item?id=16422452</a> <a href="https://news.ycombinator.com/item?id=17645277">https://news.ycombinator.com/item?id=17645277</a> <a href="https://news.ycombinator.com/item?id=16419877">https://news.ycombinator.com/item?id=16419877</a>} 指出单子的恰当位置和局限的论证值得反复重申.</p>
+      </li>
+      <li><b>分离而非结合高阶与效应</b> 本文探索的是一种较不常见的方法, 用来编写可重用的, 适当抽象的带效应程序. 我们不把带效应的操作与模块, 对象, 高阶函数结合起来, 而是把它们分离开. 首先, 我们确定手头问题所需的数据类型和操作, 并定义相应的领域特定语言 (DSL). 这门语言通常是一阶的, 它的操作具有若干领域特定的效应 (例如引用应用特定的上下文, 通信, 日志等).
+        <p>由于这门DSL有意地不带抽象或语法糖&mdash;&mdash;仅够表达手头的问题, 不管多么笨拙&mdash;&mdash;直接用它编程是件苦差事. 这就是为什么我们通过把它嵌入到一门具有函数, 定义, 模块等丰富抽象的元语言中, 赋予它一个表达力非常强的<q>预处理器</q>.</p>
+        <p>并非所有问题都能这样分解为一个一阶DSL和一个高阶元语言 (例如, 这种分解不支持任意的高阶带效应函数). 因此, 这种分解在实践中运作得多好, 以及它是否值得关注, 就成了经验问题. 本文描述一个案例研究, 探索我们能把这种方法推进到多远.</p>
+      </li>
+      <li><b>一般与特定: 这是一种权衡</b> 本文要评估的方法&mdash;&mdash;把带效应的程序分解为一个简单的DSL和一个丰富的预处理器&mdash;&mdash;不是通用的. 非确定性DSL也不是通用的: 我们只引入手头问题及其相近变体所需要的那些数据类型和操作. 我们认为, 领域特定的, 狭窄的解决方案不应总是被人看轻.
+        <p>Hudak <span>[<a href="#ref18">18</a>]</span> 已经为(嵌入式)DSL做出了令人信服的论证. 本文是另一个案例研究. 我们还在<cite>第<a href="#when-monads-will-not-do">5</a>章</cite>中展示嵌入式DSL的又一个优点: 能够以多种方式对同一DSL代码求值. 我们不仅可以(缓慢地)解释代码, 还可以进行诸如抽象解释这样的静态分析, 并生成(更快的)代码.</p>
+        <p>领域特定方法的优点必须与适用性 (领域有多宽, 它是否让我们做一些有趣或有实际意义的事情) 和可扩展性 (扩展程序和领域并重用已有代码有多容易) 相权衡. 这是一种权衡, 本文的案例研究正是要帮助评估它.</p>
+        <p>因此, 我们并不主张领域特定的方法<q>更好</q>. 然而, 我们确实反对这样一种假定 (从收到的对本文草稿的评论中可见一斑): 人们总是必须追求一般的解决方案. 过早的一般化和抽象, 就像过早的优化一样, 并不是美德.</p>
+      </li>
+      <li><b>先尝试领域特定的方法</b> 在决定哪种处理效应的方法适合手头问题时, 我们提倡首先尝试专门化的解决方案 (例如DSL分解). 通常, 它是否行得通很快就会清楚; 如果行不通, 也浪费不了多少精力, 因为这种方法是如此简单.</li>
+    </ul>
+    <p>本文的结构如下. <cite>第<a href="#nondet-dsl">2</a>章</cite>描述主要的实验: 我们能否在OCaml中像在Curry中一样优雅地写出列表排列. 具体来说, <cite>第<a href="#dsl-definition">2.1</a>节</cite>引入一门有意设计得非常简单, 本质上是一阶的DSL, 它针对的是整数列表上的非确定性计算这一特定领域; <cite>第<a href="#list-permutation">2.2</a>节</cite>用它来表达列表排列. 读者可以自己看看它看起来有多好 (简单, 易懂, 接近Curry). <cite>第<a href="#smoother-embedding">2.3</a>节</cite>描述一种使DSL嵌入天衣无缝的方法. <cite>第<a href="#implementing">3</a>章</cite>讨论DSL的几种<q>标准</q>实现, 而<cite>第<a href="#sorting">4</a>章</cite>用承诺选择扩展了DSL及其实现, 并给出另一个经典的Curry例子: 慢排序. 由此可见, 把带效应的计算分解为一个一阶DSL和一个强大的元语言是可行的&mdash;&mdash;这是一个在开始时完全不明朗的结果.</p>
+    <p>我们的语言是真正领域特定的: 例如, 它没有自己的抽象机制, 也没有用于编写带效应计算的一般单子接口. 好的一面是, 这门DSL容许有用的非标准实现. <cite>第<a href="#when-monads-will-not-do">5</a>章</cite>展示了三种. 特别地, <cite>第<a href="#abstract-interpretation">5.2</a>节</cite>描述了一种抽象解释, 用来静态地估计DSL项的非确定性程度. 代码生成解释&mdash;&mdash;也就是DSL编译器&mdash;&mdash;在<cite>第<a href="#code-generation">5.3</a>节</cite>中给出.</p>
+    <p><cite>第<a href="#objections">6</a>章</cite>讨论所提出的分解方法, 回应几种常听到的反对意见. 正如我们在<cite>第<a href="#history">7</a>章</cite>中所回顾的, 主要的理论想法都早已各自为人所知, 往往已有几十年之久.</p>
+    <p>我们所有例子的源代码都可以在<a href="http://okmij.org/ftp/tagless-final/nondet/">http://okmij.org/ftp/tagless-final/nondet/</a>获得.</p>
+    <h2 id="nondet-dsl">第2章 通过DSL实现非确定性</h2>
+    <p>本章引入一门DSL, 它让我们能以与Curry中同样极其优雅的方式, 编写给定整数列表的所有排列:<pre><code>perm = foldr insert []</code></pre></p>
+    <p>这个贯穿全文的例子, 尽管相当简单 (因而易于解释和彻底考察), 却提炼了诸如机器学习 <span>[<a href="#ref36">36</a>]</span> 或临床试验的实施 <span>[<a href="#ref29">29</a>]</span> 这样大型的实际项目. 这个例子之所以有趣, 还因为它处理的是一种相当复杂的效应&mdash;&mdash;非确定性, 它很少得到原生支持. 然而, 我们能够像在专门为非确定性而设计的Curry语言中一样容易地使用非确定性. 我们手头只有OCaml, 而它看起来也许并不合适, 因为它是传值调用的, 并且没有单子语法糖.</p>
+    <p><cite>第<a href="#dsl-definition">2.1</a>节</cite>定义DSL, <cite>第<a href="#list-permutation">2.2</a>节</cite>用它写出我们的例子, <cite>第<a href="#smoother-embedding">2.3</a>节</cite>通过克服笨拙的(对某些人来说也是令人反感的)函子来打磨DSL嵌入. DSL的(标准)实现在<cite>第<a href="#implementing">3</a>章</cite>中讨论&mdash;&mdash;三种非标准实现则在<cite>第<a href="#when-monads-will-not-do">5</a>章</cite>中讨论.</p>
+    <h3 id="dsl-definition">第2.1节 DSL的定义</h3>
+    <p>我们首先设计一门语言, 其表达力恰好足以用非确定性来解决计算列表排列的问题. 我们用tagless-final风格把这门<q>领域特定</q>语言 (DSL) 嵌入到OCaml中. (除了OCaml, 我们也可以使用任何其他ML或类ML语言&mdash;&mdash;或者Scala, Haskell, Rust.) 回想一下, 在tagless-final风格中, 一门DSL是通过规定如何计算其表达式的含义来定义的 <span>[<a href="#ref24">24</a>]</span>. 含义由某个抽象类型的OCaml值来表示 (例如下面的类型<code>int_t</code>和<code>ilist_t</code>, 它们是整数表达式和整数列表表达式的语义域). 一个复合表达式的含义是通过组合其直接子表达式的含义来计算的, 也就是说, 是组合式地计算的. 因此, 一门语言是通过规定语义域类型以及其句法形式的含义计算来定义的. 这些定义通常被收集到一个签名中, 例如:<pre><code>module type NDet = sig
+  type int_t
+  val int: int -> int_t
+
+  type ilist_t
+  val nil:  ilist_t
+  val cons: int_t -> ilist_t -> ilist_t
+  val list: int list -> ilist_t
+
+  val recur:      (* recur c n lst: see text for the explanation *)
+    (int_t * ilist_t -> (unit -> ilist_t) -> ilist_t) -> ilist_t -> ilist_t ->
+    ilist_t
+
+  val fail:  ilist_t
+  val (|||): ilist_t -> ilist_t -> ilist_t
+end</code></pre></p>
+    <p>由于我们将要讨论整数列表, 我们需要整数类型<code>int_t</code>, 以及至少整数字面量. <code>1</code>是一个OCaml整数字面量, 而OCaml表达式<code>int 1</code>表示一个DSL整数字面量. 我们没有定义任何整数上的运算, 因为手头的问题并不需要它们. 它们总是可以在以后添加. 毕竟, 用新的类型和操作扩展语言的便利性正是tagless-final嵌入的长处.</p>
+    <p>我们还需要整数列表, 以及熟悉的构造子<code>nil</code>和<code>cons</code>. <code>list</code>操作把一个OCaml列表变为我们DSL中的一个列表: <code>list [1;2;3]</code> (与上面的<code>int 1</code>例子比较). 尽管每个DSL列表都可以通过<code>nil</code>和<code>cons</code>表达, 但DSL字面量列表的特殊记法很方便.</p>
+    <p>我们还需要一种递归地分析/解构列表的方式. 为此, 我们引入递归子<code>recur</code>, 它受到Gödel的System T中自然数递归子<math><mi>R</mi></math>的启发 (现代的阐述见Tait <span>[<a href="#ref39">39</a>]</span>; Tait称<math><mi>R</mi></math>为一个迭代). 与<math><mi>R</mi></math>类似, 我们的<code>recur</code>的含义由以下等式 (或者说代数恒等式) 规定:
+      <math display="block">
+        <mtable columnalign="left center right" displaystyle="true" width="100%">
+          <mtr>
+            <mtd>
+              <mphantom><mtext>(1)</mtext></mphantom>
+            </mtd>
+            <mtd>
+              <mtable columnalign="right center left">
+                <mtr>
+                  <mtd>
+                    <mrow><mi mathvariant="sans-serif">recur</mi><mspace width="1ex"/><mi>c</mi><mspace width="1ex"/><mi>n</mi><mspace width="1ex"/><mi mathvariant="sans-serif">nil</mi></mrow>
+                  </mtd>
+                  <mtd><mo>&equiv;</mo></mtd>
+                  <mtd><mi>n</mi></mtd>
+                </mtr>
+                <mtr>
+                  <mtd>
+                    <mrow><mi mathvariant="sans-serif">recur</mi><mspace width="1ex"/><mi>c</mi><mspace width="1ex"/><mi>n</mi><mspace width="1ex"/>
+                      <mrow><mo stretchy="false">(</mo>
+                        <mrow><mi mathvariant="sans-serif">cons</mi><mspace width="1ex"/><mi>h</mi><mspace width="1ex"/><mi>t</mi></mrow>
+                        <mo stretchy="false">)</mo></mrow>
+                    </mrow>
+                  </mtd>
+                  <mtd><mo>&equiv;</mo></mtd>
+                  <mtd>
+                    <mrow><mi>c</mi><mspace width="1ex"/>
+                      <mrow><mo stretchy="false">(</mo>
+                        <mrow><mi>h</mi><mo>,</mo><mi>t</mi></mrow>
+                        <mo stretchy="false">)</mo></mrow>
+                      <mspace width="1ex"/>
+                      <mrow><mo stretchy="false">(</mo>
+                        <mrow><mi mathvariant="bold">fun</mi><mspace width="1ex"/>
+                          <mrow><mo stretchy="false">(</mo><mo stretchy="false">)</mo></mrow>
+                          <mspace width="1ex"/><mo>&rarr;</mo><mspace width="1ex"/>
+                          <mrow><mi mathvariant="sans-serif">recur</mi><mspace width="1ex"/><mi>c</mi><mspace width="1ex"/><mi>n</mi><mspace width="1ex"/><mi>t</mi></mrow>
+                        </mrow>
+                        <mo stretchy="false">)</mo></mrow>
+                    </mrow>
+                  </mtd>
+                </mtr>
+              </mtable>
+            </mtd>
+            <mtd><mtext>(1)</mtext></mtd>
+          </mtr>
+        </mtable>
+      </math>
+    </p>
+    <p>就像在中学代数里一样, 一个恒等式表明, 由<math><mo>&equiv;</mo></math>符号连接的两个项应被视为<q>相同</q>的. 如果一个恒等式包含变量 (例如上面的<math><mi>c</mi></math>, <math><mi>n</mi></math>等&mdash;&mdash;用数学字体排版), 那么它应当对所有实例化都成立, 即把变量替换为适当类型的项. 可以打赌, (1) 中可见的thunk <math><mrow><mi mathvariant="bold">fun</mi><mspace width="1ex"/><mrow><mo stretchy="false">(</mo><mo stretchy="false">)</mo></mrow><mspace width="1ex"/><mo>&rarr;</mo><mspace width="1ex"/><mo>&hellip;</mo></mrow></math>并不存在于Gödel对<math><mi>R</mi></math>的表述中. 我们为什么在<code>recur</code>中引入它, 将在下一节中变得清楚.</p>
+    <p>最后, <code>NDet</code>签名定义了非确定性的操作: 失败和二元选择. 具体地说, <code>l1 ||| l2</code>表示在两个列表<code>l1</code>和<code>l2</code>之间的一个非确定性选择. 为了确保操作<code>l1 ||| l2</code>和<code>fail</code>, 无论它们最终如何实现, 都符合关于非确定性选择和失败的直觉, 我们施加以下恒等式:
+      <math display="block">
+        <mtable columnalign="left center right" displaystyle="true" width="100%">
+          <mtr>
+            <mtd>
+              <mphantom><mtext>(2)</mtext></mphantom>
+            </mtd>
+            <mtd>
+              <mtable columnalign="right center left">
+                <mtr>
+                  <mtd>
+                    <mrow><mi mathvariant="sans-serif">cons</mi><mspace width="1ex"/><mi>x</mi><mspace width="1ex"/><mi mathvariant="sans-serif">fail</mi></mrow>
+                  </mtd>
+                  <mtd><mo>&equiv;</mo></mtd>
+                  <mtd><mi mathvariant="sans-serif">fail</mi></mtd>
+                </mtr>
+                <mtr>
+                  <mtd>
+                    <mrow><mi mathvariant="sans-serif">cons</mi><mspace width="1ex"/><mi>x</mi><mspace width="1ex"/>
+                      <mrow><mo stretchy="false">(</mo>
+                        <mrow>
+                          <msub><mi>l</mi><mn>1</mn></msub>
+                          <mo>|||</mo>
+                          <msub><mi>l</mi><mn>2</mn></msub>
+                        </mrow>
+                        <mo stretchy="false">)</mo></mrow>
+                    </mrow>
+                  </mtd>
+                  <mtd><mo>&equiv;</mo></mtd>
+                  <mtd>
+                    <mrow>
+                      <mrow><mi mathvariant="sans-serif">cons</mi><mspace width="1ex"/><mi>x</mi><mspace width="1ex"/>
+                        <msub><mi>l</mi><mn>1</mn></msub>
+                      </mrow>
+                      <mo>|||</mo>
+                      <mrow><mi mathvariant="sans-serif">cons</mi><mspace width="1ex"/><mi>x</mi><mspace width="1ex"/>
+                        <msub><mi>l</mi><mn>2</mn></msub>
+                      </mrow>
+                    </mrow>
+                  </mtd>
+                </mtr>
+                <mtr>
+                  <mtd>
+                    <mrow><mi mathvariant="sans-serif">recur</mi><mspace width="1ex"/><mi>c</mi><mspace width="1ex"/><mi>n</mi><mspace width="1ex"/><mi mathvariant="sans-serif">fail</mi></mrow>
+                  </mtd>
+                  <mtd><mo>&equiv;</mo></mtd>
+                  <mtd><mi mathvariant="sans-serif">fail</mi></mtd>
+                </mtr>
+                <mtr>
+                  <mtd>
+                    <mrow><mi mathvariant="sans-serif">recur</mi><mspace width="1ex"/><mi>c</mi><mspace width="1ex"/><mi>n</mi><mspace width="1ex"/>
+                      <mrow><mo stretchy="false">(</mo>
+                        <mrow>
+                          <msub><mi>l</mi><mn>1</mn></msub>
+                          <mo>|||</mo>
+                          <msub><mi>l</mi><mn>2</mn></msub>
+                        </mrow>
+                        <mo stretchy="false">)</mo></mrow>
+                    </mrow>
+                  </mtd>
+                  <mtd><mo>&equiv;</mo></mtd>
+                  <mtd>
+                    <mrow>
+                      <mrow><mi mathvariant="sans-serif">recur</mi><mspace width="1ex"/><mi>c</mi><mspace width="1ex"/><mi>n</mi><mspace width="1ex"/>
+                        <msub><mi>l</mi><mn>1</mn></msub>
+                      </mrow>
+                      <mo>|||</mo>
+                      <mrow><mi mathvariant="sans-serif">recur</mi><mspace width="1ex"/><mi>c</mi><mspace width="1ex"/><mi>n</mi><mspace width="1ex"/>
+                        <msub><mi>l</mi><mn>2</mn></msub>
+                      </mrow>
+                    </mrow>
+                  </mtd>
+                </mtr>
+                <mtr>
+                  <mtd>
+                    <mrow>
+                      <mrow><mo stretchy="false">(</mo>
+                        <mrow><mi>x</mi><mo>|||</mo><mi>y</mi></mrow>
+                        <mo stretchy="false">)</mo></mrow>
+                      <mo>|||</mo><mi>z</mi></mrow>
+                  </mtd>
+                  <mtd><mo>&equiv;</mo></mtd>
+                  <mtd>
+                    <mrow><mi>x</mi><mo>|||</mo>
+                      <mrow><mo stretchy="false">(</mo>
+                        <mrow><mi>y</mi><mo>|||</mo><mi>z</mi></mrow>
+                        <mo stretchy="false">)</mo></mrow>
+                    </mrow>
+                  </mtd>
+                </mtr>
+              </mtable>
+            </mtd>
+            <mtd><mtext>(2)</mtext></mtd>
+          </mtr>
+        </mtable>
+      </math>
+    </p>
+    <p>任何<code>NDet</code>的实现都应当验证上述恒等式在该实现中成立. 在OCaml中, 我们无法机械地检查这种满足性; 除了在注释中之外, 我们甚至无法把这些恒等式附加到签名上. Wirsing的综述 <span>[<a href="#ref43">43</a>]</span> 列举了许多确实会验证等式规约之满足性的系统.</p>
+    <p>细心的读者可能会觉得有些不对劲: <code>NDet</code> DSL看起来一点也不像一门函数式语言. 它没有函数类型 (只有整数和整数列表), 因此也没有构造甚至应用函数的操作. <code>NDet</code><em>不是</em>一个lambda演算. 这样一门平凡的语言能有多大用处? 另一方面, 从其第一个参数的类型来看, <code>recur</code>难道不是一个高阶函数吗? 请暂且按捺住你的疑惑.</p>
+    <div class="exercise" id="ex-1"><b>练习1. </b>当人们听到递归地解构一个列表时, 很可能会首先想到<code>foldr</code>. 然而出于某种原因, 我们引入了相对冷僻的<code>recur</code>. 你能猜一猜我们为什么这样做吗? <code>recur</code>与<code>foldr</code>有什么关系?</div>
+    <div class="exercise" id="ex-2"><b>练习2. </b>为我们DSL的值和表达式定义不同的类型有意义吗? 这种分离可能带来什么好处?</div>
+    <div class="exercise" id="ex-3"><b>练习3. </b>签名<code>NDet</code>不是代数的 (为什么?). 你会如何刻画它?</div>
+    <div class="exercise" id="ex-4"><b>练习4. </b>恒等式 (2) 绝不是非确定性的完整等式规约. 还可以向 (2) 中添加哪些关于<code>fail</code>和<code>|||</code>的恒等式?</div>
+    <h3 id="list-permutation">第2.2节 非确定性地排列列表</h3>
+    <p>无论我们的<code>NDet</code> DSL多么孱弱, 它都足以完成手头的任务. 我们现在用它像在Curry中一样优雅地写出列表排列. 作为参考, 以下是Curry标准库中的排列代码:<pre><code>insert x [] = [x]
+insert x (y:ys) = (x:y:ys) ? (y:insert x ys)
+
+perm = foldr insert []</code></pre></p>
+    <p>为了在<code>NDet</code> DSL中实现这段代码, 我们首先处理非确定性的列表插入: <code>insert x lst</code>要把元素<code>x</code>插入到<code>lst</code>中的<em>某处</em>, 并返回扩展后的列表. 也就是说, 它把<code>x</code>插入到<code>lst</code>的前端, 或者<code>lst</code>的第一个元素之后, 或者<code>lst</code>的第二个元素之后, 等等. 这个算法可以归纳地表述, 因而可以归纳地实现: <code>insert x lst</code>要么把<code>x</code>插入到<code>lst</code>的前端, 要么插入到<code>lst</code>之内, 即其尾部的某处. 计算列表排列现在就完成了. 以下是用<code>NDet</code> DSL写成的完整代码, 其中还包括一个简单的测试. {原注: 随附的代码包含多得多的(回归)测试.}<pre><code>module Perm(S:NDet) = struct
+  open S
+
+  (* val foldr: (int_t -> ilist_t -> ilist_t) -> ilist_t -> ilist_t -> ilist_t *)
+  let foldr c = recur (fun (h,_) r -> c h (r ()))
+
+  let insert x =
+   recur (fun (h,t) inserted -> cons x (cons h t) ||| cons h (inserted ()))
+         (cons x nil)
+
+  let perm = foldr insert nil
+  let test1 = perm (list [1;2;3])
+end</code></pre></p>
+    <p>诸如<code>recur</code>, <code>cons</code>, <code>nil</code>等DSL原语都定义在签名<code>NDet</code>的实现<code>S</code>中. 这段代码不依赖于任何特定的实现, 因此实现被抽象为一个参数<code>S</code>. 所以, DSL代码通常表示为一个OCaml函子, 以DSL的实现为参数 (还有更好看的表示, 请等到<cite>第<a href="#smoother-embedding">2.3</a>节</cite>). 由于<code>NDet</code>只提供了<code>recur</code>而没有<code>foldr</code>, 我们首先得实现后者 (预期推断出的类型写在注释中). 实现是直接的. <code>insert</code>同样是直接的, 它与Curry代码如出一辙 (只需记住, 非确定性选择运算符在Curry中写作<code>?</code>, 在我们的代码中写作<code>|||</code>). 代码保持这样一个不变式: 表示<code>insert</code>递归调用的<code>inserted ()</code>是一个表达式, 它返回恰好在某处插入了一个<code>x</code>的列表. 同样的不变式对Curry代码也成立.</p>
+    <p>尽管我们的代码看起来像Curry代码, 而且极其简单, 但它有些古怪之处. 我们说过<code>NDet</code>没有函数: 没有函数类型, 没有办法创建或应用函数. 那么<code>insert</code>是什么? <code>foldr</code>难道不是一个高阶函数吗? 它们是函数&mdash;&mdash;但它们是<em>元语言</em>中的函数, 而不是<code>NDet</code>中的函数. 我们使用OCaml的高阶设施来构造一阶的DSL表达式. OCaml真正充当了DSL的预处理器; 因此<code>insert</code>是一个<q>宏</q>. 于是, 我们的代码是一个平凡的非确定性DSL与一个表达力非常强的高阶<q>宏</q>系统的结合. {原注: 我想起一个老笑话: <q>C的强大威力大多来自于拥有一个强大的预处理器. 这个预处理器叫作程序员.</q> <span>[<a href="#ref30">30</a>]</span>.} 此外, DSL求值与<q>宏展开</q>像协程一样运行. 这并非闻所未闻: 毕竟, 协程最初就是作为Cobol编译器各阶段之间的通信机制而被发明的 <span>[<a href="#ref9">9</a>]</span>. 基于lambda演算的<q>元语言</q>与嵌入的<q>带效应</q>语言之间的协程交替, 正是Reynolds的Idealized Algol <span>[<a href="#ref34">34</a>]</span> 和Moggi的计算演算 <span>[<a href="#ref28">28</a>]</span> 的精髓所在.</p>
+    <p>为了更好地感受<q>宏展开</q>, 同时也为了对DSL建立信心, 值得做一个简单的练习: 确定应当与<code>perm (list [1;2;3])</code>相等的DSL项. 下面我们完成练习的一部分, 推导出<code>insert (int 1) (list [2;3])</code>的恒等式. 为了可读性, 我们把像<code>int 1</code>这样的DSL项写作<math><mover><mn>1</mn><mo>&OverBar;</mo></mover></math>, 把像<code>cons (int 2) (cons (int 3) nil)</code>这样的DSL列表字面量写作<math><mover><mrow><mo stretchy="false">[</mo><mrow><mn>2</mn><mo>;</mo><mn>3</mn></mrow><mo stretchy="false">]</mo></mrow><mo>&OverBar;</mo></mover></math>.
+      <math display="block">
+        <mtable columnalign="left">
+          <mtr>
+            <mtd>
+              <mrow><mi mathvariant="sans-serif">insert</mi><mspace width="1ex"/>
+                <mover><mn>1</mn><mo>&OverBar;</mo></mover>
+                <mspace width="1ex"/>
+                <mover>
+                  <mrow><mo stretchy="false">[</mo>
+                    <mrow><mn>2</mn><mo>;</mo><mn>3</mn></mrow>
+                    <mo stretchy="false">]</mo></mrow>
+                  <mo>&OverBar;</mo></mover>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mo>&equiv;</mo><mtext mathvariant="italic">&nbsp;(* inlining definitions: &quot;macro-expansion&quot; *)</mtext></mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mi mathvariant="sans-serif">recur</mi><mspace width="1ex"/>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow><mi mathvariant="bold">fun</mi><mspace width="1ex"/>
+                    <mrow><mo stretchy="false">(</mo>
+                      <mrow><mi mathvariant="sans-serif">h</mi><mo>,</mo><mi mathvariant="sans-serif">t</mi></mrow>
+                      <mo stretchy="false">)</mo></mrow>
+                    <mspace width="1ex"/><mi mathvariant="sans-serif">inserted</mi><mspace width="1ex"/><mo>&rarr;</mo><mspace width="1ex"/>
+                    <mrow>
+                      <mrow><mi mathvariant="sans-serif">cons</mi><mspace width="1ex"/>
+                        <mover><mn>1</mn><mo>&OverBar;</mo></mover>
+                        <mspace width="1ex"/>
+                        <mrow><mo stretchy="false">(</mo>
+                          <mrow><mi mathvariant="sans-serif">cons</mi><mspace width="1ex"/><mi mathvariant="sans-serif">h</mi><mspace width="1ex"/><mi mathvariant="sans-serif">t</mi></mrow>
+                          <mo stretchy="false">)</mo></mrow>
+                      </mrow>
+                      <mo>|||</mo>
+                      <mrow><mi mathvariant="sans-serif">cons</mi><mspace width="1ex"/><mi mathvariant="sans-serif">h</mi><mspace width="1ex"/>
+                        <mrow><mo stretchy="false">(</mo>
+                          <mrow><mi mathvariant="sans-serif">inserted</mi><mspace width="1ex"/>
+                            <mrow><mo stretchy="false">(</mo><mo stretchy="false">)</mo></mrow>
+                          </mrow>
+                          <mo stretchy="false">)</mo></mrow>
+                      </mrow>
+                    </mrow>
+                  </mrow>
+                  <mo stretchy="false">)</mo></mrow>
+                <mspace width="1ex"/>
+                <mover>
+                  <mrow><mo stretchy="false">[</mo><mn>1</mn><mo stretchy="false">]</mo></mrow>
+                  <mo>&OverBar;</mo></mover>
+                <mspace width="1ex"/>
+                <mover>
+                  <mrow><mo stretchy="false">[</mo>
+                    <mrow><mn>2</mn><mo>;</mo><mn>3</mn></mrow>
+                    <mo stretchy="false">]</mo></mrow>
+                  <mo>&OverBar;</mo></mover>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mo>&equiv;</mo><mtext mathvariant="italic">&nbsp;(* identities (1) *)</mtext></mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow><mi mathvariant="bold">fun</mi><mspace width="1ex"/>
+                    <mrow><mo stretchy="false">(</mo>
+                      <mrow><mi mathvariant="sans-serif">h</mi><mo>,</mo><mi mathvariant="sans-serif">t</mi></mrow>
+                      <mo stretchy="false">)</mo></mrow>
+                    <mspace width="1ex"/><mi mathvariant="sans-serif">inserted</mi><mspace width="1ex"/><mo>&rarr;</mo><mspace width="1ex"/>
+                    <mrow>
+                      <mrow><mi mathvariant="sans-serif">cons</mi><mspace width="1ex"/>
+                        <mover><mn>1</mn><mo>&OverBar;</mo></mover>
+                        <mspace width="1ex"/>
+                        <mrow><mo stretchy="false">(</mo>
+                          <mrow><mi mathvariant="sans-serif">cons</mi><mspace width="1ex"/><mi mathvariant="sans-serif">h</mi><mspace width="1ex"/><mi mathvariant="sans-serif">t</mi></mrow>
+                          <mo stretchy="false">)</mo></mrow>
+                      </mrow>
+                      <mo>|||</mo>
+                      <mrow><mi mathvariant="sans-serif">cons</mi><mspace width="1ex"/><mi mathvariant="sans-serif">h</mi><mspace width="1ex"/>
+                        <mrow><mo stretchy="false">(</mo>
+                          <mrow><mi mathvariant="sans-serif">inserted</mi><mspace width="1ex"/>
+                            <mrow><mo stretchy="false">(</mo><mo stretchy="false">)</mo></mrow>
+                          </mrow>
+                          <mo stretchy="false">)</mo></mrow>
+                      </mrow>
+                    </mrow>
+                  </mrow>
+                  <mo stretchy="false">)</mo></mrow>
+                <mspace width="1ex"/>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow>
+                    <mover><mn>2</mn><mo>&OverBar;</mo></mover>
+                    <mo>,</mo>
+                    <mover>
+                      <mrow><mo stretchy="false">[</mo><mn>3</mn><mo stretchy="false">]</mo></mrow>
+                      <mo>&OverBar;</mo></mover>
+                  </mrow>
+                  <mo stretchy="false">)</mo></mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mspace width="2em"/>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow><mi mathvariant="bold">fun</mi><mspace width="1ex"/>
+                    <mrow><mo stretchy="false">(</mo><mo stretchy="false">)</mo></mrow>
+                    <mspace width="1ex"/><mo>&rarr;</mo><mspace width="1ex"/>
+                    <mrow><mi mathvariant="sans-serif">recur</mi><mspace width="1ex"/>
+                      <mrow><mo stretchy="false">(</mo>
+                        <mrow><mi mathvariant="bold">fun</mi><mspace width="1ex"/>
+                          <mrow><mo stretchy="false">(</mo>
+                            <mrow><mi mathvariant="sans-serif">h</mi><mo>,</mo><mi mathvariant="sans-serif">t</mi></mrow>
+                            <mo stretchy="false">)</mo></mrow>
+                          <mspace width="1ex"/><mi mathvariant="sans-serif">inserted</mi><mspace width="1ex"/><mo>&rarr;</mo><mspace width="1ex"/><mo>&hellip;</mo></mrow>
+                        <mo stretchy="false">)</mo></mrow>
+                      <mspace width="1ex"/>
+                      <mover>
+                        <mrow><mo stretchy="false">[</mo><mn>1</mn><mo stretchy="false">]</mo></mrow>
+                        <mo>&OverBar;</mo></mover>
+                      <mspace width="1ex"/>
+                      <mover>
+                        <mrow><mo stretchy="false">[</mo><mn>3</mn><mo stretchy="false">]</mo></mrow>
+                        <mo>&OverBar;</mo></mover>
+                    </mrow>
+                  </mrow>
+                  <mo stretchy="false">)</mo></mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mo>&equiv;</mo><mtext mathvariant="italic">&nbsp;(* substitution of values *)</mtext></mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow>
+                <mrow><mi mathvariant="sans-serif">cons</mi><mspace width="1ex"/>
+                  <mover><mn>1</mn><mo>&OverBar;</mo></mover>
+                  <mspace width="1ex"/>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow><mi mathvariant="sans-serif">cons</mi><mspace width="1ex"/>
+                      <mover><mn>2</mn><mo>&OverBar;</mo></mover>
+                      <mspace width="1ex"/>
+                      <mover>
+                        <mrow><mo stretchy="false">[</mo><mn>3</mn><mo stretchy="false">]</mo></mrow>
+                        <mo>&OverBar;</mo></mover>
+                    </mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                </mrow>
+                <mo>|||</mo>
+                <mrow><mi mathvariant="sans-serif">cons</mi><mspace width="1ex"/>
+                  <mover><mn>2</mn><mo>&OverBar;</mo></mover>
+                  <mspace width="1ex"/>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow><mi mathvariant="sans-serif">recur</mi><mspace width="1ex"/>
+                      <mrow><mo stretchy="false">(</mo>
+                        <mrow><mi mathvariant="bold">fun</mi><mspace width="1ex"/>
+                          <mrow><mo stretchy="false">(</mo>
+                            <mrow><mi mathvariant="sans-serif">h</mi><mo>,</mo><mi mathvariant="sans-serif">t</mi></mrow>
+                            <mo stretchy="false">)</mo></mrow>
+                          <mspace width="1ex"/><mi mathvariant="sans-serif">inserted</mi><mspace width="1ex"/><mo>&rarr;</mo><mspace width="1ex"/><mo>&hellip;</mo></mrow>
+                        <mo stretchy="false">)</mo></mrow>
+                      <mspace width="1ex"/>
+                      <mover>
+                        <mrow><mo stretchy="false">[</mo><mn>1</mn><mo stretchy="false">]</mo></mrow>
+                        <mo>&OverBar;</mo></mover>
+                      <mspace width="1ex"/>
+                      <mover>
+                        <mrow><mo stretchy="false">[</mo><mn>3</mn><mo stretchy="false">]</mo></mrow>
+                        <mo>&OverBar;</mo></mover>
+                    </mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                </mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mo>&equiv;</mo><mtext mathvariant="italic">&nbsp;(* convention for the literal lists *)</mtext></mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow>
+                <mover>
+                  <mrow><mo stretchy="false">[</mo>
+                    <mrow><mn>1</mn><mo>;</mo><mn>2</mn><mo>;</mo><mn>3</mn></mrow>
+                    <mo stretchy="false">]</mo></mrow>
+                  <mo>&OverBar;</mo></mover>
+                <mo>|||</mo>
+                <mrow><mi mathvariant="sans-serif">cons</mi><mspace width="1ex"/>
+                  <mover><mn>2</mn><mo>&OverBar;</mo></mover>
+                  <mspace width="1ex"/>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow><mi mathvariant="sans-serif">recur</mi><mspace width="1ex"/>
+                      <mrow><mo stretchy="false">(</mo>
+                        <mrow><mi mathvariant="bold">fun</mi><mspace width="1ex"/>
+                          <mrow><mo stretchy="false">(</mo>
+                            <mrow><mi mathvariant="sans-serif">h</mi><mo>,</mo><mi mathvariant="sans-serif">t</mi></mrow>
+                            <mo stretchy="false">)</mo></mrow>
+                          <mspace width="1ex"/><mi mathvariant="sans-serif">inserted</mi><mspace width="1ex"/><mo>&rarr;</mo><mspace width="1ex"/><mo>&hellip;</mo></mrow>
+                        <mo stretchy="false">)</mo></mrow>
+                      <mspace width="1ex"/>
+                      <mover>
+                        <mrow><mo stretchy="false">[</mo><mn>1</mn><mo stretchy="false">]</mo></mrow>
+                        <mo>&OverBar;</mo></mover>
+                      <mspace width="1ex"/>
+                      <mover>
+                        <mrow><mo stretchy="false">[</mo><mn>3</mn><mo stretchy="false">]</mo></mrow>
+                        <mo>&OverBar;</mo></mover>
+                    </mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                </mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mo>&equiv;</mo><mtext mathvariant="italic">&nbsp;(* once again identities (1) *)</mtext></mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow>
+                <mover>
+                  <mrow><mo stretchy="false">[</mo>
+                    <mrow><mn>1</mn><mo>;</mo><mn>2</mn><mo>;</mo><mn>3</mn></mrow>
+                    <mo stretchy="false">]</mo></mrow>
+                  <mo>&OverBar;</mo></mover>
+                <mo>|||</mo>
+                <mrow><mi mathvariant="sans-serif">cons</mi><mspace width="1ex"/>
+                  <mover><mn>2</mn><mo>&OverBar;</mo></mover>
+                  <mspace width="1ex"/>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow>
+                      <mrow><mi mathvariant="sans-serif">cons</mi><mspace width="1ex"/>
+                        <mover><mn>1</mn><mo>&OverBar;</mo></mover>
+                        <mspace width="1ex"/>
+                        <mrow><mo stretchy="false">(</mo>
+                          <mrow><mi mathvariant="sans-serif">cons</mi><mspace width="1ex"/>
+                            <mover><mn>3</mn><mo>&OverBar;</mo></mover>
+                            <mspace width="1ex"/>
+                            <mover>
+                              <mrow><mo stretchy="false">[</mo>
+                                <mrow/>
+                                <mo stretchy="false">]</mo></mrow>
+                              <mo>&OverBar;</mo></mover>
+                          </mrow>
+                          <mo stretchy="false">)</mo></mrow>
+                      </mrow>
+                      <mo>|||</mo>
+                      <mrow><mi mathvariant="sans-serif">cons</mi><mspace width="1ex"/>
+                        <mover><mn>3</mn><mo>&OverBar;</mo></mover>
+                        <mspace width="1ex"/>
+                        <mrow><mo stretchy="false">(</mo>
+                          <mrow><mi mathvariant="sans-serif">recur</mi><mspace width="1ex"/>
+                            <mrow><mo stretchy="false">(</mo>
+                              <mrow><mi mathvariant="bold">fun</mi><mspace width="1ex"/>
+                                <mrow><mo stretchy="false">(</mo>
+                                  <mrow><mi mathvariant="sans-serif">h</mi><mo>,</mo><mi mathvariant="sans-serif">t</mi></mrow>
+                                  <mo stretchy="false">)</mo></mrow>
+                                <mspace width="1ex"/><mi mathvariant="sans-serif">inserted</mi><mspace width="1ex"/><mo>&rarr;</mo><mspace width="1ex"/><mo>&hellip;</mo></mrow>
+                              <mo stretchy="false">)</mo></mrow>
+                            <mspace width="1ex"/>
+                            <mover>
+                              <mrow><mo stretchy="false">[</mo><mn>1</mn><mo stretchy="false">]</mo></mrow>
+                              <mo>&OverBar;</mo></mover>
+                            <mspace width="1ex"/>
+                            <mover>
+                              <mrow><mo stretchy="false">[</mo>
+                                <mrow/>
+                                <mo stretchy="false">]</mo></mrow>
+                              <mo>&OverBar;</mo></mover>
+                          </mrow>
+                          <mo stretchy="false">)</mo></mrow>
+                      </mrow>
+                    </mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                </mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mo>&equiv;</mo><mtext mathvariant="italic">&nbsp;(* and again *)</mtext></mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow>
+                <mover>
+                  <mrow><mo stretchy="false">[</mo>
+                    <mrow><mn>1</mn><mo>;</mo><mn>2</mn><mo>;</mo><mn>3</mn></mrow>
+                    <mo stretchy="false">]</mo></mrow>
+                  <mo>&OverBar;</mo></mover>
+                <mo>|||</mo>
+                <mrow><mi mathvariant="sans-serif">cons</mi><mspace width="1ex"/>
+                  <mover><mn>2</mn><mo>&OverBar;</mo></mover>
+                  <mspace width="1ex"/>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow>
+                      <mover>
+                        <mrow><mo stretchy="false">[</mo>
+                          <mrow><mn>1</mn><mo>;</mo><mn>3</mn></mrow>
+                          <mo stretchy="false">]</mo></mrow>
+                        <mo>&OverBar;</mo></mover>
+                      <mo>|||</mo>
+                      <mover>
+                        <mrow><mo stretchy="false">[</mo>
+                          <mrow><mn>3</mn><mo>;</mo><mn>1</mn></mrow>
+                          <mo stretchy="false">]</mo></mrow>
+                        <mo>&OverBar;</mo></mover>
+                    </mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                </mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mo>&equiv;</mo><mtext mathvariant="italic">&nbsp;(* identities (2) *)</mtext></mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow>
+                <mover>
+                  <mrow><mo stretchy="false">[</mo>
+                    <mrow><mn>1</mn><mo>;</mo><mn>2</mn><mo>;</mo><mn>3</mn></mrow>
+                    <mo stretchy="false">]</mo></mrow>
+                  <mo>&OverBar;</mo></mover>
+                <mo>|||</mo>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow>
+                    <mover>
+                      <mrow><mo stretchy="false">[</mo>
+                        <mrow><mn>2</mn><mo>;</mo><mn>1</mn><mo>;</mo><mn>3</mn></mrow>
+                        <mo stretchy="false">]</mo></mrow>
+                      <mo>&OverBar;</mo></mover>
+                    <mo>|||</mo>
+                    <mover>
+                      <mrow><mo stretchy="false">[</mo>
+                        <mrow><mn>2</mn><mo>;</mo><mn>3</mn><mo>;</mo><mn>1</mn></mrow>
+                        <mo stretchy="false">]</mo></mrow>
+                      <mo>&OverBar;</mo></mover>
+                  </mrow>
+                  <mo stretchy="false">)</mo></mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+    </p>
+    <p>这些恒等式在<code>NDet</code>的任何实现中都应当成立. 因此, 无论实现如何, <math><mrow><mi mathvariant="sans-serif">insert</mi><mspace width="1ex"/><mover><mn>1</mn><mo>&OverBar;</mo></mover><mspace width="1ex"/><mover><mrow><mo stretchy="false">[</mo><mrow><mn>2</mn><mo>;</mo><mn>3</mn></mrow><mo stretchy="false">]</mo></mrow><mo>&OverBar;</mo></mover></mrow></math>都应当相当于在<math><mover><mrow><mo stretchy="false">[</mo><mrow><mn>1</mn><mo>;</mo><mn>2</mn><mo>;</mo><mn>3</mn></mrow><mo stretchy="false">]</mo></mrow><mo>&OverBar;</mo></mover></math>, <math><mover><mrow><mo stretchy="false">[</mo><mrow><mn>2</mn><mo>;</mo><mn>1</mn><mo>;</mo><mn>3</mn></mrow><mo stretchy="false">]</mo></mrow><mo>&OverBar;</mo></mover></math>和<math><mover><mrow><mo stretchy="false">[</mo><mrow><mn>2</mn><mo>;</mo><mn>3</mn><mo>;</mo><mn>1</mn></mrow><mo stretchy="false">]</mo></mrow><mo>&OverBar;</mo></mover></math>之间的选择, 这与我们的直觉完全一致.</p>
+    <p>我们用<math><mo>&equiv;</mo></math>表示包含恒等式 (1) 和 (2), 并且在把OCaml值代入OCaml lambda项的替换下封闭的最小等价关系. 换言之, <math><mo>&equiv;</mo></math>包含了作为普通OCaml传值调用求值而进行的<q>宏展开</q>. (1) 中的thunk <math><mrow><mi mathvariant="bold">fun</mi><mspace width="1ex"/><mrow><mo stretchy="false">(</mo><mo stretchy="false">)</mo></mrow><mspace width="1ex"/><mo>&rarr;</mo><mspace width="1ex"/><mrow><mi mathvariant="sans-serif">recur</mi><mspace width="1ex"/><mi>c</mi><mspace width="1ex"/><mi>n</mi><mspace width="1ex"/><mi>t</mi></mrow></mrow></math>恰恰是为了这种值替换才需要的.</p>
+    <div class="exercise" id="ex-5"><b>练习5. </b>完成这个练习, 推导出<code>perm (list [1;2;3])</code>.</div>
+    <h3 id="smoother-embedding">第2.3节 更顺畅的DSL嵌入</h3>
+    <p>人们常常抱怨, 把DSL表达式写成函子很麻烦. 但还有其他方式, 可以把DSL代码融入常规的OCaml之中. 结果看起来颇像Scala中的Lightweight Modular Staging (LMS) <span>[<a href="#ref35">35</a>]</span>&mdash;&mdash;这是一个元编程和DSL嵌入框架, 已被用于<q>工业级</q>的DSL.</p>
+    <p>作为热身, 让我们取一个特定的DSL实现, 例如将在<cite>第<a href="#implementing">3</a>章</cite>中描述的<code>NDetL</code>. 这次我们不用任何函子, 而是把<code>perm</code>写成一个普通的OCaml函数:<pre><code>let perm : int list -> int list list = fun l ->
+  let open NDetL in
+  let foldr c = recur (fun (h,_) r -> c h (r ())) in
+  let insert x =
+   recur (fun (h,t) r -> cons x (cons h t) ||| cons h (r ())) (cons x nil)
+  in foldr insert nil (list l)</code></pre></p>
+    <p>这个<code>perm</code>确实是一个普通的OCaml函数, 可以这样应用: <code>perm [1;2;3]</code>.</p>
+    <p>现在我们对DSL实现进行抽象. 首先, 我们向<code>NDet</code>添加观察操作, 以便我们可以<em>泛型地</em>从<code>perm</code>计算的结果中提取排列选择的列表. (有人可能会认为, 这样一个<code>run</code>操作本应是<code>NDet</code>的一部分. 另一方面, 我们将展示<code>NDet</code>的一些非标准解释, 它们的结果不是排列列表, 而是对所生成代码的静态分析.)<pre><code>module type NDetO = sig
+  include NDet
+  val run : ilist_t -> int list list
+end</code></pre></p>
+    <p>排列函数将把DSL实现作为(第一级)模块参数接收: {原注: 优先级低的右结合中缀运算符<code>@@</code>就是应用: <code>f @@ x + 1</code>与<code>f (x + 1)</code>相同, 但避免了括号. 这个运算符相当于Haskell中的<code>$</code>.}<pre><code>let perm : (module NDetO) -> int list -> int list list = fun (module S:NDetO) l ->
+  let open S in
+  let foldr c = recur (fun (h,_) r -> c h (r ())) in
+  let insert x =
+   recur (fun (h,t) r -> cons x (cons h t) ||| cons h (r ())) (cons x nil)
+  in run @@ foldr insert nil (list l)</code></pre></p>
+    <p>模块隐式参数 <span>[<a href="#ref42">42</a>]</span> 甚至可以省去我们显式传递<code>NDet</code>实现的麻烦. DSL变得方便了: DSL原语看起来就像普通的OCaml操作, 但可以通过它们的类型加以区分. 除了第一级模块, 我们也可以使用普通的记录. 因此, 我们的方法很容易应用于其他ML(或类ML)语言.</p>
+    <h2 id="implementing">第3章 实现非确定性</h2>
+    <p>为了运行<code>Perm</code>代码, 我们需要<code>NDet</code>签名的一个实现. 这样的实现有很多, 即便在本文中也是如此 (见本章末尾的练习, 以及<cite>第<a href="#when-monads-will-not-do">5</a>章</cite>). 我们从<q>成功列表</q>开始, 它是最为人熟悉的非确定性模型, 早在1950年代就已由Rabin和Scott设想出来 <span>[<a href="#ref33">33</a>]</span>. 这个模型也被称为<q>列表单子</q>; 然而正如我们很快就会看到的, 我们的代码并没有在完全一般的意义上使用这个单子. <cite>第<a href="#when-monads-will-not-do">5</a>章</cite>中的<code>NDet</code>实现根本无法表达为单子, 原因将在那里解释.</p>
+    <p>在这个列表实现 (称为<code>NDetL</code>) 中, <code>ilist_t</code>是一个列表DSL表达式可能产生的所有选择的列表:<pre><code>type int_t = int
+type ilist_t = int list list</code></pre></p>
+    <p>我们讨论的是OCaml列表, 它们是有限的和<q>急切</q>的. 一般而言, 就性能来说这并不是最好的选择; 然而, 这种实现非常契合我们贯穿全文的例子, 即计算所有可能的排列选择的列表. (我们还将多次遇到这种一般性与专门化之间的相互作用.) 再说一次, 我们只对整数列表上的非确定性计算感兴趣; DSL整数总是确定性的, 因此可以表示为普通的OCaml <code>int</code>. 总而言之, <code>NDetL</code>实现如下:<pre><code>module NDetL = struct
+  type int_t = int
+  let int x = x
+
+  let concatmap: ('a -> 'b list) -> 'a list -> 'b list =
+    fun f l -> List.concat @@ List.map f l
+
+  type ilist_t = int list list
+  let nil = [[]]
+  let cons: int_t -> ilist_t -> ilist_t =
+    fun x -> List.map (fun l -> x::l)
+  let list x = [x]
+
+  let rec recur: (int_t * ilist_t -> (unit -> ilist_t) -> ilist_t) -> ilist_t -> ilist_t -> ilist_t =
+    fun f z -> concatmap @@ function
+      | []   -> z
+      | h::t -> f (int h, list t) (fun () -> recur f z (list t))
+
+  let fail: ilist_t = []
+  let (|||): ilist_t -> ilist_t -> ilist_t = (@)
+end</code></pre></p>
+    <p>正如预期的那样, 诸如<code>list</code>和<code>nil</code>这样的字面量列表表达式是确定性的: 恰好有一个值的选择. 另一方面, <code>fail</code>没有选择; <code>(|||)</code>把选择累加起来. 如前所述, 整数表达式在设计上就是确定性的. 尽管我们引入了<code>concatmap</code> (列表单子的<q>bind</q>), 并且同样可以引入<q>return</q>, 但我们并不导出它们. 在代码中, 它们只在特定类型 (即整数列表) 上使用. 正是这一性质让我们以后能够写出<code>NDetL</code>的其他实现, 它们根本不是单子式的.</p>
+    <p>有了<code>NDet</code>的这个<code>NDetL</code>实现, 样例测试&mdash;&mdash;<code>[1;2;3]</code>的所有排列&mdash;&mdash;这样运行:<pre><code>let module M = Perm(NDetL) in M.test1
+⇝ [[1; 2; 3]; [2; 1; 3]; [2; 3; 1]; [1; 3; 2]; [3; 1; 2]; [3; 2; 1]]</code></pre></p>
+    <div class="exercise" id="ex-6"><b>练习6. </b>检验恒等式 (1) 和 (2) 在这个实现中成立.</div>
+    <div class="exercise" id="ex-7"><b>练习7. </b>考虑<code>NDet</code>的其他实现, 用定界延续, <code>delimcc</code>库或者操作系统线程来实现.</div>
+    <div class="exercise" id="ex-8"><b>练习8. </b>再添加一个<code>NDet</code>的实现: 例如使用自由单子或更自由单子. 除了深度优先搜索 (列表实现的基础) 之外, 试着实现完全的搜索策略, 例如广度优先搜索或迭代加深.</div>
+    <div class="exercise" id="ex-9"><b>练习9. </b>通常, tagless-final的陈述会有类型<code>'a repr</code>, 它是表示类型为<math><mi>&alpha;</mi></math>的DSL表达式的OCaml值的集合. 我们设法不用<code>'a repr</code>. 我们失去了什么?</div>
+    <div class="exercise" id="ex-10"><b>练习10. </b>引入<code>'a repr</code>来推广<code>NDet</code>签名, 并实现这门语言.</div>
+    <h2 id="sorting">第4章 进阶的非确定性: 排序</h2>
+    <p>列表排列的一个直接应用就是排序: 根据定义, 排序就是得到一个有序的排列. 这个定义可以原样写进我们的DSL, 给出排序函数<code>sort</code>. 它被称为<q>慢排序</q>&mdash;&mdash;函数式逻辑编程的基准测试之一. 尽管它通常并不快, 但它在定义上就是正确的. 实际性能取决于实现, 而且可以相当好 (也就是说, 不需要关于列表长度的指数时间和空间).</p>
+    <p>为了表达排序, 我们还需要两个非确定性原语. 扩展一门以tagless-final风格定义的语言很容易, 只需添加新的定义并重用旧的定义:<pre><code>module type NDetComm = sig
+  include NDet
+  val rId  : (int list -> bool) -> ilist_t -> ilist_t
+  val once : ilist_t -> ilist_t
+end</code></pre></p>
+    <p>操作<code>rId</code>是逻辑条件的一种形式: 它对一个非确定性表达式施加一个守卫 (谓词约束). 因此它类似于<code>List.filter</code>. 这个名字的选取是为了与Curry标准库一致. 原语<code>once</code> (在Curry中称为<code>head</code>) 表达了所谓的<em>不在乎非确定性</em>: 如果一个表达式有几个潜在的选择, <code>once</code>从中挑选一个.</p>
+    <p>排序字面上就写作<q>一个有序的排列</q>:<pre><code>module Sort(Nd:NDetComm) = struct
+  open Nd
+  include Perm(Nd)
+  let rec sorted = function
+    | []  -> true
+    | [_] -> true
+    | h1 :: h2 :: t -> h1 >= h2 &amp;&amp; sorted (h2::t)
+
+  let sort l = once @@ rId sorted @@ perm l
+  let tests = sort (list [3;1;4;1;5;9;2])
+end</code></pre></p>
+    <div class="exercise" id="ex-11"><b>练习11. </b>有人可能会说, 有序性是<q>元理论地</q>表达的. 是什么让人这么说?</div>
+    <p>扩展DSL的实现与扩展语言定义一样容易: 我们只需为新的原语添加代码, 而它们确实是原始的:<pre><code>module NDetLComm = struct
+  include NDetL
+  let rId  = List.filter
+  let once = function [] -> [] | h::_ -> [h]
+end</code></pre></p>
+    <p>我们真的可以排序了: <code>let module M = Sort(NDetLComm) in M.tests</code></p>
+    <div class="exercise" id="ex-12"><b>练习12. </b>在所展示的<code>NDet</code>列表实现中, 慢排序尤其慢. 为什么? 如何加速它?</div>
+    <div class="exercise" id="ex-13"><b>练习13. </b>实现Curry例子库<a href="http://www.informatik.uni-kiel.de/~mh/curry/examples/">http://www.informatik.uni-kiel.de/~mh/curry/examples/</a>中其他经典的非确定性谜题.</div>
+    <h2 id="when-monads-will-not-do">第5章 当单子不能胜任时</h2>
+    <p>尽管<code>NDet</code> DSL用于非确定性计算, 但它并不像它可能的那样泛型和富有表达力. 例如, <code>NDet</code>签名没有定义一般的单子<q>bind</q>和<q>return</q>操作 (手头的任务不需要它们). <code>NDet</code>的实现, 例如<cite>第<a href="#implementing">3</a>章</cite>中的<code>NDetL</code>, 可以支持这些操作, 甚至在内部使用它们&mdash;&mdash;但不把它们提供给DSL程序员. 缺乏一般性有其好处: <code>NDet</code> DSL容许根本不支持<q>bind</q>和<q>return</q>的实现. 本章给出<code>NDet</code>的三种非单子式解释, 并解释它们为什么有趣, 以及为什么它们落在传统的单子式框架之外.</p>
+    <h3 id="efficient-representation">第5.1节 更高效的表示</h3>
+    <p><cite>第<a href="#dsl-definition">2.1</a>节</cite>中的<code>NDet</code>签名展现了极端的专门化: 这门DSL只有整数和整数列表作为数据类型. 然而, 明显缺少一般的列表, 恰恰容许了一种高效的表示. 我们不必使用熟悉的由cons单元构成的链表 (每个单元持有一个列表元素), 而可以把元素组合成紧密排列的块, 例如像Bagwell的VList <span>[<a href="#ref4">4</a>]</span> 那样. 一个块可以表示为一个数组, 甚至OCaml的Bigarray. {原注: <a href="https://caml.inria.fr/pub/docs/manual-ocaml/libref/Bigarray.html">https://caml.inria.fr/pub/docs/manual-ocaml/libref/Bigarray.html</a>} 后者尤其高效, 例如可以避免GC标记. 然而, Bigarray不是多态的: 它们只限于整数和浮点数. 碰巧的是, 我们的整数列表符合这一限制. 随附的代码展示了<code>NDet</code>的一个实现, 其中整数列表(目前还非常朴素地)用<code>int</code>型Bigarray块来表示. 现在, <code>NDet</code>签名没有定义<code>return</code>和<code>bind</code>反倒成了一个优点, 因为我们本来就无法支持它们: 目前的实现只处理整数列表上的非确定性计算.</p>
+    <p>我们再次看到了一般与特定之间的权衡: 限制表达力 (可操作的数据类型的集合) 可能换来更高效的数据表示.</p>
+    <h3 id="abstract-interpretation">第5.2节 抽象解释</h3>
+    <p><code>NDet</code> DSL签名容许真正非标准的解释. 本节描述这样一个例子: 我们不实际执行非确定性计算, 而是估计其非确定性选择的数目以及失败的可能性. 这是被称为抽象解释的静态分析的一个例子 <span>[<a href="#ref10">10</a>, <a href="#ref22">22</a>]</span>. 我们的例子是现实的: 例如, Kiel Curry编译器就进行类似的确定性分析, 以生成高效的代码 <span>[<a href="#ref5">5</a>]</span>.</p>
+    <p>回想一下, tagless-final DSL是通过规定如何组合式地计算其表达式的含义来定义的. <q>标准</q>解释器, 例如<cite>第<a href="#implementing">3</a>章</cite>中的<code>NDetL</code>, 把一个非确定性表达式的含义取为可能值的集合 (更准确地说, OCaml列表). 本节要开发的非标准解释器使用一个粗糙的, <q>抽象</q>的语义域, 仅仅近似这个集合. 也就是说, 我们这里的抽象域是表达式的非确定性程度:<pre><code>type ndet_deg = {can_fail: bool; choices: Iint.t}</code></pre></p>
+    <p>它记录了失败的可能性, 以及可能值数目的上界: 一个, 两个, 三个, 等等, 或者许多. (带有<q>许多</q>的整数的一种实现见<cite>图<a href="#fig-1">1</a></cite>.) 度为<code>d1</code>的表达式至少与度为<code>d2</code>的表达式一样非确定 (记作<math><mrow><mi mathvariant="sans-serif">d2</mi><mo>&le;</mo><mi mathvariant="sans-serif">d1</mi></mrow></math>), 当且仅当
+      <math display="block">
+        <mrow>
+          <mrow><mi mathvariant="sans-serif">d2.choices</mi><mo>&le;</mo><mi mathvariant="sans-serif">d1.choices</mi></mrow>
+          <mo>&and;</mo>
+          <mrow><mi mathvariant="sans-serif">d2.can_fail</mi><mo>&le;</mo><mi mathvariant="sans-serif">d1.can_fail</mi></mrow>
+        </mrow>
+      </math>
+    </p>
+    <div class="figure" id="fig-1"><b>图1. </b>带有<q>许多</q> (<code>inf</code>) 的半环/并半格<pre><code>module Iint = struct
+  type t = Int of int | Inf        (* integers with infinity *)
+
+  let one  : t = Int 1
+  let zero : t = Int 0
+  let inf  : t = Inf
+
+  let ( + ) : t -> t -> t = fun x y ->
+    match (x,y) with
+    | (Int x, Int y) -> Int (x+y)
+    | _ -> Inf
+
+  let ( * ) : t -> t -> t = fun x y ->
+    match (x,y) with
+    | (Int x, Int y) -> Int (x*y)
+    | _ -> Inf
+
+  let ( &lt;= ) : t -> t -> bool = fun x y ->  (* partial order *)
+    match (x,y) with
+    | (_,Inf) -> true
+    | (Inf,_) -> false
+    | (Int x, Int y) -> x &lt;= y
+
+  let max : t -> t -> t = fun x y ->     (* join of the semilattice *)
+    match (x,y) with
+    | (Int x, Int y) -> Int (if x > y then x else y)
+    | _              -> Inf
+end</code></pre></div>
+    <p>事实上, 我们的域不仅仅是一个偏序, 而是一个并半格 (这在抽象解释中很常见), 因此我们可以为任意一个表达式的集合计算非确定性程度的最小上界 (二元并见<cite>图<a href="#fig-2">2</a></cite>中的<code>join</code>).</p>
+    <p>由于非确定性程度是在对表达式求值之前静态估计的, 它是一个近似. 它是一个过近似: 一个估计程度为<code>{can_fail=true; choices=Int 5}</code>的表达式, 实际上可能没有失败就结束了, 只有两个可能的值. 然而, 我们的解释器保证这种过近似是可靠的: 所讨论的表达式可能有少于5个可能的值, 但不会多于5个. 一个具有(最小)度<pre><code>let det = {can_fail=false; choices=Iint.one}</code></pre>的表达式因此肯定是确定性的. 最大的度 (域的极大元) 是<pre><code>let top = {can_fail=true; choices=Iint.inf}</code></pre>它是对实际非确定性程度最没有信息量的估计.</p>
+    <p>抽象域的结构比单纯的并半格更多. 如果<code>e1</code>是至多有2个选择的非确定性列表 (表达式), 而<code>e2</code>是至多有3个选择的表达式, 我们希望估计出<code>e1 ||| e2</code>至多有5个选择. 另一方面, 连接列表<code>e1</code>和<code>e2</code>的结果应当至多有6个选择. 因此我们需要加法运算和乘法运算. 前者只在解释<code>(|||)</code>时使用, 而乘法运算更为常见. 在<cite>图<a href="#fig-2">2</a></cite>的代码中它称为<code>merge</code>; 顺便一提, <code>det</code>是它的单位元: 对于任意度<code>d</code>, <math><mrow><mrow><mi mathvariant="sans-serif">merge</mi><mspace width="1ex"/><mi mathvariant="sans-serif">det</mi><mspace width="1ex"/><mi mathvariant="sans-serif">d</mi></mrow><mo>&equiv;</mo><mi mathvariant="sans-serif">d</mi></mrow></math>.</p>
+    <p><cite>图<a href="#fig-2">2</a></cite>给出了抽象解释器的完整代码, 其中大部分已经解释过了. 与任何其他DSL解释器一样, 抽象解释器也实现了签名<code>NDet</code>. 一个<code>ilist_t</code>表达式的含义是它的非确定性程度; <code>int_t</code>表达式总是确定性的, 用一个抽象整数<code>AInt</code>表示. 递归子的解释值得说几句. 由于我们的抽象域只跟踪列表表达式的非确定性程度, 而不跟踪列表的长度, 为了近似<code>recur c n l</code>, 我们所能做的最好的事情就是求出<code>recur c n</code>应用于每一种可能长度的列表时的上界:
+      <math display="block">
+        <mrow>
+          <munder><mo>&bigsqcup;</mo>
+            <mrow><mi>i</mi><mo>=</mo><mn>0</mn></mrow>
+          </munder>
+          <mrow><mi mathvariant="sans-serif">recur</mi><mspace width="1ex"/><mi mathvariant="sans-serif">c</mi><mspace width="1ex"/><mi mathvariant="sans-serif">n</mi><mspace width="1ex"/>
+            <msup>
+              <mrow><mo stretchy="false">[</mo><mi mathvariant="sans-serif">AInt</mi><mo stretchy="false">]</mo></mrow>
+              <mi>i</mi></msup>
+          </mrow>
+        </mrow>
+      </math>
+    </p>
+    <p>其中<math><msup><mrow><mo stretchy="false">[</mo><mi mathvariant="sans-serif">AInt</mi><mo stretchy="false">]</mo></mrow><mi>i</mi></msup></math>是由抽象整数构成的长度为<math><mi>i</mi></math>的列表. 定义<code>recur</code>的递归方程使得在已知<math><mrow><mi mathvariant="sans-serif">recur</mi><mspace width="1ex"/><mi mathvariant="sans-serif">c</mi><mspace width="1ex"/><mi mathvariant="sans-serif">n</mi><mspace width="1ex"/><msup><mrow><mo stretchy="false">[</mo><mi mathvariant="sans-serif">AInt</mi><mo stretchy="false">]</mo></mrow><mi>i</mi></msup></mrow></math>时, 很容易计算<math><mrow><mi mathvariant="sans-serif">recur</mi><mspace width="1ex"/><mi mathvariant="sans-serif">c</mi><mspace width="1ex"/><mi mathvariant="sans-serif">n</mi><mspace width="1ex"/><msup><mrow><mo stretchy="false">[</mo><mi mathvariant="sans-serif">AInt</mi><mo stretchy="false">]</mo></mrow><mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow></msup></mrow></math>. 剩下的就是不断地取并, 直到结果<q>稳定</q>. 由于我们计算的是非确定性程度的近似, 我们满足于一个上界, 而不一定是最小上界. 因此, 我们可以在若干步之后停止取并的迭代, 如果到那时还没有达到收敛, 就返回<code>top</code>. 不动点计算也可以用别的方式组织: 抽象解释是一个广阔的领域. 这里展示的tagless-final框架帮助我们对这样的静态分析进行实验.</p>
+    <p>让我们看几个非确定性分析的例子:<pre><code>let open NDetAbsND in  cons (int 20) (nil ||| cons (int 10) nil) ||| fail
+⇝ - : NDetAbsND.ilist_t =
+NDetAbsND.AList {NDetAbsND.can_fail = false; choices = NDetAbsND.Int 3}</code></pre></p>
+    <p>结果告诉我们, 给定的非确定性列表计算如果求值, 至多有三个可能的值, 并且不会失败. 对以下表达式求值<pre><code>let open NDetAbsND in foldr cons nil (list [1;2;3])</code></pre>的结果表明<code>foldr</code>表达式是确定性的. <code>foldr</code> (或<code>recur</code>) 的第一个参数可以忽略它的参数:<pre><code>let open NDetAbsND in recur (fun _ _ -> fail) (list [1] ||| list [2]) nil
+⇝ - : NDetAbsND.ilist_t =
+NDetAbsND.AList {NDetAbsND.can_fail = true; choices = Iint.Int 2}</code></pre></p>
+    <p>从抽象解释器的代码中容易看出, 我们从不低估非确定性程度. 因此这个分析是可靠的. 举个例子:<pre><code>let open NDetAbsND in
+foldr (fun x l -> l ||| cons x l) nil (list [1;2;3])
+⇝ - : NDetAbsND.ilist_t =
+NDetAbsND.AList {NDetAbsND.can_fail = true; choices = NDetAbsND.Inf}</code></pre></p>
+    <p>我们甚至可以分析排列代码 (见<cite>第<a href="#list-permutation">2.2</a>节</cite>)<pre><code>let module M = Perm(NDetAbsND) in NDetAbsND.observe M.test1</code></pre>(结果相同).</p>
+    <div class="figure" id="fig-2"><b>图2. </b>估计非确定性程度的抽象解释器<pre><code>module NDetAbsND = struct
+  type ndet_deg = {can_fail: bool; choices: Iint.t}
+
+  let det = {can_fail=false; choices=Iint.one} (* deterministic computations *)
+  let top = {can_fail=true; choices=Iint.inf}
+
+  let merge : ndet_deg -> ndet_deg -> ndet_deg = fun d1 d2 ->
+    {can_fail = d1.can_fail || d2.can_fail;
+     choices = Iint.(d1.choices * d2.choices)}
+
+  let join : ndet_deg -> ndet_deg -> ndet_deg = fun d1 d2 ->
+    {can_fail = d1.can_fail || d2.can_fail;
+     choices = Iint.(max d1.choices d2.choices)}
+
+  type int_t = AInt                        (* An abstract integer *)
+  let int: int -> int_t = fun _ -> AInt
+
+  type ilist_t = AList of ndet_deg
+  let nil:  ilist_t = AList det
+  let cons: int_t -> ilist_t -> ilist_t = fun _ x -> x
+  let list: int list -> ilist_t   = fun _ -> AList det
+
+  let merge_lst : ilist_t -> ilist_t -> ilist_t = fun (AList d1) (AList d2) ->
+    AList (merge d1 d2)
+  let join_lst : ilist_t -> ilist_t -> ilist_t = fun (AList d1) (AList d2) ->
+    AList (join d1 d2)
+
+  let recur:
+    (int_t * ilist_t -> (unit -> ilist_t) -> ilist_t) -> ilist_t -> ilist_t ->
+    ilist_t = fun f z l ->
+      let rec loop acc res_i i =
+        let res_i' = f (AInt, AList det) (fun () -> res_i) in
+        let acc' = join_lst acc res_i' in
+        if acc = acc' then acc
+        else if i > 5 then AList top
+        else loop acc' res_i' (i+1)
+      in merge_lst l (loop z z 0)
+
+  let fail: ilist_t = AList {can_fail=true; choices=Iint.one}
+  let (|||): ilist_t -> ilist_t -> ilist_t = fun (AList d1) (AList d2) ->
+    AList {can_fail = d1.can_fail &amp;&amp; d2.can_fail;
+           choices = Iint.(d1.choices + d2.choices)}
+end</code></pre></div>
+    <p>最后, 我们应当强调, 如果<code>NDet</code>签名要求单子操作<code>bind</code>, 我们就无法对DSL代码进行抽象解释了; 回想一下, <code>bind</code>的一般签名是<pre><code>val bind  : 'a m -> ('a -> 'b m) -> 'b m</code></pre>其中<code>m</code>是某个参数化的类型. <code>bind</code>的第二个参数, 即延续, 要接收由<code>bind</code>第一个参数的计算所产生的<math><mi>&alpha;</mi></math>值. 如果<code>'a m</code>实现为<code>ndet_deg</code>, 它就永远不能产生任何具体的<math><mi>&alpha;</mi></math>值. 因此, 在对<code>bind</code>表达式进行抽象解释时, 我们永远无法调用, 从而也无法分析它的延续. 单子式程序无法通过选择一个合适的抽象单子解释来进行静态分析, 这正是应用函子 <span>[<a href="#ref27">27</a>]</span> 和箭头 <span>[<a href="#ref19">19</a>]</span> 的主要动机. 更多的讨论请参阅这些文献.</p>
+    <div class="exercise" id="ex-14"><b>练习14. </b><cite>图<a href="#fig-2">2</a></cite>中的<code>recur</code>代码在5次迭代后停止取并. 解释为什么在第一次迭代后停止就足够了.</div>
+    <div class="exercise" id="ex-15"><b>练习15. </b>通过同时跟踪整数列表的大小 (如果静态已知) 使分析更精确.</div>
+    <h3 id="code-generation">第5.3节 代码生成</h3>
+    <p>本节描述<code>NDet</code> DSL的又一个解释器, 它以另一种方式是非标准的. 它不对DSL表达式求值, 而是为它生成代码. 这些代码可以保存到文件中, 然后像任何其他OCaml代码一样编译和链接. 因此本节中的解释器是一个DSL编译器, 把DSL表达式变成普通的OCaml代码和库.</p>
+    <p>对于代码生成, 我们依靠MetaOCaml <span>[<a href="#ref23">23</a>]</span>, 它是OCaml的一个超集, 添加了类型<code>'a code</code>, 表示所谓的代码值: 所生成代码(的片段). MetaOCaml提供了两个原语来构建这样的代码值. 括号引用一个OCaml表达式<pre><code>let c = .&lt;5 + 7>.
+⇝ val c : int code = .&lt;5 + 7>.</code></pre>把它<em>不经求值</em>地变成所生成代码的一个片段. <em>逃逸</em>, 或者说拼接, 用Lisp的术语来说是反引用的一种形式. 它让我们能够构建带洞的代码模板, 这些洞以后再用其他片段填充, 例如:<pre><code>let template x y = .&lt;if .~x>1 then .~y else .~y*2>. (* the template with two holes, x and y *)
+⇝ val template : int code -> int code -> int code = &lt;fun>
+
+template .&lt;read_int ()>. c   (* c was defined in the previous example *)
+⇝ - : int code = .&lt;if (Stdlib.read_int ()) > 1 then 5 + 7 else (5 + 7) * 2>.</code></pre></p>
+    <p>显然, 代码值 (它所包含的生成代码) 可以被打印出来. 它也可以被保存到文件中. MetaOCaml主页 <span>[<a href="#ref23">23</a>]</span> 有更多的例子和解释, 以及各种教程的链接.</p>
+    <p><cite>图<a href="#fig-3">3</a></cite>中的DSL编译器代码把DSL表达式解释为代码值: 代码的片段, 它们作为完整程序的一部分被编译和执行时, 将计算表达式的值. 例如, 对于整数DSL表达式, 我们有:<pre><code>type int_t = int code
+let int x = .&lt;x>.</code></pre></p>
+    <p>我们本可以同样地表示列表DSL表达式, 即表示为计算所有选择之列表的代码:<pre><code>type ilist_t = int list list code</code></pre></p>
+    <p>抽象解释的经验教会了我们去分析, 去弄清在运行程序之前我们能对它说些什么. 因此我们在DSL编译器中加入一些分析 (通常称为<q>绑定时间分析</q> <span>[<a href="#ref21">21</a>]</span>), 这就要求非确定性列表表达式有更精细的语义域:<pre><code>type ilist_t =
+  | K of int list code list
+  | U of int list list code</code></pre></p>
+    <p>它区分了静态地知道非确定性选择数目的情形&mdash;&mdash;特别是知道一个列表表达式实际上是确定性的. 诸如<code>list [1;2;3]</code>这样的字面量列表表达式显然是确定性的. 我们记下这一事实 (用<code>K</code>变体来表示它), 并在以后的代码生成中使用 (见<cite>图<a href="#fig-3">3</a></cite>). <code>ilist_t</code>的<code>U</code>变体对应于静态未知的非确定性程度. 它包含在运行时计算选择的代码. 相反, 在<code>K</code>变体中选择是静态已知的, 尽管每个选择的内容一般不是静态已知的, 要在运行时计算. 因此<code>U</code>和<code>K</code>充当所生成代码上的注解&mdash;&mdash;所谓的<em>绑定时间</em>注解. 注解可以被擦除: 人们总是可以忘掉静态的知识, 返回不透明的<code>int list list code</code>值. 这就是<cite>图<a href="#fig-3">3</a></cite>中函数<code>dyn</code>的用途. 除了其他用途之外, 它还提取编译DSL表达式的结果.</p>
+    <p>DSL编译器的大部分是从<cite>第<a href="#implementing">3</a>章</cite>中的列表单子实现<code>NDetL</code>推导出来的, 只需在适当的地方放置括号和逃逸. (模块类型<code>lift</code>及其在<code>Lifts</code>中的实现由MetaOCaml提供, 用来把OCaml值<q>提升</q>为代码, 这些代码以后运行时会产生该值. 只有选定的OCaml类型才能提升.)</p>
+    <p>递归子又需要稍作解释. 回想一下, 在表达式<code>recur c n l</code>中, <code>l</code>是一个非确定性列表计算. 因此, <cite>图<a href="#fig-3">3</a></cite>中的<code>recur</code>编译器首先检查关于<code>l</code>已经知道了什么: 它是否肯定是失败的计算 (在这种情况下, 整个<code>recur</code>表达式也是失败), 或者它是否是确定性的. 在后一种情况下, 我们让<code>recur1</code>处理它唯一的选择. 在一般情况下, 我们构建代码来处理 (同样使用<code>recur1</code>) <code>l</code>在求值时可能产生的所有选择.</p>
+    <p>对于<cite>第<a href="#list-permutation">2.2</a>节</cite>中的样例<code>Perm.test1</code>, 我们生成以下代码<pre><code>val pcode : int list list code = .&lt;
+  let lv_10 = [1; 2; 3] in
+  let rec go_11 = function
+    | [] -> [[]]
+    | h_12::t_13 ->
+        Stdlib.List.concat @@
+          (Stdlib.List.map
+             (fun l_14 ->
+                let rec go_15 = function
+                  | [] -> [[h_12]]
+                  | h_16::t_17 -> (h_12 :: h_16 :: t_17) ::
+                      (Stdlib.List.map (fun l_18 -> h_16 :: l_18)
+                         (go_15 t_17)) in
+                go_15 l_14) (go_11 t_13)) in
+  go_11 lv_10>.</code></pre></p>
+    <p>编译并运行时, 它产生给定样例列表<code>[1;2;3]</code>的所有排列的列表. 这段代码出奇地清晰; 人们也可能会手写出类似的代码.</p>
+    <div class="exercise" id="ex-16"><b>练习16. </b>检验恒等式 (1) 和 (2) 在这个实现中同样成立.</div>
+    <div class="figure" id="fig-3"><b>图3. </b>分阶段的DSL解释器: DSL编译器<pre><code>module NDetLCode = struct
+  type int_t = int code
+  let int x = .&lt;x>.
+
+  (* Utilities *)
+  let scons : 'a code -> 'a list code -> 'a list code = fun x l ->
+    .&lt;.~x :: .~l>.
+  let concatmap: ('a -> 'b list) code -> 'a list code -> 'b list code =
+    fun f l -> .&lt;List.concat (List.map .~f .~l)>.
+
+  type ilist_t =
+    | K of int list code list
+    | U of int list list code
+
+  let dyn : ilist_t -> int list list code = function
+    | K ls -> List.fold_right scons ls .&lt;[]>.
+    | U ll -> ll
+
+  let nil = K [.&lt;[]>.]
+  let cons: int_t -> ilist_t -> ilist_t =
+    fun x -> let x = genlet x in function
+      | K ll -> K (List.map (scons x) ll)
+      | U ll -> U .&lt;List.map (fun l -> .~(scons x .&lt;l>.)) .~ll>.
+  let list x =                          (* Lifts is part of MetaOCaml *)
+    let open Lifts in let module M = Lift_list(Lift_int) in
+    K [M.lift x]
+
+  let recur1: (int_t * ilist_t -> (unit -> ilist_t) -> ilist_t) ->
+            ilist_t -> int list code -> ilist_t = fun f z l ->
+      U .&lt;let rec go = function
+          | []   -> .~(dyn z)
+          | h::t -> .~(dyn @@ f (.&lt;h>.,K [.&lt;t>.]) (fun () -> U .&lt;go t>.))
+          in go .~l>.
+
+  let recur: (int_t * ilist_t -> (unit -> ilist_t) -> ilist_t) -> ilist_t -> ilist_t -> ilist_t =
+    fun f z -> function
+      | K []  -> K []
+      | K [l] -> recur1 f z l
+      | ls    -> U (concatmap .&lt;fun l -> .~(dyn @@ recur1 f z .&lt;l>.)>. (dyn ls))
+
+  let fail: ilist_t = K []
+  let (|||): ilist_t -> ilist_t -> ilist_t = fun l1 l2 -> match (l1,l2) with
+    | (K l1, K l2) -> K (l1 @ l2)
+    | (K ls, U ll)
+    | (U ll, K ls) -> U (List.fold_right scons ls ll)
+    | (U l1, U l2) -> U .&lt;.~l1 @ .~l2>.
+
+  let obs : ilist_t -> int list list code = dyn (* Finally, the observation function *)
+end</code></pre></div>
+    <div class="exercise" id="ex-17"><b>练习17. </b>思考改进绑定时间分析的方法. 例如, 如何表示只部分静态已知的选择? 要处理的列表也可能是(完全或部分)静态已知的. 在展开递归调用时, 当心代码爆炸.</div>
+    <div class="exercise" id="ex-18"><b>练习18. </b>你会如何扩展DSL编译器以生成<cite>第<a href="#sorting">4</a>章</cite>中所解释的慢排序的代码?</div>
+    <p>如果<code>NDet</code> DSL要求单子接口, 那么这个DSL编译器就不可能实现. 的确, 如果要求的话, 它就必须支持以下操作:<pre><code>val return : 'a -> 'a code
+val bind   : 'a code -> ('a -> 'b code) -> 'b code</code></pre></p>
+    <p>它们两个都有深刻的问题. 首先, 并非每个OCaml值都能转换为可以保存到文件中, 并在运行时重新产生该值的代码. 想想闭包, 引用单元和I/O通道: 要往文件中写入什么样的代码, 才能表示当前已打开的, 处于其当前状态的I/O通道? 我们并不是说类型<code>(int->int) code</code>, <code>int ref code</code>, <code>in_channel code</code>等是空的 (没有居民). 它们显然有居民, 例如<code>.&lt;ref 1>. : int ref code</code>. 我们做不到的是, 取一个<code>int ref</code>值 (当前程序堆中的一个位置), 把它转换为要保存到文件中的代码, 而这些代码在编译和运行时会产生同一个位置. 毕竟, 到生成的代码运行时, 当前程序及其堆可能早已不复存在. 前面简要提到的<code>lift</code>模块的用途就是划定那些可以转换为相应代码 (即可提升) 的值的类型. 操作<code>bind</code>对于代码值同样有问题. 它的第二个参数是一个函数, 接受本应由作为<code>bind</code>第一个参数提供的代码所产生的值. 一般来说, 所生成的代码在生成过程结束之前无法运行: 例如, 因为代码可能包含自由变量, 它们要在过程的后期才被绑定. 因此, 一般而言<code>bind</code>无法应用它的第二个参数. 换一种说法, 一般来说, 代码生成不能受已构建代码的结果影响. 总而言之, 具有上述接口并满足熟悉的单子定律的<code>bind</code>和<code>return</code>是无法表达的.</p>
+    <h2 id="objections">第6章 反对意见与讨论</h2>
+    <p>在展示了把带效应程序写成嵌入强大元语言中的简单DSL之组合的实验之后, 我们现在讨论其结果. 本章集中于与单子的比较, 以及回应常听到的反对意见. <cite>第<a href="#history">7</a>章</cite>讨论背后理论想法的历史和起源.</p>
+    <h3 id="separation">第6.1节 我们还能清楚地分离带效应的计算吗?</h3>
+    <p>单子式程序一个理所应当受到赞赏的好处, 是在类型和语法上清楚地分离带效应的计算. 我们的DSL意在简单且一阶, 因此不支持单子接口. 然而, <code>NDet</code>展现出同样清晰的带效应计算的分离. 任何类型为<code>ilist_t</code>的东西都潜在地是非确定性的; 其他一切都是确定性的. 因此, 从类型<code>insert : int_t -> ilist_t -> ilist_t</code>我们立刻就能看出, <code>insert</code>确定性地变换非确定性的计算.</p>
+    <h3 id="not-generic">第6.2节 它不是泛型的</h3>
+    <p>单子的另一个好处是, 能以统一的方式表示许多(尽管不是所有)种类的带效应计算, 特别是带效应的抽象: 高阶的带效应函数. 我们的分解方法不是泛型的. 本文早期版本 (提交给ML Family Workshop 2017的扩展摘要) 的一位匿名审稿人很好地描述了这一情况, 并如下表达了反对意见:</p>
+    <blockquote>
+      <p>这种用非确定性编程的风格似乎既显而易见又笨拙. 一切都必须被显式地提升, 并且就这种方法不同于组织这类代码的传统单子式方式而言, 它似乎不那么泛型, 也不那么统一 (例如, 没有指导性的结构来说明高阶函数应当如何被提升).</p>
+      <p>如果是这样, 应当指出这一告诫, 因为它与单子方法的情形形成对比, 在单子方法中, 单子的单个定义就足以适用于所有类型.</p>
+    </blockquote>
+    <p>人们可能会对<q>一切都必须被显式地提升</q>这一评价的负面语气有所挑剔: 毕竟, 在单子式方法中, 人们同样必须提升所有字面量以及任何纯计算的结果. 单子式的<code>return</code>无处不在. 就事实本身而言, 审稿人的描述是准确的. 分解方法不是泛型的, 不是普遍适用的, 也不是统一的.</p>
+    <p>然而, 我们的实验表明, 要成功解决手头的问题, 我们并不需要高阶的领域特定函数. LMS <span>[<a href="#ref35">35</a>]</span> 的经验同样表明, 对于许多实际问题 (包括机器学习和数据库查询), 一阶DSL就足够了. 我们并不是第一个观察到许多典型的函数式程序可以不用高阶函数来编写的人 (我们在<cite>第<a href="#history">7</a>章</cite>中更详细地讨论这一点). DSL的一阶性质大大简化了它的实现和推理. 至于一般性, 即便在Haskell社区中, 人们也开始听到这样的建议: <q>在用到两次之前不要一般化</q>以及<q>力求有意义的接口, 而不是泛型的接口</q>.</p>
+    <p>缺乏统一性和泛型性有其好处: 正如我们在<cite>第<a href="#when-monads-will-not-do">5</a>章</cite>中所描述的, 它带来了高效的和非标准的解释. 特别地, 代码生成同样缺乏把值提升为相应代码的统一方式, 见<cite>第<a href="#code-generation">5.3</a>节</cite>. 这对我们的方法不构成问题, 但对单子式方法构成问题.</p>
+    <h3 id="monads-are-pure">第6.3节 但单子是<q>纯</q>的!</h3>
+    <p>最后, 我们不能放过那句常听到的口号: 单子式代码是<q>纯</q>的 (言下之意是<q>更好</q>的). 纯粹性出现在促成本文的, 引用于<cite>第<a href="#motivation">1.1</a>节</cite>的Christoph Höger的消息中. 纯粹性常被用作政治口号和战斗号召. {原注: 值得指出的是, Hughes <span>[<a href="#ref20">20</a>, §1]</span> 注意到, 函数式编程的标准优点&mdash;&mdash;引用透明, 没有副作用, 没有显式的控制流&mdash;&mdash;是局外人不太当真的东西. 他写道: <q>即便是函数式程序员也应当对这些所谓的优点感到不满意.</q>} 如果我们真的理性地审视单子式代码的纯粹性, 我们看到的只有混乱.</p>
+    <p>确实, 让我们再看一下Christoph Höger的例子, 为了说明, 我们为它添加了额外的一行:<pre><code>do_;
+  i &lt;-- let f x = incr x in f 3 ;
+  p &lt;-- put (5 + i) ;
+  j &lt;-- let f x = incr x in f 3 ;
+  return p</code></pre></p>
+    <p>把这个模式抽象出来也许是有意义的:<pre><code>let putp m = do_;
+  i &lt;-- m ;
+  p &lt;-- put (5 + i) ;
+  j &lt;-- m ;
+  return p</code></pre></p>
+    <p>原来的代码可以通过实例化<code>putp (let f x = incr x in f 3)</code>恢复. 假设<code>putp</code>被用作一个更大计算的一部分:<pre><code>let big m = do_;
+  i &lt;-- m;
+  j &lt;-- putp m;
+  return (i+1,j)</code></pre></p>
+    <p>由于<code>big</code>无论如何都必须对它的参数<code>m</code>求值, 人们可能会非常想把<code>big</code><q>优化</q>成<pre><code>let bigO m = do_;
+  i &lt;-- m;
+  j &lt;-- putp (return i);
+  return (i+1,j)</code></pre></p>
+    <p>也就是说, 我们共享的是计算的结果, 而不是计算<code>m</code>本身&mdash;&mdash;并且无意中改变了程序的行为. 在这个简单的例子中, 问题相当明显. 一方面, 人们不应该太惊讶: 高阶设施&mdash;&mdash;就像C预处理器一样&mdash;&mdash;赋予了我们抽象计算而非值的能力. 像<code>big</code>这样的函数, 就像C宏一样, 可能相当微妙: 对它们看似直接的重构常常导致微妙的错误. 诚然, 这不是单子造成的问题&mdash;&mdash;但单子也几乎无助于缓解它. 当我们编写带效应的代码时&mdash;&mdash;无论有没有单子&mdash;&mdash;我们都必须时刻记住所传递的表达式的上下文.</p>
+    <p>单子式代码可以<q>去糖</q>为无副作用代码 (即可以用无副作用代码实现), 这一事实是无关紧要的. 当我们使用单子记法时, 我们是在该记法之内编程&mdash;&mdash;而不考虑这种记法去糖成什么. 去想去糖后的代码就打破了单子抽象. 一个无副作用的, 应用式的代码通常被编译成 (也就是说, 去糖成) C或机器码. 如果去糖的论证有任何说服力, 它同样可以应用于应用式代码, 从而得出这样的结论: 一切归根结底都是机器码, 因此一切编程都是命令式的.</p>
+    <p>与Hughes <span>[<a href="#ref20">20</a>, §1]</span> 一样, 我在方法论上也反对纯粹性论证. 一种特定的编程风格应当根据其优点来评判, 而不是诉诸情感. 这些优点 (易于编写, 易于实现, 在多个实现之间重用代码, 可扩展性) 理想情况下应当通过观察和实验来评估. 不幸的是, (恰当进行的)关于编程风格的实证研究少之又少. 从个人经验来看, 我注意到我在编写单子式代码时犯的错误, 恰恰就是我在用C编程时犯的错误. {原注: 事实上, <code>bigO</code>例子是我的一个程序中一个实际问题的非常简化的版本. 那个错误导致了枚举器接口的重新设计, 使它不那么优雅, 但也不那么容易出错.} 实际上, 单子式的错误往往更糟, 因为单子记法 (与典型命令式语言的记法相比) 笨拙而晦涩.</p>
+    <h2 id="history">第7章 历史与联系</h2>
+    <p>我们把分解方法的主要想法&mdash;&mdash;将程序表示为带有强大宏系统的简单DSL&mdash;&mdash;归功于Milner及其元语言 (Meta Language) <span>[<a href="#ref14">14</a>]</span>. 不过, 我们用元语言构建的是可执行的, 带效应的表达式, 而不是公式和定理. 人们可以把这种方法的起源追溯到Church对有类型lambda演算的设计 <span>[<a href="#ref8">8</a>]</span>, 它本意是作为提供抽象, 定义和命名的元语言&mdash;&mdash;人们可以在其中嵌入一个逻辑DSL, 带有诸如等号, <math><mo>&or;</mo></math>, <math><msub><mo>&forall;</mo><mi>&alpha;</mi></msub></math>等常量. 这一想法在逻辑框架LF <span>[<a href="#ref17">17</a>]</span> 中得到了进一步发展. 然而, ML明确地允许程序员定义他们自己对常量的解释&mdash;&mdash;这正是我们通过<code>NDet</code>签名的几种不同实现所展示的.</p>
+    <p>典型的高阶函数式程序可以用一门以参数化模块增强 (也就是说, 赋予了良好的<q>宏</q>设施) 的一阶语言来编写, 这一点已由Goguen <span>[<a href="#ref13">13</a>]</span> 明确地阐述.</p>
+    <blockquote>
+      <p><q>我并不认为高阶函数是<em>有害的</em>, <em>无用的</em>或者<em>不美的</em>; 但我确实主张, 尽可能避免高阶函数有显著的好处, 并且我主张, 通过转而使用参数化编程, 在函数式编程中可以相当系统地避免高阶函数.</q> <span>[<a href="#ref13">13</a>, Sec. 1]</span></p>
+    </blockquote>
+    <p>Goguen指出, 避免高阶函数给解释器和编译器带来了简单性和效率, 而且主要是带来了推理的便利: 正确性证明可以完全在一阶逻辑中完成. 我们在本文中阐述的tagless-final风格可以被视为Goguen的参数化编程的一个实例. 我们并不把签名限制为(传统意义上)代数的 (见<cite>练习<a href="#ex-3">3</a></cite>).</p>
+    <p>Moggi和Fagorzi <span>[<a href="#ref28">28</a>]</span> 把单子描述为一种组织&mdash;&mdash;分阶段&mdash;&mdash;带效应计算的工具. 还有其他引入子语言的方式, 例如本文所展示的tagless-final风格.</p>
+    <p>Robert Atkey指出了Reynolds在 <span>[<a href="#ref34">34</a>]</span> 中的论证: Algol是lambda演算与命令式编程的正交组合. (后来, Abramsky和McCusker <span>[<a href="#ref1">1</a>]</span> 把<q>命令式编程</q>部分描述为与一个实现存储单元行为的进程的交互.) 因此, lambda演算可以被看作元语言, 而命令式部分则建模为以下(进程交互组合子的)DSL:<pre><code>module type STATE = sig
+  type comm
+  type exp
+  type var
+
+  val skip : comm
+  val seq  : comm -> comm -> comm
+
+  val const  : int -> exp
+  val add    : exp -> exp -> exp
+  val (:=)   : var -> exp -> comm
+  val read   : var -> exp
+  val while_ : exp -> comm -> comm
+  val new_   : (var -> comm) -> comm
+end</code></pre></p>
+    <p>(我非常感谢Robert Atkey提供这个签名和例子.) 在这种表述下, Algol也有<q>可编程的分号</q>: <code>seq</code>操作&mdash;&mdash;以及可编程的循环.</p>
+    <p>Harper <span>[<a href="#ref16">16</a>, Sec.20. Modalities and Monads in Algol]</span> 论证说, <q>纯</q> (与上下文无关的) 计算与带效应的计算之间的区分是<em>模态的</em>, 而不是<em>单子式的</em>: 具体来说, 是在一种所谓的松弛模态中 <span>[<a href="#ref31">31</a>, <a href="#ref11">11</a>]</span>.</p>
+    <h2 id="conclusions">第8章 结论</h2>
+    <p>我们描述了单子式效应编码的一种直接的替代方案: 一门带有带效应操作的简陋的领域特定语言. 这门DSL被融入诸如OCaml这样的元语言之中; 因此, 它可以保持极小, 没有自己的抽象设施, 甚至没有函数. 充当表达力非同寻常的宏系统的元语言弥补了这一点. 我们还论证了避免过早一般化和抽象的原则.</p>
+    <p>我们只报告了一个实验, 它&mdash;&mdash;结合相关的LMS经验&mdash;&mdash;表明DSL-元语言分解的带效应编程方法是可行的. 需要更多的实验来更好地把握它的有用性. 具体来说, 我们想尝试Async或Lwt库范围内的例子. 一个更大的练习是重新实现编程语言Icon&mdash;&mdash;另一门内置非确定性的语言.</p>
+    <p>人们可能会想, 如果ML的演化走了另一条路, (元)编程的历史会是怎样的: 继续像最初设计的那样把ML用作元语言, 但构建的是公式和定理以外的对象&mdash;&mdash;特别是程序.</p>
+    <h2>致谢</h2>
+    <p>非常感谢匿名审稿人的大量评论和建议. 我特别感谢Robert Atkey提出的许多有益建议, 以及对Idealized Algol的解释. 我感谢Robert Harper指出松弛模态及其讨论. 本工作部分得到了JSPS KAKENHI资助 (项目号17K00091) 的支持.</p>
+    <h2 id="references">参考文献</h2>
+    <ol>
+      <li id="ref1">Samson Abramsky &amp; Guy McCusker (1996): Linearity, Sharing and State: a fully abstract game semantics for Idealized Algol with active expressions. Electr. Notes Theor. Comput. Sci 3, pp. 2&ndash;14, doi:10.1016/S1571-0661(05)80398-6.</li>
+      <li id="ref2">Thorsten Altenkirch, James Chapman &amp; Tarmo Uustalu (2015): Monads need not be endofunctors. Logical Methods in Computer Science 11(1), doi:10.2168/LMCS-11(1:3)2015.</li>
+      <li id="ref3">Robert Atkey (2009): Parameterised Notions of Computation. J. Functional Programming 19(3-4), pp. 335&ndash;376, doi:10.1145/158511.158524.</li>
+      <li id="ref4">Phil Bagwell (2002): Fast Functional Lists, Hash-Lists, Deques and Variable Length Arrays. Technical Report, EPFL. 可在<a href="http://infoscience.epfl.ch/record/52465">http://infoscience.epfl.ch/record/52465</a>获得.</li>
+      <li id="ref5">Bernd Braßel, Michael Hanus, Björn Peemöller &amp; Fabian Reck (2011): KiCS2: A New Compiler from Curry to Haskell. In: Functional and Constraint Logic Programming &ndash; 20th International Workshop, WFLP 2011, Odense, Denmark, July 19th, Proceedings, Lecture Notes in Computer Science 6816, Springer, pp. 1&ndash;18, doi:10.1007/978-3-642-22531-4_1.</li>
+      <li id="ref6">Stanley Burris &amp; H. P. Sankappanavar (1981): A Course in Universal Algebra. Graduate Texts in Mathematics 78, Springer, New York, doi:10.1007/978-1-4613-8130-3. 可在<a href="http://www.math.uwaterloo.ca/~snburris/htdocs/UALG/univ-algebra2012.pdf">http://www.math.uwaterloo.ca/~snburris/htdocs/UALG/univ-algebra2012.pdf</a>获得.</li>
+      <li id="ref7">Jacques Carette &amp; Oleg Kiselyov (2011): Multi-stage Programming with Functors and Monads: Eliminating Abstraction Overhead from Generic Code. Science of Computer Programming 76(5), pp. 349&ndash;375, doi:10.1016/j.scico.2008.09.008.</li>
+      <li id="ref8">Alonzo Church (1940): A Formulation of the Simple Theory of Types. Journal of Symbolic Logic 5(2), pp. 56&ndash;68, doi:10.2307/2267254.</li>
+      <li id="ref9">Melvin E. Conway (1963): Design of a separable transition-diagram compiler. Commun. ACM 6(7), pp. 396&ndash;408, doi:10.1145/366663.366704.</li>
+      <li id="ref10">Patrick Cousot &amp; Radhia Cousot (1977): Abstract Interpretation: A Unified Lattice Model for Static Analysis of Programs by Construction or Approximation of Fixpoints. In: Fourth ACM Symposium on Principles of Programming Language, Los Angeles, ACM Press, New York, pp. 238&ndash;252.</li>
+      <li id="ref11">Matt Fairtlough &amp; Michael Mendler (1997): Propositional Lax Logic. Information and Computation 137(1), pp. 1&ndash;33, doi:10.1006/inco.1997.2627.</li>
+      <li id="ref12">Sebastian Fischer, Oleg Kiselyov &amp; Chung-chieh Shan (2011): Purely Functional Lazy Nondeterministic Programming. Journal of Functional Programming 21(4-5), pp. 413&ndash;465, doi:10.1016/S0049-237X(08)72018-4.</li>
+      <li id="ref13">Joseph A. Goguen (1988): Higher Order Functions Considered Unnecessary for Higher Order Programming. Technical Report SRI-CSL-88-1, Computer Science Laboratory, SRI International.</li>
+      <li id="ref14">M. Gordon, R. Milner, L. Morris, M. Newey &amp; C. Wadsworth (1978): A Metalanguage for Interactive Proof in LCF. In: Conference Record of the Fifth Annual ACM Symposium on Principles of Programming Languages, ACM SIGACT-SIGPLAN, Tucson, Arizona, pp. 119&ndash;130. 可在<a href="http://www-public.tem-tsp.eu/~gibson/Teaching/CSC4504/ReadingMaterial/GordonMMNW78.pdf">http://www-public.tem-tsp.eu/~gibson/Teaching/CSC4504/ReadingMaterial/GordonMMNW78.pdf</a>获得.</li>
+      <li id="ref15">Michael Hanus (2006): Curry: An Integrated Functional Logic Language (Vers. 0.8.2). <a href="http://www.curry-language.org">http://www.curry-language.org</a>.</li>
+      <li id="ref16">Robert Harper (2017): Commentary on Practical Foundations for Programming Languages (Second Edition). 可在<a href="http://www.cs.cmu.edu/~rwh/pfpl/commentary.pdf">http://www.cs.cmu.edu/~rwh/pfpl/commentary.pdf</a>获得.</li>
+      <li id="ref17">Robert Harper, Furio Honsell &amp; Gordon Plotkin (1993): A Framework for Defining Logics. Journal of the ACM 40(1), pp. 143&ndash;184, doi:10.1145/138027.138060.</li>
+      <li id="ref18">Paul Hudak (1996): Building Domain-Specific Embedded Languages. ACM Computing Surveys 28(4es), p. 196, doi:10.1145/242224.242477.</li>
+      <li id="ref19">J. Hughes (2000): Generalising monads to arrows. Science of Computer Programming 37, pp. 67&ndash;111, doi:10.1016/S0167-6423(99)00023-4.</li>
+      <li id="ref20">John Hughes (1989): Why Functional Programming Matters. The Computer Journal 32(2), pp. 98&ndash;107, doi:10.1093/comjnl/32.2.98. 可在<a href="http://www.cse.chalmers.se/~rjmh/Papers/whyfp.html">http://www.cse.chalmers.se/~rjmh/Papers/whyfp.html</a>获得.</li>
+      <li id="ref21">Neil D. Jones, Carsten K. Gomard &amp; Peter Sestoft (1993): Partial Evaluation and Automatic Program Generation. Prentice-Hall, Englewood Cliffs, NJ.</li>
+      <li id="ref22">Neil D. Jones &amp; Flemming Nielson (1995): Abstract Interpretation: Semantics-Based Tool for Program Analysis. In Samson Abramsky, Dov M. Gabbay &amp; Tom S. E. Maibaum, editors: Semantic Modelling, Handbook of Logic in Computer Science 4, Clarendon Press, Oxford, UK, pp. 527&ndash;636.</li>
+      <li id="ref23">Oleg Kiselyov: BER MetaOCaml Home page. 可在<a href="http://okmij.org/ftp/ML/MetaOCaml.html">http://okmij.org/ftp/ML/MetaOCaml.html</a>获得.</li>
+      <li id="ref24">Oleg Kiselyov (2012): Typed Tagless Final Interpreters. In: Proceedings of the 2010 International Spring School Conference on Generic and Indexed Programming, SSGIP'10, Springer-Verlag, Berlin, Heidelberg, pp. 130&ndash;174, doi:10.1007/978-3-642-32202-0_3.</li>
+      <li id="ref25">Oleg Kiselyov &amp; Hiromi Ishii (2015): Freer monads, more extensible effects. In: Haskell, ACM, pp. 94&ndash;105, doi:10.1145/2804302.2804319.</li>
+      <li id="ref26">Oleg Kiselyov, Amr Sabry &amp; Cameron Swords (2013): Extensible effects: an alternative to monad transformers. In: Haskell, ACM, pp. 59&ndash;70, doi:10.1145/2503778.2503791.</li>
+      <li id="ref27">Conor McBride &amp; Ross Paterson (2008): Applicative Programming with Effects. J. Functional Programming 18(1), pp. 1&ndash;13, doi:10.1017/S0956796800003658.</li>
+      <li id="ref28">Eugenio Moggi &amp; Sonia Fagorzi (2003): A Monadic Multi-stage Metalanguage. In Andrew D. Gordon, editor: Proceedings of FoSSaCS 2003: Foundations of Software Science and Computational Structures, 6th International Conference, LNCS 2620, Springer, pp. 358&ndash;374. 可在<a href="http://www.disi.unige.it/person/MoggiE/ftp/fossacs03.pdf">http://www.disi.unige.it/person/MoggiE/ftp/fossacs03.pdf</a>获得.</li>
+      <li id="ref29">Sebastien Mondet (2017): Bioinformatics, The Typed Tagless Final Way. 可在<a href="https://icfp17.sigplan.org/event/ocaml-2017-papers-bioinformatics-the-typed-tagless-final-way">https://icfp17.sigplan.org/event/ocaml-2017-papers-bioinformatics-the-typed-tagless-final-way</a>获得.</li>
+      <li id="ref30">P. J. Moylan (1992): The Case against C. Technical Report TR-EE9240, Centre for Industrial Control Science, Department of Electrical and Computer Engineering, University of Newcastle, Australia.</li>
+      <li id="ref31">Frank Pfenning &amp; Rowan Davies (2001): A judgmental reconstruction of modal logic. Mathematical Structures in Computer Science 11(4), pp. 511&ndash;540, doi:10.1017/S0960129501003322.</li>
+      <li id="ref32">George Pólya (1945): How to Solve It. Princeton University Press, Princeton, NJ.</li>
+      <li id="ref33">Michael O. Rabin &amp; Dana Scott (1959): Finite Automata and Their Decision Problems. IBM Journal of Research and Development 3, pp. 114&ndash;125, doi:10.1147/rd.32.0114.</li>
+      <li id="ref34">John C. Reynolds (1981): The Essence of Algol. In Jacobus Willem de Bakker &amp; J. C. van Vliet, editors: Algorithmic Languages, North-Holland, Amsterdam, pp. 345&ndash;372.</li>
+      <li id="ref35">Tiark Rompf &amp; Martin Odersky (2012): Lightweight modular staging: a pragmatic approach to runtime code generation and compiled DSLs. Commun. ACM 55(6), pp. 121&ndash;130, doi:10.1145/2184319.2184345.</li>
+      <li id="ref36">Tiark Rompf, Arvind K. Sujeeth, HyoukJoong Lee, Kevin J. Brown, Hassan Chafi, Martin Odersky &amp; Kunle Olukotun (2011): Building-Blocks for Performance Oriented DSLs. In: DSL, pp. 93&ndash;117, doi:10.4204/EPTCS.66.5.</li>
+      <li id="ref37">Sam Staton (2013): Instances of Computational Effects: An Algebraic Perspective. In: LICS, IEEE Computer Society, p. 519, doi:10.1109/LICS.2013.58.</li>
+      <li id="ref38">Nikhil Swamy, Nataliya Guts, Daan Leijen &amp; Michael Hicks (2011): Lightweight Monadic Programming in ML. In: ICFP'11, pp. 15&ndash;27, doi:10.1145/2034773.2034778.</li>
+      <li id="ref39">William W. Tait (1967): Intensional Interpretations of Functionals of Finite Type I. Journal of Symbolic Logic 32(2), pp. 198&ndash;212, doi:10.1007/BF01447860.</li>
+      <li id="ref40">Philip Wadler (1994): Monads and Composable Continuations. Lisp and Symbolic Computation 7(1), pp. 39&ndash;56, doi:10.1007/BF01019944.</li>
+      <li id="ref41">Mitchell Wand (1982): Specifications, Models, and Implementations of Data Abstractions. Theoretical Computer Science 20(1), pp. 3&ndash;32, doi:10.1016/0304-3975(82)90097-4.</li>
+      <li id="ref42">Leo White, Frédéric Bour &amp; Jeremy Yallop (2014): Modular implicits. In Oleg Kiselyov &amp; Jacques Garrigue, editors: ML/OCaml, EPTCS 198, pp. 22&ndash;63, doi:10.4204/EPTCS.198.2.</li>
+      <li id="ref43">Martin Wirsing (1990): Algebraic specifications. In J. van Leeuwen, editor: Handbook of Theoretical Computer Science B, Elsevier, pp. 675&ndash;788.</li>
+    </ol>
+    <h2 id="hints">附录A 部分练习的提示</h2>
+    <p><b>列表递归子 (<cite>练习<a href="#ex-1">1</a></cite>)</b> 请试着用<code>foldr</code>和<code>recur</code>写出函数<code>tail</code> (获取列表的尾部).</p>
+    <p>关于Gödel递归子及其与自然数上的折叠 (即Church数码) 之间联系的更多讨论, 见<a href="http://okmij.org/ftp/Computation/lambda-calc.html#p-numerals">http://okmij.org/ftp/Computation/lambda-calc.html#p-numerals</a>.</p>
+    <p><b>代数规约 (<cite>练习<a href="#ex-3">3</a></cite>)</b> 要回答<code>NDet</code>是否是代数的这一问题, 我们需要代数规约的定义. 为了便于参考, 我们引用Wirsing的参考文章 <span>[<a href="#ref43">43</a>, §2.1]</span> 中的定义 (另见Burris和Sankappanavar的详细课程 <span>[<a href="#ref6">6</a>]</span>). 形式上, 一个(多种类代数)签名<math><mi mathvariant="normal">&Sigma;</mi></math>是一个序对<math><mrow><mo stretchy="false">&lang;</mo><mrow><mi>S</mi><mo>,</mo><mi>F</mi></mrow><mo stretchy="false">&rang;</mo></mrow></math>, 其中<math><mi>S</mi></math>是一个(种类的)集合, <math><mi>F</mi></math>是一个(函数符号的)集合, 并且<math><mi>F</mi></math>配备有映射<math><mrow><mi mathvariant="italic">type</mi><mo>:</mo><mrow><mi>F</mi><mo>&rarr;</mo><mrow><msup><mi>S</mi><mi>n</mi></msup><mo>&times;</mo><mi>S</mi></mrow></mrow></mrow></math>, 其中<math><mrow><mi>n</mi><mo>&ge;</mo><mn>0</mn></mrow></math>. 对于<math><mi>F</mi></math>中某个特定的<math><mi>f</mi></math>, 这个映射常常记作<math><mrow><mi>f</mi><mo>:</mo><mrow><mrow><msub><mi>s</mi><mn>1</mn></msub><mo>,</mo><mo>&hellip;</mo><mo>,</mo><msub><mi>s</mi><mi>n</mi></msub></mrow><mo>&rarr;</mo><mi>s</mi></mrow></mrow></math>, 其中<math><mrow><mrow><mo stretchy="false">{</mo><mrow><mi>s</mi><mo>,</mo><msub><mi>s</mi><mn>1</mn></msub><mo>,</mo><mo>&hellip;</mo><mo>,</mo><msub><mi>s</mi><mi>n</mi></msub></mrow><mo stretchy="false">}</mo></mrow><mo>&sub;</mo><mi>S</mi></mrow></math>. 一个<math><mi mathvariant="normal">&Sigma;</mi></math>-代数由一个<math><mi>S</mi></math>-种类的非空(载体)集族<math><msub><mrow><mo stretchy="false">{</mo><msub><mi>A</mi><mi>s</mi></msub><mo stretchy="false">}</mo></mrow><mrow><mi>s</mi><mo>&in;</mo><mi>S</mi></mrow></msub></math>以及对每个<math><mrow><mrow><mi>f</mi><mo>:</mo><mrow><mrow><msub><mi>s</mi><mn>1</mn></msub><mo>,</mo><mo>&hellip;</mo><mo>,</mo><msub><mi>s</mi><mi>n</mi></msub></mrow><mo>&rarr;</mo><mi>s</mi></mrow></mrow><mo>&in;</mo><mi>F</mi></mrow></math>的一个全函数<math><mrow><msup><mi>f</mi><mi>A</mi></msup><mo>:</mo><mrow><mrow><msub><mi>A</mi><msub><mi>s</mi><mn>1</mn></msub></msub><mo>,</mo><mo>&hellip;</mo><mo>,</mo><msub><mi>A</mi><msub><mi>s</mi><mi>n</mi></msub></msub></mrow><mo>&rarr;</mo><msub><mi>A</mi><mi>s</mi></msub></mrow></mrow></math>组成. 例如, 在以下OCaml代码中<pre><code>module type NAT = sig
+  type nat
+  val zero : nat
+  val succ : nat -> nat
+  val plus : nat -> nat -> nat
+end
+module Nat : NAT = struct
+  type nat = int
+  let zero = 0
+  let succ x = x + 1
+  let plus x y = x + y
+end</code></pre></p>
+    <p><code>NAT</code>是签名, 其种类集合是单元素集<math><mrow><mo stretchy="false">{</mo><mi>nat</mi><mo stretchy="false">}</mo></mrow></math>, 函数符号是<math><mrow><mo stretchy="false">{</mo><mrow><mi>zero</mi><mo>,</mo><mi>succ</mi><mo>,</mo><mi>plus</mi></mrow><mo stretchy="false">}</mo></mrow></math>. 用Wirsing的记法, 人们会把<code>plus</code>的类型写作<math><mrow><mi>plus</mi><mo>:</mo><mrow><mrow><mi>nat</mi><mo>,</mo><mi>nat</mi></mrow><mo>&rarr;</mo><mi>nat</mi></mrow></mrow></math>. <code>Nat</code>是一个<code>NAT</code>-代数, 其载体是OCaml整数的集合. 另见Staton对代数形式体系的扩展 <span>[<a href="#ref37">37</a>]</span>, 它允许<q>更丰富</q>的签名.</p>
+    <p><b>非确定性的定律 (<cite>练习<a href="#ex-4">4</a></cite>)</b> 对于非确定性计算, 哪些等式定律应当成立, 是一个相当复杂且有争议的问题, 没有唯一的答案. 网页<a href="http://okmij.org/ftp/Computation/monads.html#monadplus">http://okmij.org/ftp/Computation/monads.html#monadplus</a>讨论了其中的一些复杂之处.</p>
+    <p><b>元理论地表达的有序性 (<cite>练习<a href="#ex-11">11</a></cite>)</b> 这个练习邀请大家再次思考整个(排序)计算是如何分布在DSL和元语言之间的. <code>rId</code>的类型尤其值得仔细审视, 问问自己<code>int list</code>和<code>ilist_t</code>表示什么, 它们之间有什么区别. 另见<cite>练习<a href="#ex-18">18</a></cite>.</p>
+    <p><b>如何加速慢排序 (<cite>练习<a href="#ex-12">12</a></cite>)</b> 有一篇论文专门讨论这个: <span>[<a href="#ref12">12</a>]</span>.</p>
+  </body>
+</html>
