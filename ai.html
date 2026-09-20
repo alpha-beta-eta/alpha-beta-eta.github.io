@@ -1,0 +1,456 @@
+<html>
+  <head>
+    <meta charset="utf-8"/>
+    <title>使用抽象了的解释器来理解抽象解释</title>
+    <link href="styles.css" rel="stylesheet"/>
+  </head>
+  <body>
+    <h1>使用抽象了的解释器来理解抽象解释</h1>
+    <p>Daniel P. Friedman和Anurag Mendhekar (Indiana University计算机科学系). 原文标题为<q>Using an Abstracted Interpreter to Understand Abstract Interpretation</q>.</p>
+    <h2>翻译术语对照</h2>
+    <table style="margin: auto">
+      <tr>
+        <td>英文</td>
+        <td>中文</td>
+      </tr>
+      <tr>
+        <td>abstract interpretation</td>
+        <td>抽象解释</td>
+      </tr>
+      <tr>
+        <td>strictness analysis</td>
+        <td>严格性分析</td>
+      </tr>
+      <tr>
+        <td>partial evaluation</td>
+        <td>部分求值</td>
+      </tr>
+      <tr>
+        <td>call by need / by name / by value</td>
+        <td>按需 / 按名 / 按值</td>
+      </tr>
+      <tr>
+        <td>potentially recursive</td>
+        <td>潜在递归</td>
+      </tr>
+      <tr>
+        <td>stepper</td>
+        <td>单步执行器</td>
+      </tr>
+      <tr>
+        <td>least upper bound</td>
+        <td>最小上界</td>
+      </tr>
+      <tr>
+        <td>least fixed point</td>
+        <td>最小不动点</td>
+      </tr>
+      <tr>
+        <td>closure cache</td>
+        <td>闭包缓存</td>
+      </tr>
+      <tr>
+        <td>higher-order value (hov)</td>
+        <td>高阶值</td>
+      </tr>
+      <tr>
+        <td>applicative-order Y combinator</td>
+        <td>应用序Y组合子</td>
+      </tr>
+    </table>
+    <h2>第1章 引论</h2>
+    <p>抽象解释的目标是让使用者能够用一个值的集合来做程序分析, 而这个集合是对另一个值的集合的抽象. 我们从现实生活的经验中举一个抽象解释的例子. 假设我们想从Nice前往Paris. 我们不确定这趟旅程要花多长时间. 当然, 有一个非常简单的办法可以知道: 在出发前看一下时间, 到达时再看一次, 然后根据这两个数算出用了多长时间. 这样做是可行的, 但我们大概是想在不真正走这一趟的情况下就知道要多久. 我们需要的是对从Nice到Paris这条路的一个抽象刻画. 这样的东西确实存在, 它们叫作公路地图. 所以, 如果我们看了这样一张地图, 并利用它的比例尺, 就能算出距离; 再估计一下我们的平均速度, 很可能不用真正走这一趟, 就能为我们的问题得出一个合理的答案.</p>
+    <p>我们可以把真正走这一趟看作真实计算, 而把对公路地图的分析看作抽象计算. 我们在抽象计算中学到的东西, 在进行真实计算时可以成为我们知识的一部分. 例如, 大致知道这趟旅程要花多长时间, 能帮助我们规划在去Paris的途中应该在哪里停下来吃饭.</p>
+    <p>抽象解释最广为人知的应用例子大概就是严格性分析了. 在这里, 函数式程序员预先分析他们的程序, 使得过程的某些参数可以不作为按需 (或按名) 参数, 而作为按值参数来对待. 然而, 函数式编程要求, 即使参数是按值的, 任何会终止的程序也不能变得不终止. Scheme (或ML) 中有一些函数式程序不会终止, 而等价的按需函数式程序却会终止. 因此显然, 在按需函数式编程中, 并非所有过程都能按值接受它们的变量. 尽管如此, 一个分析能发现的这类参数越多, 得到的程序就会越高效. 所以, 严格性分析在找出哪些变量可以改为按值这件事上做得相当不错.</p>
+    <p>此外, 部分求值是抽象解释的一个经典例子. 部分求值器生成通用函数的特化版本. 有一种方式可以帮助理解它. 设想有人在我们的程序里随意放置了一些常量. 那么我们可能会问: <q>既然我们知道这里会是一个常量, 我们能怎样改进这个程序呢?</q> 实际情况并不完全如此, 但很接近. 变量出现在常量的位置上, 而真正的常量要到能被利用的时候才出现. 一旦我们知道了这些常量的值, 就可以生成特化的程序. 例如, 假设我们在做<code>member</code>, 并且我们知道在编译程序之前就会知道列表的长度. 那么, 我们就可以生成<code>(or (eq? x (car l)) (eq? x (cadr l)) ...)</code>, 从而避免显式地建立一个循环, 也不用在每次迭代时检测是否到达列表末尾. 正是这类信息让部分求值能够提高代码的质量. 要记住, 我们分析程序时并不知道这个长度, 但我们<q>知道我们会及时知道它, 从而好好地利用它</q>.</p>
+    <p>这些都是抽象解释的用途. 还有其他用途, 但大多与分析程序有关, 目的是收集可供编译器, 解释器或用户使用的信息. 这种工作在计算机科学中已经开展了一段时间, 所以并没有什么特别新的东西, 只是这种分析在大多数时候都是针对一阶语言的. 使用高阶语言, 也就是允许表达式的值为函数的语言, 会让它成为一个有趣得多的问题.</p>
+    <p>为了既理解抽象解释是什么, 又理解它是如何实现的, 有几个概念必须掌握. 具体来说, 就是<q>潜在递归</q>的过程这一概念, 以及domain, 最小上界和最小不动点这些概念. 还有一些概念是默认读者已经知道的, 但其中大多数是计算机科学一般学习中常见的内容, 比如栈和缓存, 以及集合上的运算.</p>
+    <h2>第2章 潜在递归过程</h2>
+    <p>正如引言中所说, 我们必须刻画<em>潜在递归</em>的过程这一概念. 下面是两个非负整数之和的一个潜在递归的定义.<pre><code>(define potentially-recursive-sum
+  (lambda (sum)
+    (lambda (n m)
+      (cond
+        [(zero? n) m]
+        [else (+ 1 (sum (- n 1) m))]))))</code></pre></p>
+    <p>这显然不是<code>sum</code>的定义. 这有点微妙, 不过下面这个表达式的值是什么?<pre><code>((potentially-recursive-sum *) 3 8)</code></pre>它是<math><mn>17</mn></math>. 这当然不是<math><mn>3</mn></math>和<math><mn>8</mn></math> (用递归求出) 的和. 考虑另一种可能. 下面这个表达式的值是什么?<pre><code>((potentially-recursive-sum (lambda (x y) y)) 3 8)</code></pre>它是<math><mn>9</mn></math>. 要让这个程序得出预期的值<math><mn>11</mn></math>, 一种方式是对于以下表达式求值.<pre><code>((potentially-recursive-sum sum) 3 8)</code></pre></p>
+    <p>但是, 我们还没有<code>sum</code>. 因此, 我们改为编写一个程序<code>fix</code>, 它以<code>potentially-recursive-sum</code>为参数, 并把它变成<code>sum</code>. 程序如下.<pre><code>(define fix
+  (lambda (potentially-recursive-sum)
+    (letrec
+      ([sum
+         (potentially-recursive-sum
+           (lambda (n m)
+             (sum n m)))])
+      sum)))</code></pre>当然, 我们可以选用更通用的名字.<pre><code>(define fix
+  (lambda (potentially-recursive-function)
+    (letrec
+      ([function
+         (potentially-recursive-function
+           (lambda (n m)
+             (function n m)))])
+      function)))</code></pre>或者让它适用于任意数目参数的过程.<pre><code>(define fix
+  (lambda (potentially-recursive-function)
+    (letrec
+      ([function
+         (potentially-recursive-function
+           (lambda args
+             (apply function args)))])
+      function)))</code></pre>现在, 使用一个像上面任何一个这样的<code>fix</code>算子, 就能让我们把一个潜在递归的程序变成递归的. 因此,<pre><code>> (let ([sum (fix potentially-recursive-sum)])
+    (sum 3 8))</code></pre>的确求值为了<math><mn>11</mn></math>.</p>
+    <h2>第3章 潜在递归eval</h2>
+    <p>我们将以一种需要用这个<code>fix</code>才能使其递归的风格来编写我们的解释器. 实际上, 我们已经可以开始设想它的样子了: 它接受它自己的求值器, 并且它当然<em>不</em>是递归的.<pre><code>(define potentially-recursive-eval
+  (lambda (eval)
+    (lambda (exp env)
+      (match exp
+        [,int (guard (integer? int)) (... int)]
+        [,bool (guard (boolean? bool)) (... bool)]
+        [,var (guard (symbol? var)) (apply-env env var)]
+        [(zero? ,e1) ...]
+        [(+ ,e1 ,e2) ...]
+        [(- ,e1 ,e2) ...]
+        [(* ,e1 ,e2) ...]
+        [(if ,test-exp ,then-exp ,else-exp) ...]
+        [(lambda ,formals ,body) (... `(closure ,formals ,body ,env))]
+        [(,rator ,rands ...)
+         (... (eval rator env)
+              (map (lambda (x) (eval x env)) `(,rands ...)))]))))</code></pre></p>
+    <p>我们略去了这个解释器中的一部分代码, 因为它实际上是许多个解释器. 我们用什么来填充这些省略号, 将决定这个按值调用解释器的性质. 不过要记住, 除非我们把它交给<code>fix</code>, 否则它并不是一个递归解释器, 而这样做的结果才是一个递归解释器.</p>
+    <p>当然, 我们还需要一个应用过程的过程, 所以我们创建<code>apply-procedure</code>的一个类似的柯里化版本, 它同样<em>不</em>是递归的. 它只是必须得到正确的<code>eval</code>.<pre><code>(define potentially-apply-procedure
+  (lambda (eval)
+    (lambda (proc args)
+      (match proc
+        [(closure ,formals ,body ,env)
+         (eval body (extend-env formals args env))]
+        [,else (error 'potentially-apply-procedure
+                 "Cannot apply closure: ~s" proc)]))))</code></pre></p>
+    <p>如何使用这个潜在递归的解释器取决于我们. 此外, 理论告诉我们, <code>fix</code>有很多个, 而不仅仅是上面那一个. 事实上, <code>fix</code>可以非常不寻常; 而如果语言满足某些非常合理的数学性质, 就可以使用非标准的<code>fix</code>. 在存在domain以及值为domain元素的原语的情况下使用非标准的<code>fix</code>, 就会给我们一个抽象解释器. 不过, 在讲到那种<code>fix</code>之前, 我们先来看简单<code>fix</code>的一个变体. 下面是一个可以用来构建<em>单步执行器</em>的<code>fix</code>.<pre><code>(define fix
+  (lambda (potentially-recursive-eval)
+    (letrec
+      ([eval
+         (potentially-recursive-eval
+           (lambda (exp env)
+             (stepper exp (lambda () (eval exp env)))))])
+      eval)))</code></pre>以及最基本的单步执行器:<pre><code>(define stepper
+  (lambda (exp continue)
+    (case (prompt-and-read exp)
+      [(n) (let ([x (continue)])
+             (display x)
+             (newline)
+             x)]
+      [(q) (abort exp)]
+      [else (error 'stepper "Invalid command: ~s" exp)])))</code></pre>这个单步执行器不是递归的. 每次调用<code>eval</code>时, 都会调用<code>stepper</code>. 它打印表达式, 并提示用户输入<math><mi>n</mi></math>或者<math><mi>q</mi></math>. <math><mi>n</mi></math>表示用户想看下一个表达式, 以此类推. <math><mi>q</mi></math>用于退出.</p>
+    <h2>第4章 抽象domain</h2>
+    <p>我们有两个目标: 描述domain, 以及刻画非标准的<code>fix</code>. 让我们集中考虑两个domain. 第一个domain<math><msub><mi>D</mi><mi>i</mi></msub></math>是整数以及所有可以在整数上定义的函数. 第二个domain<math><msub><mi>D</mi><mi>s</mi></msub></math>与之类似, 但把基本值限制为整数的一个子集: <math><mrow><mo>&minus;</mo><mn>1</mn></mrow></math>, <math><mn>0</mn></math>和<math><mn>1</mn></math>. 如果<math><msub><mi>D</mi><mi>i</mi></msub></math>中的一个数是正的 (负的或<math><mn>0</mn></math>), 那么它在<math><msub><mi>D</mi><mi>s</mi></msub></math>中就是<math><mn>1</mn></math> (<math><mrow><mo>&minus;</mo><mn>1</mn></mrow></math>或<math><mn>0</mn></math>). 让我们用这两个domain来考虑几个简单的表达式.</p>
+    <ul>
+      <li><code>(+ 5 3)</code>在<math><msub><mi>D</mi><mi>i</mi></msub></math>中是<math><mn>8</mn></math>, 在<math><msub><mi>D</mi><mi>s</mi></msub></math>中是<math><mn>1</mn></math>. 它是<math><mn>1</mn></math>是因为<math><mn>5</mn></math>映射到<math><mn>1</mn></math>, <math><mn>3</mn></math>映射到<math><mn>1</mn></math>. 然后把它们加起来得到的数<math><mn>8</mn></math>也映射到<math><mn>1</mn></math>.</li>
+      <li><code>(* 5 3)</code>在<math><msub><mi>D</mi><mi>i</mi></msub></math>中是<math><mn>15</mn></math>, 在<math><msub><mi>D</mi><mi>s</mi></msub></math>中是<math><mn>1</mn></math>, 因为两个正数相乘得到正数.</li>
+      <li><code>(* -5 -3)</code>在<math><msub><mi>D</mi><mi>i</mi></msub></math>中是<math><mn>15</mn></math>, 在<math><msub><mi>D</mi><mi>s</mi></msub></math>中是<math><mn>1</mn></math>, 因为两个负数相乘得到正数. {译注: 原文此处写作<q>得到负数</q>, 应为笔误.}</li>
+      <li><code>(* -5 3)</code>在<math><msub><mi>D</mi><mi>i</mi></msub></math>中是<math><mrow><mo>&minus;</mo><mn>15</mn></mrow></math>, 在<math><msub><mi>D</mi><mi>s</mi></msub></math>中是<math><mrow><mo>&minus;</mo><mn>1</mn></mrow></math>, 因为符号不同 (这就是<math><msub><mi>D</mi><mi>s</mi></msub></math>中<math><mi>s</mi></math>的由来) 的数相乘得到负数. {译注: <math><mi>s</mi></math>即sign (符号).}</li>
+    </ul>
+    <p>到了这里, 要是能说一句<q>等等</q>就方便了. 可惜情况并非如此. 考虑</p>
+    <ul>
+      <li><code>(+ -5 3)</code>在<math><msub><mi>D</mi><mi>i</mi></msub></math>中是<math><mrow><mo>&minus;</mo><mn>2</mn></mrow></math>, 在<math><msub><mi>D</mi><mi>s</mi></msub></math>中是...</li>
+    </ul>
+    <p>有两种方式来推理这件事. <math><mrow><mo>&minus;</mo><mn>5</mn></mrow></math>映射到<math><mrow><mo>&minus;</mo><mn>1</mn></mrow></math>, <math><mn>3</mn></math>映射到<math><mn>1</mn></math>. 因此, <code>(+ -1 1)</code>一定是<math><mn>0</mn></math>. 不, 当然不是. 不过, 我们多少有点希望它可能是<math><mrow><mo>&minus;</mo><mn>1</mn></mrow></math>. 但是, 一个类似的例子</p>
+    <ul>
+      <li><code>(+ -3 5)</code>在<math><msub><mi>D</mi><mi>i</mi></msub></math>中是<math><mn>2</mn></math>, 在<math><msub><mi>D</mi><mi>s</mi></msub></math>中是...</li>
+    </ul>
+    <p>一旦我们丢掉了一个数的大小, 就无法再恢复它. 所以, <code>(+ -5 3)</code>和<code>(+ -3 5)</code>必须映射到我们domain中的同一个点, 并且它不能是<math><mrow><mo>&minus;</mo><mn>1</mn></mrow></math>, <math><mn>0</mn></math>或<math><mn>1</mn></math>.</p>
+    <p>我们必须加入某个东西来表示<q>我们拥有的信息太多, 无法确定答案. 它是有歧义的.</q> 数学家选择了用<em>top</em>这个词来表示这种情况. 现在, <math><msub><mi>D</mi><mi>s</mi></msub></math>中不再只有三个元素, 我们不得不加入一个新的值. 此外, 我们必须决定, 当它与零比较, 或与我们这个四元素domain中任何其他元素相加, 相减, 相乘时, 我们希望它意味着什么. 事实上, 我们的domain中还有一个元素, 是为了完备性而放进去的. 它叫作<em>bottom</em>. 它代表top的反面. top是信息太多, 而bottom是信息太少, 都无法确定答案. 实际上, bottom是关于一个domain的信息的完全缺失.</p>
+    <h3>第4.1节 实现符号domain的原语</h3>
+    <p>根据上面的讨论, 我们可以导出下面这些过程. 我们这样编写它们, 使得它们的参数和值都取自由bottom, <math><mrow><mo>&minus;</mo><mn>1</mn></mrow></math>, <math><mn>0</mn></math>, <math><mn>1</mn></math>和top组成的集合.<pre><code>(define Ds-zero?
+  (lambda (x)
+    (match x
+      [bottom 'bottom]
+      [,x (guard (integer? x)) (zero? x)]
+      [,else 'top])))
+
+(define Ds-plus
+  (lambda (x y)
+    (match `(,x ,y)
+      [(bottom ,y) 'bottom]
+      [(,x bottom) 'bottom]
+      [(,x ,y) (guard (integer? x) (integer? y))
+       (cond
+         [(or (zero? x) (zero? y)) (+ x y)]
+         [(= x y) x]
+         [else 'top])]
+      [,else 'top])))
+
+(define Ds-minus
+  (lambda (x y)
+    (match `(,x ,y)
+      [(bottom ,y) 'bottom]
+      [(,y bottom) 'bottom]
+      [(,any ,y) (guard (integer? y)) (Ds-plus any (- y))]
+      [,else 'top])))
+
+(define Ds-times
+  (lambda (x y)
+    (match `(,x ,y)
+      [(bottom ,y) 'bottom]
+      [(,x bottom) 'bottom]
+      [(,x ,y) (guard (integer? x) (integer? y)) (* x y)]
+      [,else 'top])))</code></pre></p>
+    <h2>第5章 字面量</h2>
+    <p>现在是时候考虑我们的潜在递归解释器中的前六个省略号了. 我们希望对两个domain使用完全相同的程序, 只是期待得到不同的结果. 对于像<code>(+ -3 5)</code>这样的表达式, 我们应该怎么办? 在<math><msub><mi>D</mi><mi>i</mi></msub></math>中, <math><mrow><mo>&minus;</mo><mn>3</mn></mrow></math>和<math><mn>5</mn></math>保持原样, 但在<math><msub><mi>D</mi><mi>s</mi></msub></math>中, 我们期待它们分别求值为<math><mrow><mo>&minus;</mo><mn>1</mn></mrow></math>和<math><mn>1</mn></math>. 对于true和false我们又该怎么办? 这些都通过给我们的解释器加入domain特定的参数来处理.</p>
+    <p>因此, <code>potentially-recursive-eval-maker</code>的定义变为<pre><code>(define potentially-recursive-eval-maker
+  (lambda (D-int D-bool D-zero? D-plus D-minus D-times)
+    (lambda (eval)
+      (lambda (exp env)
+        (match exp
+          [,int (guard (integer? int)) (D-int int)]
+          [,bool (guard (boolean? bool)) (D-bool bool)]
+          [,var (guard (symbol? var)) (apply-env env var)]
+          [(zero? ,e1) (D-zero? (eval e1 env))]
+          [(+ ,e1 ,e2) (D-plus (eval e1 env) (eval e2 env))]
+          [(- ,e1 ,e2) (D-minus (eval e1 env) (eval e2 env))]
+          [(* ,e1 ,e2) (D-times (eval e1 env) (eval e2 env))]
+          [(if ,test-exp ,then-exp ,else-exp) ...]
+          [(lambda ,formals ,body) (... `(closure ,formals ,body ,env))]
+          [(,rator ,rands ...)
+           (... (eval rator env)
+                (map (lambda (x) (eval x env)) `(,rands ...)))])))))</code></pre>而在使用<math><msub><mi>D</mi><mi>i</mi></msub></math>中的值时, <code>D-int</code>, <code>D-bool</code>, <code>D-zero?</code>, <code>D-plus</code>, <code>D-minus</code>和<code>D-times</code>分别是恒等函数, 恒等函数, <code>zero?</code>, <code>+</code>, <code>-</code>和<code>*</code>. 在<math><msub><mi>D</mi><mi>s</mi></msub></math>中, 它们分别是<code>Ds-int</code>, <code>Ds-bool</code> (定义见下), 以及我们已经定义过的<code>Ds-zero?</code>, <code>Ds-plus</code>, <code>Ds-minus</code>和<code>Ds-times</code>.<pre><code>(define Ds-int
+  (lambda (x)
+    (cond
+      [(positive? x) 1]
+      [(negative? x) -1]
+      [else 0])))</code></pre>以及<pre><code>(define Ds-bool
+  (lambda (x)
+    'bottom))</code></pre>对于<math><msub><mi>D</mi><mi>s</mi></msub></math>而言, true或false不能提供任何信息, 所以它是bottom.</p>
+    <h3>第5.1节 完成整数domain解释器</h3>
+    <p>到了这里, 我们还有三个省略号要填, 而且还必须给出非标准<code>fix</code>的定义.</p>
+    <p>现在我们为标准解释器填上余下的省略号, 并借此为这些动作引入名字 (<code>D-if</code>, <code>D-closure</code>和<code>D-apply-hov</code>), 它们稍后会在非标准解释器中定义.<pre><code>(define potentially-recursive-eval-maker
+  (lambda (D-int D-bool D-zero? D-plus D-minus D-times D-if D-closure D-apply-hov)
+    (lambda (eval)
+      (lambda (exp env)
+        (match exp
+          [,int (guard (integer? int)) (D-int int)]
+          [,bool (guard (boolean? bool)) (D-bool bool)]
+          [,var (guard (symbol? var)) (apply-env env var)]
+          [(zero? ,e1) (D-zero? (eval e1 env))]
+          [(+ ,e1 ,e2) (D-plus (eval e1 env) (eval e2 env))]
+          [(- ,e1 ,e2) (D-minus (eval e1 env) (eval e2 env))]
+          [(* ,e1 ,e2) (D-times (eval e1 env) (eval e2 env))]
+          [(if ,test-exp ,then-exp ,else-exp)
+           ((D-if eval) test-exp then-exp else-exp env)]
+          [(lambda ,formals ,body) (D-closure `(closure ,formals ,body ,env))]
+          [(,rator ,rands ...)
+           ((D-apply-hov eval) (eval rator env)
+            (map (lambda (x) (eval x env)) `(,rands ...)))])))))</code></pre></p>
+    <p>过程<code>D-if</code>和<code>D-apply-hov</code>是柯里化的. 这种柯里化的好处在于, 它让我们可以把对柯里化函数的应用提升到<code>(lambda (exp env) ...)</code>之外. 不过, 这只是一种效率上的考虑, 所以我们在这里不包含它.</p>
+    <p>我们从其中最简单的<code>Di-if</code>开始.<pre><code>(define Di-if
+  (lambda (eval)
+    (lambda (test-exp then-exp else-exp env)
+      (if (eval test-exp env)
+        (eval then-exp env)
+        (eval else-exp env)))))</code></pre></p>
+    <p>接下来我们看<code>Di-apply-hov</code>.<pre><code>(define Di-apply-hov
+  (lambda (eval)
+    (let ([apply-procedure (potentially-apply-procedure eval)])
+      (lambda (hov args)
+        (apply-procedure hov args)))))</code></pre>这个定义可以先通过一次<math><mi>&eta;</mi></math>变换来简化, 把<pre><code>(lambda (hov args) (apply-procedure hov args))</code></pre>变为<code>apply-procedure</code>. 然后, 还可以进一步删去<code>let</code>表达式来改进, 因为<code>(let ([x e]) x)</code>与<code>e</code>相同. 最终, 它可以简化为<pre><code>(define Di-apply-hov potentially-apply-procedure)</code></pre>但我们不打算这样做, 因为我们想比较<math><msub><mi>D</mi><mi>i</mi></msub></math>和<math><msub><mi>D</mi><mi>s</mi></msub></math>的版本.</p>
+    <p>然后, 我们就可以通过把这九个domain特定的函数传给<code>potentially-recursive-eval-maker</code>来定义<code>potentially-recursive-eval</code>.<pre><code>(define potentially-recursive-eval
+  (potentially-recursive-eval-maker
+    Di-int Di-bool Di-zero? Di-plus Di-minus Di-times Di-if Di-closure Di-apply-hov))</code></pre></p>
+    <h2>第6章 引入闭包缓存</h2>
+    <p><code>Di-closure</code>的定义本可以就是恒等函数, 但我们要在此时引入一个新的想法. 下面是它的定义, 它依赖于高阶值缓存<code>**hov-cache**</code>的含义.<pre><code>(define cache-maker
+  (lambda (binary-predicate? not-found-value-constructor)
+    (let ([cache '()])
+      (lambda (target)
+        (letrec
+          ([lookup
+             (lambda (table)
+               (cond
+                 [(null? table)
+                  (let ([value (not-found-value-constructor target)])
+                    (set! cache (cons `(,target . ,value) cache))
+                    value)]
+                 [(binary-predicate? target (caar table)) (cdar table)]
+                 [else (lookup (cdr table))]))])
+          (lookup cache))))))
+
+(define initialize-hov-cache
+  (lambda ()
+    (set! **hov-cache** (cache-maker Di-closure-eq? (lambda (target) target)))))
+
+(define Di-closure
+  (lambda (closure)
+    (**hov-cache** closure)))</code></pre>每次我们构建一个闭包, 都是在创建一个可能已经存在的数据结构. 如果我们把构建过的所有闭包都保存在一张表里, 那么我们就可能发现表里已经有这样一个闭包, 于是可以直接返回那一个.</p>
+    <p>我们把这张表的行为封装在一个称为缓存的单参数过程中. 如果在表中找到了这个过程的参数, 就返回与之关联的值. 否则, 就往表里加入一个新的条目, 它由这个参数, 以及把一个构造器应用于这个参数的结果组成. 然后返回这个新构造的值. 为了构建缓存, 我们必须传入一个谓词和一个构造器. 对于这个缓存, 我们用恒等函数作为构造器, 并编写一个闭包相等谓词, 见下.</p>
+    <p>考虑下面的代码.<pre><code>(let ([curry-plus
+        (lambda (x)
+          (lambda (y)
+            (+ x y)))])
+  (let ([plus-5 (curry-plus 5)])
+    (let ([plus-five (curry-plus 5)])
+      (eq? plus-5 plus-five))))</code></pre>没有理由为<code>plus-five</code>分配一个新的闭包, 因为我们已经有了<code>plus-5</code>. 通过使用缓存, 我们可以保证这个表达式总是返回真.</p>
+    <h3>第6.1节 测试两个闭包是否相等的谓词</h3>
+    <p>因为这个语言不支持副作用, 我们使用<code>Di-closure-eq?</code>的一个朴素定义. 如果两个闭包包含相同的 (在<code>eq?</code>意义下) 体, 并且它们的自由变量 (在两个闭包中是相同的) 在各自的环境中有等价的绑定, 那么这两个闭包就相等. {译注: 原文正文和<code>initialize-hov-cache</code>中写作<code>Di-closure-eq?</code>, 而下面给出的定义名为<code>Di-closure-equiv?</code>, 二者应指同一个谓词.}<pre><code>(define Di-closure-equiv?
+  (lambda (cl-x cl-y)
+    (match `(,cl-x ,cl-y)
+      [((closure ,formals-x ,body-x ,env-x)
+        (closure ,formals-y ,body-y ,env-y))
+       (and
+         (eq? body-x body-y)
+         (andmap
+           (lambda (var)
+             (Di-equiv? (apply-env env-x var) (apply-env env-y var)))
+           (set-diff (free-vars body-x) formals-x)))])))
+
+(define Di-equiv?
+  (lambda (x y)
+    (match `(,x ,y)
+      [(,x ,y) (guard (integer? x) (integer? y)) (= x y)]
+      [((closure ,formals-x ,body-x ,env-x)
+        (closure ,formals-y ,body-y ,env-y))
+       (Di-closure-equiv? x y)]
+      [else #f])))</code></pre>在<code>Di-closure-equiv?</code>的定义中用到的谓词<code>Di-equiv?</code>是依赖于domain的. 如果两个参数都是数, 那么它们必须相同. 如果它们都是闭包, 那么它们必须满足<code>Di-closure-equiv?</code>. 否则结果为假.</p>
+    <p>现在我们已经有了足以构建整个标准解释器的东西.</p>
+    <h2>第7章 使测试程序递归</h2>
+    <p>到目前为止, 我们的测试程序还不能很复杂, 因为我们无法编写递归的程序. 其实, 我们是可以的. 我们可以在不使用递归的情况下编写<code>fix</code>. 因此, 我们可以取阶乘的一个潜在递归的定义:<pre><code>(define potentially-recursive-factorial
+  (lambda (factorial)
+    (lambda (n)
+      (if (zero? n) 1 (* n (factorial (- n 1)))))))</code></pre>并把它交给一个不用<code>letrec</code>编写的过程<code>fix</code>, 这让我们能求出<math><mn>4</mn></math>的<code>factorial</code>:<pre><code>> (let ([factorial (fix potentially-recursive-factorial)])
+    (factorial 4)).</code></pre>下面是一个能够工作的<code>fix</code>版本, 它不是递归的.<pre><code>(define fix
+  (lambda (potentially-recursive-function)
+    (let ([prf* (lambda (prf**)
+                  (potentially-recursive-function
+                    (lambda (arg) ((prf** prf**) arg))))])
+      (prf* prf*))))</code></pre>这个<code>fix</code>也被称为应用序Y组合子. 它能够工作, 并且让我们可以测试像<code>factorial</code>这样的函数.</p>
+    <h2>第8章 一个有趣的while循环</h2>
+    <p>因为我们使用近似, 也就是说, <math><msub><mi>D</mi><mi>s</mi></msub></math>近似<math><msub><mi>D</mi><mi>i</mi></msub></math>, 所以我们并不是把结果看作人们通常在运行时想要的东西. 因此, 有理由认为抽象解释更一般地是在更早的时刻有用. 抽象解释让我们能够问这样一个问题: <q>在运行程序之前, 我们能从中收集到什么信息, 并且也许可以把这些答案与解释器或编译器共享?</q> 此外, 它要求我们构造一个与我们所寻找的特定信息相关的domain, 并定义该domain上的原语. 但是, 一旦我们做到了这些, 就不需要再做别的了.</p>
+    <p>现在我们准备好看看运行我们的抽象解释器时会得到什么结果了. 一个会令人惊讶的特性是, 由于我们的domain是有限的, 即使是看起来不会终止的程序也会终止. 例如, 使用上面<code>factorial</code>的定义, 但传入<math><mrow><mo>&minus;</mo><mn>4</mn></mrow></math>而不是<math><mn>4</mn></math>, 在<math><msub><mi>D</mi><mi>s</mi></msub></math>中会终止, 但在<math><msub><mi>D</mi><mi>i</mi></msub></math>中会永远循环下去. 此外, 如果在每次递归时不是把<code>n</code>的值减一, 而是加<math><mn>1</mn></math>, 我们在<math><msub><mi>D</mi><mi>i</mi></msub></math>中会无限循环, 但在<math><msub><mi>D</mi><mi>s</mi></msub></math>中会终止. 所以, 我们固有的直觉常常是派不上用场的.</p>
+    <p>我们如何让看起来会无限循环的程序终止呢? 为了理解这一点, 我们要看一下过程<code>finite-fix</code>, 它做的是<code>fix</code>的工作, 只不过是以一种非标准的方式; 然而在这之前, 我们需要研究一个像<code>map</code>那样普遍有用的函数, 叫作<code>fix-maker</code>.<pre><code>(define fix-maker
+  (lambda (binary-op predicate?)
+    (lambda (memo thunk)
+      (letrec
+        ([fix-loop
+           (lambda ()
+             (let ([value (binary-op (thunk) (cdr memo))])
+               (cond
+                 [(predicate? value (cdr memo)) value]
+                 [else (begin
+                         (set-cdr! memo value)
+                         (fix-loop))])))])
+        (fix-loop)))))</code></pre></p>
+    <p>这个程序接受一个<code>binary-op</code>和一个二元的<code>predicate?</code>, 并返回一个函数. 返回的这个函数接受一个<code>cdr</code>中包含初始值的cons单元, 以及一个thunk (零个参数的过程), 并反复调用这个thunk, 直到谓词成立. 这有点像较为传统的语言中的while循环. 对下面这个表达式求值的结果是什么?<pre><code>((fix-maker max (lambda (m x) (= (- m 1) x)))
+ (cons 'a 0)
+ (lambda () (random 10)))</code></pre>它给出<math><mn>1</mn></math>到<math><mn>9</mn></math>之间第一个恰好比已生成的最大随机数大一的随机数. 由于它被初始化为<math><mn>0</mn></math>, 只有当出现一个 (可能为空的) <math><mn>0</mn></math>的序列, 后面跟着一个<math><mn>1</mn></math>时, 结果才能是<math><mn>1</mn></math>. 如果先前生成的最大数不是<math><mn>8</mn></math>, 却生成了一个<math><mn>9</mn></math>, 那么它就会无限循环, 因为<math><mn>9</mn></math>是最大的随机数.</p>
+    <p>一个自然的问题是: <q>为什么我们使用cons单元, 而不是仅仅使用一个初始值, 并直接更新这个值, 而不是对cons单元做副作用?</q> 这样的程序看起来像下面这样, 并且对于同样的测试表达式, 只要传入<math><mn>0</mn></math>而不是<code>(cons 'a 0)</code>, 就会同样地工作.<pre><code>(define fix-maker
+  (lambda (binary-op predicate?)
+    (lambda (memo thunk)
+      (letrec
+        ([fix-loop
+           (lambda ()
+             (let ([value (binary-op (thunk) memo)])
+               (cond
+                 [(predicate? value memo) value]
+                 [else (begin
+                         (set! memo value)
+                         (fix-loop))])))])
+        (fix-loop)))))</code></pre>而且它可以很容易地改写成没有副作用的形式:<pre><code>(define fix-maker
+  (lambda (binary-op predicate?)
+    (lambda (memo thunk)
+      (letrec
+        ([fix-loop
+           (lambda (memo)
+             (let ([value (binary-op (thunk) memo)])
+               (cond
+                 [(predicate? value memo) value]
+                 [else (fix-loop value)])))])
+        (fix-loop memo)))))</code></pre>因此, 使用cons单元必定有某种特殊的原因. 一般来说, 当用一个单元来代替一个值时, 是因为程序中不止一个部分会访问这个单元, 并看到存储在其中的结果. 这里正是这种情况. 程序的一部分忙于对这个单元求不动点, 而程序的另一部分则在享受求不动点的过程中所发生的副作用带来的好处.</p>
+    <h2>第9章 适用于<math><msub><mi>D</mi><mi>s</mi></msub></math>的fix</h2>
+    <p>现在我们有足够的工具来看这个系统的核心了: <code>finite-fix</code>: {译注: 原文正文中称之为<code>finite-fix</code>, 而代码中的名字是<code>fix-finite</code>, 二者指同一个过程.}<pre><code>(define fix-finite
+  (lambda (potentially-recursive-eval)
+    (let ([stack '()])
+      (letrec
+        ([eval (potentially-recursive-eval
+                 (lambda (exp env)
+                   (cond
+                     [(assq exp stack) => cdr]
+                     [else (let ([memo (cons exp 'bottom)]
+                                 [thunk (lambda () (eval exp env))])
+                             (set! stack (cons memo stack))
+                             (let ([value (fix-memo memo thunk)])
+                               (set! stack (cdr stack))
+                               value))])))])
+        eval))))</code></pre></p>
+    <p>首先, 把它与我们上面定义的递归<code>fix</code>比较一下. <code>eval</code>的定义使用了<code>letrec</code>, 并把一个形如<code>(lambda (exp env) ...)</code>的过程传给<code>potentially-recursive-eval</code>. 所以, 它们在结构上是一样的. 这是一个好的开始. 所以, 只有过程<code>(lambda (exp env) ...)</code>的体变了. 二者的目标相同, 都是求出表达式在环境中的值. 不过, 相似之处也就到此为止了.</p>
+    <p>但是, 让我们再进一步分析一下这里发生了什么. 这里有一个栈, 它是一个关联列表, 由表达式与该表达式当前值组成的序对构成. 如果一个表达式在栈中, 那么它就是正在被求值的表达式之一. 如果不在, 我们就把它加入栈中, 并将bottom与之关联.</p>
+    <p>让我们暂且假设有一个不在栈中的表达式. 于是, 我们把由该表达式和bottom组成的序对压入这个由序对构成的栈. 然后, 我们通过调用<code>fix-memo</code>来对该表达式求值, <code>fix-memo</code>的定义见下. 当它带着一个值返回时, 我们弹栈并返回这个值. 通过把表达式压入栈中, 并在以同一个表达式重新进入<code>eval</code>时检测它是否在栈中, 我们就避免了重复求值这个表达式; 它已经在被求值了. 但是, 这难道不可能是对同一个表达式的递归调用吗? 这正是关键所在: 我们用这个检测来避免对递归调用求值, 从而挫败对这个表达式求值的任何其他尝试. 递归调用的值就是该表达式的当前值.</p>
+    <h2>第10章 最小上界与最小不动点</h2>
+    <p>在定义过程<code>fix-memo</code>之前, 我们必须了解最小上界和最小不动点. 在某种程度上, 我们已经在下面这个表达式的求值中见过这两个概念了:<pre><code>((fix-maker max (lambda (m x) (= (- m 1) x)))
+ (cons 'a 0)
+ (lambda () (random 10))).</code></pre>例如, 当我们看到第一个比迄今为止生成的最大随机数大一的随机数时, 我们就到达了一个不动点. 我们程序的答案不会再变化. 而<code>max</code>是一种朴素的最小上界. 按照<code>max</code>的定义, 两个参数中必有一个是结果. 然而对于最小上界来说, 并不一定如此. 借助一个与组织有关的简单比喻, 我们可以更好地理解最小上界是什么.</p>
+    <p>让我们设想一家公司. 在不同部门工作的两个朋友<math><mi>P</mi></math>和<math><mi>Q</mi></math>有了一个他们认为会给组织带来利润的想法. 他们应该把这个想法交给谁呢? <math><mi>P</mi></math>说: <q>我会把它交给我的主管.</q> <math><mi>Q</mi></math>回答: <q>那这个想法的功劳就全归你了.</q> 他们希望这个想法的功劳能平分. 因此, 他们决定把这个想法交给最直接地同时管理他们两个部门的那位主管. 这位主管就是<math><mi>P</mi></math>和<math><mi>Q</mi></math>的最小上界. 因为我们规定了<math><mi>P</mi></math>和<math><mi>Q</mi></math>在不同的部门, 所以忽略了一些重要的特殊情况. 如果<math><mi>P</mi></math> (<math><mi>Q</mi></math>) 直接或间接地管理<math><mi>Q</mi></math> (<math><mi>P</mi></math>), 那么<math><mi>P</mi></math> (<math><mi>Q</mi></math>) 就是最小上界. 此外, 如果<math><mi>P</mi></math>就是<math><mi>Q</mi></math>, 那么<math><mi>P</mi></math>就是最小上界. (在这些特殊情况下, 最小上界就像<code>max</code>.) 随着我们取不同值的最小上界, 我们在组织中越升越高. 例如, 假设<math><mi>R</mi></math>是<math><mi>P</mi></math>和<math><mi>Q</mi></math>的最小上界. 他喜欢这个想法. 于是, 他把它告诉了他的一个朋友<math><mi>S</mi></math>, <math><mi>S</mi></math>大大改进了这个想法. 这样, 我们又遇到了同样的情形. <math><mi>R</mi></math>和<math><mi>S</mi></math>必须找到他们的最小上界, 把这个想法传达给他, 以此类推. 这个想法在组织中逐级上升. 它一定会到达CEO那里吗, 还是某个级别较低的主管就可能把这个想法变成公司的利润? 那个对这个想法采取行动, 而不是向朋友或主管寻求意见的人, 就是一个不动点. 这个想法就固定在了没有把它继续传下去的那个人那里. 它是最小不动点, 因为我们只取最小上界.</p>
+    <p>现在, 我们可以定义<code>fix-memo</code>了.<pre><code>(define fix-memo (fix-maker Ds-lub Ds-equiv?))</code></pre>在每一次迭代中, 打包成thunk的表达式连同其环境都会被求值. 然后求出这个值与关联列表序对中的值的最小上界 (<code>Ds-lub</code>). 如果没有发生变化 (到达了一个不动点), 那么我们就完成了, 返回这个值. 否则, 我们把最小上界作为下一个近似, 让它成为该表达式的当前值. 而每次重新进入<code>eval</code>的代码时, 我们都会获得这个新近似带来的好处. 因此, 在<code>eval</code>内部, 即使表达式仍然在栈中, 我们也得到了<code>fix-memo</code>中发生的副作用的所有好处. 如果不是这样, 那么bottom就会是所有递归调用的结果. 这正是上面提到的共享变得重要的地方.</p>
+    <p>所以, 在我们的程序中, 我们不断取最小上界, 直到到达一个最小不动点. 这个不动点就是目标表达式在环境中的值. 下面是<math><msub><mi>D</mi><mi>s</mi></msub></math>的<code>Ds-lub</code>的定义.<pre><code>(define Ds-lub
+  (lambda (x y)
+    (match `(,x ,y)
+      [(,x ,y) (guard (Ds-equiv? x y)) x]
+      [(bottom ,y) y]
+      [(,x bottom) x]
+      [(,x ,y) (guard (integer? x) (integer? y)) (Ds-bass-lub x y)]
+      [((hov ,closures-x) (hov ,closures-y))
+       (**hov-cache** (union closures-x closures-y))]
+      [((hov ,closures-x) ,y) `(top ,closures-x)]
+      [(,x (hov ,clsoures-y)) `(top ,closures-y)]
+      [((top ,closures-x) (top ,closures-y))
+       `(top ,(union closures-x closures-y))]
+      [(top ,y) 'top]
+      [(,x top) 'top]
+      [,else (error 'Ds-lub "Cannot take lub of ~s" "and ~s" x y)])))</code></pre>{译注: 代码中的<code>Ds-bass-lub</code>应为<code>Ds-base-lub</code>, <code>clsoures-y</code>应为<code>closures-y</code>, 均为原文笔误, 代码保持原样.}</p>
+    <p>为了理解这个程序, 我们来仔细看一下这个定义. 如果两个参数相同, 那么任何一个都可以作为最小上界. 如果其中一个是bottom, 那么另一个必然是最小上界, 即使它也是bottom. 如果它们都是三个基本值之一, 那么我们就去查询该domain特定的<code>Ds-base-lub</code>. 它在所有情况下都会返回top, 因为从第一个测试我们就知道它们不是<em>Ds-equiv</em>的. 由于我们工作在一个把函数作为值的世界中, 我们必须有一个概念, 说明对这样的值取最小上界意味着什么. 有趣的是, 当我们从一个<code>lambda</code>表达式构造出一个<math><msub><mi>D</mi><mi>s</mi></msub></math>domain的值时, 它一开始并不像标准情形那样是一个闭包, 而是一个只含一个闭包的集合. 随着它与其他函数一起在值domain中向上移动, 我们取它们各自集合的并. 当我们有两个这样的集合时, 我们取它们的并, 但如果这个并之前已经构建过, 那么就像在标准解释器中一样, 我们无需再构建它. 这就是为什么在<code>Ds-lub</code>的定义中用到了<code>**hov-cache**</code>. 由于<code>**hov-cache**</code>的参数是一个闭包的<em>集合</em>, 缓存的谓词要稍微复杂一些. 尽管如此, 它也不过是<q>如果在比较单个闭包时使用<code>closure-eq?</code>, 两个闭包集合是否相等.</q> 其余情况的味道与此类似, 我们不必操心它们. 一旦给出了这个组织的形状, 过程<code>Ds-base-lub</code>就是显然的.</p>
+    <p>不出所料, bottom (top) 位于底部 (顶部), 而其他值直接位于它的上方 (下方). 为了理解<code>Ds-equiv?</code>, 我们需要知道, 它只关心非人为的值: <math><mrow><mo>&minus;</mo><mn>1</mn></mrow></math>, <math><mn>0</mn></math>和<math><mn>1</mn></math>, 以及高阶函数值 (即闭包的集合).<pre><code>(define Ds-equiv?
+  (lambda (x y)
+    (match `(,x ,y)
+      [(,x ,y) (guard (eq? x y)) #t]
+      [((hov ,closures-x) (hov ,closures-y)) (set-equiv? closures-x closures-y)]
+      [((top .closures-x) (top ,closures-y)) (set-equiv? closures-x closures-y)]
+      [,else #f])))</code></pre>{译注: 代码中的<code>(top .closures-x)</code>应为<code>(top ,closures-x)</code>, 为原文笔误, 代码保持原样.}</p>
+    <p>如果两个参数是同一个, 那么它们是值等价的. 如果它们是两种集合之一, 那么我们就看这两个集合是否 (相对于下面这个<code>Ds-closure-equiv?</code>的定义) 由相同的闭包构成.<pre><code>(define Ds-closure-equiv?
+  (lambda (cl-x cl-y)
+    (match `(,cl-x ,cl-y)
+      [((closure ,formals-x ,body-x ,env-x)
+        (closure ,formals-y ,body-y ,env-y))
+       (and
+         (eq? body-x body-y)
+         (andmap
+           (lambda (var)
+             (Ds-equiv? (apply-env env-x var) (apply-env env-y var)))
+           (set-diff (free-vars body-x) formals-x)))])))</code></pre></p>
+    <h2>第11章 完成有限domain上的潜在递归eval</h2>
+    <p>接下来, 我们定义在<code>potentially-recursive-eval</code>的上一个定义中引入的余下三个过程, 不过这一次我们是为<math><msub><mi>D</mi><mi>s</mi></msub></math>来定义它们. 我们从<code>Ds-closure</code>开始. 由于一个lambda表达式的值是一个闭包的单元素集合, 我们必须查询缓存, 看看那个集合是否已经存在.<pre><code>(define initialize-hov-cache
+  (lambda ()
+    (set! **hov-cache** (cache-maker Ds-closure-equiv? (lambda (target) target)))))
+
+(define Ds-closure
+  (lambda (closure)
+    (**hov-cache** (list closure))))</code></pre>对这样一个过程的应用求值意味着什么呢? 相当简单. 我们只是把集合中的所有闭包逐个应用于参数, 并把它们的最小上界累积起来作为整个应用的值: 把这个与上面为无限domain给出的定义比较一下.<pre><code>(define Ds-lub-map
+  (lambda (f l)
+    (cond
+      [(null? l) bottom]
+      [else (Ds-lub (f (car l)) (Ds-lub-map f (cdr l)))])))
+
+(define Ds-apply-hov
+  (lambda (eval)
+    (let ([apply-procedure (potentially-apply-procedure eval)])
+      (lambda (hov args)
+        (match hov
+          [bottom 'bottom]
+          [(hov ,closures)
+           (Ds-lub-map (lambda (proc)
+                         (apply-procedure proc args))
+             closures)])))))</code></pre></p>
+    <p>我们只剩下一个操作了. 我们必须决定对条件表达式求值意味着什么. 当我们确信会终止时, 规则会改变吗? 会. 我们现在做的是取条件表达式两个分支的最小上界. 所以, 与标准解释不同, 我们可以 (而且必须) 对条件表达式的<em>then</em>和<em>else</em>表达式都求值:<pre><code>(define Ds-if
+  (lambda (eval)
+    (lambda (test-exp then-exp else-exp env)
+      (let ([test (eval test-exp env)])
+        (Ds-lub (eval then-exp env) (eval else-exp env))))))</code></pre>这就是我们丢失信息的地方. 我们不去确定测试求值为真还是假, 所以我们不得不取两个分支的最小上界, 而这比任何一个分支都更不精确, 因为<code>Ds-lub</code>倾向于把我们沿着组织往上推向top.</p>
+    <p>因此, 我们的新解释器是这样构建的: 先传入domain特定的参数, 再把得到的结果传给<code>fix-finite</code>.<pre><code>(define Ds-eval
+  (fix-finite
+    (potentially-recursive-eval-maker
+      Ds-int Ds-bool Ds-zero? Ds-plus Ds-minus Ds-times Ds-if Ds-closure Ds-apply-hov)))</code></pre>当然, 我们不要忘了在调用<code>Ds-eval</code>之前, 为这个domain初始化<code>**hov-cache**</code>.</p>
+    <p>抽象解释器的细节至此就完整了. 在研读这些代码时, 请考虑以下问题. <code>**hov-cache**</code>在<math><msub><mi>D</mi><mi>i</mi></msub></math>和<math><msub><mi>D</mi><mi>s</mi></msub></math>中是必要的, 可选的, 还是无用的? 在<math><msub><mi>D</mi><mi>s</mi></msub></math>中, 如果没有<code>**hov-cache**</code>, 程序还会终止吗? 在<code>Ds-if</code>中, 有什么理由对<code>test-exp</code>使用<code>eval</code>吗?</p>
+  </body>
+</html>

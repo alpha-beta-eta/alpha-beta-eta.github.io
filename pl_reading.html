@@ -1,0 +1,404 @@
+<html>
+  <head>
+    <meta charset="utf-8"/>
+    <title>编程语言与逻辑书单</title>
+    <link href="styles.css" rel="stylesheet"/>
+  </head>
+  <body>
+    <h1>编程语言与逻辑书单 (LLM生成)</h1>
+    <p>这份书单分为两部分: 主线是现代的书籍和讲义, 大致按照学习顺序排列; 考古是原始文献, 按照思想的脉络排列. 两部分可以交叉阅读, 读到某个概念时, 不妨回头找它最早出现的那篇文章. &#9733; 表示核心. 年份和发表信息可能有个别出入, 以实际出处为准.</p>
+    <h2>主线</h2>
+    <h3>从解释器到形式语义</h3>
+    <ul>
+      <li>&#9733; Reynolds, <q>Definitional Interpreters for Higher-Order Programming Languages</q> (1972/1998)</li>
+      <li>&#9733; Ager, Biernacki, Danvy, Midtgaard, <q>A Functional Correspondence between Evaluators and Abstract Machines</q> (2003): 求值器经过CPS变换和去函数化, 可以机械地推导出抽象机</li>
+      <li>Danvy, Nielsen, <q>Refocusing in Reduction Semantics</q> (2004): 连接归约语义和抽象机</li>
+      <li>&#9733; Felleisen, Findler, Flatt, <i>Semantics Engineering with PLT Redex</i> (2009)</li>
+      <li>&#9733; Pierce et al., <i>Software Foundations</i>, 第1, 2卷</li>
+      <li>&#9733; Pierce, <i>Types and Programming Languages</i> (2002)</li>
+      <li>Winskel, <i>The Formal Semantics of Programming Languages</i> (1993): 操作语义, 指称语义, 公理语义三者兼顾</li>
+      <li>Pierce (ed.), <i>Advanced Topics in Types and Programming Languages</i> (2005): 按专题挑着读</li>
+    </ul>
+    <h3>逻辑与证明论</h3>
+    <ul>
+      <li>&#9733; Pfenning的讲义: Constructive Logic, Linear Logic, Modal Logic, Substructural Logics, Proof Theory</li>
+      <li>&#9733; Girard, Lafont, Taylor, <i>Proofs and Types</i> (1989): System F和强正规化的经典讲法</li>
+      <li>&#9733; Troelstra, Schwichtenberg, <i>Basic Proof Theory</i> (2nd ed., 2000)</li>
+      <li>Negri, von Plato, <i>Structural Proof Theory</i> (2001): 对于相继式演算讲得最干净的一本</li>
+      <li>S&oslash;rensen, Urzyczyn, <i>Lectures on the Curry-Howard Isomorphism</i> (2006): 每章末尾都有历史注记</li>
+    </ul>
+    <h3>类型论</h3>
+    <ul>
+      <li>&#9733; Nordstr&ouml;m, Petersson, Smith, <i>Programming in Martin-L&ouml;f's Type Theory</i> (1990)</li>
+      <li>&#9733; Harper, <i>Practical Foundations for Programming Languages</i> (2nd ed., 2016): 按专题阅读</li>
+      <li>Barendregt, <q>Lambda Calculi with Types</q> (<i>Handbook of Logic in Computer Science</i>, 1992): lambda cube的出处</li>
+      <li><i>Homotopy Type Theory</i> (2013)</li>
+    </ul>
+    <h3>指称语义与操作等价</h3>
+    <ul>
+      <li>Pitts, <i>Denotational Semantics</i> (Cambridge Part II讲义)</li>
+      <li>&#9733; Pitts, <i>Operational Semantics and Program Equivalence</i> (APPSEM讲义, 2002)</li>
+      <li>Abramsky, Jung, <q>Domain Theory</q> (Handbook中的一章, 1994)</li>
+      <li>Streicher, <i>Domain-Theoretic Foundations of Functional Programming</i> (2006): 篇幅不长, 讲PCF的可计算性, 充分性和完全抽象</li>
+      <li>Gunter, <i>Semantics of Programming Languages</i> (1992)</li>
+      <li>Amadio, Curien, <i>Domains and Lambda-Calculi</i> (1998)</li>
+      <li>Barendregt, <i>The Lambda Calculus: Its Syntax and Semantics</i> (1984): 当百科全书查</li>
+    </ul>
+    <h3>程序验证</h3>
+    <ul>
+      <li>&#9733; Nipkow, Klein, <i>Concrete Semantics</i> (2014): 用Isabelle形式化IMP的语义, Hoare逻辑, 抽象解释和编译器正确性</li>
+      <li>&#9733; <i>Software Foundations</i> 第5, 6卷: <i>Verifiable C</i> (Appel) 和 <i>Separation Logic Foundations</i> (Chargu&eacute;raud)</li>
+      <li>&#9733; Chlipala, <i>Formal Reasoning About Programs</i>: 用Rocq, 涵盖模型检查, 抽象解释, 分离逻辑和并发</li>
+      <li>Appel, <i>Program Logics for Certified Compilers</i> (2014)</li>
+      <li>Apt, de Boer, Olderog, <i>Verification of Sequential and Concurrent Programs</i> (3rd ed., 2009)</li>
+      <li>Gries, <i>The Science of Programming</i> (1981); Dijkstra, Scholten, <i>Predicate Calculus and Program Semantics</i> (1990)</li>
+      <li>Leino, <i>Program Proofs</i> (2023): 用Dafny</li>
+      <li>&#9733; Jung et al., <q>Iris from the Ground Up</q> (JFP 2018), 以及Iris讲义</li>
+      <li>Nielson, Nielson, Hankin, <i>Principles of Program Analysis</i> (1999); Rival, Yi, <i>Introduction to Static Analysis</i> (2020); Cousot, <i>Principles of Abstract Interpretation</i> (2021)</li>
+      <li>&#9733; Baier, Katoen, <i>Principles of Model Checking</i> (2008)</li>
+      <li>Lamport, <i>Specifying Systems</i> (2002): TLA+</li>
+    </ul>
+    <h3>硬件验证</h3>
+    <ul>
+      <li>&#9733; Harrison, <i>Handbook of Practical Logic and Automated Reasoning</i> (2009): 用OCaml从头实现SAT, BDD, 一阶逻辑, 判定过程和LCF式证明器</li>
+      <li>&#9733; Kroening, Strichman, <i>Decision Procedures</i> (2nd ed., 2016)</li>
+      <li>Biere et al. (eds.), <i>Handbook of Satisfiability</i> (2nd ed., 2021)</li>
+      <li>Kaufmann, Manolios, Moore, <i>Computer-Aided Reasoning: An Approach</i> (2000): ACL2</li>
+      <li>Gordon, Melham, <i>Introduction to HOL</i> (1993)</li>
+      <li>函数式硬件描述: Lava和Clash</li>
+      <li>Rocq路线: Kami, K&ocirc;ika, 以及CakeML的Silver处理器</li>
+    </ul>
+    <h3>范畴逻辑</h3>
+    <ol>
+      <li>Lawvere, Schanuel, <i>Conceptual Mathematics</i> (2nd ed., 2009)</li>
+      <li>Lawvere, Rosebrugh, <i>Sets for Mathematics</i> (2003)</li>
+      <li>&#9733; Crole, <i>Categories for Types</i> (1993)</li>
+      <li>Leinster, <i>Basic Category Theory</i> (2014); Awodey, <i>Category Theory</i> (2nd ed., 2010)</li>
+      <li>&#9733; Pitts, <q>Categorical Logic</q> (<i>Handbook of Logic in Computer Science</i>, Vol. 5, 2000)</li>
+      <li>&#9733; Shulman, <i>Categorical Logic from a Categorical Point of View</i> (讲义, 2016)</li>
+      <li>Abramsky, Tzevelekos, <q>Introduction to Categories and Categorical Logic</q> (2010)</li>
+      <li>&#9733; Jacobs, <i>Categorical Logic and Type Theory</i> (1999)</li>
+      <li>Lambek, Scott, <i>Introduction to Higher Order Categorical Logic</i> (1986)</li>
+      <li>Goldblatt, <i>Topoi: The Categorial Analysis of Logic</i> (1984)</li>
+      <li>Mac Lane, Moerdijk, <i>Sheaves in Geometry and Logic</i> (1992)</li>
+      <li>Hofmann, <q>Syntax and Semantics of Dependent Types</q> (1997); Dybjer, <q>Internal Type Theory</q> (1996)</li>
+      <li>&#9733; Melli&egrave;s, <q>Categorical Semantics of Linear Logic</q> (2009)</li>
+      <li>Taylor, <i>Practical Foundations of Mathematics</i> (1999); Johnstone, <i>Sketches of an Elephant</i></li>
+    </ol>
+    <h2>考古</h2>
+    <h3>逻辑的源头</h3>
+    <ul>
+      <li>&#9733; van Heijenoort (ed.), <i>From Frege to G&ouml;del</i> (1967)</li>
+      <li>Mancosu (ed.), <i>From Brouwer to Hilbert</i> (1998)</li>
+      <li>Kolmogorov, <q>Zur Deutung der intuitionistischen Logik</q> (1932)</li>
+      <li>&#9733; Gentzen, <q>Untersuchungen &uuml;ber das logische Schlie&szlig;en</q> (1934/35): 自然演绎, 相继式演算和切消的诞生; 英译见Szabo编, <i>The Collected Papers of Gerhard Gentzen</i> (1969)</li>
+      <li>von Plato, <i>Saved from the Cellar</i> (2017): Gentzen速记手稿的整理</li>
+      <li>G&ouml;del, Dialectica论文 (1958)</li>
+    </ul>
+    <h3>&lambda;演算与Curry-Howard</h3>
+    <ul>
+      <li>Church, <q>A Set of Postulates for the Foundation of Logic</q> (1932/33)</li>
+      <li>Church, <q>An Unsolvable Problem of Elementary Number Theory</q> (1936)</li>
+      <li>&#9733; Church, <q>A Formulation of the Simple Theory of Types</q> (1940)</li>
+      <li>Curry, Feys, <i>Combinatory Logic, Vol. I</i> (1958)</li>
+      <li>&#9733; Howard, <q>The Formulae-as-Types Notion of Construction</q> (1969/1980)</li>
+      <li>Tait, <q>Intensional Interpretations of Functionals of Finite Type I</q> (1967)</li>
+      <li>de Bruijn, <i>Selected Papers on Automath</i> (1994)</li>
+      <li>Prawitz, <i>Natural Deduction</i> (1965)</li>
+      <li>Griffin, <q>A Formulae-as-Types Notion of Control</q> (POPL 1990): call/cc对应经典逻辑</li>
+    </ul>
+    <h3>Martin-L&ouml;f</h3>
+    <ul>
+      <li><q>An Intuitionistic Theory of Types: Predicative Part</q> (1975)</li>
+      <li>&#9733; <q>Constructive Mathematics and Computer Programming</q> (1979/1982)</li>
+      <li><i>Intuitionistic Type Theory</i> (1984, Sambin整理的Padua讲义)</li>
+      <li>&#9733; <q>On the Meanings of the Logical Constants and the Justifications of the Logical Laws</q> (1983年Siena讲座, 1996年发表)</li>
+    </ul>
+    <h3>Girard</h3>
+    <ul>
+      <li><i>Interpr&eacute;tation fonctionnelle et &eacute;limination des coupures de l'arithm&eacute;tique d'ordre sup&eacute;rieur</i> (1972, 博士论文): System F的出处</li>
+      <li>&#9733; <q>Linear Logic</q> (TCS, 1987)</li>
+      <li><i>Locus Solum</i> (2001); <i>The Blind Spot</i> (2011)</li>
+    </ul>
+    <h3>编程语言语义的诞生</h3>
+    <ul>
+      <li>&#9733; McCarthy, <q>Recursive Functions of Symbolic Expressions and Their Computation by Machine, Part I</q> (1960)</li>
+      <li>&#9733; Landin, <q>The Mechanical Evaluation of Expressions</q> (1964): SECD机</li>
+      <li>Landin, <q>A Correspondence between ALGOL 60 and Church's Lambda-Notation</q> (1965)</li>
+      <li>&#9733; Landin, <q>The Next 700 Programming Languages</q> (1966)</li>
+      <li>Strachey, <q>Fundamental Concepts in Programming Languages</q> (1967/2000)</li>
+      <li>Steele, Sussman, Lambda Papers (1975&ndash;1980)</li>
+      <li>Felleisen, Friedman, <q>Control Operators, the SECD-Machine, and the &lambda;-Calculus</q> (1986)</li>
+      <li>Felleisen, Hieb, <q>The Revised Report on the Syntactic Theories of Sequential Control and State</q> (1992)</li>
+      <li>&#9733; Wright, Felleisen, <q>A Syntactic Approach to Type Soundness</q> (1994)</li>
+    </ul>
+    <h3>指称语义与操作语义</h3>
+    <ul>
+      <li>Scott, <q>A Type-Theoretical Alternative to ISWIM, CUCH, OWHY</q> (1969/1993)</li>
+      <li>Scott, <q>Outline of a Mathematical Theory of Computation</q> (1970)</li>
+      <li>&#9733; Plotkin, <q>Call-by-Name, Call-by-Value and the &lambda;-Calculus</q> (1975)</li>
+      <li>Plotkin, <q>LCF Considered as a Programming Language</q> (1977)</li>
+      <li>&#9733; Plotkin, <q>A Structural Approach to Operational Semantics</q> (1981/2004)</li>
+      <li>Plotkin, <q>The Origins of Structural Operational Semantics</q> (2004)</li>
+    </ul>
+    <h3>多态与类型推导</h3>
+    <ul>
+      <li>Reynolds, <q>Towards a Theory of Type Structure</q> (1974)</li>
+      <li>&#9733; Reynolds, <q>Types, Abstraction and Parametric Polymorphism</q> (1983)</li>
+      <li>Milner, <q>A Theory of Type Polymorphism in Programming</q> (1978)</li>
+      <li>Wadler, <q>Theorems for Free!</q> (1989)</li>
+      <li>Coquand, Huet, <q>The Calculus of Constructions</q> (1988)</li>
+    </ul>
+    <h3>Pfenning与Harper一脉</h3>
+    <ul>
+      <li>&#9733; Harper, Honsell, Plotkin, <q>A Framework for Defining Logics</q> (1987/1993)</li>
+      <li>Andreoli, <q>Logic Programming with Focusing Proofs in Linear Logic</q> (1992)</li>
+      <li>&#9733; Pfenning, Davies, <q>A Judgmental Reconstruction of Modal Logic</q> (2001)</li>
+      <li>Caires, Pfenning, <q>Session Types as Intuitionistic Linear Propositions</q> (2010)</li>
+    </ul>
+    <h3>程序验证</h3>
+    <ul>
+      <li>&#9733; Turing, <q>Checking a Large Routine</q> (1949)</li>
+      <li>McCarthy, <q>A Basis for a Mathematical Theory of Computation</q> (1963)</li>
+      <li>&#9733; Floyd, <q>Assigning Meanings to Programs</q> (1967)</li>
+      <li>&#9733; Hoare, <q>An Axiomatic Basis for Computer Programming</q> (1969)</li>
+      <li>Hoare, <q>Proof of Correctness of Data Representations</q> (1972)</li>
+      <li>Burstall, <q>Some Techniques for Proving Correctness of Programs which Alter Data Structures</q> (1972)</li>
+      <li>Dijkstra, <q>Guarded Commands, Nondeterminacy and Formal Derivation of Programs</q> (1975); <i>A Discipline of Programming</i> (1976)</li>
+      <li>Owicki, Gries, <q>An Axiomatic Proof Technique for Parallel Programs I</q> (1976)</li>
+      <li>&#9733; Cousot, Cousot, <q>Abstract Interpretation: A Unified Lattice Model for Static Analysis of Programs by Construction or Approximation of Fixpoints</q> (POPL 1977)</li>
+      <li>&#9733; Pnueli, <q>The Temporal Logic of Programs</q> (1977)</li>
+      <li>Cook, <q>Soundness and Completeness of an Axiom System for Program Verification</q> (1978)</li>
+      <li>Gordon, Milner, Wadsworth, <i>Edinburgh LCF</i> (1979)</li>
+      <li>Boyer, Moore, <i>A Computational Logic</i> (1979)</li>
+      <li>Clarke, Emerson (1981); Queille, Sifakis (1982): 模型检查的诞生</li>
+      <li>Jones, rely-guarantee (1983)</li>
+      <li>&#9733; O'Hearn, Reynolds, Yang, <q>Local Reasoning about Programs that Alter Data Structures</q> (CSL 2001); Reynolds, <q>Separation Logic: A Logic for Shared Mutable Data Structures</q> (LICS 2002)</li>
+      <li>O'Hearn, <q>Resources, Concurrency and Local Reasoning</q> (2004/2007)</li>
+      <li>Leroy, <q>Formal Verification of a Realistic Compiler</q> (CACM 2009); Klein et al., seL4 (SOSP 2009)</li>
+    </ul>
+    <h3>硬件验证</h3>
+    <ul>
+      <li>Sheeran, <q>&mu;FP, an Algebraic VLSI Design Language</q> (1984)</li>
+      <li>&#9733; Gordon, <q>Why Higher-Order Logic is a Good Formalism for Specifying and Verifying Hardware</q> (1985)</li>
+      <li>Hunt, FM8501微处理器验证 (1985, 博士论文)</li>
+      <li>&#9733; Bryant, <q>Graph-Based Algorithms for Boolean Function Manipulation</q> (1986): BDD的诞生</li>
+      <li>&#9733; Burch, Clarke, McMillan, Dill, Hwang, <q>Symbolic Model Checking: 10<sup>20</sup> States and Beyond</q> (1990); McMillan, <i>Symbolic Model Checking</i> (1993)</li>
+      <li>Bjesse, Claessen, Sheeran, Singh, <q>Lava: Hardware Design in Haskell</q> (ICFP 1998)</li>
+      <li>Biere, Cimatti, Clarke, Zhu, <q>Symbolic Model Checking without BDDs</q> (1999)</li>
+      <li>Bradley, <q>SAT-Based Model Checking without Unrolling</q> (2011): IC3/PDR</li>
+    </ul>
+    <h3>范畴逻辑</h3>
+    <ul>
+      <li>Eilenberg, Mac Lane, <q>General Theory of Natural Equivalences</q> (1945)</li>
+      <li>Kan, <q>Adjoint Functors</q> (1958)</li>
+      <li>&#9733; Lawvere, <i>Functorial Semantics of Algebraic Theories</i> (1963, 博士论文)</li>
+      <li>Lambek, <q>Deductive Systems and Categories I&ndash;III</q> (1968&ndash;72)</li>
+      <li>&#9733; Lawvere, <q>Adjointness in Foundations</q> (1969)</li>
+      <li>&#9733; Lawvere, <q>Diagonal Arguments and Cartesian Closed Categories</q> (1969)</li>
+      <li>Lawvere, <q>Equality in Hyperdoctrines and Comprehension Schema as an Adjoint Functor</q> (1970)</li>
+      <li>Hyland, <q>The Effective Topos</q> (1982)</li>
+      <li>Seely, <q>Locally Cartesian Closed Categories and Type Theory</q> (1984), 以及Hofmann1994年的修正</li>
+      <li>Curien, <q>Categorical Combinators</q> (1986)</li>
+      <li>Cartmell, <q>Generalised Algebraic Theories and Contextual Categories</q> (1986)</li>
+      <li>Seely, <q>Linear Logic, *-Autonomous Categories and Cofree Coalgebras</q> (1989)</li>
+      <li>&#9733; Moggi, <q>Notions of Computation and Monads</q> (1991)</li>
+      <li>Benton, <q>A Mixed Linear and Non-Linear Logic</q> (1994)</li>
+    </ul>
+    <h3>写历史的历史</h3>
+    <ul>
+      <li>&#9733; Wadler, <q>Propositions as Types</q> (CACM, 2015): 最好的入门级考古散文, 可以第一个读</li>
+      <li>&#9733; Cardone, Hindley, <q>History of Lambda-Calculus and Combinatory Logic</q> (2006)</li>
+      <li>Kamareddine, Laan, Nederpelt, <i>A Modern Perspective on Type Theory: From its Origins until Today</i> (2004)</li>
+      <li>&#9733; Reynolds, <q>The Discoveries of Continuations</q> (1993)</li>
+      <li>Steele, Gabriel, <q>The Evolution of Lisp</q> (HOPL II, 1993)</li>
+      <li>MacQueen, Harper, Reppy, <q>The History of Standard ML</q> (HOPL IV, 2020)</li>
+      <li>&#9733; MacKenzie, <i>Mechanizing Proof: Computing, Risk, and Trust</i> (2001)</li>
+      <li>Apt, <q>Ten Years of Hoare's Logic</q> (1981); Apt, Olderog, <q>Fifty Years of Hoare's Logic</q> (2019)</li>
+      <li>Jones, <q>The Early Search for Tractable Ways of Reasoning about Programs</q> (2003)</li>
+      <li>&#9733; Marquis, Reyes, <q>The History of Categorical Logic: 1963&ndash;1977</q> (2012)</li>
+      <li>Kr&ouml;mer, <i>Tool and Object: A History and Philosophy of Category Theory</i> (2007)</li>
+    </ul>
+    <h2>喜欢的作者</h2>
+    <p>以下几位作者的文字我都很喜欢, 这里列出他们值得一读的作品.</p>
+    <h3>Andrew Pitts</h3>
+    <p>Pitts的文字精确, 克制, 没有废话: 定义出场之前先说清楚它要解决什么问题, 证明完整但不啰嗦, 操作语义和指称语义两手都硬.</p>
+    <ul>
+      <li>&#9733; <i>Types</i> (Cambridge Part II讲义)</li>
+      <li>&#9733; <q>Typed Operational Reasoning</q> (<i>ATTAPL</i>第7章, 2005)</li>
+      <li><q>Howe's Method for Higher-Order Languages</q> (Sangiorgi, Rutten (eds.), <i>Advanced Topics in Bisimulation and Coinduction</i>, 2011)</li>
+      <li><q>Step-Indexed Biorthogonality: A Tutorial Example</q> (2010)</li>
+      <li>&#9733; <i>Nominal Sets: Names and Symmetry in Computer Science</i> (2013)</li>
+      <li>Hyland, Johnstone, Pitts, <q>Tripos Theory</q> (1980); <q>Tripos Theory in Retrospect</q> (2002)</li>
+      <li>&#9733; <q>Polymorphism is Set Theoretic, Constructively</q> (1987)</li>
+      <li>&#9733; <q>On an Interpretation of Second Order Quantification in First Order Intuitionistic Propositional Logic</q> (JSL 1992): 一致插值定理</li>
+      <li>Pitts, Stark, <q>Observable Properties of Higher Order Functions that Dynamically Create Local Names, or: What's new?</q> (1993)</li>
+      <li><q>Computational Adequacy via 'Mixed' Inductive Definitions</q> (1994)</li>
+      <li><q>Relational Properties of Domains</q> (1996)</li>
+      <li>Pitts, Stark, <q>Operational Reasoning for Functions with Local State</q> (1998)</li>
+      <li>&#9733; Gabbay, Pitts, <q>A New Approach to Abstract Syntax Involving Binders</q> (LICS 1999)</li>
+      <li><q>Parametric Polymorphism and Operational Equivalence</q> (MSCS 2000)</li>
+      <li><q>Nominal Logic, a First Order Theory of Names and Binding</q> (2003)</li>
+      <li>Orton, Pitts, <q>Axioms for Modelling Cubical Type Theory in a Topos</q> (2016/2018)</li>
+    </ul>
+    <p>风格与Pitts相近的作者:</p>
+    <ul>
+      <li>Roy Crole: <i>Categories for Types</i></li>
+      <li>Ian Stark: &nu;演算</li>
+      <li>Gordon Plotkin: SOS的Aarhus讲义</li>
+      <li>Glynn Winskel: <i>The Formal Semantics of Programming Languages</i></li>
+      <li>Thomas Streicher: <i>Domain-Theoretic Foundations of Functional Programming</i></li>
+      <li>Paul Blain Levy: <i>Call-By-Push-Value</i> (2004)</li>
+      <li>Marcelo Fiore: 抽象语法与变量绑定的代数方法</li>
+      <li>Neel Krishnaswami: 博客<i>Semantic Domain</i></li>
+      <li>Mike Shulman: <i>Categorical Logic from a Categorical Point of View</i></li>
+    </ul>
+    <h3>John Harrison</h3>
+    <p>Harrison是Mike Gordon的学生, HOL Light的作者, 在Intel做过浮点运算的形式验证. 他的文字平实, 处处以代码说话, 又很在意历史, 脚注里常有考证.</p>
+    <ul>
+      <li>&#9733; <i>Handbook of Practical Logic and Automated Reasoning</i> (2009)</li>
+      <li>&#9733; <i>Introduction to Functional Programming</i> (Cambridge讲义, 1997)</li>
+      <li><i>Theorem Proving with the Real Numbers</i> (1996年博士论文, 1998年出版)</li>
+      <li><q>HOL Light: A Tutorial Introduction</q> (FMCAD 1996); <q>HOL Light: An Overview</q> (TPHOLs 2009)</li>
+      <li><q>Metatheory and Reflection in Theorem Proving: A Survey and Critique</q> (1995)</li>
+      <li><q>Inductive Definitions: Automation and Application</q> (1995)</li>
+      <li><q>Formal Verification of IA-64 Division Algorithms</q> (TPHOLs 2000)</li>
+      <li><q>Floating-Point Verification</q> (2007)</li>
+      <li>&#9733; <q>Formal Proof&mdash;Theory and Practice</q> (Notices of the AMS, 2008)</li>
+      <li>&#9733; Harrison, Urban, Wiedijk, <q>History of Interactive Theorem Proving</q> (<i>Handbook of the History of Logic</i>, Vol. 9, 2014)</li>
+    </ul>
+    <h3>Mike Gordon</h3>
+    <p>Gordon参与了Edinburgh LCF, 后来创造了HOL, 把高阶逻辑带进了硬件验证. 他的教科书和讲义起点很低, 却一路讲到真正的问题; 晚年写的几篇回忆文章则是第一手的考古材料.</p>
+    <ul>
+      <li>&#9733; <i>The Denotational Description of Programming Languages: An Introduction</i> (1979)</li>
+      <li>Gordon, Milner, Wadsworth, <i>Edinburgh LCF</i> (1979)</li>
+      <li><q>HOL: A Machine Oriented Formulation of Higher Order Logic</q> (1985)</li>
+      <li>&#9733; <q>Why Higher-Order Logic is a Good Formalism for Specifying and Verifying Hardware</q> (1985)</li>
+      <li><i>Programming Language Theory and its Implementation</i> (1988)</li>
+      <li><q>Mechanizing Programming Logics in Higher Order Logic</q> (1989)</li>
+      <li>Gordon, Melham, <i>Introduction to HOL</i> (1993)</li>
+      <li>&#9733; <q>From LCF to HOL: A Short History</q> (<i>Proof, Language, and Interaction</i>, 2000)</li>
+      <li><q>Twenty Years of Theorem Proving for HOLs: Past, Present and Future</q> (TPHOLs 2008)</li>
+      <li>&#9733; Hoare逻辑的Cambridge讲义 (Specification and Verification I)</li>
+      <li><q>Tactics for Mechanized Reasoning: A Commentary on Milner (1984)</q> (2015)</li>
+    </ul>
+    <h3>Dan Friedman</h3>
+    <p>Friedman的<q>Little</q>系列用问答体写成, 一问一答之间把一个领域的核心思想讲透. 他的论文同样充满想法, 惰性求值, 延续, 卫生宏都有他的身影.</p>
+    <ul>
+      <li>&#9733; <i>The Little Schemer</i>, <i>The Seasoned Schemer</i>, <i>The Reasoned Schemer</i></li>
+      <li><i>The Little MLer</i>; <i>A Little Java, A Few Patterns</i> (1998)</li>
+      <li><i>The Little Prover</i> (2015)</li>
+      <li>&#9733; <i>The Little Typer</i> (2018)</li>
+      <li><i>The Little Learner</i> (2023)</li>
+      <li>&#9733; Friedman, Wand, <i>Essentials of Programming Languages</i></li>
+      <li>Springer, Friedman, <i>Scheme and the Art of Programming</i> (1989)</li>
+      <li>&#9733; Friedman, Wise, <q>CONS Should Not Evaluate its Arguments</q> (1976)</li>
+      <li>Haynes, Friedman, Wand, <q>Continuations and Coroutines</q> (1984)</li>
+      <li>Haynes, Friedman, <q>Engines Build Process Abstractions</q> (1984)</li>
+      <li>&#9733; Kohlbecker, Friedman, Felleisen, Duba, <q>Hygienic Macro Expansion</q> (1986)</li>
+    </ul>
+    <h3>Matthias Felleisen</h3>
+    <p>Felleisen是Friedman的学生. 他的论文把控制和状态纳入了等式推理, 又给出了表达能力的形式定义; 他的教科书则把程序设计当作一门可以系统传授的学问.</p>
+    <ul>
+      <li>&#9733; <i>The Calculi of Lambda-v-CS Conversion</i> (1987年博士论文)</li>
+      <li>Felleisen, Friedman, Kohlbecker, Duba, <q>A Syntactic Theory of Sequential Control</q> (1987)</li>
+      <li><q>The Theory and Practice of First-Class Prompts</q> (POPL 1988)</li>
+      <li>Sitaram, Felleisen, <q>Control Delimiters and Their Hierarchies</q> (1990)</li>
+      <li>&#9733; <q>On the Expressive Power of Programming Languages</q> (ESOP 1990)</li>
+      <li>Cartwright, Felleisen, <q>Extensible Denotational Language Specifications</q> (1994)</li>
+      <li>&#9733; Findler, Felleisen, <q>Contracts for Higher-Order Functions</q> (ICFP 2002)</li>
+      <li>Felleisen, Findler, Flatt, Krishnamurthi, <q>The Structure and Interpretation of the Computer Science Curriculum</q> (JFP 2004)</li>
+      <li>Tobin-Hochstadt, Felleisen, <q>The Design and Implementation of Typed Scheme</q> (POPL 2008)</li>
+      <li>&#9733; Felleisen, Findler, Flatt, Krishnamurthi, <i>How to Design Programs</i> (2001/2018)</li>
+      <li>Felleisen et al., <q>The Racket Manifesto</q> (SNAPL 2015); <q>A Programmable Programming Language</q> (CACM 2018)</li>
+    </ul>
+    <h3>Xavier Leroy</h3>
+    <p>Leroy是OCaml的主要作者, 也是CompCert的作者. 他的论文总是理论和工程并重: 类型系统的设计一定落实到编译器, 编译器的正确性一定落实到机器检查的证明. 文字清楚, 举例具体, 讲义尤其好读.</p>
+    <ul>
+      <li>&#9733; <i>Control Structures in Programming Languages: From Goto to Algebraic Effects</i>: 从goto讲到代数效应, 本博客正在翻译</li>
+      <li>&#9733; <q>The ZINC Experiment: An Economical Implementation of the ML Language</q> (INRIA技术报告, 1990): Caml Light的源头</li>
+      <li><q>Unboxed Objects and Polymorphic Typing</q> (POPL 1992)</li>
+      <li><q>Polymorphism by Name for References and Continuations</q> (POPL 1993)</li>
+      <li>&#9733; <q>Manifest Types, Modules, and Separate Compilation</q> (POPL 1994)</li>
+      <li><q>Applicative Functors and Fully Transparent Higher-Order Modules</q> (POPL 1995)</li>
+      <li>&#9733; <q>A Modular Module System</q> (JFP 2000): 用一个与基础语言无关的小实现讲清ML模块系统</li>
+      <li><q>Java Bytecode Verification: Algorithms and Formalizations</q> (JAR 2003)</li>
+      <li>&#9733; <q>Formal Certification of a Compiler Back-End, or: Programming a Compiler with a Proof Assistant</q> (POPL 2006)</li>
+      <li>Leroy, Blazy, <q>Formal Verification of a C-like Memory Model and Its Uses for Verifying Program Transformations</q> (JAR 2008)</li>
+      <li>&#9733; Leroy, Grall, <q>Coinductive Big-Step Operational Semantics</q> (2009)</li>
+      <li><q>A Formally Verified Compiler Back-End</q> (JAR 2009); <q>Formal Verification of a Realistic Compiler</q> (CACM 2009)</li>
+      <li>&#9733; <q>Mechanized Semantics, with Applications to Program Proof and Compiler Verification</q> (Marktoberdorf讲义, 2009)</li>
+      <li>MPRI 2-4课程 <q>Functional Programming Languages</q> 的讲义</li>
+      <li><q>Le logiciel, entre l'esprit et la mati&egrave;re</q> (2018, Coll&egrave;ge de France就职演讲), 以及他在Coll&egrave;ge de France历年的课程</li>
+    </ul>
+    <h3>Oleg Kiselyov</h3>
+    <p>Kiselyov的大部分文字都在他的网站okmij.org上: 每篇文章围绕一个小而具体的问题, 附有可以运行的代码, 读到最后往往发现背后是一个深刻的想法. 延续, 效应, 分阶段计算, 类型层面的编程, 都是他反复回到的主题. 本博客使用的SMathML也建立在他的SXML之上.</p>
+    <ul>
+      <li>&#9733; okmij.org上的文章</li>
+      <li>SXML规范; <q>A Better XML Parser through Functional Programming</q> (PADL 2002)</li>
+      <li>Kiselyov, L&auml;mmel, Schupke, <q>Strongly Typed Heterogeneous Collections</q> (2004)</li>
+      <li>&#9733; Kiselyov, Shan, Friedman, Sabry, <q>Backtracking, Interleaving, and Terminating Monad Transformers</q> (ICFP 2005)</li>
+      <li>Kiselyov, Shan, Sabry, <q>Delimited Dynamic Binding</q> (ICFP 2006)</li>
+      <li>Kiselyov, Shan, <q>Lightweight Static Capabilities</q> (2006)</li>
+      <li>&#9733; Carette, Kiselyov, Shan, <q>Finally Tagless, Partially Evaluated: Tagless Staged Interpreters for Simpler Typed Languages</q> (JFP 2009)</li>
+      <li>Kameyama, Kiselyov, Shan, <q>Shifting the Stage</q> (JFP 2011)</li>
+      <li><q>Delimited Control in OCaml, Abstractly and Concretely</q> (FLOPS 2010)</li>
+      <li>&#9733; <q>Typed Tagless Final Interpreters</q> (讲义, 2012)</li>
+      <li><q>Iteratees</q> (FLOPS 2012)</li>
+      <li>Kiselyov, Sabry, Swords, <q>Extensible Effects</q> (Haskell 2013); Kiselyov, Ishii, <q>Freer Monads, More Extensible Effects</q> (Haskell 2015)</li>
+      <li>&#9733; <q>The Design and Implementation of BER MetaOCaml</q> (FLOPS 2014)</li>
+      <li><q>Having an Effect</q>: 本博客有译文</li>
+      <li>&#9733; Kiselyov, Biboudis, Palladinos, Smaragdakis, <q>Stream Fusion, to Completeness</q> (POPL 2017)</li>
+      <li><q>Effects Without Monads: Non-determinism &mdash; Back to the Meta Language</q> (2017): 本博客有译文</li>
+      <li>&#9733; <q>Reconciling Abstraction with High Performance: A MetaOCaml Approach</q> (2018): 本博客有译文</li>
+    </ul>
+    <h3>Paul Halmos</h3>
+    <p>Halmos的数学书以清楚著称, 读起来像是一位老师在耳边讲解. 他还专门写过如何写数学, 如何讲数学的文章, 这些文章对于写作技术文字同样适用. 他晚年的代数逻辑工作也和逻辑学有直接的联系.</p>
+    <ul>
+      <li>&#9733; <i>Finite-Dimensional Vector Spaces</i> (1942/1958)</li>
+      <li>&#9733; <i>Naive Set Theory</i> (1960)</li>
+      <li><i>Measure Theory</i> (1950)</li>
+      <li><i>Introduction to Hilbert Space and the Theory of Spectral Multiplicity</i> (1951)</li>
+      <li><i>Lectures on Ergodic Theory</i> (1956)</li>
+      <li><i>Algebraic Logic</i> (1962)</li>
+      <li><i>Lectures on Boolean Algebras</i> (1963)</li>
+      <li><i>A Hilbert Space Problem Book</i> (1967)</li>
+      <li><i>Linear Algebra Problem Book</i> (1995)</li>
+      <li>&#9733; Halmos, Givant, <i>Logic as Algebra</i> (1998)</li>
+      <li>&#9733; <q>How to Write Mathematics</q> (1970)</li>
+      <li><q>How to Talk Mathematics</q> (1974)</li>
+      <li><q>The Heart of Mathematics</q> (1980)</li>
+      <li>&#9733; <i>I Want to Be a Mathematician: An Automathography</i> (1985)</li>
+    </ul>
+    <h3>小平邦彦</h3>
+    <p>小平邦彦是Fields奖得主, 研究调和积分, 复流形和代数曲面. 他的教科书从具体的例子出发, 证明细致到每一步, 毫不含糊; 随笔则谈数学的学习和直觉, 平易近人.</p>
+    <ul>
+      <li><q>Harmonic Fields in Riemannian Manifolds</q> (Annals, 1949)</li>
+      <li>&#9733; <q>On K&auml;hler Varieties of Restricted Type</q> (Annals, 1954): 嵌入定理</li>
+      <li>&#9733; Kodaira, Morrow, <i>Complex Manifolds</i> (1971)</li>
+      <li>&#9733; <i>解析入門</i> (岩波書店, 1976)</li>
+      <li><i>複素解析</i> (岩波書店, 1977); 英译<i>Complex Analysis</i> (2007)</li>
+      <li><i>Complex Manifolds and Deformation of Complex Structures</i> (1986)</li>
+      <li>&#9733; <i>怠け数学者の記</i> (1986): 随笔集</li>
+      <li><i>ボクは算数しか出来なかった</i>: 自传</li>
+      <li><i>幾何への誘い</i>: 初等几何</li>
+    </ul>
+    <h3>Jean Dieudonn&eacute;</h3>
+    <p>Dieudonn&eacute;是Bourbaki的主要执笔人. 他的书严格, 结构清楚, 毫不迁就读者, 却从不含糊; 晚年写的数学史则显示出极为广博的视野.</p>
+    <ul>
+      <li>&#9733; Bourbaki, <q>L'architecture des math&eacute;matiques</q> (1948; 英译<q>The Architecture of Mathematics</q>, 1950)</li>
+      <li><i>La g&eacute;om&eacute;trie des groupes classiques</i> (1955)</li>
+      <li>&#9733; <i>Foundations of Modern Analysis</i> (1960), 即<i>&Eacute;l&eacute;ments d'analyse</i>的第1卷; 全书共9卷: 本博客有译文</li>
+      <li>&#9733; Grothendieck, Dieudonn&eacute;, <i>&Eacute;l&eacute;ments de g&eacute;om&eacute;trie alg&eacute;brique</i> (1960&ndash;1967)</li>
+      <li>&#9733; <i>Alg&egrave;bre lin&eacute;aire et g&eacute;om&eacute;trie &eacute;l&eacute;mentaire</i> (1964)</li>
+      <li>&#9733; <i>Calcul infinit&eacute;simal</i> (1968): 本博客有译文</li>
+      <li><q>The Work of Nicholas Bourbaki</q> (Amer. Math. Monthly, 1970)</li>
+      <li><i>Cours de g&eacute;om&eacute;trie alg&eacute;brique</i> (1974)</li>
+      <li><i>Panorama des math&eacute;matiques pures: le choix bourbachique</i> (1977)</li>
+      <li><i>Abr&eacute;g&eacute; d'histoire des math&eacute;matiques 1700&ndash;1900</i> (主编, 1978)</li>
+      <li><i>History of Functional Analysis</i> (1981)</li>
+      <li>&#9733; <i>Pour l'honneur de l'esprit humain</i> (1987; 英译<i>Mathematics &mdash; The Music of Reason</i>, 1992)</li>
+      <li>&#9733; <i>A History of Algebraic and Differential Topology 1900&ndash;1960</i> (1989)</li>
+    </ul>
+  </body>
+</html>
