@@ -1,0 +1,313 @@
+<html>
+  <head>
+    <meta charset="utf-8"/>
+    <title>deepseek harness笔记3</title>
+    <link href="styles.css" rel="stylesheet"/>
+  </head>
+  <body>
+    <h1>deepseek harness笔记3</h1>
+    <p><a href="dsh0.html">笔记0</a>的核心模型里, 错误只有一个去处: fiber带着错误标记<math><mi>&xi;</mi></math>进入Unloading, 撤销完停在<math><mrow><mi>Inactive</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>&xi;</mi><mo stretchy="false">)</mo></mrow></mrow></math>, 之后只能由编排者的<math><mi>O-Reset</mi></math>清除. 错误标记有四种:</p>
+    <table border="1" style="border-collapse: collapse; margin: auto;">
+      <tr>
+        <th>标记</th>
+        <th>来源</th>
+        <th>由什么决定</th>
+      </tr>
+      <tr>
+        <td><math><mi mathvariant="normal">EUser</mi></math></td>
+        <td>程序走到失败</td>
+        <td>程序</td>
+      </tr>
+      <tr>
+        <td><math><mi mathvariant="normal">EOp</mi></math></td>
+        <td>服务操作被拒</td>
+        <td>服务状态, 而服务状态可能与调度有关 (同名登记, 谁先谁成功)</td>
+      </tr>
+      <tr>
+        <td><math><mi mathvariant="normal">EUnresolved</mi></math></td>
+        <td>操作的键解析不到提供: 在提供之前操作自己的键, 或依赖当前的绑定已不是视图中记下的那一个</td>
+        <td>程序, 以及视图是否过时</td>
+      </tr>
+      <tr>
+        <td><math><mi mathvariant="normal">EConflict</mi></math></td>
+        <td>提供的键已被绑定或未经声明, 或spawn的子组件与在场的fiber冲突</td>
+        <td>spawn的检查与调度有关</td>
+      </tr>
+    </table>
+    <p>保持性, 顺序, 恢复精确性, 终止, 进展对含失败的执行照样成立; 但合流的所有版本都以终态<em>没有失败的fiber</em>为前提, 因为有的失败与调度有关. 核心还没有外部读取及其失败, 外部资源及其释放失败, 也没有<q>稍后可以</q>的接纳: 与已被请求移除但还没有移除的fiber冲突时, 核心直接拒绝插入.</p>
+    <p>本文把这些放进演算. 取舍按五条原则:</p>
+    <ol>
+      <li><b>失败由程序与输入决定, 不由调度决定</b>: 同样的程序, 同样的编排输入与外部结果, 哪些fiber失败, 带什么标记, 与调度无关. 合流因此可以把失败包括进来.</li>
+      <li><b>暂时的障碍是等待, 不是失败</b>: 一定会消失的障碍让fiber等; 只有不会自行消失的条件才是失败.</li>
+      <li><b>失败是局部的, 受管状态上的撤销不失败</b>: 失败不传给父fiber和依赖者; 撤销一定走完; 服务状态上的逆是全函数. 能失败的只有程序, 服务操作, 外部读取, 外部资源的释放.</li>
+      <li><b>失败可归因</b>: 错误标记说明原因; 没能释放的外部资源有记录.</li>
+      <li><b>保守</b>: 不出错时就是核心.</li>
+    </ol>
+    <p>做法与<a href="dsh1.html">笔记1</a>, <a href="dsh2.html">笔记2</a>相同: 每一部分都把扩展的每一步归约为核心的一步, 核心不改, 并给一条保守性定理. 形式化在cordis-rocq仓库的<code>errors/theories/</code>, 对应关系见<cite>第<a href="#sec-rocq">9</a>章</cite>.</p>
+    <h2 id="sec-view">第1章 失败只对它所在的视图有效</h2>
+    <p>合流要包含失败, 离不开一条新规则. 看两个调度:</p>
+    <ul>
+      <li>调度A: fiber <math><mi>n</mi></math>在视图<math><msub><mi>w</mi><mn>1</mn></msub></math>下加载, 按它读到的值失败; 之后它的一个依赖被重新提供, 目标变成<math><msub><mi>w</mi><mn>2</mn></msub></math>. <math><mi>n</mi></math>仍停在失败.</li>
+      <li>调度B: <math><mi>n</mi></math>等到<math><msub><mi>w</mi><mn>2</mn></msub></math>出现才开始加载, 成功.</li>
+    </ul>
+    <p>编排输入相同, 终态不同. 失败本身由程序决定, 但<em>失败一直留着</em>这件事取决于调度. Cordis正是这样: 依赖变化不会让FAILED的fiber重新加载, 失败只由<code>update()</code>一类的编排清除.</p>
+    <div class="definition" id="def-vclear"><b>定义1.1. </b><b>失败按视图记录</b>. 状态多记下每个失败的fiber卸载时所在的视图. 新的生命周期规则<math><mrow><mi>V-Clear</mi><mspace width="2ex"/><mi>n</mi></mrow></math>: 若<math><mi>n</mi></math>失败, 而<math><mrow><mi>target</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>n</mi><mo stretchy="false">)</mo></mrow></mrow></math>已不是记下的那个视图, 就清除失败, <math><mi>n</mi></math>回到<math><mrow><mi>Inactive</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>&bottom;</mi><mo stretchy="false">)</mo></mrow></mrow></math>. 它就是核心的<math><mrow><mi>O-Reset</mi><mspace width="2ex"/><mi>n</mi></mrow></math>, 只是由运行时而不是编排者发起.</div>
+    <p>视图记的是提供的编号, 依赖被重新提供就是新的编号, 所以<q>目标不再是那个视图</q>就是<q>某个依赖换了一次提供, 或者被撤回</q>. 而在同一视图下重试, 仍然只能靠编排者的<math><mi>O-Reset</mi></math>.</p>
+    <div class="theorem" id="thm-vfail"><b>定理1.2. </b>
+      <ol>
+        <li>扩展的每一步都是核心的一步, 所以可达状态都良构, 笔记0的顺序性质都成立.</li>
+        <li>失败的fiber只由卸载完毕的一步产生, 并且每个失败的fiber都记有视图.</li>
+        <li><b>进展</b> (组件表有秩): 静止的可达状态是稳定的, 并且每个失败的fiber都是在当前目标下失败的.</li>
+        <li><b>终止</b>: 生命周期步 (核心的加上<math><mi>V-Clear</mi></math>) 不会无限进行.</li>
+      </ol>
+    </div>
+    <p>终止不能直接沿用核心的结论: <math><mi>V-Clear</mi></math>之后fiber会重新加载, 工作量增加, 而核心的度量把失败的fiber记得几乎为零. 新的度量只在三处与核心不同: 视图过时的失败fiber记为比有同样目标的<math><mrow><mi>Inactive</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>&bottom;</mi><mo stretchy="false">)</mo></mrow></mrow></math>多一步; 视图过时且带错误卸载中的fiber, 记为撤销项与收尾之和, 再加上同样的量; 目标已转向的加载中的fiber比核心多1 (它现在可能以过时的失败结束, 比转向多走一步). 成立的原因与核心相同: 失败的视图过时, 只能是更低秩的提供者换了一次提供, 而那一步已经让更低秩的度量下降.</p>
+    <div class="example" id="ex-vfail"><b>例子1.3. </b>Rocq中计算了一个例子: 同样的编排输入, 核心里一种调度让依赖者永久失败, 另一种让全部fiber都成为Active; 加上<math><mi>V-Clear</mi></math>, 前一种继续走下去, 终态与后一种在重命名意义下一致 (例子比较的是依赖者与新提供者的状态和服务的内容). 那里依赖者的失败来自服务操作被拒 (<math><mi mathvariant="normal">EOp</mi></math>): 旧提供者的状态里名字已被占用.</div>
+    <p><b>过时的加载不记失败.</b> 还有一条更强的规则: 加载中的fiber在目标已经转向时走到失败, 不记错误标记, 按<math><mi>L-Divert</mi></math>进入卸载. 照<cite>定义<a href="#def-vclear">1.1</a></cite>, 过时的失败记下之后, 下一步就可以由<math><mi>V-Clear</mi></math>清除; 这条规则让错误标记一次也不出现 (两者终态相同, 这是推理, 没有定理把两个扩展联系起来). Cordis在这里做对了: 被取代的加载失败时只记日志, 不置错误. 这个扩展的每一步也是核心的一步 (标签相同, 或以转向代替一步), 安全, 进展, 终止都可以从核心沿用; 加载以失败结束, 只发生在目标仍是这次加载所依据的视图时.</p>
+    <h2 id="sec-fconf">第2章 合流包含失败</h2>
+    <p>失败可以按决定它的因素分类:</p>
+    <table border="1" style="border-collapse: collapse; margin: auto;">
+      <tr>
+        <th>类别</th>
+        <th>例子</th>
+        <th>处理</th>
+      </tr>
+      <tr>
+        <td>程序决定</td>
+        <td>程序走到失败; 对本fiber独占的状态的操作被拒</td>
+        <td>进入合流</td>
+      </tr>
+      <tr>
+        <td>输入决定</td>
+        <td><span>外部读取失败 (<cite>第<a href="#sec-async">4</a>章</cite>); 外部资源释放失败 (<cite>第<a href="#sec-resource">5</a>章</cite>)</span></td>
+        <td>外部结果是输入的函数, 进入合流</td>
+      </tr>
+      <tr>
+        <td>调度决定</td>
+        <td>失败留在过时的视图上; 加载中途转向时失败与转向的竞争; 同名登记谁先谁赢; spawn冲突</td>
+        <td><span>前两种由<cite>第<a href="#sec-view">1</a>章</cite>的规则消除, 后两种由静态义务消除</span></td>
+      </tr>
+    </table>
+    <div class="definition" id="def-fobl"><b>定义2.1. </b>与核心的合流相比, 前提多三条.
+      <ol>
+        <li><b>相遇的操作不拒绝</b> (服务): 对两个fiber可能在同一个键上执行的操作<math><mi>a</mi></math>, <math><mi>b</mi></math>, 若<math><mi>a</mi></math>和<math><mi>b</mi></math>在<math><mi>x</mi></math>上都成功, 则<math><mi>b</mi></math>在<math><mi>a</mi></math>之后仍成功. 核心的交换性允许对称的拒绝 (同名登记), 那时失败由调度决定. 与对方无关的拒绝 (例如始终被拒的操作) 仍然允许.</li>
+        <li><b>提供有序</b> (组件): 程序只提供声明过的键, 每条路径上每个键至多一次.</li>
+        <li><b>spawn不冲突</b> (组件): 对提供键的子组件<math><msup><mi>c</mi><mo>&prime;</mo></msup></math>: 它提供的键与其他任何组件不交; 它不可由编排者插入; 只有一个组件spawn它; 这个组件自己提供键 (所以同一时刻至多一个fiber); 每条路径上至多spawn它一次. 不含spawn时这一条平凡成立.</li>
+      </ol>
+    </div>
+    <p>不再需要的是核心合流的前提<q>终态没有失败的fiber</q>. 第3条为什么足够: 冲突的在场fiber只能是<math><msup><mi>c</mi><mo>&prime;</mo></msup></math>的fiber; 它不是根; 它的父fiber运行spawn <math><msup><mi>c</mi><mo>&prime;</mo></msup></math>的唯一组件, 而这个组件只有一个fiber, 就是正在加载的这个; 前一次加载spawn的子fiber在这个fiber卸载完之前都已移除, 于是<math><msup><mi>c</mi><mo>&prime;</mo></msup></math>已经出现在本次加载的理想轨迹中, 与<q>至多一次</q>矛盾. 就仓库里已有的服务而言, 登记表违反第1条, 贡献模型则从不拒绝, 所以失败合流实际覆盖的是<q>程序按读到的值失败</q>与外部的拒绝.</p>
+    <p>证明沿用笔记0的理想轨迹. 组件在依赖的初始状态<math><mi>&rho;</mi></math>下<b>理想失败</b>, 指它的某条理想轨迹停在失败点: 程序失败 (标记<math><mi mathvariant="normal">EUser</mi></math>), 操作的键解析不到 (<math><mi mathvariant="normal">EUnresolved</mi></math>), 操作在理想状态上被拒 (<math><mi mathvariant="normal">EOp</mi></math>). <math><mi mathvariant="normal">EConflict</mi></math>不是理想失败点, 由第2, 3条义务排除. 理想失败与理想地走到结束互斥, 只取决于<math><mi>&rho;</mi></math>在依赖上的取值; 一条理想轨迹只有一个失败点, 所以标记也由此决定.</p>
+    <ul>
+      <li><b>实际被拒即理想被拒</b>: 照核心的证明, 实际状态是初始状态, 本fiber的操作, 再加别的fiber可能相遇的操作; 第1条义务保证理想上成功的操作在相遇的操作之后仍成功.</li>
+      <li><b>每种失败都是理想失败, 标记相同</b>: 加载的一步以标记<math><mi>&xi;</mi></math>失败, 则以<math><mi>&xi;</mi></math>理想失败.</li>
+      <li><b>静止状态</b>: 失败的fiber记下的视图就是当前目标, 在它下面以所带的标记理想失败; Active的fiber在当前目标下理想地走到结束.</li>
+      <li><b>跨两次执行</b>: 沿秩归纳, 依赖由同样的Active fiber以同样的理想轨迹提供, 于是看到同样的初始状态, 理想失败与否相同, 标记也相同.</li>
+    </ul>
+    <div class="theorem" id="thm-fconf"><b>定理2.2. </b>设组件表满足笔记0合流的义务 (终态无失败一条除外) 与<cite>定义<a href="#def-fobl">2.1</a></cite>, 服务满足可合流规格.
+      <ol>
+        <li><b>控制层与服务状态</b> (不spawn): 从不经运行期反应可达的状态出发, 两次只走生命周期步 (含<math><mi>V-Clear</mi></math>) 的执行最终静止时, 失败的fiber相同, 两边都失败的fiber标记相同, 并且它们记下的两个视图在依赖上解析到相同的初始状态. 此外, fiber集合, 组件, Active集合, 每个键的提供者相同; 每个绑定的服务状态<math><mo>&simeq;</mo></math>.</li>
+        <li><b>含spawn</b>: 起点还满足笔记0含spawn合流的不变式, 并且到达起点的前缀只插入可插入的组件时, 两个终态在重命名意义下一致, 失败的fiber也对应, 标记相同.</li>
+        <li><b>与编排交错</b>: 从初始状态出发, 两次执行的输入留下相同的存活组件, 顺序相同, 只插入可插入的组件, 则静止的终态在重命名意义下一致, 失败的fiber也对应, 标记相同; 同样的输入任意交错; 任何历史的终态都与只按顺序插入存活组件的执行一致.</li>
+      </ol>
+    </div>
+    <p>几点说明. 视图里的提供编号随调度不同, 字面相等不成立, 所以<q>在同样的视图下失败</q>只能陈述为<q>在依赖上解析到相同的初始状态</q>; 含spawn时没有比较视图, spawn出的fiber的视图要沿规范名对应, 还没有做. 第2条的起点不变式与核心的含spawn合流相同, 不能由可达性卸下: 处置一个spawn出的子fiber (<math><mi>O-Dispose</mi></math>不限于根) 会破坏它, 而只处置根的编排 (第3条) 保持它. 第1, 2条的起点都不经运行期反应, 与核心一致.</p>
+    <div class="example" id="ex-fconf"><b>例子2.3. </b>为了确认这些定理不是空真的 (相遇不拒绝与spawn的义务会不会逼出<q>没有失败</q>), Rocq中有两个实例. 一个服务状态是布尔值, 唯一的操作只读; 提供者提供<code>true</code>, 依赖者读到<code>true</code>就失败. 第1条的全部前提都成立, 结论推出依赖者在每一个到达静止的调度中失败. 另一个父组件提供键之后spawn一个立即失败, 也提供键的子组件; 第2条的全部前提都成立, 子fiber停在<math><mrow><mi>Inactive</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi mathvariant="normal">EUser</mi><mo stretchy="false">)</mo></mrow></mrow></math>, 每个静止的调度都与算出的一致.</div>
+    <h2 id="sec-queue">第3章 接纳: 等待而不是失败</h2>
+    <p>cordis#358: 重载提供者时, 旧实例还在卸载, 新实例永久FAILED. Cordis插入时不检查冲突, 冲突在<code>provide</code>时才发现, 那时已经带着部分效应, 而且失败之后不重试. 我们先把这种做法写成一个扩展, 它不是设计, 只用来说明问题: 插入P, 插入依赖者D, 移除P后不等落定再插入P. 编排输入相同, 只有生命周期步的先后不同: 新P先加载时停在<math><mrow><mi>Inactive</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi mathvariant="normal">EConflict</mi><mo stretchy="false">)</mo></mrow></mrow></math>, D停在Inactive, 两者都不能再开始; 旧P先被移除时全部fiber都成为Active. 新P的依赖为空, 目标从未改变, 所以<cite>第<a href="#sec-view">1</a>章</cite>的规则救不了它: 这是接纳的问题, 不是时机的问题. 同一时刻核心直接拒绝这次插入, 编排者得不到<q>稍后可以</q>的信号.</p>
+    <p>核心中组件静态声明提供的键, 插入时拒绝与在场fiber冲突的组件. 这个设计是对的: 单一提供者由构造保证, 依赖是否无环可以静态判定. 问题只在于<q>在场</q>包括已被请求移除但还没有移除的fiber.</p>
+    <div class="definition" id="def-queue"><b>定义3.1. </b><b>接纳队列</b>. 状态多一个队列, 元素是票据与组件. 排队的组件还不是fiber.
+      <ul>
+        <li><b><math><mi>Q-Insert</mi></math></b>: 组件不可由编排者插入, 与某个<em>未被请求移除</em>的fiber冲突, 或与队列中的某个组件冲突, 就拒绝; 否则进入队尾, 得到票据.</li>
+        <li><b><math><mi>L-Admit</mi></math></b> (生命周期规则): 队首的组件与在场的fiber都不冲突时, 把它插入, 这时才分配名字, 与核心的<math><mi>O-Insert</mi></math>完全相同.</li>
+        <li><b><math><mi>Q-Cancel</mi></math></b>: 编排者凭票据撤回排队中的组件.</li>
+      </ul>
+    </div>
+    <p>与已被请求移除的fiber冲突一定会消失 (这样的fiber终将被移除), 所以是等待; 与未被请求移除的fiber冲突不会自行消失, 排队还会让两者争抢, 所以拒绝. 排队发生在fiber存在之前, 没有任何效应, 这是静态声明提供的键带来的好处. 先进先出让接纳的顺序由输入决定 (名字仍取自共享的计数器, 随调度不同, 所以合流照旧在重命名意义下陈述).</p>
+    <div class="theorem" id="thm-queue"><b>定理3.2. </b>
+      <ol>
+        <li>每一步或者不改核心状态, 或者是核心的一步; 每次执行对应一次核心执行, 名字一致, 不需要重命名. 安全性由此得到.</li>
+        <li><b>终止</b>: 生命周期步 (核心的加上<math><mi>L-Admit</mi></math>) 不会无限进行 (队列长度与核心度量的字典序).</li>
+        <li><b>进展</b>: 设组件表有秩, spawn出的组件不提供任何可插入组件提供的键. 则队列两两不交, 不与未被请求移除的fiber相交; 静止的可达状态队列为空.</li>
+      </ol>
+    </div>
+    <p>第3条的理由: 静止时核心状态稳定, 稳定状态中没有被请求移除的fiber; 队首只可能被未被请求移除的fiber挡住, 而不变式排除了这一点. 对#358的序列, Rocq算出新提供者排队, 旧fiber移除之后接纳, 全部fiber都成为Active; 从请求新提供者的那个状态出发穷举全部接纳与生命周期步, 只有一个终点, 就是这个结果. 到达那个状态之前的步骤是固定的一种交错, 所以这是对这个前缀的结论, 不是对全部调度的定理.</p>
+    <p><a href="dsh2.html">笔记2</a>的键的卫生从另一个方向消除了#358: 键带实例, 插入从不冲突, 导出名只算Active的候选, 旧提供者卸载中就不再是候选. 两者针对的是不同的设计: 这里保留核心<q>每个键一个提供者</q>的静态检查, 那里放弃全局的键.</p>
+    <h2 id="sec-async">第4章 确定的外部读取</h2>
+    <p>程序多一个外部读取: 发出请求<math><mi>e</mi></math>, 按回答继续, 外部拒绝时失败. 它不碰服务状态, 不进累加器. 需要外部数据的服务操作写成<q>读取之后跟一个操作, 外部数据作为操作的参数</q>.</p>
+    <div class="definition" id="def-world"><b>定义4.1. </b>外部世界建模为<math><mrow><mi>world</mi><mo>:</mo><mrow><mi>组件</mi><mo>&rarr;</mo><mi>请求</mi><mo>&rarr;</mo><mi>回答或拒绝</mi></mrow></mrow></math>; 一次运行中, 同一个组件的同一个请求得到同一个回答.</div>
+    <p>这里有两处取舍. 世界不读视图: 程序对视图的依赖要经过服务操作的结果才能进入程序, 而请求本身可以由这些结果构造 (先读配置, 再按配置里的路径请求文件), 所以<q>同样的依赖, 同样的结果</q>已经由<q>同样的请求, 同样的回答</q>覆盖. 重新读取外部世界由编排者完成: 移除旧组件, 插入带新世界的组件, 与核心对配置变更的建模相同; <math><mi>O-Reset</mi></math>保持核心的含义.</p>
+    <p>于是扩展不是新的演算: 把每个读取按世界展开就得到核心程序, 组件表是普通的核心组件表, <em>核心与本文其他部分的每一条定理都对它成立</em>. 组件的一部分义务可以写在扩展程序上, 对任何世界成立: 有界 (读取不计步), 走到结束的路径提供声明的键, spawn与秩. 失败合流另需的<cite>定义<a href="#def-fobl">2.1</a></cite>的第2, 3条与服务的规格没有提升: 服务的规格看展开之后的程序里有哪些操作, 随世界变化, 要对展开之后的表逐个世界验证. 合流说的是相同输入的执行, 世界是输入之一.</p>
+    <div class="theorem" id="thm-kind"><b>定理4.2. </b><b>外部失败的归因</b>. 展开之后, 外部拒绝与程序自己的失败在核心状态里都是<math><mi mathvariant="normal">EUser</mi></math>. 区分放在扩展程序的理想轨迹上做: 一个组件在展开之后的表中理想失败, 当且仅当它的扩展轨迹停在被拒的读取, 程序失败或操作失败上, 而且恰好是其中一种; 种类只取决于<math><mi>&rho;</mi></math>在依赖上的取值.</div>
+    <p>配合<cite>定理<a href="#thm-fconf">2.2</a></cite>对静止状态的刻画, 静止状态中每个失败的fiber都有唯一的失败种类, 运行时可以据此报告. 不含spawn时, 两次运行中失败的fiber看到的<math><mi>&rho;</mi></math>在依赖上相同, 所以种类也相同 (这一步没有单独陈述成定理); 含spawn时只证了标记相同.</p>
+    <h2 id="sec-resource">第5章 外部资源的释放失败</h2>
+    <p>服务状态上的逆不失败. 会失败的是外部资源的释放: 关闭子进程, 清除计时器, 删除文件. 这里不新增程序构造: 获取资源就是服务标记为获取的操作 (服务状态记下句柄), 释放就是撤销这个操作. 服务状态照常去掉记录; 外部世界是否真的放手是另一件事, 由运行时记录. 状态多两个日志: 已释放与泄漏. 核心的<math><mi>L-Undo</mi></math>撤销一个获取并记为已释放; <math><mrow><mi>R-Fail</mi><mspace width="2ex"/><mi>n</mi></mrow></math>同样在服务状态上撤销, 但记为泄漏.</p>
+    <div class="theorem" id="thm-resource"><b>定理5.1. </b>
+      <ol>
+        <li><b>鲁棒</b>: 每一步都是核心的一步 (<math><mi>R-Fail</mi></math>即<math><mi>L-Undo</mi></math>), 所以无论哪些释放失败, 核心的定理都可以套用到服务状态上.</li>
+        <li><b>没有静默的泄漏</b>: 曾经执行过的每个获取, 要么仍由某个fiber持有 (撤销项在累加器里), 要么已释放, 要么记为泄漏.</li>
+        <li><b>恰好一次</b>: 没有已安装的fiber时, 每个获取在已释放与泄漏两个日志中恰好出现一次.</li>
+      </ol>
+    </div>
+    <p>泄漏不标在fiber上: 演算判断不了残留是否造成问题, 标上则一个不稳定的释放就能让整个插件停下. 泄漏只作为诊断信息. 第1条只写出了安全性; 进展, 终止与恢复精确性可以经它套用, 没有单独陈述. 第3条覆盖的是已经记入核心日志的获取. 在加载被转向之后才实际发生, 却没有入账的获取, 需要另外的补偿义务; EDSL的运行时避开了这种情形: 异步的获取是一个在宿主中耗时的步, 回答到达之前fiber既不转向也不重启, 获取先落地并入账, 卸载时再从累加器释放.</p>
+    <p><b>经键交出的句柄.</b> EDSL允许fiber获取一个资源, 再把句柄经私有键交给它spawn的子fiber: 获取是一个撤销项, 提供压在它上面, 子fiber声明这个键并读出句柄, 在整个安装期间都用它. 运行时在资源释放时吊销句柄, 所以这样做安全的前提是: 只要还有别的fiber解析着这次提供, 提供者就不释放提供之前获取的任何资源. 这是核心演算本身的定理, 不需要新规则.</p>
+    <div class="theorem" id="thm-handle"><b>定理5.2. </b>
+      <ol>
+        <li>一步对在场fiber的累加器只有三种改变: 不变, 压入一项, 弹出栈顶; 弹出提供项时, 已经没有fiber解析这次提供.</li>
+        <li>只要还有别的已安装的fiber解析着某次提供, 提供者累加器中这一项之下的部分 (提供之前获取的一切) 就不被任何一步改变. 沿每一步都有这样的fiber的执行也是如此, 所以压在提供之下的获取一直有效.</li>
+        <li>视图把这个键解析到这次提供的已安装的fiber, 就是这样的fiber. 所以声明了这个键的子fiber, 在整个安装期间都使句柄保持有效.</li>
+      </ol>
+    </div>
+    <p>Cordis把服务上的登记与资源的释放混在一起: 每个顶层disposer单独捕获错误, 这符合<q>失败是局部的</q>; 但同一个<code>ctx.effect</code>内的子disposer串行执行, 一个同步抛错会中断循环, 同组剩下的disposer不再调用, 泄漏也没有记录.</p>
+    <h2 id="sec-optfail">第6章 可选依赖下的失败视图</h2>
+    <p><a href="dsh1.html">笔记1</a>的可选依赖让视图多了一部分: 在场集. <cite>定义<a href="#def-vclear">1.1</a></cite>要按完整的视图读.</p>
+    <ul>
+      <li>加载中的fiber走到程序失败时, 若完整视图 (在场集, 以及捕获的提供编号) 仍然有效, 就记为<math><mi mathvariant="normal">EUser</mi></math>失败; 视图过时, 就按<math><mi>L-Divert</mi></math>进入卸载, 不记错误.</li>
+      <li>清除已记录的失败时, 看下一次开始加载会选中的完整视图: 相同则保留失败; 不同, 或者暂时不能装配, 就可以经<math><mi>O-Reset</mi></math> (可选依赖扩展中原生的那一步) 清除. 紧随其后成功的开始加载捕获的视图异于失败时的视图.</li>
+    </ul>
+    <p>Rocq中证明了这几条以及它们保持良构性, 例子是: 可选的提供者出现之后, 旧的失败可以清除, 重新加载读到新的索引; 正在加载的过时失败转为无错误的卸载, 并保留撤销记录. 组合演算的终止与合流还要另证, 与<a href="dsh2.html">笔记2</a>的键的组合也没有做.</p>
+    <h2 id="sec-fsummary">第7章 汇总</h2>
+    <table border="1" style="border-collapse: collapse; margin: auto;">
+      <tr>
+        <th>部分</th>
+        <th>保持性, 顺序</th>
+        <th>终止, 进展</th>
+        <th>合流</th>
+      </tr>
+      <tr>
+        <td>失败按视图记录</td>
+        <td>对应核心执行</td>
+        <td>新度量下终止; 静止即稳定, 失败都在当前视图下</td>
+        <td>包含失败: 控制状态, 服务状态, spawn, 与编排交错; 比较失败与标记, 视图只在不含spawn时比较</td>
+      </tr>
+      <tr>
+        <td>过时的加载不记失败</td>
+        <td>核心的子集</td>
+        <td>核心的子集</td>
+        <td>没有单独的定理</td>
+      </tr>
+      <tr>
+        <td>接纳队列</td>
+        <td>对应核心执行, 名字一致</td>
+        <td>字典序; 静止时队列为空</td>
+        <td>#358在固定前缀之后只有一种结局</td>
+      </tr>
+      <tr>
+        <td>外部读取</td>
+        <td>核心的实例</td>
+        <td>核心的实例</td>
+        <td>核心的实例; 失败种类唯一</td>
+      </tr>
+      <tr>
+        <td>经键交出的句柄</td>
+        <td>核心演算本身的定理, 不加规则</td>
+        <td>不涉及</td>
+        <td>不涉及</td>
+      </tr>
+      <tr>
+        <td>资源释放失败</td>
+        <td>核心的一步</td>
+        <td>可经核心套用 (未单独陈述)</td>
+        <td>可经核心套用; 没有静默的泄漏, 恰好入账一次</td>
+      </tr>
+    </table>
+    <h2 id="sec-fsuggest">第8章 给Cordis的建议</h2>
+    <p>Cordis现在不这样做. 依据是上游与dsh vendored版本的代码和测试 (只凭读代码得出, 没有另写测试复现).</p>
+    <ol>
+      <li>提供的键静态声明 (强制执行<code>provide</code>元数据), 插入时检查冲突; 与正在移除的插件冲突时排队, 而不是在<code>provide</code>时抛错 (<cite>第<a href="#sec-queue">3</a>章</cite>, #358).</li>
+      <li>失败记下它所在的视图, 依赖换了提供者时自动重试 (<cite>第<a href="#sec-view">1</a>章</cite>). 现在依赖变化不会让FAILED的fiber重新加载.</li>
+      <li>区分程序失败与外部失败; 外部结果按组件与请求缓存, 一次运行里同一个请求同一个回答; 重新读取外部世界由编排者替换组件, 不由重置完成 (<cite>第<a href="#sec-async">4</a>章</cite>).</li>
+      <li>把服务上的登记 (不能失败) 与资源的释放 (可能失败, 要记录) 分开, 每个disposer单独隔离 (<cite>第<a href="#sec-resource">5</a>章</cite>).</li>
+    </ol>
+    <p>读代码时还看到几处可能的问题, 都还没有写测试确认: 上游对依赖缺失的FAILED fiber调用<code>update()</code>时状态停在过时的FAILED, 不发状态事件; 上游对PENDING或FAILED的fiber调用<code>dispose()</code>不运行卸载, 失败之后登记在它上面的效应泄漏 (vendored版本已修); 撤回提供时通知抛错, 实现已离开存储却留在提供列表中.</p>
+    <h2 id="sec-rocq">第9章 Rocq对应</h2>
+    <p>文件都在cordis-rocq仓库的<code>errors/theories/</code>下, 逻辑名<code>CordisErr</code>, 核心与<code>theories/Ext/</code>不引用它们.</p>
+    <table border="1" style="border-collapse: collapse; margin: auto;">
+      <tr>
+        <th>本文</th>
+        <th>Rocq</th>
+        <th>文件</th>
+      </tr>
+      <tr>
+        <td><cite>定理<a href="#thm-vfail">1.2</a></cite></td>
+        <td><code>vstep_core, vrun_core, vwf_reachable, failed_after, vinv_reachable, vquiet_current</code></td>
+        <td><code>ViewFail.v</code></td>
+      </tr>
+      <tr>
+        <td><span><cite>定理<a href="#thm-vfail">1.2</a></cite>的终止</span></td>
+        <td><code>vtermination, vtermination_reachable</code></td>
+        <td><code>VTermination.v</code></td>
+      </tr>
+      <tr>
+        <td><cite>例子<a href="#ex-vfail">1.3</a></cite></td>
+        <td><code>core_diverges, core_stuck, view_agrees</code></td>
+        <td><code>ViewFail.v</code></td>
+      </tr>
+      <tr>
+        <td><span><cite>第<a href="#sec-view">1</a>章</cite>中过时的加载</span></td>
+        <td><code>sstep_core, swf_reachable, sprogress_reachable, stermination, sfail_current</code></td>
+        <td><code>Superseded.v</code></td>
+      </tr>
+      <tr>
+        <td><span><cite>第<a href="#sec-fconf">2</a>章</cite>中的理想失败</span></td>
+        <td><code>ideal_excl, ideal_fails_ext, fail_unique, ideal_mark_det, op_fail_ideal, load_fail_ideal, finv_reachable, quiet_failed_mark, quiet_active_done</code></td>
+        <td><span><code>IdealFail.v</code>, <code>FailCrux.v</code></span></td>
+      </tr>
+      <tr>
+        <td><span><cite>定理<a href="#thm-fconf">2.2</a></cite>的第1条</span></td>
+        <td><code>vcontrol_confluence, failed_agree, failed_same, vconfluence_failures, vstate_confluence</code></td>
+        <td><span><code>Classify.v</code>, <code>FailConf.v</code>, <code>StateConfF.v</code></span></td>
+      </tr>
+      <tr>
+        <td><span><cite>定理<a href="#thm-fconf">2.2</a></cite>的第2条</span></td>
+        <td><code>vspawn_confluence, sl_oreset</code></td>
+        <td><code>SpawnConfF.v</code></td>
+      </tr>
+      <tr>
+        <td><span><cite>定理<a href="#thm-fconf">2.2</a></cite>的第3条</span></td>
+        <td><code>vdynamic_agree, vdynamic_confluence, vstatic_assembly</code></td>
+        <td><code>DynamicF.v</code></td>
+      </tr>
+      <tr>
+        <td><cite>例子<a href="#ex-fconf">2.3</a></cite></td>
+        <td><code>read_fails_every_schedule, spawn_fail_agree</code></td>
+        <td><code>FailExamples.v</code></td>
+      </tr>
+      <tr>
+        <td><span><cite>第<a href="#sec-queue">3</a>章</cite> Cordis的做法</span></td>
+        <td><code>early_obs, early_stuck, late_obs, core_refuses</code></td>
+        <td><code>Admit.v</code></td>
+      </tr>
+      <tr>
+        <td><cite>定理<a href="#thm-queue">3.2</a></cite></td>
+        <td><code>qstep_core, qrun_core, qwf_reachable, qtermination, qinv_reachable, qquiet_empty, q358_queued, q358_blocked, q358_obs, q358_one_outcome</code></td>
+        <td><code>Queue.v</code></td>
+      </tr>
+      <tr>
+        <td><cite>第<a href="#sec-async">4</a>章</cite></td>
+        <td><code>ebounded_unfold, eadp_unfold, atermination, acontrol_confluence</code></td>
+        <td><code>Async.v</code></td>
+      </tr>
+      <tr>
+        <td><cite>定理<a href="#thm-kind">4.2</a></cite></td>
+        <td><code>etr_det, efail_unique, kinds_cover, kinds_exclusive, kind_ext</code></td>
+        <td><code>AsyncKind.v</code></td>
+      </tr>
+      <tr>
+        <td><cite>定理<a href="#thm-resource">5.1</a></cite></td>
+        <td><code>rstep_core, rrun_core, rwf_reachable, rinv_reachable, all_unloaded, all_unloaded_exact</code></td>
+        <td><span><code>Resource.v</code>, <code>ResourceExactness.v</code>, <code>CoreLiveTokenFrame.v</code></span></td>
+      </tr>
+      <tr>
+        <td><cite>定理<a href="#thm-handle">5.2</a></cite></td>
+        <td><code>acc_move, below_kept, below_kept_run, handle_live, child_keeps_handle</code></td>
+        <td><code>HandleScope.v</code></td>
+      </tr>
+      <tr>
+        <td><cite>第<a href="#sec-optfail">6</a>章</cite></td>
+        <td><code>program_failure_marks_only_the_current_capture, clear_failure_exact, clear_then_begin_changes_full_capture, clearing_preserves_optional_wellformedness</code></td>
+        <td><span><code>OptionalViewFail.v</code>, <code>OptionalViewFailExamples.v</code></span></td>
+      </tr>
+    </table>
+    <p>这些文件不引入新的公理.</p>
+  </body>
+</html>
