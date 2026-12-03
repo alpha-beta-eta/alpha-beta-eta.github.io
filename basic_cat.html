@@ -1,0 +1,192 @@
+<html>
+  <head>
+    <meta charset="utf-8"/>
+    <title>基本范畴论</title>
+    <link href="styles.css" rel="stylesheet"/>
+  </head>
+  <body>
+    <h1>基本范畴论</h1>
+    <h2>引论</h2>
+    <p>范畴论以鸟瞰的视角看待数学. 从高空望去, 细节变得不可见, 但我们能发现在地面上无法察觉的模式. 两个数的最小公倍数为何与两个向量空间的直和相似? 离散拓扑空间, 自由群和分式域有什么共同之处? 我们将找到这些问题以及许多类似问题的答案, 看到你也许从未见过的数学模式.</p>
+    <p>本书最重要的概念是<em>泛性质</em>. 你在数学中走得越远, 尤其是在纯数学中, 遇到的泛性质就越多. 我们将用大部分时间研究这一概念的各种表现形式.</p>
+    <p>和数学的所有分支一样, 范畴论有自己的专门语汇, 我们会边学边认识它们. 不过, 由于泛性质这一概念如此重要, 我将用这篇引言借助例子来解释它, 完全不用术语.</p>
+    <p>我们的第一个泛性质例子非常简单.</p>
+    <div class="example"><b>例子1. </b>令<math><mn>1</mn></math>代表一个仅有一个元素的集合. (这个集合具体是什么并不重要.) 那么, <math><mn>1</mn></math>具有以下性质:
+      <blockquote>对于所有的集合<math><mi>X</mi></math>, 存在从<math><mi>X</mi></math>到<math><mn>1</mn></math>的唯一映射 (map).</blockquote>
+      在此上下文之中, 词汇<q>map</q>, <q>mapping</q>, <q>function</q>表达的都是同一东西.</div>
+    <p>诚然如此. 令<math><mi>X</mi></math>是一个集合. 之所以<em>存在</em>一个映射<math><mrow><mi>X</mi><mo>&rarr;</mo><mn>1</mn></mrow></math>, 是因为我们可以对于每个<math><mrow><mi>x</mi><mo>&in;</mo><mi>X</mi></mrow></math>取<math><mrow><mi>f</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></mrow></math>为<math><mn>1</mn></math>的这个单一元素而定义<math><mrow><mi>f</mi><mo>:</mo><mrow><mi>X</mi><mo>&rarr;</mo><mn>1</mn></mrow></mrow></math>. 这就是<em>唯一</em>的映射<math><mrow><mi>X</mi><mo>&rarr;</mo><mn>1</mn></mrow></math>, 鉴于并无其他选择: 任何映射<math><mrow><mi>X</mi><mo>&rarr;</mo><mn>1</mn></mrow></math>都必须将<math><mi>X</mi></math>的每个元素送往<math><mn>1</mn></math>的这个单一元素.</p>
+    <p>形式为<q>存在唯一的什么什么满足某种条件</q>的语述在范畴论中是常见的. 这种语述的意思是有一个且仅有一个什么什么满足这个条件. 为了证明存在性的部分, 我们需要表明至少有一个. 为了证明唯一性的部分, 我们需要表明至多有一个; 换言之, 任意两个满足这个条件的什么什么都应该是相等的.</p>
+    <p>这样的性质称为<q>泛在的 (universal)</q>, 因其陈述了被描述对象 (目前的情形是集合<math><mn>1</mn></math>) 相对于其所生活的整个宇宙 (目前的情形是集合的宇宙) 的联系. 该性质以语述<q>对于所有的集合<math><mi>X</mi></math></q>起始, 因而诉说了关于<math><mn>1</mn></math>和每个集合<math><mi>X</mi></math>之间的关系的什么, 即存在从<math><mi>X</mi></math>到<math><mn>1</mn></math>的唯一映射.</p>
+    <div class="example" id="ZZ-is-initial"><b>例子2. </b>这个例子牵涉环, 而在本书之中环总是拥有一个乘法恒元, 称之为<math><mn>1</mn></math>. 类似地, 环同态应理解为保持乘法恒元.<br/>环<math><mi>&Zopf;</mi></math>具有以下性质: 对于所有的环<math><mi>R</mi></math>, 存在唯一的同态<math><mrow><mi>&Zopf;</mi><mo>&rarr;</mo><mi>R</mi></mrow></math>.</div>
+    <p>为了证明存在性, 令<math><mi>R</mi></math>是一个环. 按照以下方式定义一个函数<math><mrow><mi>&phiv;</mi><mo>:</mo><mrow><mi>&Zopf;</mi><mo>&rarr;</mo><mi>R</mi></mrow></mrow></math>:
+      <math display="block">
+        <mrow>
+          <mrow><mi>&phiv;</mi><mo>&af;</mo>
+            <mrow><mo stretchy="false">(</mo><mi>n</mi><mo stretchy="false">)</mo></mrow>
+          </mrow>
+          <mo>=</mo>
+          <mrow><mo>{</mo>
+            <mtable displaystyle="true">
+              <mtr>
+                <mtd>
+                  <munder>
+                    <mrow><mn>1</mn><mo>+</mo><mo>&ctdot;</mo><mo>+</mo><mn>1</mn></mrow>
+                    <munder><mo>&UnderBrace;</mo><mi>n</mi></munder>
+                  </munder>
+                </mtd>
+                <mtd columnalign="left"><mtext>, 如果</mtext>
+                  <mrow><mi>n</mi><mo>></mo><mn>0</mn></mrow>
+                </mtd>
+              </mtr>
+              <mtr>
+                <mtd><mn>0</mn></mtd>
+                <mtd columnalign="left"><mtext>, 如果</mtext>
+                  <mrow><mi>n</mi><mo>=</mo><mn>0</mn></mrow>
+                </mtd>
+              </mtr>
+              <mtr>
+                <mtd>
+                  <mrow><mo>&minus;</mo>
+                    <mrow><mi>&phiv;</mi><mo>&af;</mo>
+                      <mrow><mo stretchy="false">(</mo>
+                        <mrow><mo>&minus;</mo><mi>n</mi></mrow>
+                        <mo stretchy="false">)</mo></mrow>
+                    </mrow>
+                  </mrow>
+                </mtd>
+                <mtd columnalign="left"><mtext>, 如果</mtext>
+                  <mrow><mi>n</mi><mo>&lt;</mo><mn>0</mn></mrow>
+                </mtd>
+              </mtr>
+            </mtable>
+          </mrow>
+        </mrow>
+      </math>
+      一系列初等的检查可以确认<math><mi>&phiv;</mi></math>的确是一个同态.</p>
+    <p>为了证明唯一性, 令<math><mi>R</mi></math>是一个环而<math><mrow><mi>&psi;</mi><mo>:</mo><mrow><mi>&Zopf;</mi><mo>&rarr;</mo><mi>R</mi></mrow></mrow></math>是一个同态. 我们将表明<math><mi>&psi;</mi></math>就等于刚才定义的同态<math><mi>&phiv;</mi></math>. 既然同态保持乘法恒元, 那么<math><mrow><mrow><mi>&psi;</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mn>1</mn><mo stretchy="false">)</mo></mrow></mrow><mo>=</mo><mn>1</mn></mrow></math>. 既然同态保持加法, 我们有
+      <math display="block">
+        <mrow>
+          <mrow><mi>&psi;</mi><mo>&af;</mo>
+            <mrow><mo stretchy="false">(</mo><mi>n</mi><mo stretchy="false">)</mo></mrow>
+          </mrow>
+          <mo>=</mo>
+          <mrow><mi>&psi;</mi><mo>&af;</mo>
+            <mrow><mo stretchy="false">(</mo>
+              <munder>
+                <mrow><mn>1</mn><mo>+</mo><mo>&ctdot;</mo><mo>+</mo><mn>1</mn></mrow>
+                <munder><mo>&UnderBrace;</mo><mi>n</mi></munder>
+              </munder>
+              <mo stretchy="false">)</mo></mrow>
+          </mrow>
+          <mo>=</mo>
+          <munder>
+            <mrow>
+              <mrow><mi>&psi;</mi><mo>&af;</mo>
+                <mrow><mo stretchy="false">(</mo><mn>1</mn><mo stretchy="false">)</mo></mrow>
+              </mrow>
+              <mo>+</mo><mo>&ctdot;</mo><mo>+</mo>
+              <mrow><mi>&psi;</mi><mo>&af;</mo>
+                <mrow><mo stretchy="false">(</mo><mn>1</mn><mo stretchy="false">)</mo></mrow>
+              </mrow>
+            </mrow>
+            <munder><mo>&UnderBrace;</mo><mi>n</mi></munder>
+          </munder>
+          <mo>=</mo>
+          <munder>
+            <mrow><mn>1</mn><mo>+</mo><mo>&ctdot;</mo><mo>+</mo><mn>1</mn></mrow>
+            <munder><mo>&UnderBrace;</mo><mi>n</mi></munder>
+          </munder>
+          <mo>=</mo>
+          <mrow><mi>&phiv;</mi><mo>&af;</mo>
+            <mrow><mo stretchy="false">(</mo><mi>n</mi><mo stretchy="false">)</mo></mrow>
+          </mrow>
+        </mrow>
+      </math>
+      对于所有的<math><mrow><mi>n</mi><mo>></mo><mn>0</mn></mrow></math>成立. 既然同态保持零元, 那么<math><mrow><mrow><mi>&psi;</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mn>0</mn><mo stretchy="false">)</mo></mrow></mrow><mo>=</mo><mn>0</mn><mo>=</mo><mrow><mi>&phiv;</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mn>0</mn><mo stretchy="false">)</mo></mrow></mrow></mrow></math>. 最后, 既然同态保持逆元, 那么对于<math><mrow><mi>n</mi><mo>&lt;</mo><mn>0</mn></mrow></math>, 我们有<math><mrow><mrow><mi>&psi;</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>n</mi><mo stretchy="false">)</mo></mrow></mrow><mo>=</mo><mrow><mo>&minus;</mo><mrow><mi>&psi;</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mrow><mo>&minus;</mo><mi>n</mi></mrow><mo stretchy="false">)</mo></mrow></mrow></mrow><mo>=</mo><mrow><mo>&minus;</mo><mrow><mi>&phiv;</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mrow><mo>&minus;</mo><mi>n</mi></mrow><mo stretchy="false">)</mo></mrow></mrow></mrow><mo>=</mo><mrow><mi>&phiv;</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>n</mi><mo stretchy="false">)</mo></mrow></mrow></mrow></math>.</p>
+    <p>关键在于, 满足一个给定泛性质的对象本质上只有一个. <q>本质上</q>一词的意思是, 满足同一泛性质的两个对象未必字面上相等, 但它们总是同构的. 例如:</p>
+    <div class="lemma"><b>引理3. </b>令<math><mi>A</mi></math>是一个具有以下性质的环: 对于所有的环<math><mi>R</mi></math>, 存在唯一的同态<math><mrow><mi>A</mi><mo>&rarr;</mo><mi>R</mi></mrow></math>. 那么, 我们有<math><mrow><mi>A</mi><mo>&cong;</mo><mi>&Zopf;</mi></mrow></math>.</div>
+    <div class="proof"><b>证明.</b> 让我们称具有该性质的环为<q>始的 (initial)</q>. 引理给出了<math><mi>A</mi></math>为始环这一条件, 并且我们在<cite>例子<a href="#ZZ-is-initial">2</a></cite>中证明了<math><mi>&Zopf;</mi></math>是一个始环.<br/>既然<math><mi>A</mi></math>是始的, 那么存在唯一的同态<math><mrow><mi>&phiv;</mi><mo>:</mo><mrow><mi>A</mi><mo>&rarr;</mo><mi>&Zopf;</mi></mrow></mrow></math>. 既然<math><mi>&Zopf;</mi></math>是始的, 那么存在唯一的同态<math><mrow><msup><mi>&phiv;</mi><mo>&prime;</mo></msup><mo>:</mo><mrow><mi>&Zopf;</mi><mo>&rarr;</mo><mi>A</mi></mrow></mrow></math>. 既然<math><mrow><mrow><msup><mi>&phiv;</mi><mo>&prime;</mo></msup><mo>&compfn;</mo><mi>&phiv;</mi></mrow><mo>:</mo><mrow><mi>A</mi><mo>&rarr;</mo><mi>A</mi></mrow></mrow></math>是一个同态, 恒等映射<math><mrow><msub><mi>1</mi><mi>A</mi></msub><mo>:</mo><mrow><mi>A</mi><mo>&rarr;</mo><mi>A</mi></mrow></mrow></math>也是一个同态; 鉴于<math><mi>A</mi></math>是一个始环, 我们有<math><mrow><mrow><msup><mi>&phiv;</mi><mo>&prime;</mo></msup><mo>&compfn;</mo><mi>&phiv;</mi></mrow><mo>=</mo><msub><mi>1</mi><mi>A</mi></msub></mrow></math>. (这由始性的唯一性推出, 取<q><math><mi>R</mi></math></q>为<math><mi>A</mi></math>.) 类似地, 我们有<math><mrow><mrow><mi>&phiv;</mi><mo>&compfn;</mo><msup><mi>&phiv;</mi><mo>&prime;</mo></msup></mrow><mo>=</mo><msub><mi>1</mi><mi>&Zopf;</mi></msub></mrow></math>. 于是, <math><mi>&phiv;</mi></math>和<math><msup><mi>&phiv;</mi><mo>&prime;</mo></msup></math>是互逆的, 因而定义了<math><mi>A</mi></math>和<math><mi>&Zopf;</mi></math>之间的一个同构.
+      <div class="qed"><math><mo>&EmptySmallSquare;</mo></math></div>
+    </div>
+    <p>这个证明和环几乎没有什么关系. 它其实属于一个更高的一般性层次. 为了恰当地理解这一点, 也为了更充分地传达泛性质的思想, 考虑一些更复杂的例子会有所帮助.</p>
+    <div class="example"><b>例子4. </b>令<math><mi>V</mi></math>是一个向量空间, 并以<math><msub><mrow><mo stretchy="false">(</mo><msub><mi>v</mi><mi>s</mi></msub><mo stretchy="false">)</mo></mrow><mrow><mi>s</mi><mo>&in;</mo><mi>S</mi></mrow></msub></math>为其一个基. (例如, 如果<math><mi>V</mi></math>是有限维的, 那么我们或许会取<math><mrow><mi>S</mi><mo>=</mo><mrow><mo stretchy="false">{</mo><mrow><mn>1</mn><mo>,</mo><mo>&hellip;</mo><mo>,</mo><mi>n</mi></mrow><mo stretchy="false">}</mo></mrow></mrow></math>.) 如果<math><mi>W</mi></math>是另一个向量空间, </div>
+    <h3>练习</h3>
+    <div class="exercise"><b>练习1. </b>令<math><mi>S</mi></math>是一个集合. <b>indiscrete</b>拓扑空间<math><mrow><mi>I</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>S</mi><mo stretchy="false">)</mo></mrow></mrow></math>是这样的空间, 其点集为<math><mi>S</mi></math>, 而仅有的开集是<math><mi>&empty;</mi></math>以及<math><mi>S</mi></math>自身. 仿照例子5, 找出一个由空间<math><mrow><mi>I</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>S</mi><mo stretchy="false">)</mo></mrow></mrow></math>所满足的泛性质.</div>
+    <div class="answer"><b>解答. </b></div>
+    <div class="exercise"><b>练习2. </b>固定一个群同态<math><mrow><mi>&theta;</mi><mo>:</mo><mrow><mi>G</mi><mo>&rarr;</mo><mi>H</mi></mrow></mrow></math>. </div>
+    <div class="exercise"><b>练习3. </b>验证图表(3)所示的泛性质.</div>
+    <div class="exercise"><b>练习4. </b>以<math><mrow><mi>&Zopf;</mi><mo>&af;</mo><mrow><mo stretchy="false">[</mo><mi>x</mi><mo stretchy="false">]</mo></mrow></mrow></math>记<math><mi>&Zopf;</mi></math>上的单变元多项式环.
+      <ol type="a">
+        <li>证明对于所有的环<math><mi>R</mi></math>和所有的<math><mrow><mi>r</mi><mo>&in;</mo><mi>R</mi></mrow></math>, 存在唯一的环同态<math><mrow><mi>&phiv;</mi><mo>:</mo><mrow><mrow><mi>&Zopf;</mi><mo>&af;</mo><mrow><mo stretchy="false">[</mo><mi>x</mi><mo stretchy="false">]</mo></mrow></mrow><mo>&rarr;</mo><mi>R</mi></mrow></mrow></math>使得<math><mrow><mrow><mi>&phiv;</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></mrow><mo>=</mo><mi>r</mi></mrow></math>.</li>
+        <li></li>
+      </ol>
+    </div>
+    <div class="exercise"><b>练习5. </b></div>
+    <div class="exercise"><b>练习6. </b></div>
+    <div class="exercise"><b>练习7. </b></div>
+    <h2>第1章 范畴, 函子, 自然变换</h2>
+    <p>范畴是由相互关联的对象构成的一个系统. 这些对象并非孤立存在: 有某种对象之间的映射的概念, 把它们联系在一起. <q>对象</q>的典型例子是<q>群</q>和<q>拓扑空间</q>, 相应地, <q>映射</q>的典型例子分别是<q>同态</q>和<q>连续映射</q>. 我们会看到许多例子, 也会了解到, 有些范畴的风格与刚才提到的这两个截然不同. 事实上, 范畴论中的<q>映射</q>完全不必像你最熟悉的那种意义上的映射.</p>
+    <p>范畴本身也是数学对象. 考虑到这一点, 存在一个良好的<q>范畴之间的映射</q>的概念也就不足为奇了. 这样的映射称为函子. 也许更令人惊讶的是, 还存在第三个层次: 我们可以谈论函子之间的映射, 它们称为自然变换. 于是, 自然变换就是范畴之间的映射之间的映射.</p>
+    <p>事实上, 正是想把自然变换的概念形式化, 才催生了范畴论. 到20世纪40年代初, 代数拓扑的研究者已经开始使用<q>自然变换</q>这一说法, 但只是非形式地使用. 两位数学家Samuel Eilenberg和Saunders Mac Lane看到需要一个精确的定义. 但在定义自然变换之前, 他们必须先定义函子; 而在定义函子之前, 他们又必须先定义范畴. 这门学科就这样诞生了.</p>
+    <p>如今, 范畴论的用途已远远超出代数拓扑. 它的触角伸入了纯粹数学的大多数分支. 它们也延伸到应用数学的某些领域; 也许最值得注意的是, 范畴论已经成为计算机科学某些分支中的标准工具. 应用数学不只是应用微分方程!</p>
+    <h3>第1.1节 范畴</h3>
+    <div class="definition"><b>定义1.1.1. </b>一个<b>范畴</b><math><mi mathvariant="script">A</mi></math>由以下资料构成:
+      <ul>
+        <li>一个<b>对象</b>的合集<math><mrow><mi>ob</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi mathvariant="script">A</mi><mo stretchy="false">)</mo></mrow></mrow></math>;</li>
+        <li>对于每个<math><mrow><mrow><mi>A</mi><mo>,</mo><mi>B</mi></mrow><mo>&in;</mo><mrow><mi>ob</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi mathvariant="script">A</mi><mo stretchy="false">)</mo></mrow></mrow></mrow></math>, 一个从<math><mi>A</mi></math>到<math><mi>B</mi></math>的<b>映射</b>或者说<b>箭头</b>或者说<b>态射</b>的合集<math><mrow><mi mathvariant="script">A</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mrow><mi>A</mi><mo>,</mo><mi>B</mi></mrow><mo stretchy="false">)</mo></mrow></mrow></math>;</li>
+        <li>对于每个<math><mrow><mrow><mi>A</mi><mo>,</mo><mi>B</mi><mo>,</mo><mi>C</mi></mrow><mo>&in;</mo><mrow><mi>ob</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi mathvariant="script">A</mi><mo stretchy="false">)</mo></mrow></mrow></mrow></math>, 一个函数
+          <math display="block">
+            <mtable columnalign="right center left" displaystyle="true">
+              <mtr>
+                <mtd>
+                  <mrow>
+                    <mrow><mi mathvariant="script">A</mi><mo>&af;</mo>
+                      <mrow><mo stretchy="false">(</mo>
+                        <mrow><mi>B</mi><mo>,</mo><mi>C</mi></mrow>
+                        <mo stretchy="false">)</mo></mrow>
+                    </mrow>
+                    <mo>&times;</mo>
+                    <mrow><mi mathvariant="script">A</mi><mo>&af;</mo>
+                      <mrow><mo stretchy="false">(</mo>
+                        <mrow><mi>A</mi><mo>,</mo><mi>B</mi></mrow>
+                        <mo stretchy="false">)</mo></mrow>
+                    </mrow>
+                  </mrow>
+                </mtd>
+                <mtd><mo>&rarr;</mo></mtd>
+                <mtd>
+                  <mrow><mi mathvariant="script">A</mi><mo>&af;</mo>
+                    <mrow><mo stretchy="false">(</mo>
+                      <mrow><mi>A</mi><mo>,</mo><mi>C</mi></mrow>
+                      <mo stretchy="false">)</mo></mrow>
+                  </mrow>
+                </mtd>
+              </mtr>
+              <mtr>
+                <mtd>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow><mi>g</mi><mo>,</mo><mi>f</mi></mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                </mtd>
+                <mtd><mo>&mapsto;</mo></mtd>
+                <mtd>
+                  <mrow><mi>g</mi><mo>&compfn;</mo><mi>f</mi></mrow>
+                </mtd>
+              </mtr>
+            </mtable>
+          </math>
+          我们称之为<b>复合</b>;</li>
+        <li>对于每个<math><mrow><mi>A</mi><mo>&in;</mo><mrow><mi>ob</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi mathvariant="script">A</mi><mo stretchy="false">)</mo></mrow></mrow></mrow></math>, 一个<math><mrow><mi mathvariant="script">A</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mrow><mi>A</mi><mo>,</mo><mi>A</mi></mrow><mo stretchy="false">)</mo></mrow></mrow></math>的元素<math><msub><mi>1</mi><mi>A</mi></msub></math>, 我们称之为<math><mi>A</mi></math>上的<b>恒等态射</b>.</li>
+      </ul>
+      其满足以下公理:
+      <ul>
+        <li><b>结合律</b>: 对于每个<math><mrow><mi>f</mi><mo>&in;</mo><mrow><mi mathvariant="script">A</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mrow><mi>A</mi><mo>,</mo><mi>B</mi></mrow><mo stretchy="false">)</mo></mrow></mrow></mrow></math>和<math><mrow><mi>g</mi><mo>&in;</mo><mrow><mi mathvariant="script">A</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mrow><mi>B</mi><mo>,</mo><mi>C</mi></mrow><mo stretchy="false">)</mo></mrow></mrow></mrow></math>以及<math><mrow><mi>h</mi><mo>&in;</mo><mrow><mi mathvariant="script">A</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mrow><mi>C</mi><mo>,</mo><mi>D</mi></mrow><mo stretchy="false">)</mo></mrow></mrow></mrow></math>, 我们有<math><mrow><mrow><mrow><mo stretchy="false">(</mo><mrow><mi>h</mi><mo>&compfn;</mo><mi>g</mi></mrow><mo stretchy="false">)</mo></mrow><mo>&compfn;</mo><mi>f</mi></mrow><mo>=</mo><mrow><mi>h</mi><mo>&compfn;</mo><mrow><mo stretchy="false">(</mo><mrow><mi>g</mi><mo>&compfn;</mo><mi>f</mi></mrow><mo stretchy="false">)</mo></mrow></mrow></mrow></math>;</li>
+        <li><b>恒元律</b>: 对于每个<math><mrow><mi>f</mi><mo>&in;</mo><mrow><mi mathvariant="script">A</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mrow><mi>A</mi><mo>,</mo><mi>B</mi></mrow><mo stretchy="false">)</mo></mrow></mrow></mrow></math>, 我们有<math><mrow><mrow><mi>f</mi><mo>&compfn;</mo><msub><mi>1</mi><mi>A</mi></msub></mrow><mo>=</mo><mi>f</mi><mo>=</mo><mrow><msub><mi>1</mi><mi>B</mi></msub><mo>&compfn;</mo><mi>f</mi></mrow></mrow></math>.</li>
+      </ul>
+    </div>
+    <div class="remark"><b>评注1.1.2. </b></div>
+    <div class="example"><b>例子1.1.3. </b></div>
+    <h3>第1.2节 函子</h3>
+    <h3>第1.3节 自然变换</h3>
+  </body>
+</html>

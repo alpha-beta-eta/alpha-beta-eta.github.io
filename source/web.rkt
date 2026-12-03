@@ -257,6 +257,7 @@
          "nbe.rkt"
          "generalization.rkt"
          "type_theory_and_category_theory.rkt"
+         "functorial_semantics.rkt"
          "dsh.rkt"
          "dsh0.rkt"
          "dsh1.rkt"
@@ -266,12 +267,14 @@
          "ai.rkt"
          "context_OS.rkt"
          "pl0.rkt"
+         "basic_cat.rkt"
          
          )
 (define emitXml (emit XML))
 (define emitXml-thunk (emit-thunk XML))
 (define (emit-web)
   (parameterize ([replace? #t])
+    (emitXml basic_cat.html "../basic_cat.html")
     (emitXml pl0.html "../pl0.html")
     (emitXml context_OS.html "../context_OS.html")
     (emitXml ai.html "../ai.html")
@@ -629,6 +632,7 @@
   (emitXml generalization.html "../generalization.html")
   (emitXml type_theory_and_category_theory.html
            "../type_theory_and_category_theory.html")
+  (emitXml functorial_semantics.html "../functorial_semantics.html")
   )
 #;
 (time (emit-web))
