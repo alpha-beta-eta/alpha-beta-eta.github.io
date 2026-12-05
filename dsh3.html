@@ -149,6 +149,14 @@
       </ol>
     </div>
     <p>泄漏不标在fiber上: 演算判断不了残留是否造成问题, 标上则一个不稳定的释放就能让整个插件停下. 泄漏只作为诊断信息. 第1条只写出了安全性; 进展, 终止与恢复精确性可以经它套用, 没有单独陈述. 第3条覆盖的是已经记入核心日志的获取. 在加载被转向之后才实际发生, 却没有入账的获取, 需要另外的补偿义务; EDSL的运行时避开了这种情形: 异步的获取是一个在宿主中耗时的步, 回答到达之前fiber既不转向也不重启, 获取先落地并入账, 卸载时再从累加器释放.</p>
+    <p><b>经键交出的句柄.</b> EDSL允许fiber获取一个资源, 再把句柄经私有键交给它spawn的子fiber: 获取是一个撤销项, 提供压在它上面, 子fiber声明这个键并读出句柄, 在整个安装期间都用它. 运行时在资源释放时吊销句柄, 所以这样做安全的前提是: 只要还有别的fiber解析着这次提供, 提供者就不释放提供之前获取的任何资源. 这是核心演算本身的定理, 不需要新规则.</p>
+    <div class="theorem" id="thm-handle"><b>定理5.2. </b>
+      <ol>
+        <li>一步对在场fiber的累加器只有三种改变: 不变, 压入一项, 弹出栈顶; 弹出提供项时, 已经没有fiber解析这次提供.</li>
+        <li>只要还有别的已安装的fiber解析着某次提供, 提供者累加器中这一项之下的部分 (提供之前获取的一切) 就不被任何一步改变. 沿每一步都有这样的fiber的执行也是如此, 所以压在提供之下的获取一直有效.</li>
+        <li>视图把这个键解析到这次提供的已安装的fiber, 就是这样的fiber. 所以声明了这个键的子fiber, 在整个安装期间都使句柄保持有效.</li>
+      </ol>
+    </div>
     <p>Cordis把服务上的登记与资源的释放混在一起: 每个顶层disposer单独捕获错误, 这符合<q>失败是局部的</q>; 但同一个<code>ctx.effect</code>内的子disposer串行执行, 一个同步抛错会中断循环, 同组剩下的disposer不再调用, 泄漏也没有记录.</p>
     <h2 id="sec-optfail">第6章 可选依赖下的失败视图</h2>
     <p><a href="dsh1.html">笔记1</a>的可选依赖让视图多了一部分: 在场集. <cite>定义<a href="#def-vclear">1.1</a></cite>要按完整的视图读.</p>
@@ -188,6 +196,12 @@
         <td>核心的实例</td>
         <td>核心的实例</td>
         <td>核心的实例; 失败种类唯一</td>
+      </tr>
+      <tr>
+        <td>经键交出的句柄</td>
+        <td>核心演算本身的定理, 不加规则</td>
+        <td>不涉及</td>
+        <td>不涉及</td>
       </tr>
       <tr>
         <td>资源释放失败</td>
@@ -282,6 +296,11 @@
         <td><cite>定理<a href="#thm-resource">5.1</a></cite></td>
         <td><code>rstep_core, rrun_core, rwf_reachable, rinv_reachable, all_unloaded, all_unloaded_exact</code></td>
         <td><span><code>Resource.v</code>, <code>ResourceExactness.v</code>, <code>CoreLiveTokenFrame.v</code></span></td>
+      </tr>
+      <tr>
+        <td><cite>定理<a href="#thm-handle">5.2</a></cite></td>
+        <td><code>acc_move, below_kept, below_kept_run, handle_live, child_keeps_handle</code></td>
+        <td><code>HandleScope.v</code></td>
       </tr>
       <tr>
         <td><cite>第<a href="#sec-optfail">6</a>章</cite></td>

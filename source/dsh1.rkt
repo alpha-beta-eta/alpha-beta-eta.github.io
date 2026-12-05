@@ -40,6 +40,7 @@
 (define $L-Step (Rule "L-Step"))
 (define $L-Divert (Rule "L-Divert"))
 (define $L-Leave (Rule "L-Leave"))
+(define $L-Undo (Rule "L-Undo"))
 (define $X-Begin (Rule "X-Begin"))
 (define $X-Step (Rule "X-Step"))
 (define $X-Divert (Rule "X-Divert"))
@@ -59,6 +60,8 @@
          row*))
 (define (Note0 . x*)
   (apply A x* #:attr* '((href "dsh0.html"))))
+(define (Note3 . x*)
+  (apply A x* #:attr* '((href "dsh3.html"))))
 (define dsh1.html
   (TnTmPrelude
    #:title "deepseek harness笔记1"
@@ -194,6 +197,13 @@ if (llm) { ... 登记 A ... } else { ... 登记 B ... }")
 实例 25 (插件 assistant) 开始加载, 依赖 (服务 . 编号): ((llm . 29)), 在场的可选依赖: (llm)")
     "按相反的顺序安装则一开始就选用llm的变体. 两种顺序 (以及随机的调度) 最终到达同一个状态. "
     "再移除llm时, llm的卸载被守卫挡住, assistant先卸载, 撤掉它在llm上的登记, 再按退化的变体加载.")
+   ((Remark #:id "rem-reluctant")
+    "可选依赖出现时也要重载, 这一点不能省. OSGi的Declarative Services对可选引用有两种策略: "
+    "默认的reluctant在可选服务后来出现时不重新激活组件, greedy则重新激活. 本节的规则是greedy的. "
+    "把它改成reluctant, 即只在选中的可选键消失时重载, 出现时不重载, 合流就不成立. "
+    "Rocq中用" (Ref "ex-assistant") "对应的小系统 (B可选依赖A提供的llm) 算出: 同样的编排输入, 两种调度都最终静止且不含失败的fiber, "
+    "但先启动B的那一次, B停在不用llm的变体上, 登记的工具也不同. 在greedy的规则下, 这个状态不是静止的, B必须重载. "
+    "所以要让结果与激活次序无关, 可选引用必须是greedy的.")
 
    (H2. "编排者" #:id "sec-orch")
    (P "审计中有6到7个插件本质上是编排者: 插件市场装卸插件, 插件自更新, bundle装配一组子插件. "
@@ -230,6 +240,18 @@ if (llm) { ... 登记 A ... } else { ... 登记 B ... }")
     "因为两者提供同一个键; 必须等旧版本卸载并被移除 (它的依赖者先行卸载), 再插入新版本. "
     "这与论文4.4节的修订一致: 退役, 让生命周期规则卸载, 移除, 再重新插入. "
     "原型的测试检查了终态与直接安装新版本相同.")
+   (P (B "最终稳定的对账.") " Anvil (OSDI 2024) 把Kubernetes控制器的正确性陈述为ESR (eventually stable reconciliation): "
+      "期望状态不再变化之后, 集群最终到达与它相符的状态, 并保持在那里. 演算里没有显式的期望状态, "
+      "合流正好定义了它: 按次序插入存活组件, 静态组装所到达的状态.")
+   ((Theorem #:id "thm-esr")
+    "设组件表满足笔记0的义务, 服务可合流, 编排执行在执行完最后一个输入时到达状态" $gamma "."
+    (Ol (Li (B "最终") ": 从" $gamma "出发, 生命周期步在任何调度下都只能走有限步. "
+            "这不需要公平性假设, 因为模型里没有持续扰动它的环境.")
+        (Li (B "保持") ": 走不下去时停在静止的状态, 没有生命周期规则可用, 下一个输入到来之前什么也不变; 这个状态是稳定的.")
+        (Li (B "相符") ": 这个状态与静态组装都没有失败的fiber时, 两者在重命名意义下一致.")))
+   (P "与Anvil不同, 这里的相符以静态组装没有失败为条件: 程序会失败的组件在两边都失败. "
+      "按" (Note3 "笔记3") "把失败按视图记录之后, 这个条件可以去掉, 含失败的静止状态同样与静态组装一致; "
+      "两边的Rocq文件不互相引用, 所以没有打包成一条定理.")
    (P "下面三小节是编排者的三种常见形状: 监督者, 由fiber发出的编排, 以及group按id对账成员. "
       "前两种仍是编排执行, 只是把输入的来源说得更具体; group的对账在扁平读法下也是编排执行, "
       "最后的严格版本才需要新的步.")
@@ -393,8 +415,22 @@ if (llm) { ... 登记 A ... } else { ... 登记 B ... }")
    (P "限制撤销之后, 子fiber停在Inactive, 直到插件卸载才被移除; 若同一编号的agent重建, 它会重新加载. "
       "dsh的agent编号不复用, 所以这不会发生; 需要一次性的语义时, 插件在" (Q "agent结束")
       "的处理器里移除这个子fiber即可, 不必加规则.")
+   (P (B "按电平的反应.") " " $I-React "是按边沿的: 事件来了才实例化, 插件在事件发过之后才装上, 那个实例就没有成员. "
+      "EDSL的" (Code "each") "是按电平的: 作用域中每个在场的实例都有一个成员. 它不需要新规则, 只是给" $I-React
+      "加一个守卫: 实例的条目键有可见的提供者, 而且" $n "还没有这个实例的成员.")
+   ((Theorem #:id "thm-each")
+    (Ol (Li "每个含" (Code "each") "步的执行都是本节扩展的执行, 所以" (Ref "thm-inter") "的安全, 包含, 活性与恢复原样成立.")
+        (Li "守卫不会造出第二个成员; 成员不提供键时, 在落定的状态上, 守卫满足的" (Code "each") "步一定能走.")
+        (Li (B "电平") ": 静止且没有" (Code "each") "步可走时, 每个带处理器族" $h "的Active的fiber, 对每个条目可见的实例" $e
+            "都有成员" (App $h $e) ", 而且这个成员已经落定 (目标有定义时Active, 否则Inactive).")))
+   (P "这正是" (Q "整族处理器全部装上, 缺席实例的成员停在Inactive") "在这样的状态下给出的结果, 两者看不出区别. "
+      "EDSL不允许在反应里" (Code "provide") ", 所以成员不提供键, 实例化一个成员从不冲突.")
 
    (H2. "汇总" #:id "sec-xsummary")
+   (P (Note0 "笔记0") "中" (Q "值只被声明或提供该键的fiber改变") "这一条对两项改变了步骤关系的扩展照样成立: "
+      "一个绑定的编号不变时, 它的值要么不变, 要么被某个fiber的" $L-Step "或" $L-Undo "改变, 而这个fiber读取或提供这个键. "
+      "可选依赖中, 读取包括在场的可选依赖; 重选在场集只动Inactive的fiber, 它不持有撤销项, 也不改任何绑定. "
+      "带参数的反应中, 实例化之后的组件表声明的键相同.")
    (P "仿照笔记0的汇总定理, 下表列出每项扩展对组件表 (或编排者) 的义务换来哪几层保证. "
       "服务一侧沿用笔记0的两档规格: 可撤销与可合流.")
    (Tab (HRow "层" "可选依赖" "编排者" "交集生命期")
@@ -542,7 +578,11 @@ if (llm) { ... 登记 A ... } else { ... 登记 B ... }")
         (Row (Span (Ref "sec-reconcile") "的实例") (Code "ex_complete") (Code "NestedEx.v"))
         (Row (Ref "thm-inter") (Code "iwf_reachable, effect_within, unload_blocked_i, iquiet_settled, ieffect_exact, itermination") (Span (Code "Intersect.v") ", " (Code "IntersectLive.v")))
         (Row (Ref "sec-xsummary") (Code "xsum_*, osum_confluence, isum_*") (Code "ExtSummary.v"))
-        (Row (Span (Ref "ex-assistant") ", " (Ref "ex-agent")) (Code "OptEx, AgentEx") (Code "Examples.v")))
+        (Row (Span (Ref "ex-assistant") ", " (Ref "ex-agent")) (Code "OptEx, AgentEx") (Code "Examples.v"))
+        (Row (Ref "rem-reluctant") (Code "reluctant_not_confluent, greedy_reloads_reluctant_does_not") (Code "Reluctant.v"))
+        (Row (Ref "thm-esr") (Code "esr, esr_unique") (Code "ESR.v"))
+        (Row (Ref "thm-each") (Code "ereach_ireach, ewf_reachable, einv_reachable, equiet_settled, each_once, guard_runs, each_level") (Code "Each.v"))
+        (Row (Span (Ref "sec-xsummary") "中的值的改变") (Code "xdecl_step, xdecl_reachable, xvalue_moves, idecl_step, idecl_reachable, ivalue_moves") (Code "ExtOrdering.v")))
    (P "只有" (Ref "thm-xcore") "的保守性 (" (Code "xstep_conservative")
       ") 用到核心已引入的函数外延性, 其余定理不依赖任何公理. "
       "可选依赖的合流原先限定子组件无可选依赖, 也用到函数外延性; 去掉限制之后两者都不需要了.")

@@ -130,6 +130,7 @@ if (llm) { ... 登记 A ... } else { ... 登记 B ... }</code></pre>
 实例 25 (插件 assistant) 开始卸载, 原因: 依赖变化, 原视图 (), 现在应为 ((llm . 29)); 在场的可选依赖从 () 变为 (llm)
 ...
 实例 25 (插件 assistant) 开始加载, 依赖 (服务 . 编号): ((llm . 29)), 在场的可选依赖: (llm)</code></pre>按相反的顺序安装则一开始就选用llm的变体. 两种顺序 (以及随机的调度) 最终到达同一个状态. 再移除llm时, llm的卸载被守卫挡住, assistant先卸载, 撤掉它在llm上的登记, 再按退化的变体加载.</div>
+    <div class="remark" id="rem-reluctant"><b>评注1.9. </b>可选依赖出现时也要重载, 这一点不能省. OSGi的Declarative Services对可选引用有两种策略: 默认的reluctant在可选服务后来出现时不重新激活组件, greedy则重新激活. 本节的规则是greedy的. 把它改成reluctant, 即只在选中的可选键消失时重载, 出现时不重载, 合流就不成立. Rocq中用<cite>例子<a href="#ex-assistant">1.8</a></cite>对应的小系统 (B可选依赖A提供的llm) 算出: 同样的编排输入, 两种调度都最终静止且不含失败的fiber, 但先启动B的那一次, B停在不用llm的变体上, 登记的工具也不同. 在greedy的规则下, 这个状态不是静止的, B必须重载. 所以要让结果与激活次序无关, 可选引用必须是greedy的.</div>
     <h2 id="sec-orch">第2章 编排者</h2>
     <p>审计中有6到7个插件本质上是编排者: 插件市场装卸插件, 插件自更新, bundle装配一组子插件. 它们装上的插件不随编排者卸载而消失: 安装写在配置里, 下次启动仍在. 这与spawn不同, spawn出的子fiber是父fiber的效应. 所以编排者不建模为父fiber, 而是建模为<b>输入源</b>: 它发出编排输入 (插入, 移除, 重启, 重置), 按插入序号指称根fiber, 交给笔记0中与生命周期步交错的执行. 它依据的状态是外部持久的配置, 不是服务. 这一项扩展不新增任何规则.</p>
     <div class="definition" id="def-orch"><b>定义2.1. </b>编排者的义务:
@@ -144,6 +145,15 @@ if (llm) { ... 登记 A ... } else { ... 登记 B ... }</code></pre>
     <div class="theorem" id="thm-orch"><b>定理2.2. </b>编排执行本身就是演算的一次执行, 所以笔记0汇总定理的前三层对它成立, 不需要笔记0之外的义务; 活性一层只对最后一个输入之后的执行成立. 对合流 (组件表满足笔记0的义务, 服务可合流): 设两次编排执行留下的存活组件是同一个多重集, <em>顺序可以不同</em>, 都最终静止且不含失败的fiber, 则存在根位置的一个单射, 按它给第二次执行的根重新标号之后, 两个终态在重命名意义下一致.</div>
     <p>笔记0中与编排交错的合流要求存活组件的顺序也相同. 去掉这一要求的证明很短: 两个列表互为排列, 就有一个单射把一边的位置送到另一边; 两边的位置是同一个有限集, 有限集到自身的单射即满射 (所以它在存活位置上其实是置换, 但Rocq的定理只导出单射); 用它给根标号, 其余交给笔记0中与执行方式无关的终态比较. 插件市场按下载完成的任意顺序安装同一组插件, 终态一致, 这正是论文5.2.1节对loader的说法: <q>whatever instantiations and retirements the loader performs on the way, and in whatever order</q>, 系统都停在从头加载最终配置所得的状态.</p>
     <div class="example" id="ex-update"><b>例子2.3. </b>自更新是移除旧版本, 再插入新版本. 次序要紧: 旧版本还在时插入新版本被拒绝, 因为两者提供同一个键; 必须等旧版本卸载并被移除 (它的依赖者先行卸载), 再插入新版本. 这与论文4.4节的修订一致: 退役, 让生命周期规则卸载, 移除, 再重新插入. 原型的测试检查了终态与直接安装新版本相同.</div>
+    <p><b>最终稳定的对账.</b> Anvil (OSDI 2024) 把Kubernetes控制器的正确性陈述为ESR (eventually stable reconciliation): 期望状态不再变化之后, 集群最终到达与它相符的状态, 并保持在那里. 演算里没有显式的期望状态, 合流正好定义了它: 按次序插入存活组件, 静态组装所到达的状态.</p>
+    <div class="theorem" id="thm-esr"><b>定理2.4. </b>设组件表满足笔记0的义务, 服务可合流, 编排执行在执行完最后一个输入时到达状态<math><mi>&gamma;</mi></math>.
+      <ol>
+        <li><b>最终</b>: 从<math><mi>&gamma;</mi></math>出发, 生命周期步在任何调度下都只能走有限步. 这不需要公平性假设, 因为模型里没有持续扰动它的环境.</li>
+        <li><b>保持</b>: 走不下去时停在静止的状态, 没有生命周期规则可用, 下一个输入到来之前什么也不变; 这个状态是稳定的.</li>
+        <li><b>相符</b>: 这个状态与静态组装都没有失败的fiber时, 两者在重命名意义下一致.</li>
+      </ol>
+    </div>
+    <p>与Anvil不同, 这里的相符以静态组装没有失败为条件: 程序会失败的组件在两边都失败. 按<a href="dsh3.html">笔记3</a>把失败按视图记录之后, 这个条件可以去掉, 含失败的静止状态同样与静态组装一致; 两边的Rocq文件不互相引用, 所以没有打包成一条定理.</p>
     <p>下面三小节是编排者的三种常见形状: 监督者, 由fiber发出的编排, 以及group按id对账成员. 前两种仍是编排执行, 只是把输入的来源说得更具体; group的对账在扁平读法下也是编排执行, 最后的严格版本才需要新的步.</p>
     <h3 id="sec-sup">第2.1节 监督者</h3>
     <p>监督者在预算内对它监督的根发重置或重启, 预算按根计 (对应OTP的重启强度, 只计次数, 不计时间窗口). 失败的根只能重置: 核心的<math><mi>O-Restart</mi></math>只作用于加载中或Active的根. 监督者的策略是任意的, 不要求只在失败时出手; 一次监督执行是生命周期步, 用户的输入 (按序), 以及监督者按策略在当前状态上挑的重置与重启, 三者任意交错.</p>
@@ -214,7 +224,17 @@ if (llm) { ... 登记 A ... } else { ... 登记 B ... }</code></pre>
 卸载完毕 -> inactive (正常卸载)
 撤销提供 (agent 3) (编号 37)</code></pre>agent3开始卸载之后, 只要restrict3还解析着它, agent3就一步也走不了; 限制先撤销, agent3才撤回自己的上下文. 若改为移除guard, 限制随guard撤销并移除, agent3照常运行, 上下文完整.</div>
     <p>限制撤销之后, 子fiber停在Inactive, 直到插件卸载才被移除; 若同一编号的agent重建, 它会重新加载. dsh的agent编号不复用, 所以这不会发生; 需要一次性的语义时, 插件在<q>agent结束</q>的处理器里移除这个子fiber即可, 不必加规则.</p>
+    <p><b>按电平的反应.</b> <math><mi>I-React</mi></math>是按边沿的: 事件来了才实例化, 插件在事件发过之后才装上, 那个实例就没有成员. EDSL的<code>each</code>是按电平的: 作用域中每个在场的实例都有一个成员. 它不需要新规则, 只是给<math><mi>I-React</mi></math>加一个守卫: 实例的条目键有可见的提供者, 而且<math><mi>n</mi></math>还没有这个实例的成员.</p>
+    <div class="theorem" id="thm-each"><b>定理3.4. </b>
+      <ol>
+        <li>每个含<code>each</code>步的执行都是本节扩展的执行, 所以<cite>定理<a href="#thm-inter">3.2</a></cite>的安全, 包含, 活性与恢复原样成立.</li>
+        <li>守卫不会造出第二个成员; 成员不提供键时, 在落定的状态上, 守卫满足的<code>each</code>步一定能走.</li>
+        <li><b>电平</b>: 静止且没有<code>each</code>步可走时, 每个带处理器族<math><mi>h</mi></math>的Active的fiber, 对每个条目可见的实例<math><mi>e</mi></math>都有成员<math><mrow><mi>h</mi><mspace width="2ex"/><mi>e</mi></mrow></math>, 而且这个成员已经落定 (目标有定义时Active, 否则Inactive).</li>
+      </ol>
+    </div>
+    <p>这正是<q>整族处理器全部装上, 缺席实例的成员停在Inactive</q>在这样的状态下给出的结果, 两者看不出区别. EDSL不允许在反应里<code>provide</code>, 所以成员不提供键, 实例化一个成员从不冲突.</p>
     <h2 id="sec-xsummary">第4章 汇总</h2>
+    <p><a href="dsh0.html">笔记0</a>中<q>值只被声明或提供该键的fiber改变</q>这一条对两项改变了步骤关系的扩展照样成立: 一个绑定的编号不变时, 它的值要么不变, 要么被某个fiber的<math><mi>L-Step</mi></math>或<math><mi>L-Undo</mi></math>改变, 而这个fiber读取或提供这个键. 可选依赖中, 读取包括在场的可选依赖; 重选在场集只动Inactive的fiber, 它不持有撤销项, 也不改任何绑定. 带参数的反应中, 实例化之后的组件表声明的键相同.</p>
     <p>仿照笔记0的汇总定理, 下表列出每项扩展对组件表 (或编排者) 的义务换来哪几层保证. 服务一侧沿用笔记0的两档规格: 可撤销与可合流.</p>
     <table border="1" style="border-collapse: collapse; margin: auto;">
       <tr>
@@ -495,6 +515,26 @@ if (llm) { ... 登记 A ... } else { ... 登记 B ... }</code></pre>
         <td><span><cite>例子<a href="#ex-assistant">1.8</a></cite>, <cite>例子<a href="#ex-agent">3.3</a></cite></span></td>
         <td><code>OptEx, AgentEx</code></td>
         <td><code>Examples.v</code></td>
+      </tr>
+      <tr>
+        <td><cite>评注<a href="#rem-reluctant">1.9</a></cite></td>
+        <td><code>reluctant_not_confluent, greedy_reloads_reluctant_does_not</code></td>
+        <td><code>Reluctant.v</code></td>
+      </tr>
+      <tr>
+        <td><cite>定理<a href="#thm-esr">2.4</a></cite></td>
+        <td><code>esr, esr_unique</code></td>
+        <td><code>ESR.v</code></td>
+      </tr>
+      <tr>
+        <td><cite>定理<a href="#thm-each">3.4</a></cite></td>
+        <td><code>ereach_ireach, ewf_reachable, einv_reachable, equiet_settled, each_once, guard_runs, each_level</code></td>
+        <td><code>Each.v</code></td>
+      </tr>
+      <tr>
+        <td><span><cite>第<a href="#sec-xsummary">4</a>章</cite>中的值的改变</span></td>
+        <td><code>xdecl_step, xdecl_reachable, xvalue_moves, idecl_step, idecl_reachable, ivalue_moves</code></td>
+        <td><code>ExtOrdering.v</code></td>
       </tr>
     </table>
     <p>只有<cite>定理<a href="#thm-xcore">1.4</a></cite>的保守性 (<code>xstep_conservative</code>) 用到核心已引入的函数外延性, 其余定理不依赖任何公理. 可选依赖的合流原先限定子组件无可选依赖, 也用到函数外延性; 去掉限制之后两者都不需要了.</p>

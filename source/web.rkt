@@ -264,6 +264,7 @@
          "dsh2.rkt"
          "dsh3.rkt"
          "dsh4.rkt"
+         "dsh5.rkt"
          "ai.rkt"
          "context_OS.rkt"
          "pl0.rkt"
@@ -278,6 +279,7 @@
     (emitXml pl0.html "../pl0.html")
     (emitXml context_OS.html "../context_OS.html")
     (emitXml ai.html "../ai.html")
+    (emitXml dsh5.html "../dsh5.html")
     (emitXml dsh4.html "../dsh4.html")
     (emitXml dsh3.html "../dsh3.html")
     (emitXml dsh2.html "../dsh2.html")

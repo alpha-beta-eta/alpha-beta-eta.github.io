@@ -131,6 +131,22 @@
       "代价是读取的组件要单实例: 同一个组件的两个fiber标记相同, 彼此的贡献会出现在对方的私有名里; "
       "恢复还要贡献的组件单实例, 因为同一组件的两个fiber贡献的条目相同.")
 
+   (H3. "带守卫的贡献" #:id "sec-guard")
+   (P "贡献可以带一个条件: " (Q "有某个工具时才有这条路由") ", " (Q "没有覆盖时才运行这个中间件")
+      ". 条件和优先级一样是值的一部分, 是名字出现与否的布尔式, 说的是推导所读的同一个多重集: "
+      "条件里的" (Q "有" $x) "成立, 当且仅当有存活的条目以名字" $x "对这份贡献的标记可见. "
+      "表分两步算: 先由多重集决定其中哪些条目生效, 再对生效的条目照旧推导解析结果, 链与冲突各方.")
+   ((Theorem #:id "thm-guard")
+    (Ol (Li "生效的条目, 以及在其上的解析, 链与冲突各方都只取决于多重集; 条件都恒真时就是原来的推导.")
+        (Li (B "只有正条件") " (不含" (Q "没有") "): 生效的条目是一个最小不动点, 并且对多重集单调, 加入贡献从不使已生效的条目失效.")
+        (Li (B "否定") ": " (Q "A除非有b, B除非有a") "有两个不动点, 没有最小的. 选其中一个, 就等于按到达次序选.")
+        (Li (B "分层") ": 否定按Datalog的办法分层, 但层次由存活的多重集现算, 不由组件声明 (分层的单位是名字, 私有名再带上标记). "
+            "处在含否定的环上, 或者依赖这样的环的名字是坏的, 读它得到一个专门的值" (Q "不可分层") ", 就像撞名得到冲突; "
+            "其余条目生效当且仅当它的条件在结果上成立. 只要存在某种分层, 现算的分层就没有坏名字.")
+        (Li "服务层面只有读取变了: 合流照旧成立, 恢复在与贡献键相同的可撤销条件下成立, 汇总定理照旧适用.")))
+   (P "坏名字是值, 不是失败: 贡献仍然从不失败. 一份贡献闭合了一个含否定的环, 环上名字的读取就都是"
+      (Q "不可分层") ", 直到有一方离开. 还没有做的: 带守卫的贡献上的标记改写一层 (" (Ref "thm-hygiene") "的类比).")
+
    (H2. "受限的操作库" #:id "sec-oplib")
    (P "贡献键还允许启动期读实时的推导结果, 只是把它排除在相遇关系之外, 让插件负责. "
       "更彻底的做法是从源头限制: " (Em "所有服务只有同一种形状, 插件只有两个操作") ", 组合只发生在没有证明义务的地方.")
@@ -279,6 +295,7 @@ ctx.on('tools/pre-execute', handler, { priority: 10 })")
              (Span (Code "TokenContrib.v") ", " (Code "TokenRefine.v")))
         (Row (Ref "thm-hygiene") (Code "opat_retag, hprog_tagged, hyg_hyps, hyg_covers, hyg_covers_rev, hyg_confluence, hyg_static, hyg_recovery, read_other_cons")
              (Code "Hygiene.v"))
+        (Row (Ref "thm-guard") (Code "effective_perm, gresolve_perm, gchain_perm, gparties_perm, effective_true, gresolve_true, pos_no_bad, pos_effective_fix, pos_effective_least, pos_effective_mono, neg_two_fixpoints, neg_both_bad, effective_sound, stratified_no_bad, gcontrib_hyps, gcontrib_revertible, gcontrib_confluence, gcontrib_recovery") (Code "ContribGuard.v"))
         (Row (Ref "thm-frozen") (Code "frozen_contrib_hyps, frozen_host_view_respects, equal_puts_not_revert_independent") (Code "FrozenContrib.v"))
         (Row (Span (Ref "thm-layer") "的第1, 2条") (Code "eff_perm, comb_perm, eff_val_absent, eff_val_single, eff_val_agree, eff_val_conflict") (Code "Layer.v"))
         (Row (Span (Ref "thm-layer") "的第3条") (Code "comb_base_reached, comb_no_claim, comb_claim_unique, comb_claim_conflict, comb_inert") (Code "Layer.v"))

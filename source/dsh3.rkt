@@ -225,6 +225,15 @@
       "第3条覆盖的是已经记入核心日志的获取. 在加载被转向之后才实际发生, 却没有入账的获取, 需要另外的补偿义务; "
       "EDSL的运行时避开了这种情形: 异步的获取是一个在宿主中耗时的步, 回答到达之前fiber既不转向也不重启, "
       "获取先落地并入账, 卸载时再从累加器释放.")
+   (P (B "经键交出的句柄.") " EDSL允许fiber获取一个资源, 再把句柄经私有键交给它spawn的子fiber: "
+      "获取是一个撤销项, 提供压在它上面, 子fiber声明这个键并读出句柄, 在整个安装期间都用它. "
+      "运行时在资源释放时吊销句柄, 所以这样做安全的前提是: 只要还有别的fiber解析着这次提供, "
+      "提供者就不释放提供之前获取的任何资源. 这是核心演算本身的定理, 不需要新规则.")
+   ((Theorem #:id "thm-handle")
+    (Ol (Li "一步对在场fiber的累加器只有三种改变: 不变, 压入一项, 弹出栈顶; 弹出提供项时, 已经没有fiber解析这次提供.")
+        (Li "只要还有别的已安装的fiber解析着某次提供, 提供者累加器中这一项之下的部分 (提供之前获取的一切) 就不被任何一步改变. "
+            "沿每一步都有这样的fiber的执行也是如此, 所以压在提供之下的获取一直有效.")
+        (Li "视图把这个键解析到这次提供的已安装的fiber, 就是这样的fiber. 所以声明了这个键的子fiber, 在整个安装期间都使句柄保持有效.")))
    (P "Cordis把服务上的登记与资源的释放混在一起: 每个顶层disposer单独捕获错误, 这符合" (Q "失败是局部的")
       "; 但同一个" (Code "ctx.effect") "内的子disposer串行执行, 一个同步抛错会中断循环, 同组剩下的disposer不再调用, "
       "泄漏也没有记录.")
@@ -244,6 +253,7 @@
         (Row "过时的加载不记失败" "核心的子集" "核心的子集" "没有单独的定理")
         (Row "接纳队列" "对应核心执行, 名字一致" "字典序; 静止时队列为空" "#358在固定前缀之后只有一种结局")
         (Row "外部读取" "核心的实例" "核心的实例" "核心的实例; 失败种类唯一")
+        (Row "经键交出的句柄" "核心演算本身的定理, 不加规则" "不涉及" "不涉及")
         (Row "资源释放失败" "核心的一步" "可经核心套用 (未单独陈述)" "可经核心套用; 没有静默的泄漏, 恰好入账一次"))
 
    (H2. "给Cordis的建议" #:id "sec-fsuggest")
@@ -280,6 +290,7 @@
         (Row (Ref "thm-kind") (Code "etr_det, efail_unique, kinds_cover, kinds_exclusive, kind_ext") (Code "AsyncKind.v"))
         (Row (Ref "thm-resource") (Code "rstep_core, rrun_core, rwf_reachable, rinv_reachable, all_unloaded, all_unloaded_exact")
              (Span (Code "Resource.v") ", " (Code "ResourceExactness.v") ", " (Code "CoreLiveTokenFrame.v")))
+        (Row (Ref "thm-handle") (Code "acc_move, below_kept, below_kept_run, handle_live, child_keeps_handle") (Code "HandleScope.v"))
         (Row (Ref "sec-optfail") (Code "program_failure_marks_only_the_current_capture, clear_failure_exact, clear_then_begin_changes_full_capture, clearing_preserves_optional_wellformedness")
              (Span (Code "OptionalViewFail.v") ", " (Code "OptionalViewFailExamples.v"))))
    (P "这些文件不引入新的公理.")
