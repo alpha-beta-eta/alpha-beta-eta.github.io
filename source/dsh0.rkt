@@ -592,7 +592,7 @@
       "构成一个运行期效应, 单独撤销就是对子fiber执行" $O-Dispose ".")
    (H3. "加载")
    (Ul (RuleLi (Lab $L-Begin $n)
-               (list (&= θ_n (Inactive $bottom)) "且" (&= (&target $n) (&!= $omega $bottom)))
+               (list (&= θ_n (Inactive $bottom)) "且" (&!= (&target $n) $bottom) ", 记" (&:= $omega (&target $n)))
                (&<- θ_n (Loading (app $body c_n) $nil $omega)) ".")
        (RuleLi (Lab $L-Divert $n)
                (list (&= θ_n (Loading $P $acc $omega)) "且" (&!= (&target $n) $omega))
@@ -1066,6 +1066,10 @@
     "我们称" (tu0 $a $t_a) "与" (tu0 $b $t_b) (B "可交换") ", 如果对每个" $s ", 先" $a "后" $b
     "与先" $b "后" $a "都失败, 或都成功并给出" $simeq "相关的终态, 且" $a "和" $b
     "各自的结果在两种顺序下相同.")
+   (P "失败的情形只要求两种顺序都失败, 不要求失败之前留下的状态相关. 比如同名的两次登记 ("
+      (Ref "ex-tiers") "第1条) 在两种顺序下都是后一次失败, 先成功的那次留下的值却不同, 按定义它们仍可交换. "
+      "这对合流已经够用: 合流只比较干净的终态, 其中每个绑定上尚未撤销的操作都成功过 (见"
+      (Ref "thm-state") "的证明), 失败的序列不会出现在那里.")
    (P "恢复精确性只需要撤销独立 (" (Ref "def-revert-indep")
       "), 合流还需要可交换: 不同的调度会让操作以不同的顺序作用在同一个绑定上.")
    ((Definition #:id "def-after")

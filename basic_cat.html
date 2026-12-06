@@ -104,7 +104,7 @@
       </math>
       对于所有的<math><mrow><mi>n</mi><mo>></mo><mn>0</mn></mrow></math>成立. 既然同态保持零元, 那么<math><mrow><mrow><mi>&psi;</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mn>0</mn><mo stretchy="false">)</mo></mrow></mrow><mo>=</mo><mn>0</mn><mo>=</mo><mrow><mi>&phiv;</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mn>0</mn><mo stretchy="false">)</mo></mrow></mrow></mrow></math>. 最后, 既然同态保持逆元, 那么对于<math><mrow><mi>n</mi><mo>&lt;</mo><mn>0</mn></mrow></math>, 我们有<math><mrow><mrow><mi>&psi;</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>n</mi><mo stretchy="false">)</mo></mrow></mrow><mo>=</mo><mrow><mo>&minus;</mo><mrow><mi>&psi;</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mrow><mo>&minus;</mo><mi>n</mi></mrow><mo stretchy="false">)</mo></mrow></mrow></mrow><mo>=</mo><mrow><mo>&minus;</mo><mrow><mi>&phiv;</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mrow><mo>&minus;</mo><mi>n</mi></mrow><mo stretchy="false">)</mo></mrow></mrow></mrow><mo>=</mo><mrow><mi>&phiv;</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>n</mi><mo stretchy="false">)</mo></mrow></mrow></mrow></math>.</p>
     <p>关键在于, 满足一个给定泛性质的对象本质上只有一个. <q>本质上</q>一词的意思是, 满足同一泛性质的两个对象未必字面上相等, 但它们总是同构的. 例如:</p>
-    <div class="lemma"><b>引理3. </b>令<math><mi>A</mi></math>是一个具有以下性质的环: 对于所有的环<math><mi>R</mi></math>, 存在唯一的同态<math><mrow><mi>A</mi><mo>&rarr;</mo><mi>R</mi></mrow></math>. 那么, 我们有<math><mrow><mi>A</mi><mo>&cong;</mo><mi>&Zopf;</mi></mrow></math>.</div>
+    <div class="lemma" id="initial-ring-is-unique"><b>引理3. </b>令<math><mi>A</mi></math>是一个具有以下性质的环: 对于所有的环<math><mi>R</mi></math>, 存在唯一的同态<math><mrow><mi>A</mi><mo>&rarr;</mo><mi>R</mi></mrow></math>. 那么, 我们有<math><mrow><mi>A</mi><mo>&cong;</mo><mi>&Zopf;</mi></mrow></math>.</div>
     <div class="proof"><b>证明.</b> 让我们称具有该性质的环为<q>始的 (initial)</q>. 引理给出了<math><mi>A</mi></math>为始环这一条件, 并且我们在<cite>例子<a href="#ZZ-is-initial">2</a></cite>中证明了<math><mi>&Zopf;</mi></math>是一个始环.<br/>既然<math><mi>A</mi></math>是始的, 那么存在唯一的同态<math><mrow><mi>&phiv;</mi><mo>:</mo><mrow><mi>A</mi><mo>&rarr;</mo><mi>&Zopf;</mi></mrow></mrow></math>. 既然<math><mi>&Zopf;</mi></math>是始的, 那么存在唯一的同态<math><mrow><msup><mi>&phiv;</mi><mo>&prime;</mo></msup><mo>:</mo><mrow><mi>&Zopf;</mi><mo>&rarr;</mo><mi>A</mi></mrow></mrow></math>. 既然<math><mrow><mrow><msup><mi>&phiv;</mi><mo>&prime;</mo></msup><mo>&compfn;</mo><mi>&phiv;</mi></mrow><mo>:</mo><mrow><mi>A</mi><mo>&rarr;</mo><mi>A</mi></mrow></mrow></math>是一个同态, 恒等映射<math><mrow><msub><mi>1</mi><mi>A</mi></msub><mo>:</mo><mrow><mi>A</mi><mo>&rarr;</mo><mi>A</mi></mrow></mrow></math>也是一个同态; 鉴于<math><mi>A</mi></math>是一个始环, 我们有<math><mrow><mrow><msup><mi>&phiv;</mi><mo>&prime;</mo></msup><mo>&compfn;</mo><mi>&phiv;</mi></mrow><mo>=</mo><msub><mi>1</mi><mi>A</mi></msub></mrow></math>. (这由始性的唯一性推出, 取<q><math><mi>R</mi></math></q>为<math><mi>A</mi></math>.) 类似地, 我们有<math><mrow><mrow><mi>&phiv;</mi><mo>&compfn;</mo><msup><mi>&phiv;</mi><mo>&prime;</mo></msup></mrow><mo>=</mo><msub><mi>1</mi><mi>&Zopf;</mi></msub></mrow></math>. 于是, <math><mi>&phiv;</mi></math>和<math><msup><mi>&phiv;</mi><mo>&prime;</mo></msup></math>是互逆的, 因而定义了<math><mi>A</mi></math>和<math><mi>&Zopf;</mi></math>之间的一个同构.
       <div class="qed"><math><mo>&EmptySmallSquare;</mo></math></div>
     </div>
@@ -124,7 +124,160 @@
         <text x="130" y="80">欠一张图</text>
       </svg>
       这个图表的含义是对于所有的向量空间<math><mi>W</mi></math>和所有的函数<math><mrow><mi>f</mi><mo>:</mo><mrow><mi>S</mi><mo>&rarr;</mo><mi>W</mi></mrow></mrow></math>, 都存在唯一的线性映射<math><mrow><mover><mi>f</mi><mo>&OverBar;</mo></mover><mo>:</mo><mrow><mi>V</mi><mo>&rarr;</mo><mi>W</mi></mrow></mrow></math>使得<math><mrow><mrow><mover><mi>f</mi><mo>&OverBar;</mo></mover><mo>&compfn;</mo><mi>i</mi></mrow><mo>=</mo><mi>f</mi></mrow></math>. 符号<math><mo>&forall;</mo></math>的意思是<q>for all</q>, 符号<math><mo>&exist;!</mo></math>的意思是<q>there exists a unique</q>.</p>
-    <p>另一言称<q><math><mrow><mrow><mover><mi>f</mi><mo>&OverBar;</mo></mover><mo>&compfn;</mo><mi>i</mi></mrow><mo>=</mo><mi>f</mi></mrow></math></q>的方式为<q>对于所有的<math><mrow><mi>s</mi><mo>&in;</mo><mi>S</mi></mrow></math>, <math><mrow><mrow><mover><mi>f</mi><mo>&OverBar;</mo></mover><mo>&af;</mo><mrow><mo stretchy="false">(</mo><msub><mi>v</mi><mi>s</mi></msub><mo stretchy="false">)</mo></mrow></mrow><mo>=</mo><mrow><mi>f</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>s</mi><mo stretchy="false">)</mo></mrow></mrow></mrow></math></q>. 于是, 这个图表断言了</p>
+    <p>另一言称<q><math><mrow><mrow><mover><mi>f</mi><mo>&OverBar;</mo></mover><mo>&compfn;</mo><mi>i</mi></mrow><mo>=</mo><mi>f</mi></mrow></math></q>的方式为<q>对于所有的<math><mrow><mi>s</mi><mo>&in;</mo><mi>S</mi></mrow></math>, <math><mrow><mrow><mover><mi>f</mi><mo>&OverBar;</mo></mover><mo>&af;</mo><mrow><mo stretchy="false">(</mo><msub><mi>v</mi><mi>s</mi></msub><mo stretchy="false">)</mo></mrow></mrow><mo>=</mo><mrow><mi>f</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>s</mi><mo stretchy="false">)</mo></mrow></mrow></mrow></math></q>. 于是, 这个图表断言了每个定义于基元素之上的函数<math><mi>f</mi></math>都可以唯一地延拓为定义在整个<math><mi>V</mi></math>上的线性映射<math><mover><mi>f</mi><mo>&OverBar;</mo></mover></math>. 换言之, 函数
+      <math display="block">
+        <mtable columnalign="right center left" displaystyle="true">
+          <mtr>
+            <mtd>
+              <mrow><mo stretchy="false">{</mo>
+                <mrow><mtext>线性映射</mtext>
+                  <mrow><mi>V</mi><mo>&rarr;</mo><mi>W</mi></mrow>
+                </mrow>
+                <mo stretchy="false">}</mo></mrow>
+            </mtd>
+            <mtd><mo>&rarr;</mo></mtd>
+            <mtd>
+              <mrow><mo stretchy="false">{</mo>
+                <mrow><mtext>函数</mtext>
+                  <mrow><mi>S</mi><mo>&rarr;</mo><mi>W</mi></mrow>
+                </mrow>
+                <mo stretchy="false">}</mo></mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mover><mi>f</mi><mo>&OverBar;</mo></mover>
+            </mtd>
+            <mtd><mo>&mapsto;</mo></mtd>
+            <mtd>
+              <mrow>
+                <mover><mi>f</mi><mo>&OverBar;</mo></mover>
+                <mo>&compfn;</mo><mi>i</mi></mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+      是一个双射.</p>
+    <div class="example"><b>例子5. </b>给定一个集合, 我们可以给<math><mi>S</mi></math>装备以<b>离散拓扑</b>来构建拓扑空间<math><mrow><mi>D</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>S</mi><mo stretchy="false">)</mo></mrow></mrow></math>: 所有的子集都是开集. 以此拓扑, 从<math><mi>S</mi></math>到空间<math><mi>X</mi></math>的任意映射均为连续映射.<br/>让我们重述这句话. 定义函数<math><mrow><mi>i</mi><mo>:</mo><mrow><mi>S</mi><mo>&rarr;</mo><mrow><mi>D</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>S</mi><mo stretchy="false">)</mo></mrow></mrow></mrow></mrow></math>为<math><mrow><mrow><mi>i</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>s</mi><mo stretchy="false">)</mo></mrow></mrow><mo>=</mo><mi>s</mi></mrow></math>, 那么<math><mrow><mi>D</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>S</mi><mo stretchy="false">)</mo></mrow></mrow></math>连带着<math><mi>i</mi></math>具有以下泛性质:
+      <svg width="320" height="160" stroke="black" style="display: block; margin: auto;">
+        <path x="0" y="0" d="M 0 0 h 320 v 160 h -320 z" fill="none"/>
+        <text x="130" y="80">欠一张图</text>
+      </svg>
+      换言之, 对于所有的拓扑空间<math><mi>X</mi></math>和所有的函数<math><mrow><mi>f</mi><mo>:</mo><mrow><mi>S</mi><mo>&rarr;</mo><mi>X</mi></mrow></mrow></math>, 存在唯一的连续映射<math><mrow><mover><mi>f</mi><mo>&OverBar;</mo></mover><mo>:</mo><mrow><mrow><mi>D</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>S</mi><mo stretchy="false">)</mo></mrow></mrow><mo>&rarr;</mo><mi>X</mi></mrow></mrow></math>满足<math><mrow><mrow><mover><mi>f</mi><mo>&OverBar;</mo></mover><mo>&compfn;</mo><mi>i</mi></mrow><mo>=</mo><mi>f</mi></mrow></math>. 连续映射<math><mover><mi>f</mi><mo>&OverBar;</mo></mover></math>和<math><mi>f</mi></math>是相同的东西, 除了我们将其视为拓扑空间之间的连续映射, 而非仅仅是集合之间的函数.</div>
+    <p>你可能会感到似乎泛性质太过平凡, 以至于很难有深刻的意蕴. 但是, 如果我们改变<math><mrow><mi>D</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>S</mi><mo stretchy="false">)</mo></mrow></mrow></math>的定义&mdash;&mdash;例如, 从离散拓扑变成indiscrete拓扑, 那么这个性质就不成立了. indiscrete拓扑的开集仅有<math><mi>&empty;</mi></math>和<math><mi>S</mi></math>. 所以说, 这个性质的确有言称关于离散拓扑的什么东西. 它说的是所有自离散空间出发的映射都是连续的.</p>
+    <p>诚然如此, 给定<math><mi>S</mi></math>, 这个泛性质唯一地确定了<math><mrow><mi>D</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>S</mi><mo stretchy="false">)</mo></mrow></mrow></math>和<math><mi>i</mi></math> (或者应该说, 同构意义下唯一; 不过, 谁又会索求更多呢?) 这个证明类似于之前的<cite>引理<a href="#initial-ring-is-unique">3</a></cite>或者之后的引理7.</p>
+    <div class="example"><b>例子6. </b>给定向量空间<math><mrow><mi>U</mi><mo>,</mo><mi>V</mi><mo>,</mo><mi>W</mi></mrow></math>, 一个<b>双线性映射</b><math><mrow><mi>f</mi><mo>:</mo><mrow><mrow><mi>U</mi><mo>&times;</mo><mi>V</mi></mrow><mo>&rarr;</mo><mi>W</mi></mrow></mrow></math>是一个函数<math><mi>f</mi></math>, 其对于每个变量都是线性的:
+      <math display="block">
+        <mtable columnalign="right center left" displaystyle="true">
+          <mtr>
+            <mtd>
+              <mrow><mi>f</mi><mo>&af;</mo>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow><mi>u</mi><mo>,</mo>
+                    <mrow>
+                      <msub><mi>v</mi><mn>1</mn></msub>
+                      <mo>+</mo>
+                      <mrow><mi>&lambda;</mi><mo>&it;</mo>
+                        <msub><mi>v</mi><mn>2</mn></msub>
+                      </mrow>
+                    </mrow>
+                  </mrow>
+                  <mo stretchy="false">)</mo></mrow>
+              </mrow>
+            </mtd>
+            <mtd><mo>=</mo></mtd>
+            <mtd>
+              <mrow>
+                <mrow><mi>f</mi><mo>&af;</mo>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow><mi>u</mi><mo>,</mo>
+                      <msub><mi>v</mi><mn>1</mn></msub>
+                    </mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                </mrow>
+                <mo>+</mo>
+                <mrow><mi>&lambda;</mi><mo>&it;</mo>
+                  <mrow><mi>f</mi><mo>&af;</mo>
+                    <mrow><mo stretchy="false">(</mo>
+                      <mrow><mi>u</mi><mo>,</mo>
+                        <msub><mi>v</mi><mn>2</mn></msub>
+                      </mrow>
+                      <mo stretchy="false">)</mo></mrow>
+                  </mrow>
+                </mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mi>f</mi><mo>&af;</mo>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow>
+                    <mrow>
+                      <msub><mi>u</mi><mn>1</mn></msub>
+                      <mo>+</mo>
+                      <mrow><mi>&lambda;</mi><mo>&it;</mo>
+                        <msub><mi>u</mi><mn>2</mn></msub>
+                      </mrow>
+                    </mrow>
+                    <mo>,</mo><mi>v</mi></mrow>
+                  <mo stretchy="false">)</mo></mrow>
+              </mrow>
+            </mtd>
+            <mtd><mo>=</mo></mtd>
+            <mtd>
+              <mrow>
+                <mrow><mi>f</mi><mo>&af;</mo>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow>
+                      <msub><mi>u</mi><mn>1</mn></msub>
+                      <mo>,</mo><mi>v</mi></mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                </mrow>
+                <mo>+</mo>
+                <mrow><mi>&lambda;</mi><mo>&it;</mo>
+                  <mrow><mi>f</mi><mo>&af;</mo>
+                    <mrow><mo stretchy="false">(</mo>
+                      <mrow>
+                        <msub><mi>u</mi><mn>2</mn></msub>
+                        <mo>,</mo><mi>v</mi></mrow>
+                      <mo stretchy="false">)</mo></mrow>
+                  </mrow>
+                </mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+      其中<math><mrow><mrow><mi>u</mi><mo>,</mo><msub><mi>u</mi><mn>1</mn></msub><mo>,</mo><msub><mi>u</mi><mn>2</mn></msub></mrow><mo>&in;</mo><mi>U</mi></mrow></math>, <math><mrow><mrow><mi>v</mi><mo>,</mo><msub><mi>v</mi><mn>1</mn></msub><mo>,</mo><msub><mi>v</mi><mn>2</mn></msub></mrow><mo>&in;</mo><mi>V</mi></mrow></math>, 而<math><mi>&lambda;</mi></math>是一个标量. 双线性映射的一个典型例子是标量积 (或者说点积), 其是一个实向量空间的双线性映射:
+      <math display="block">
+        <mtable columnalign="right center left" displaystyle="true">
+          <mtr>
+            <mtd>
+              <mrow>
+                <msup><mi>&Ropf;</mi><mi>n</mi></msup>
+                <mo>&times;</mo>
+                <msup><mi>&Ropf;</mi><mi>n</mi></msup>
+              </mrow>
+            </mtd>
+            <mtd><mo>&rarr;</mo></mtd>
+            <mtd><mi>&Ropf;</mi></mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mo stretchy="false">(</mo>
+                <mrow><mi mathvariant="bold">u</mi><mo>,</mo><mi mathvariant="bold">v</mi></mrow>
+                <mo stretchy="false">)</mo></mrow>
+            </mtd>
+            <mtd><mo>&mapsto;</mo></mtd>
+            <mtd>
+              <mrow><mi mathvariant="bold">u</mi><mo lspace="0" rspace="0">.</mo><mi mathvariant="bold">v</mi></mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+      向量积 (叉积) <math><mrow><mrow><msup><mi>&Ropf;</mi><mn>3</mn></msup><mo>&times;</mo><msup><mi>&Ropf;</mi><mn>3</mn></msup></mrow><mo>&rarr;</mo><msup><mi>&Ropf;</mi><mn>3</mn></msup></mrow></math>也是双线性的.</div>
+    <p>令<math><mi>U</mi></math>和<math><mi>V</mi></math>是向量空间. </p>
     <h3>练习</h3>
     <div class="exercise"><b>练习1. </b>令<math><mi>S</mi></math>是一个集合. <b>indiscrete</b>拓扑空间<math><mrow><mi>I</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>S</mi><mo stretchy="false">)</mo></mrow></mrow></math>是这样的空间, 其点集为<math><mi>S</mi></math>, 而仅有的开集是<math><mi>&empty;</mi></math>以及<math><mi>S</mi></math>自身. 仿照例子5, 找出一个由空间<math><mrow><mi>I</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>S</mi><mo stretchy="false">)</mo></mrow></mrow></math>所满足的泛性质.</div>
     <div class="answer"><b>解答. </b></div>

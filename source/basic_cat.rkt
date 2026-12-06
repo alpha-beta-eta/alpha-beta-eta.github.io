@@ -30,10 +30,17 @@
 (define $indiscrete $I)
 (define (&indiscrete S)
   (app $indiscrete S))
+(define $discrete $D)
+(define (&discrete S)
+  (app $discrete S))
 (define Arrow
   (case-lambda
     ((f A B) (&: f (&-> A B)))
     ((A B) (&-> A B))))
+(define $.*
+  (set-compact (Mo ".")))
+(define-infix*
+  (&.* $.*))
 (define basic_cat.html
   (TnTmPrelude
    #:title "基本范畴论"
@@ -137,7 +144,7 @@
       (Q "本质上") "一词的意思是, "
       "满足同一泛性质的两个对象未必字面上相等, "
       "但它们总是同构的. 例如:")
-   ((Lemma)
+   ((Lemma #:id "initial-ring-is-unique")
     "令" $A "是一个具有以下性质的环: 对于所有的环" $R
     ", 存在唯一的同态" (Arrow $A $R)
     ". 那么, 我们有" (&cong $A $ZZ) ".")
@@ -203,7 +210,83 @@
       (Q "对于所有的" (∈ $s $S) ", "
          (&= (app (OverBar $f) $v_s)
              (app $f $s)))
-      ". 于是, 这个图表断言了"
+      ". 于是, 这个图表断言了每个定义于基元素之上的函数"
+      $f "都可以唯一地延拓为定义在整个" $V
+      "上的线性映射" (OverBar $f)
+      ". 换言之, 函数"
+      (eqn*
+       ((cur0 (: "线性映射" (Arrow $V $W)))
+        $-> (cur0 (: "函数" (Arrow $S $W))))
+       ((OverBar $f)
+        $\|->
+        (&compose (OverBar $f) $i)))
+      "是一个双射.")
+   ((Example)
+    "给定一个集合, 我们可以给" $S
+    "装备以" (B "离散拓扑")
+    "来构建拓扑空间" (&discrete $S)
+    ": 所有的子集都是开集. "
+    "以此拓扑, 从" $S "到空间" $X
+    "的任意映射均为连续映射." (Br)
+    "让我们重述这句话. 定义函数"
+    (Arrow $i $S (&discrete $S))
+    "为" (&= (app $i $s) $s)
+    ", 那么" (&discrete $S) "连带着" $i
+    "具有以下泛性质:"
+    todo.svg
+    "换言之, 对于所有的拓扑空间" $X
+    "和所有的函数" (Arrow $f $S $X)
+    ", 存在唯一的连续映射"
+    (Arrow (OverBar $f) (&discrete $S) $X)
+    "满足" (&= (&compose (OverBar $f) $i) $f)
+    ". 连续映射" (OverBar $f) "和" $f
+    "是相同的东西, 除了我们"
+    "将其视为拓扑空间之间的连续映射, "
+    "而非仅仅是集合之间的函数.")
+   (P "你可能会感到似乎泛性质太过平凡, "
+      "以至于很难有深刻的意蕴. "
+      "但是, 如果我们改变"
+      (&discrete $S) "的定义"
+      -- "例如, 从离散拓扑变成indiscrete拓扑, "
+      "那么这个性质就不成立了. "
+      "indiscrete拓扑的开集仅有"
+      $empty "和" $S ". 所以说, "
+      "这个性质的确有言称关于离散拓扑的什么东西. "
+      "它说的是所有自离散空间出发的映射都是连续的.")
+   (P "诚然如此, 给定" $S
+      ", 这个泛性质唯一地确定了"
+      (&discrete $S) "和" $i
+      " (或者应该说, 同构意义下唯一; "
+      "不过, 谁又会索求更多呢?) "
+      "这个证明类似于之前的"
+      (Ref "initial-ring-is-unique")
+      "或者之后的引理7.")
+   ((Example)
+    "给定向量空间" (&cm $U $V $W)
+    ", 一个" (B "双线性映射")
+    (Arrow $f (&c* $U $V) $W)
+    "是一个函数" $f
+    ", 其对于每个变量都是线性的:"
+    (eqn*
+     ((appl $f $u (&+ $v_1 (&i* $lambda $v_2)))
+      $= (&+ (appl $f $u $v_1)
+             (&i* $lambda (appl $f $u $v_2))))
+     ((appl $f (&+ $u_1 (&i* $lambda $u_2)) $v)
+      $= (&+ (appl $f $u_1 $v)
+             (&i* $lambda (appl $f $u_2 $v)))))
+    "其中" (∈ $u $u_1 $u_2 $U) ", "
+    (∈ $v $v_1 $v_2 $V) ", 而"
+    $lambda "是一个标量. "
+    "双线性映射的一个典型例子是标量积 (或者说点积), "
+    "其是一个实向量空间的双线性映射:"
+    (eqn*
+     ((&c* $RR^n $RR^n) $-> $RR)
+     ((tu0 $u:bold $v:bold)
+      $\|-> (&.* $u:bold $v:bold)))
+    "向量积 (叉积) "
+    (Arrow (&c* $RR^3 $RR^3) $RR^3)
+    "也是双线性的.")
+   (P "令" $U "和" $V "是向量空间. "
       )
    (H3. "练习" #:auto? #f)
    ((Exercise)
