@@ -15,14 +15,14 @@
       <li><code>ctx.get</code>可以读任何服务, 在dsh的非测试代码中有368处.</li>
       <li>两个插件都提供<code>dshRemote</code>, 这是键本身的冲突.</li>
     </ul>
-    <p>前三条来自<q>每个键都在一个全局命名空间里</q>, 后三条来自<q>读服务不必声明</q>. 本文给出一个扩展, 按下面几条原则重新安排键:</p>
+    <p>第1, 2, 3, 6条来自<q>每个键都在一个全局命名空间里</q>, 第4, 5条来自<q>读服务不必声明</q>. 本文给出一个扩展, 按下面几条原则重新安排键:</p>
     <ol>
       <li><b>默认私有</b>: fiber提供的键只在它的子树 (它spawn出的子孙) 中可见.</li>
       <li><b>显式导出</b>: 要给子树之外用, 组件必须声明导出这个名字.</li>
       <li><b>私有键按实例区分</b>: 同一组件的两个实例的私有键互不相干.</li>
       <li><b>导出名的冲突是值, 不是失败</b>: 多个提供者导出同一个名字时, 解析的结果只取决于在场的提供者集合, 与次序无关.</li>
       <li><b>依赖必须声明</b>: 私有的和导出的都一样, 没有隐式的读取.</li>
-      <li><b>保守</b>: 所有名字都导出, 每个名字至多一个提供者, 没有私有依赖时, 就是核心.</li>
+      <li><b>保守</b>: 所有名字都导出, 每个名字至多一个提供者, 没有私有依赖, 并且父组件为子树声明导出依赖 (<cite>定义<a href="#def-ksub">1.3.2</a></cite>) 时, 就是核心; 确切的说法见<cite>定理<a href="#thm-kcons">3.1</a></cite>.</li>
     </ol>
     <p>做法与<a href="dsh1.html">笔记1</a>相同: 扩展的每一步都归约为核心在某张组件表下的一步, 核心不改. 不同的是, 这里的作用域是运行时的实例, 不是静态的标签, 所以它不能归约为笔记0中用键重命名表达的隔离. 扩展在Rocq中形式化 (cordis-rocq仓库的<code>keys/theories/</code>), 对应关系见<cite>第<a href="#sec-rocq">10</a>章</cite>.</p>
     <h2 id="sec-model">第1章 模型</h2>
@@ -35,7 +35,7 @@
         <li>它的第<math><mi>i</mi></math>个反应处理器的一次触发若创建名为<math><mi>t</mi></math>的fiber, 作用域是<math><mrow><mrow><mi mathvariant="normal">Re</mi><mspace width="2ex"/><mi>i</mi><mspace width="2ex"/><mi>t</mi></mrow><mo>::</mo><mi>s</mi></mrow></math>.</li>
       </ul>
     </div>
-    <p>spawn的作用域静态可算; 反应的作用域靠盖戳: 反应之前先把父fiber的戳设为下一个fiber名, 再走核心的<math><mi>O-React</mi></math>. 根的作用域由实例id给出, 而不是由根fiber的运行时名字给出. 运行时名字随调度变化 (生命周期步也会推进计数器), 如果用它, 同样的输入换一种交错, 同一个根就有不同的作用域和键. 实例id相当于Cordis的配置项, 由编排者给出.</p>
+    <p>spawn的作用域静态可算; 反应的作用域靠盖戳: 反应之前先把父fiber的戳设为下一个fiber名, 再走核心的<math><mi>O-React</mi></math>. 根的作用域由实例id给出, 而不是由根fiber的运行时名字给出. 运行时名字随调度变化 (生命周期步也会推进计数器), 如果用它, 同样的输入换一种交错, 同一个根就有不同的作用域和键. 实例id相当于Cordis的配置项, 由编排者给出. 反应作用域中的<math><mi>t</mi></math>却是运行时的fiber名, 随调度变化: 它保证新造的作用域唯一, 不保证同一个反应在不同调度下有同一个作用域. 合流本来不含运行期的反应 (见<cite>第<a href="#sec-kconf">5</a>章</cite>), 所以这不影响下文的结论.</p>
     <div class="definition" id="def-kcomp"><b>定义1.1.2. </b>组件声明
       <ul>
         <li>私有地提供的名字, 与导出的名字 (两者都是它提供的名字);</li>
@@ -61,7 +61,7 @@
         <li><b><math><mi>X-Insert</mi></math></b>: 若没有在场的fiber占用作用域<math><mrow><mo stretchy="false">[</mo><mrow><mi mathvariant="normal">Rt</mi><mspace width="2ex"/><mrow><mi>inst</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>c</mi><mo stretchy="false">)</mo></mrow></mrow></mrow><mo stretchy="false">]</mo></mrow></math>, 则走核心的<math><mi>O-Insert</mi></math>, 否则拒绝.</li>
         <li><b><math><mi>X-Begin</mi></math></b>: 若fiber是<math><mrow><mi>Inactive</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>&bottom;</mi><mo stretchy="false">)</mo></mrow></mrow></math>, 每个导出依赖都已解析, 则根fiber按当前的<math><mi>select</mi></math>选定, 子fiber检查它继承的选择仍是当前的; 再走核心的<math><mi>L-Begin</mi></math>.</li>
         <li><b><math><mi>X-Step</mi></math></b>: 若选择仍是当前的, 则走核心的<math><mi>L-Step</mi></math>.</li>
-        <li><b><span><math><mi>X-Divert</mi></math>, <math><mi>X-Leave</mi></math></span></b>: 若核心的<math><mi>L-Divert</mi></math>或<math><mi>L-Leave</mi></math>可走, 或者选择已不是当前的, 则fiber进入Unloading (fiber被请求移除时是核心以空目标走的<math><mi>L-Divert</mi></math>或<math><mi>L-Leave</mi></math>, 选择变了时是核心的<math><mi>O-Restart</mi></math>).</li>
+        <li><b><span><math><mi>X-Divert</mi></math>, <math><mi>X-Leave</mi></math></span></b>: 若核心的<math><mi>L-Divert</mi></math>或<math><mi>L-Leave</mi></math>可走, 或者fiber加载中或Active, 且选择已不是当前的, 则fiber进入Unloading (fiber被请求移除时是核心以空目标走的<math><mi>L-Divert</mi></math>或<math><mi>L-Leave</mi></math>, 选择变了时是核心的<math><mi>O-Restart</mi></math>).</li>
         <li><b><math><mi>X-React</mi></math></b>: 若核心的<math><mi>O-React</mi></math>可走, 则先给父fiber盖戳, 再走核心的<math><mi>O-React</mi></math>.</li>
       </ul>
     </div>
@@ -81,7 +81,7 @@
         <li>fiber自己作用域上的绑定属于它自己: <code>provide</code>只会与同一个fiber先前的同名提供相遇.</li>
       </ol>
     </div>
-    <p>核心的冲突检查因此永不触发: 没有在场的fiber与之同作用域的组件不会冲突. 开头的前三个问题都消失了: 同一插件的两个实例是两个实例id不同的组件, 各自的私有键互不相干; spawn与插入不再因为键冲突. 同一实例插入两次则被拒绝. <a href="dsh3.html">笔记3</a>中为spawn冲突加的义务在这里是否可以去掉, 没有证明 (键只与<code>errors/</code>中的外部读取组合过, 没有与失败组合), 而键自己要求<cite>定义<a href="#def-ksub">1.3.2</a></cite>.</p>
+    <p>插入和spawn时核心的冲突检查因此永不触发: 没有在场的fiber与之同作用域的组件不会冲突. <code>provide</code>仍可能与同一个fiber先前的同名提供相遇 (第3条), 这时与核心一样以冲突错误失败. 开头的前三个问题都消失了: 同一插件的两个实例是两个实例id不同的组件, 各自的私有键互不相干; spawn与插入不再因为键冲突. 同一实例插入两次则被拒绝. <a href="dsh3.html">笔记3</a>中为spawn冲突加的义务在这里是否可以去掉, 没有证明 (键只与<code>errors/</code>中的外部读取组合过, 没有与失败组合), 而键自己要求<cite>定义<a href="#def-ksub">1.3.2</a></cite>.</p>
     <div class="example" id="ex-kbasic"><b>例子2.2. </b>Rocq中计算验证了几个小例子: 同一插件两个实例各自提供私有的<code>state</code>, 子fiber各读各的; 两个优先级相同的导出者并列, 依赖者等待, <math><mi>tied</mi></math>报告; 更高优先级者出现后依赖者绑定到它; 已绑定的依赖者在更好的候选Active之后离开并改绑; 同一反应处理器并发触发两次, 两个子fiber各自提供私有的<code>state</code>; 依赖<code>svc</code>的父组件spawn也依赖<code>svc</code>的子组件, 子fiber继承选择并加载.</div>
     <h2 id="sec-kcons">第3章 保守性</h2>
     <p>原则6要按运行时理解: 在场的fiber提供的名字两两不交. 静态的<q>每个名字至多一个组件导出</q>不够, 因为同一个组件的两次反应, 两个spawn位置都可能同时在场; 也不需要, 候选的唯一性来自运行时的不交.</p>
@@ -113,7 +113,7 @@
     <p>保守性用到核心已经引入的函数外延性.</p>
     <h2 id="sec-klive">第4章 活性</h2>
     <p>终止需要一个秩. 先按原始名字来定义:</p>
-    <div class="definition" id="def-kabove"><b>定义4.1. </b><b>按名字的秩</b>: 组件<math><mi>c</mi></math>提供 (私有或导出) 某个<math><msup><mi>c</mi><mo>&prime;</mo></msup></math>依赖 (<math><mi mathvariant="normal">Local</mi></math>或<math><mi mathvariant="normal">Global</mi></math>) 的名字, 或者<math><mi>c</mi></math>spawn <math><msup><mi>c</mi><mo>&prime;</mo></msup></math>时, 要求<math><msup><mi>c</mi><mo>&prime;</mo></msup></math>的秩严格大于<math><mi>c</mi></math>.</div>
+    <div class="definition" id="def-kabove"><b>定义4.1. </b><b>按名字的秩</b>: 组件<math><mi>c</mi></math>提供 (私有或导出) 某个<math><msup><mi>c</mi><mo>&prime;</mo></msup></math>依赖 (<math><mi mathvariant="normal">Local</mi></math>或<math><mi mathvariant="normal">Global</mi></math>) 的名字, 或者<math><mi>c</mi></math>可能spawn <math><msup><mi>c</mi><mo>&prime;</mo></msup></math> (与笔记0相同, 含事件处理器列表中的组件) 时, 要求<math><msup><mi>c</mi><mo>&prime;</mo></msup></math>的秩严格大于<math><mi>c</mi></math>.</div>
     <p>于是导出者低于它的<math><mi mathvariant="normal">Global</mi></math>依赖者, 改绑只由更低秩的步骤触发. 度量与笔记0同形, 只改两处: 加载中或Active的fiber算作<q>在目标上</q>, 要求选择仍是当前的, 且核心目标等于视图; 卸载将尽或Inactive的fiber会不会再开始, 看重新选择之后的目标. 关键的稳定性是: <math><mi>n</mi></math>的一步不改变秩不高于<math><mi>n</mi></math>的fiber所依赖的名字上的键的可见性, 也不改变这些名字的选择. 后者要用作用域唯一: 只有作用域为<math><mi>s</mi></math>的fiber在<math><mi>s</mi></math>上绑定.</p>
     <div class="theorem" id="thm-klive"><b>定理4.2. </b>设秩有界且满足<cite>定义<a href="#def-kabove">4.1</a></cite>.
       <ol>
@@ -128,7 +128,7 @@
       <ol>
         <li><b>控制层</b> (组件不spawn): 从同一状态出发的两次扩展生命周期执行, 若各自最终静止且不含失败的fiber, 就有同样的fiber, 基组件, 作用域, 私有环境; 同样的fiber是Active的; 每个键由同一个fiber绑定; 每个导出名的候选列表相同, 因而解析相同, 并列 (冲突诊断) 也相同; 每个Active的fiber的选择相同.</li>
         <li><b>含spawn与服务状态</b>: 把Inactive的fiber过时的选择规范化之后, 按规范名对应: 同名的fiber组件 (作用域与选择在内) 与活跃性相同, 对应的fiber拥有每个键, 每个键上的服务状态<math><mo>&simeq;</mo></math>, 每个导出名的解析与并列都相同.</li>
-        <li><b>与编排交错</b>: 从初始状态出发, 两次执行的编排输入留下同样的存活组件, 次序相同, 都最终静止且没有失败时, 规范化之后按标签对应, 每个导出名的解析与并列都相同; 特别地, 任何历史的终态都与只按次序插入存活组件的执行一致.</li>
+        <li><b>与编排交错</b>: 从初始状态出发, 两次执行的根编排输入 (<a href="dsh0.html">笔记0</a>的意义: 只编排根fiber, 不含运行期的反应) 留下同样的存活组件, 次序相同, 都最终静止且没有失败时, 规范化之后按标签对应, 每个导出名的解析与并列都相同; 特别地, 任何历史的终态都与只按次序插入存活组件的执行一致.</li>
       </ol>
     </div>
     <p>含spawn时, 核心的秩归纳只改一处: 对应的根fiber除选择之外都相同, 选择相同由更低秩上的对应推出: 导出名的候选秩更低, 对应的候选作用域, 优先级与活跃性都相同, 两边的候选列表互为排列, 而解析与次序无关. 导出者可以是子fiber, 两次执行中名字不同, 所以需要排列, 而不是逐点相等. 原则4<q>冲突是值</q>说的就是第1条中<math><mi>tied</mi></math>的一致: 并列不是某次调度的偶然, 而是终态的确定属性.</p>
@@ -138,7 +138,7 @@
     <p>补救的办法是换一张表, 再把结论搬回来.</p>
     <ul>
       <li><b>克隆表</b>: 每个组件按它所处的词法上下文 (祖先列表) 复制一份, 名字随之改写: 导出的名字统一编码为公开名, 只私有地提供的名字编码为<q>提供者加名字</q>, 未解析的私有依赖编码为空名. 同一个名字在不同分支的私有提供, 在克隆表中是不同的键.</li>
-      <li><b>词法秩</b>: 克隆表的秩只要求沿两种边递增: <math><mi>c</mi></math>创建<math><msup><mi>c</mi><mo>&prime;</mo></msup></math>, 或<math><mi>c</mi></math>导出某个名字而<math><msup><mi>c</mi><mo>&prime;</mo></msup></math>公开地使用它. 私有提供者与不是它后代的私有依赖者之间没有边; 同一个组件依赖<math><mrow><mi mathvariant="normal">Local</mi><mspace width="2ex"/><mi>y</mi></mrow></math>又私有地提供<math><mi>y</mi></math> (包装之后再遮蔽) 也不产生自环.</li>
+      <li><b>词法秩</b>: 克隆表的秩只要求沿两种边递增: <math><mi>c</mi></math>创建<math><msup><mi>c</mi><mo>&prime;</mo></msup></math> (spawn, 或作为事件处理器), 或<math><mi>c</mi></math>导出某个名字而<math><msup><mi>c</mi><mo>&prime;</mo></msup></math>公开地使用它. 私有提供者与不是它后代的私有依赖者之间没有边; 同一个组件依赖<math><mrow><mi mathvariant="normal">Local</mi><mspace width="2ex"/><mi>y</mi></mrow></math>又私有地提供<math><mi>y</mi></math> (包装之后再遮蔽) 也不产生自环.</li>
       <li><b>模拟</b>: 源表的状态与克隆表的状态之间有一个关系: fiber一一对应, 源记录是克隆记录的像, 生命周期对应, 克隆表规范键上的绑定一致. 从相关的可达状态出发, 两边的扩展步同时失败或同时成功, 并到达相关的状态. 静止, 没有失败, 终态的规范化与比较都沿这个关系对应.</li>
     </ul>
     <div class="theorem" id="thm-lexical"><b>定理6.2. </b>设秩沿词法秩的边递增且有界, 每个克隆的祖先是合法的上下文, kSub成立; 终止与合流另要程序有界, 合流还要完整提供与服务的规格, 其中服务的规格对克隆表陈述 (同名的私有提供在那里是不同的键). 则对<em>源表</em>:
@@ -160,7 +160,7 @@
     <p>键, 外部读取, 可选依赖, 交集生命期都不是新的演算: 各自造一张核心组件表, 扩展的每一步都归约为核心的一步. 所以组合就是把造表的方式组合起来, 规格是: 组合的次序无关; 小语言的程序在大语言里意义不变.</p>
     <ul>
       <li><b>键与外部读取</b>: 先按世界展开再用键的构造, 与先把程序提升到带作用域的键再按世界展开, 给出同一张核心表, 因为展开与提升可交换. 于是两边的核心步相同, 两个扩展的定理 (都对任意组件表陈述) 对组合都成立; 不读世界的程序在任何世界下展开为自身. 表相等用到函数外延性. 组件的义务 (秩, kSub, 完整提供) 写在扩展程序上一次给出, 于是任意世界下终止, 没有死锁, 控制层合流; 含spawn的合流对给定的世界成立, 因为服务的规格要看展开之后的操作.</li>
-      <li><b>键与可选依赖</b>: 可选依赖是导出名上的: 名字的解析有唯一胜出者即在场, 没有候选或并列都算作缺席. 两个扩展都把一个选择放进fiber的组件, 再检查它仍是当前的; 组合把两个选择都放进去. 子fiber照样不选择: 可选名在场与否, 解析到哪里, 都取父fiber的选择. 组合保持核心的良构性. 没有可选依赖时, 组合对每个标签序列与键给出同样的结果, 拒绝也一样. 设可选名不同时是必需依赖, 秩沿可选边也递增, 组合的生命周期步终止; 再设父组件把它所spawn的组件的必需导出名也声明为必需, 就没有死锁. 这里不能照搬键扩展的证明: 重选在场集会改fiber的基组件, 所以照笔记1换一张从状态读出的组件表.</li>
+      <li><b>键与可选依赖</b>: 可选依赖是导出名上的: 名字的解析有唯一胜出者即在场, 没有候选或并列都算作缺席. 两个扩展都把一个选择放进fiber的组件, 再检查它仍是当前的; 组合把两个选择都放进去. 子fiber照样不选择: 可选名在场与否, 解析到哪里, 都取父fiber的选择. 父fiber没有解析的可选名算作缺席; kSub也计入可选名, 即父组件要声明子组件依赖的每个导出名, 可选的也在内. 组合保持核心的良构性. 没有可选依赖时, 组合对每个标签序列与键给出同样的结果, 拒绝也一样. 设可选名不同时是必需依赖, 秩沿可选边也递增, 组合的生命周期步终止; 再设父组件把它所spawn的组件的必需导出名也声明为必需, 就没有死锁. 这里不能照搬键扩展的证明: 重选在场集会改fiber的基组件, 所以照笔记1换一张从状态读出的组件表.</li>
       <li><b>键与交集生命期</b>: 子fiber继承父fiber的选择, 而父fiber声明不了一个还不存在的agent的条目, 反应子fiber因此继承不到它, 永远不开始. 组合让反应子fiber自己选它没继承到的导出依赖; spawn出的子fiber照旧继承. 组合保持核心的良构性. 在<b>链接条件</b>下 (kSub也用到每个处理器实例上), 反应子fiber用到的导出依赖都从父fiber继承到, 自己选的那一步什么也不做; 于是处理器不看载荷时, 组合对每个标签序列与键结果相同, 并且生命周期步终止, 没有死锁. 合流不覆盖, 交集生命期自己就不覆盖.</li>
       <li><b>三者同时</b>: 两种造表的次序给出同一张表; 组合保持良构性; 没有可选依赖时就是键与交集生命期的组合, 链接条件下处理器不看载荷时就是键与可选依赖的组合 (两者都对每个标签序列成立); 在两者的前提下终止, 没有死锁. 外部读取没有写进三者的组合.</li>
     </ul>
