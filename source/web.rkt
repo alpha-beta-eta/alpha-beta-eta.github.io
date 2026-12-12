@@ -274,6 +274,7 @@
          "cordis_paper_zh.rkt"
          "cht.rkt"
          "nondet_paper.rkt"
+         "evaluators_abstract_machines.rkt"
          "datatypes.rkt"
          "pl_reading.rkt"
          
@@ -285,6 +286,7 @@
     (emitXml pl_reading.html "../pl_reading.html")
     (emitXml datatypes.html "../datatypes.html")
     (emitXml-thunk thunk:nondet_paper.html "../nondet_paper.html")
+    (emitXml-thunk thunk:evaluators_abstract_machines.html "../evaluators_abstract_machines.html")
     (emitXml cht.html "../cht.html")
     (emitXml-thunk thunk:cordis_paper_zh.html "../cordis_paper_zh.html")
     (emitXml-thunk thunk:cordis_paper.html "../cordis_paper.html")

@@ -1,0 +1,2153 @@
+<html>
+  <head>
+    <meta charset="utf-8"/>
+    <title>求值器与抽象机之间的函数式对应</title>
+    <link href="styles.css" rel="stylesheet"/>
+  </head>
+  <body>
+    <h1>求值器与抽象机之间的函数式对应</h1>
+    <p>Mads Sig Ager, Dariusz Biernacki, Olivier Danvy, Jan Midtgaard (BRICS, 奥胡斯大学计算机科学系). 原文标题为<q>A Functional Correspondence between Evaluators and Abstract Machines</q>, BRICS报告RS-03-13, 2003年3月 (<a href="http://www.brics.dk/RS/03/13/">原文</a>).</p>
+    <h2>翻译术语对照</h2>
+    <table align="center">
+      <tr>
+        <td>英文</td>
+        <td>中文</td>
+      </tr>
+      <tr>
+        <td>evaluator / abstract machine / virtual machine</td>
+        <td>求值器 / 抽象机 / 虚拟机</td>
+      </tr>
+      <tr>
+        <td>instruction set</td>
+        <td>指令集</td>
+      </tr>
+      <tr>
+        <td>closure conversion / closure-converted</td>
+        <td>闭包转换 / 经过闭包转换的</td>
+      </tr>
+      <tr>
+        <td>continuation-passing style (CPS)</td>
+        <td>延续传递风格</td>
+      </tr>
+      <tr>
+        <td>direct style</td>
+        <td>直接风格</td>
+      </tr>
+      <tr>
+        <td>defunctionalization / refunctionalization</td>
+        <td>去函数化 / 再函数化</td>
+      </tr>
+      <tr>
+        <td>inlining</td>
+        <td>内联</td>
+      </tr>
+      <tr>
+        <td>denotable value / expressible value</td>
+        <td>可指称值 / 可表达值</td>
+      </tr>
+      <tr>
+        <td>thunk</td>
+        <td>thunk (不译)</td>
+      </tr>
+      <tr>
+        <td>compositional</td>
+        <td>组合式的</td>
+      </tr>
+      <tr>
+        <td>canonical</td>
+        <td>典范的</td>
+      </tr>
+      <tr>
+        <td>transition / transition function</td>
+        <td>转移 / 转移函数</td>
+      </tr>
+      <tr>
+        <td>evaluation context</td>
+        <td>求值上下文</td>
+      </tr>
+      <tr>
+        <td>trivial term / serious term</td>
+        <td>平凡项 / 严肃项</td>
+      </tr>
+      <tr>
+        <td>summand</td>
+        <td>和项</td>
+      </tr>
+      <tr>
+        <td>observationally equivalent</td>
+        <td>观察等价</td>
+      </tr>
+      <tr>
+        <td>directive</td>
+        <td>指示</td>
+      </tr>
+      <tr>
+        <td>dump</td>
+        <td>转储</td>
+      </tr>
+      <tr>
+        <td>disentangled</td>
+        <td>解耦的</td>
+      </tr>
+      <tr>
+        <td>threading (a stack)</td>
+        <td>贯穿传递 (一个栈)</td>
+      </tr>
+      <tr>
+        <td>caller-save / callee-save</td>
+        <td>调用者保存 / 被调用者保存</td>
+      </tr>
+      <tr>
+        <td>partial endofunction</td>
+        <td>部分自函数</td>
+      </tr>
+      <tr>
+        <td>control delimiter</td>
+        <td>控制定界符</td>
+      </tr>
+      <tr>
+        <td>properly tail recursive</td>
+        <td>真正尾递归的</td>
+      </tr>
+      <tr>
+        <td>strictness-annotated</td>
+        <td>带严格性标注的</td>
+      </tr>
+      <tr>
+        <td>standard semantics / stack semantics</td>
+        <td>标准语义 / 栈语义</td>
+      </tr>
+      <tr>
+        <td>companion article</td>
+        <td>姊妹篇</td>
+      </tr>
+    </table>
+    <h2>摘要</h2>
+    <p>我们借助闭包转换, 到延续传递风格的变换, 以及延续的去函数化, 在λ演算的函数式求值器与抽象机之间架起一座桥梁.</p>
+    <p>我们通过从一个普通的按名调用求值器推导出Krivine的抽象机, 以及从Felleisen等人的CEK机器推导出一个普通的按值调用求值器, 来展示这座桥梁. 第一个推导比文献中能找到的推导简单得惊人. 第二个推导是新的. 二者共同表明, Krivine的抽象机和CEK机器分别对应于λ演算的一个普通求值器的按名调用侧面和按值调用侧面.</p>
+    <p>然后, 我们揭示Hannan和Miller的CLS机器以及Landin的SECD机器的指称内容. 我们形式地比较相应的求值器, 并展示带计算效应的λ演算的求值器与抽象机的设计空间中的若干相对自由度.</p>
+    <p>就本文而言, 我们区分虚拟机与抽象机: 虚拟机有指令集, 抽象机则没有. 例如, Categorical Abstract Machine有指令集, 而Krivine的机器, CEK机器, CLS机器和SECD机器都没有; 它们直接作用于λ项. 我们给出与Categorical Abstract Machine相对应的抽象机.</p>
+    <h2 id="introduction">第1章 引言与相关工作</h2>
+    <p>用Hannan和Miller的话说 <span>[<a href="#ref21">21</a>, 第7节]</span>, 指称定义与抽象机的定义之间存在根本的差异. 函数式程序员往往熟悉指称定义 <span>[<a href="#ref34">34</a>]</span>, 而他通常会对以下问题感到疑惑:</p>
+    <ul>
+      <li>人们如何设计抽象机? 已有的抽象机, 从Landin的SECD机器开始, 是如何设计出来的? 人们如何构造已有抽象机的变体? 人们如何把已有抽象机扩展到更大的源语言? 人们如何着手设计一个新的抽象机? 人们如何把两个抽象机联系起来?</li>
+      <li>人们如何证明一个抽象机的正确性? 假设它实现了某种归约策略, 是否应当证明它的每个转移都实现了这一策略的一部分? 还是应当参照一个给定的求值器, 或者另一个抽象机来刻画它?</li>
+      <li>为什么有些抽象机直接作用于λ项, 而另一些则作用于用指令集表达的编译后的λ项?</li>
+    </ul>
+    <p>文献中可以找到对这些问题的各种回答. Landin发明了SECD机器, 作为函数式语言的一种实现模型 <span>[<a href="#ref25">25</a>]</span>. Plotkin联系一个求值函数证明了它的正确性 <span>[<a href="#ref29">29</a>, 第2节]</span>. Krivine从逻辑的观点发现了一个抽象机 <span>[<a href="#ref24">24</a>]</span>. Crégut参照一种归约策略证明了它的正确性, 并把它从弱正规化推广到了强正规化 <span>[<a href="#ref6">6</a>]</span>. Curien从范畴论的观点发现了Categorical Abstract Machine <span>[<a href="#ref5">5</a>, <a href="#ref7">7</a>]</span>. Felleisen等人从操作的观点发明了CEK机器 <span>[<a href="#ref16">16</a>]</span>. Hannan和Miller从证明论的观点发现了CLS机器 <span>[<a href="#ref21">21</a>]</span>. 许多人推导, 发明或重新发现了Krivine的机器. 还有许多人提出了对已有机器的修改. 而最近, Hardin, Maranget和Pagano提出了一种方法, 通过从机器的转移中提取公理, 从机器的体系结构中提取结构规则, 来提取机器的归约策略 <span>[<a href="#ref22">22</a>]</span>.</p>
+    <p>在本文中, 我们对上述所有问题提出一个简单的回答. 我们给出函数式求值器与抽象机之间的一种对应, 它基于一个双向的推导: 闭包转换, 到延续传递风格 (CPS) 的变换, 以及去函数化. 这个双向推导让我们能够把上述每一个机器都与一个求值器联系起来, 并使得把求值器上的变化反映为抽象机上的变化成为可能, 反之亦然. 求值器把机器的归约策略摆到明处. 抽象机则在一个转移系统中把求值步骤显式化. 此外, 我们还在如下意义上区分抽象机与虚拟机: 虚拟机有指令集, 而抽象机没有; 抽象机直接作用于源项, 不需要编译器.</p>
+    <p><b>预备知识: </b>我们使用ML作为元语言, 并假定读者基本熟悉Standard ML以及关于ML程序的推理. 特别地, 给定两个纯的ML表达式<math><mi>e</mi></math>和<math><msup><mi>e</mi><mo>&prime;</mo></msup></math>, 我们写<math><mrow><mi>e</mi><mo>&cong;</mo><msup><mi>e</mi><mo>&prime;</mo></msup></mrow></math>表示<math><mi>e</mi></math>和<math><msup><mi>e</mi><mo>&prime;</mo></msup></math>观察等价. 我们对抽象机的大多数实现都会引起编译器关于非穷尽匹配的警告. 这是用类ML语言编写抽象机所固有的. 这些警告可以用option类型或者显式的异常来避免, 代价是可读性, 以及与抽象机通常的数学规约之间的直接联系.</p>
+    <p>如果读者至少了解本文其余部分考虑的机器中的一个, 无论是Krivine的机器, CEK机器, CLS机器, SECD机器, 还是Categorical Abstract Machine, 都会有所帮助. 如果读者已经见过用函数式语言编写的λ解释器 <span>[<a href="#ref19">19</a>, <a href="#ref30">30</a>, <a href="#ref33">33</a>, <a href="#ref37">37</a>]</span>, 也会有所帮助.</p>
+    <p>我们使用CPS变换 <span>[<a href="#ref11">11</a>, <a href="#ref31">31</a>]</span>: 对一个项进行CPS变换, 就是给它的所有中间结果命名, 把它们的计算顺序化, 并引入延续. Plotkin最先确立了CPS变换的正确性 <span>[<a href="#ref29">29</a>]</span>.</p>
+    <p>我们还使用Reynolds的去函数化 <span>[<a href="#ref30">30</a>]</span>: 对一个程序去函数化, 就是把它的每个函数空间替换为一个数据类型和一个apply函数; 这个数据类型枚举所有可能产生这个函数空间的居留元的函数抽象 <span>[<a href="#ref14">14</a>]</span>. 特别地, 闭包转换就是把可表达值和可指称值中的每个函数空间替换为一个元组, 并内联相应的apply函数. Nielsen, Banerjee, Heintze和Riecke确立了去函数化的正确性 <span>[<a href="#ref2">2</a>, <a href="#ref28">28</a>]</span>.</p>
+    <p><b>概览: </b>本文其余部分的组织如下. 我们首先考虑一个按名调用求值器和一个按值调用求值器, 并给出相应的机器, 即Krivine的机器和CEK机器. 然后我们考虑CLS机器和SECD机器, 并给出相应的求值器. 最后我们转向Categorical Abstract Machine. 为简单起见, 我们不讨论惰性和共享, 不过通过CPS变换, 再贯穿传递一个由可更新的thunk构成的堆, 就可以免费得到它们.</p>
+    <h2 id="cbn-cbv">第2章 按名调用, 按值调用与λ演算</h2>
+    <p>我们首先从一个按名调用求值器走到Krivine的抽象机 (<cite>第<a href="#cbn-krivine">2.1</a>节</cite>), 然后从CEK机器走到一个按值调用求值器 (<cite>第<a href="#cek-cbv">2.2</a>节</cite>). 推导的步骤包括闭包转换, 到延续传递风格的变换, 以及延续的去函数化.</p>
+    <p>Krivine的抽象机作用于de Bruijn编码的λ项, 而CEK机器作用于带名字的λ项. 从相应的求值器出发, 可以简单地构造出作用于带名字的λ项的Krivine抽象机版本, 以及作用于de Bruijn编码的λ项的CEK机器版本 (<cite>第<a href="#krivine-cek-variants">2.3</a>节</cite>).</p>
+    <h3 id="cbn-krivine">第2.1节 从按名调用求值器到Krivine的机器</h3>
+    <p>Krivine的抽象机 <span>[<a href="#ref6">6</a>]</span> 作用于de Bruijn编码的λ项. 在这种表示中, 标识符由它们的词法偏移表示, 这是自Algol 60 <span>[<a href="#ref38">38</a>]</span> 以来的传统.<pre><code>datatype term = IND of int    (* de Bruijn index *)
+              | ABS of term
+              | APP of term * term</code></pre>程序是闭项.</p>
+    <h4 id="cbn-evaluator">第2.1.1小节 一个高阶的组合式按名调用求值器</h4>
+    <p>我们的起点是λ演算的典范按名调用求值器 <span>[<a href="#ref33">33</a>, <a href="#ref35">35</a>]</span>. 这个求值器在指称语义 <span>[<a href="#ref32">32</a>, <a href="#ref35">35</a>, <a href="#ref39">39</a>]</span> 的意义上是组合式的, 并且是高阶的. 它是组合式的, 因为它仅仅把每个项的含义定义为其各部分含义的复合. 它是高阶的, 因为数据类型<code>denval</code>和<code>expval</code>包含函数. 可指称值是thunk, 可表达值是函数 <span>[<a href="#ref36">36</a>]</span>. 环境表示为可指称值的列表. 程序在空环境中求值.<pre><code>structure Eval0
+= struct
+    datatype denval = THUNK of unit -> expval
+         and expval = FUNCT of denval -> expval
+
+    (*  eval : term * denval list -> expval  *)
+    fun eval (IND n, e)
+        = let val (THUNK thunk) = List.nth (e, n)
+          in thunk ()
+          end
+      | eval (ABS t, e)
+        = FUNCT (fn v => eval (t, v :: e))
+      | eval (APP (t0, t1), e)
+        = let val (FUNCT f) = eval (t0, e)
+          in f (THUNK (fn () => eval (t1, e)))
+          end
+
+    (*  main : term -> expval  *)
+    fun main t
+        = eval (t, nil)
+  end</code></pre></p>
+    <h4 id="cbn-closures">第2.1.2小节 从高阶函数到闭包</h4>
+    <p>在<code>Eval0</code>中, 可指称值和可表达值的数据类型中的函数空间, 只有以下λ抽象的实例作为居留元: 抽象的含义中的<code>fn v => eval (t, v :: e)</code>, 以及应用的含义中的<code>fn () => eval (t1, e)</code>. 这些λ抽象各有两个自由变量: 一个项和一个环境. 我们把这些函数空间去函数化为闭包 <span>[<a href="#ref14">14</a>, <a href="#ref25">25</a>, <a href="#ref30">30</a>]</span>, 并内联相应的apply函数.<pre><code>structure Eval1
+= struct
+    datatype denval = THUNK of term * denval list
+         and expval = FUNCT of term * denval list
+
+    (*  eval : term * denval list -> expval  *)
+    fun eval (IND n, e)
+        = let val (THUNK (t, e')) = List.nth (e, n)
+          in eval (t, e')
+          end
+      | eval (ABS t, e)
+        = FUNCT (t, e)
+      | eval (APP (t0, t1), e)
+        = let val (FUNCT (t, e')) = eval (t0, e)
+          in eval (t, (THUNK (t1, e)) :: e')
+          end
+
+    (*  main : term -> expval  *)
+    fun main t
+        = eval (t, nil)
+  end</code></pre>现在, 抽象的定义是<code>Eval1.FUNCT (t, e)</code>, 而不是<code>fn v => Eval0.eval (t, v :: e)</code>, 它的使用是<code>Eval1.eval (t, (Eval1.THUNK (t1, e)) :: e')</code>, 而不是<code>f (Eval0.THUNK (fn () => Eval0.eval (t1, e)))</code>. 类似地, thunk的定义现在是<code>Eval1.THUNK (t1, e)</code>, 而不是<code>Eval0.THUNK (fn () => Eval0.eval (t1, e))</code>, 它的使用是<code>Eval1.eval (t, e')</code>, 而不是<code>thunk ()</code>.</p>
+    <p>下面的命题是去函数化正确性的推论.</p>
+    <div class="proposition" id="prop-cbn-closures"><b>命题1. </b><b>[完全正确性]</b> 对任意表示一个程序的ML值<code>p : term</code>, 求值<code>Eval0.main p</code>得到一个值<code>FUNCT f</code>, 求值<code>Eval1.main p</code>得到一个值<code>FUNCT (t, e)</code>, 使得
+      <div style="text-align: center"><code>f</code> &cong; <code>fn v => Eval1.eval (t, v :: e)</code></div>
+    </div>
+    <h4 id="cbn-cps">第2.1.3小节 CPS变换</h4>
+    <p>我们把<code>eval</code>变换为延续传递风格. {原注: 由于程序是闭的, 应用<code>List.nth</code>不会失败, 因此它表示一个全函数. 所以我们让它保持直接风格 <span>[<a href="#ref13">13</a>]</span>.} 这样做使它成为尾递归的.<pre><code>structure Eval2
+= struct
+    datatype denval = THUNK of term * denval list
+         and expval = FUNCT of term * denval list
+
+    (*  eval : term * denval list * (expval -> 'a) -> 'a  *)
+    fun eval (IND n, e, k)
+        = let val (THUNK (t, e')) = List.nth (e, n)
+          in eval (t, e', k)
+          end
+      | eval (ABS t, e, k)
+        = k (FUNCT (t, e))
+      | eval (APP (t0, t1), e, k)
+        = eval (t0, e, fn (FUNCT (t, e'))
+                       => eval (t, (THUNK (t1, e)) :: e', k))
+
+    (*  main : term -> expval  *)
+    fun main t
+        = eval (t, nil, fn v => v)
+  end</code></pre></p>
+    <p>下面的命题是CPS变换正确性的推论. (这里观察等价归结为类型<code>expval</code>的ML值上的结构相等.)</p>
+    <div class="proposition" id="prop-cbn-cps"><b>命题2. </b><b>[完全正确性]</b> 对任意表示一个程序的ML值<code>p : term</code>,
+      <div style="text-align: center"><code>Eval1.main p</code> &cong; <code>Eval2.main p</code></div>
+    </div>
+    <h4 id="cbn-defunct">第2.1.4小节 延续的去函数化</h4>
+    <p>延续的函数空间有两个λ抽象的实例作为居留元: 一个是<code>Eval2.main</code>的定义中的初始延续, 没有自由变量; 另一个在应用的含义中, 有三个自由变量. 因此, 为了对延续去函数化, 我们定义一个有两个和项的数据类型<code>cont</code>, 以及相应的<code>apply_cont</code>函数来解释这些和项.<pre><code>structure Eval3
+= struct
+    datatype denval = THUNK of term * denval list
+         and expval = FUNCT of term * denval list
+         and   cont = CONT0 | CONT1 of term * denval list * cont
+
+    (*  eval : term * denval list * cont -> expval  *)
+    fun eval (IND n, e, k)
+        = let val (THUNK (t, e')) = List.nth (e, n)
+          in eval (t, e', k)
+          end
+      | eval (ABS t, e, k)
+        = apply_cont (k, FUNCT (t, e))
+      | eval (APP (t0, t1), e, k)
+        = eval (t0, e, CONT1 (t1, e, k))
+    and apply_cont (CONT0, v)
+        = v
+      | apply_cont (CONT1 (t1, e, k), FUNCT (t, e'))
+        = eval (t, (THUNK (t1, e)) :: e', k)
+
+    (*  main : term -> expval  *)
+    fun main t
+        = eval (t, nil, CONT0)
+  end</code></pre></p>
+    <p>下面的命题是去函数化正确性的推论. (这里观察等价同样归结为类型<code>expval</code>的ML值上的结构相等.)</p>
+    <div class="proposition" id="prop-cbn-defunct"><b>命题3. </b><b>[完全正确性]</b> 对任意表示一个程序的ML值<code>p : term</code>,
+      <div style="text-align: center"><code>Eval2.main p</code> &cong; <code>Eval3.main p</code></div>
+    </div>
+    <p>我们认出<code>cont</code>是一个thunk的栈, 并且这些转移正是Krivine抽象机的转移.</p>
+    <h4 id="krivine-machine">第2.1.5小节 Krivine的抽象机</h4>
+    <p>为了得到Krivine抽象机的典范定义, 我们放弃可指称值与可表达值之间的区分, 改用thunk; 把去函数化的延续表示为thunk的列表, 而不是一个数据类型; 并内联<code>apply_cont</code>.<pre><code>structure Eval4
+= struct
+    datatype thunk = THUNK of term * thunk list
+
+    (*  eval : term * thunk list * thunk list -> term * thunk list  *)
+    fun eval (IND n, e, s)
+        = let val (THUNK (t, e')) = List.nth (e, n)
+          in eval (t, e', s)
+          end
+      | eval (ABS t, e, nil)
+        = (ABS t, e)
+      | eval (ABS t, e, (t', e') :: s)
+        = eval (t, (THUNK (t', e')) :: e, s)
+      | eval (APP (t0, t1), e, s)
+        = eval (t0, e, (t1, e) :: s)
+
+    (*  main : term -> term * thunk list  *)
+    fun main t
+        = eval (t, nil, nil)
+  end</code></pre></p>
+    <p>下面的命题可以直接证明.</p>
+    <div class="proposition" id="prop-krivine"><b>命题4. </b><b>[完全正确性]</b> 对任意表示一个程序的ML值<code>p : term</code>,
+      <div style="text-align: center"><code>Eval3.main p</code> &cong; <code>Eval4.main p</code></div>
+    </div>
+    <p>作为比较, Krivine抽象机的典范定义如下 <span>[<a href="#ref6">6</a>, <a href="#ref20">20</a>, <a href="#ref24">24</a>]</span>, 其中<math><mi>t</mi></math>表示项, <math><mi>v</mi></math>表示可表达值, <math><mi>e</mi></math>表示环境, <math><mi>s</mi></math>表示可表达值的栈:
+      <ul>
+        <li>源语法:
+          <math display="block">
+            <mtable columnalign="right center left">
+              <mtr>
+                <mtd><mi>t</mi></mtd>
+                <mtd><mo>&Colone;</mo></mtd>
+                <mtd>
+                  <mrow><mi>n</mi><mo>|</mo>
+                    <mrow><mi>&lambda;</mi><mi>t</mi></mrow>
+                    <mo>|</mo>
+                    <mrow>
+                      <msub><mi>t</mi><mn>0</mn></msub>
+                      <mspace width="1ex"/>
+                      <msub><mi>t</mi><mn>1</mn></msub>
+                    </mrow>
+                  </mrow>
+                </mtd>
+              </mtr>
+            </mtable>
+          </math>
+        </li>
+        <li>可表达值 (闭包):
+          <math display="block">
+            <mtable columnalign="right center left">
+              <mtr>
+                <mtd><mi>v</mi></mtd>
+                <mtd><mo>&Colone;</mo></mtd>
+                <mtd>
+                  <mrow><mo stretchy="false">[</mo>
+                    <mrow><mi>t</mi><mo>,</mo><mi>e</mi></mrow>
+                    <mo stretchy="false">]</mo></mrow>
+                </mtd>
+              </mtr>
+            </mtable>
+          </math>
+        </li>
+        <li>初始转移, 转移规则, 以及最终转移:
+          <math display="block">
+            <mtable columnalign="right center left left" frame="solid" rowlines="solid none none solid" columnspacing="0.4em 0.4em 0.8em">
+              <mtr>
+                <mtd><mi>t</mi></mtd>
+                <mtd><mo>&rArr;</mo></mtd>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow><mi>t</mi><mo>,</mo><mi mathvariant="italic">nil</mi><mo>,</mo><mi mathvariant="italic">nil</mi></mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+              </mtr>
+              <mtr>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow><mi>n</mi><mo>,</mo><mi>e</mi><mo>,</mo><mi>s</mi></mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+                <mtd><mo>&rArr;</mo></mtd>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow><mi>t</mi><mo>,</mo>
+                      <msup><mi>e</mi><mo>&prime;</mo></msup>
+                      <mo>,</mo><mi>s</mi></mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+                <mtd>
+                  <mrow><mtext>其中&nbsp;</mtext>
+                    <mrow>
+                      <mrow><mo stretchy="false">[</mo>
+                        <mrow><mi>t</mi><mo>,</mo>
+                          <msup><mi>e</mi><mo>&prime;</mo></msup>
+                        </mrow>
+                        <mo stretchy="false">]</mo></mrow>
+                      <mo>=</mo>
+                      <mrow><mi mathvariant="italic">nth</mi><mo>&af;</mo>
+                        <mrow><mo stretchy="false">(</mo>
+                          <mrow><mi>e</mi><mo>,</mo><mi>n</mi></mrow>
+                          <mo stretchy="false">)</mo></mrow>
+                      </mrow>
+                    </mrow>
+                  </mrow>
+                </mtd>
+              </mtr>
+              <mtr>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow>
+                      <mrow><mi>&lambda;</mi><mi>t</mi></mrow>
+                      <mo>,</mo><mi>e</mi><mo>,</mo>
+                      <mrow>
+                        <mrow><mo stretchy="false">[</mo>
+                          <mrow>
+                            <msup><mi>t</mi><mo>&prime;</mo></msup>
+                            <mo>,</mo>
+                            <msup><mi>e</mi><mo>&prime;</mo></msup>
+                          </mrow>
+                          <mo stretchy="false">]</mo></mrow>
+                        <mo>::</mo><mi>s</mi></mrow>
+                    </mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+                <mtd><mo>&rArr;</mo></mtd>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow><mi>t</mi><mo>,</mo>
+                      <mrow>
+                        <mrow><mo stretchy="false">[</mo>
+                          <mrow>
+                            <msup><mi>t</mi><mo>&prime;</mo></msup>
+                            <mo>,</mo>
+                            <msup><mi>e</mi><mo>&prime;</mo></msup>
+                          </mrow>
+                          <mo stretchy="false">]</mo></mrow>
+                        <mo>::</mo><mi>e</mi></mrow>
+                      <mo>,</mo><mi>s</mi></mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+              </mtr>
+              <mtr>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow>
+                      <mrow>
+                        <msub><mi>t</mi><mn>0</mn></msub>
+                        <mspace width="1ex"/>
+                        <msub><mi>t</mi><mn>1</mn></msub>
+                      </mrow>
+                      <mo>,</mo><mi>e</mi><mo>,</mo><mi>s</mi></mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+                <mtd><mo>&rArr;</mo></mtd>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow>
+                      <msub><mi>t</mi><mn>0</mn></msub>
+                      <mo>,</mo><mi>e</mi><mo>,</mo>
+                      <mrow>
+                        <mrow><mo stretchy="false">[</mo>
+                          <mrow>
+                            <msub><mi>t</mi><mn>1</mn></msub>
+                            <mo>,</mo><mi>e</mi></mrow>
+                          <mo stretchy="false">]</mo></mrow>
+                        <mo>::</mo><mi>s</mi></mrow>
+                    </mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+              </mtr>
+              <mtr>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow>
+                      <mrow><mi>&lambda;</mi><mi>t</mi></mrow>
+                      <mo>,</mo><mi>e</mi><mo>,</mo><mi mathvariant="italic">nil</mi></mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+                <mtd><mo>&rArr;</mo></mtd>
+                <mtd>
+                  <mrow><mo stretchy="false">[</mo>
+                    <mrow><mi>t</mi><mo>,</mo><mi>e</mi></mrow>
+                    <mo stretchy="false">]</mo></mrow>
+                </mtd>
+              </mtr>
+            </mtable>
+          </math>
+        </li>
+      </ul>
+      变量<math><mi>n</mi></math>由它的de Bruijn索引表示, 抽象机作用于由一个项, 一个环境和一个可表达值的栈组成的三元组.</p>
+    <p>典范定义中的每一行都与<code>Eval4</code>中的一个子句相匹配. 我们的结论是, Krivine的抽象机可以看作λ演算的标准按名调用求值器经过去函数化, CPS变换和闭包转换之后的版本. 这个求值器显然实现了Hardin, Maranget和Pagano的K策略 <span>[<a href="#ref22">22</a>, 第3节]</span>.</p>
+    <h3 id="cek-cbv">第2.2节 从CEK机器到按值调用求值器</h3>
+    <p>CEK机器 <span>[<a href="#ref15">15</a>, <a href="#ref16">16</a>]</span> 作用于带名字的λ项, 并在语法上区分值和计算 (也就是说, 用Reynolds的话 <span>[<a href="#ref30">30</a>]</span>, 它区分平凡项和严肃项).<pre><code>datatype term = VALUE of value
+              | COMP of comp
+    and value = VAR of string    (* name *)
+              | LAM of string * term
+    and  comp = APP of term * term</code></pre>程序是闭项.</p>
+    <h4 id="cek-machine">第2.2.1小节 CEK抽象机</h4>
+    <p>我们的起点如下 <span>[<a href="#ref18">18</a>, 图2, 第239页]</span>, 其中<math><mi>t</mi></math>表示项, <math><mi>w</mi></math>表示值, <math><mi>v</mi></math>表示可表达值, <math><mi>k</mi></math>表示求值上下文, <math><mi>e</mi></math>表示环境, <math><mi>s</mi></math>表示可表达值的栈:
+      <ul>
+        <li>源语法:
+          <math display="block">
+            <mtable columnalign="right center left">
+              <mtr>
+                <mtd><mi>t</mi></mtd>
+                <mtd><mo>&Colone;</mo></mtd>
+                <mtd>
+                  <mrow><mi>w</mi><mo>|</mo>
+                    <mrow>
+                      <msub><mi>t</mi><mn>0</mn></msub>
+                      <mspace width="1ex"/>
+                      <msub><mi>t</mi><mn>1</mn></msub>
+                    </mrow>
+                  </mrow>
+                </mtd>
+              </mtr>
+              <mtr>
+                <mtd><mi>w</mi></mtd>
+                <mtd><mo>&Colone;</mo></mtd>
+                <mtd>
+                  <mrow><mi>x</mi><mo>|</mo>
+                    <mrow><mi>&lambda;</mi><mi>x</mi><mo>.</mo><mi>t</mi></mrow>
+                  </mrow>
+                </mtd>
+              </mtr>
+            </mtable>
+          </math>
+        </li>
+        <li>可表达值 (闭包) 和求值上下文:
+          <math display="block">
+            <mtable columnalign="right center left">
+              <mtr>
+                <mtd><mi>v</mi></mtd>
+                <mtd><mo>&Colone;</mo></mtd>
+                <mtd>
+                  <mrow><mo stretchy="false">[</mo>
+                    <mrow><mi>x</mi><mo>,</mo><mi>t</mi><mo>,</mo><mi>e</mi></mrow>
+                    <mo stretchy="false">]</mo></mrow>
+                </mtd>
+              </mtr>
+              <mtr>
+                <mtd><mi>k</mi></mtd>
+                <mtd><mo>&Colone;</mo></mtd>
+                <mtd>
+                  <mrow><mi mathvariant="monospace">stop</mi><mo>|</mo>
+                    <mrow><mi mathvariant="monospace">fun</mi><mo>&af;</mo>
+                      <mrow><mo stretchy="false">(</mo>
+                        <mrow><mi>v</mi><mo>,</mo><mi>k</mi></mrow>
+                        <mo stretchy="false">)</mo></mrow>
+                    </mrow>
+                    <mo>|</mo>
+                    <mrow><mi mathvariant="monospace">arg</mi><mo>&af;</mo>
+                      <mrow><mo stretchy="false">(</mo>
+                        <mrow><mi>t</mi><mo>,</mo><mi>e</mi><mo>,</mo><mi>k</mi></mrow>
+                        <mo stretchy="false">)</mo></mrow>
+                    </mrow>
+                  </mrow>
+                </mtd>
+              </mtr>
+            </mtable>
+          </math>
+        </li>
+        <li>初始转移, 转移规则 (两种), 以及最终转移:
+          <math display="block">
+            <mtable columnalign="right center left left" frame="solid" rowlines="solid none solid none solid" columnspacing="0.4em 0.4em 0.8em">
+              <mtr>
+                <mtd><mi>t</mi></mtd>
+                <mtd>
+                  <msub><mo>&rArr;</mo><mi mathvariant="italic">eval</mi></msub>
+                </mtd>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow><mi>t</mi><mo>,</mo><mi mathvariant="italic">mt</mi><mo>,</mo><mi mathvariant="monospace">stop</mi></mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+              </mtr>
+              <mtr>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow><mi>w</mi><mo>,</mo><mi>e</mi><mo>,</mo><mi>k</mi></mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+                <mtd>
+                  <msub><mo>&rArr;</mo><mi mathvariant="italic">eval</mi></msub>
+                </mtd>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow><mi>k</mi><mo>,</mo>
+                      <mrow><mi>&gamma;</mi><mo>&af;</mo>
+                        <mrow><mo stretchy="false">(</mo>
+                          <mrow><mi>w</mi><mo>,</mo><mi>e</mi></mrow>
+                          <mo stretchy="false">)</mo></mrow>
+                      </mrow>
+                    </mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+              </mtr>
+              <mtr>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow>
+                      <mrow>
+                        <msub><mi>t</mi><mn>0</mn></msub>
+                        <mspace width="1ex"/>
+                        <msub><mi>t</mi><mn>1</mn></msub>
+                      </mrow>
+                      <mo>,</mo><mi>e</mi><mo>,</mo><mi>k</mi></mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+                <mtd>
+                  <msub><mo>&rArr;</mo><mi mathvariant="italic">eval</mi></msub>
+                </mtd>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow>
+                      <msub><mi>t</mi><mn>0</mn></msub>
+                      <mo>,</mo><mi>e</mi><mo>,</mo>
+                      <mrow><mi mathvariant="monospace">arg</mi><mo>&af;</mo>
+                        <mrow><mo stretchy="false">(</mo>
+                          <mrow>
+                            <msub><mi>t</mi><mn>1</mn></msub>
+                            <mo>,</mo><mi>e</mi><mo>,</mo><mi>k</mi></mrow>
+                          <mo stretchy="false">)</mo></mrow>
+                      </mrow>
+                    </mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+              </mtr>
+              <mtr>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow>
+                      <mrow><mi mathvariant="monospace">arg</mi><mo>&af;</mo>
+                        <mrow><mo stretchy="false">(</mo>
+                          <mrow>
+                            <msub><mi>t</mi><mn>1</mn></msub>
+                            <mo>,</mo><mi>e</mi><mo>,</mo><mi>k</mi></mrow>
+                          <mo stretchy="false">)</mo></mrow>
+                      </mrow>
+                      <mo>,</mo><mi>v</mi></mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+                <mtd>
+                  <msub><mo>&rArr;</mo><mi mathvariant="italic">cont</mi></msub>
+                </mtd>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow>
+                      <msub><mi>t</mi><mn>1</mn></msub>
+                      <mo>,</mo><mi>e</mi><mo>,</mo>
+                      <mrow><mi mathvariant="monospace">fun</mi><mo>&af;</mo>
+                        <mrow><mo stretchy="false">(</mo>
+                          <mrow><mi>v</mi><mo>,</mo><mi>k</mi></mrow>
+                          <mo stretchy="false">)</mo></mrow>
+                      </mrow>
+                    </mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+              </mtr>
+              <mtr>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow>
+                      <mrow><mi mathvariant="monospace">fun</mi><mo>&af;</mo>
+                        <mrow><mo stretchy="false">(</mo>
+                          <mrow>
+                            <mrow><mo stretchy="false">[</mo>
+                              <mrow><mi>x</mi><mo>,</mo><mi>t</mi><mo>,</mo><mi>e</mi></mrow>
+                              <mo stretchy="false">]</mo></mrow>
+                            <mo>,</mo><mi>k</mi></mrow>
+                          <mo stretchy="false">)</mo></mrow>
+                      </mrow>
+                      <mo>,</mo><mi>v</mi></mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+                <mtd>
+                  <msub><mo>&rArr;</mo><mi mathvariant="italic">cont</mi></msub>
+                </mtd>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow><mi>t</mi><mo>,</mo>
+                      <mrow><mi>e</mi>
+                        <mrow><mo stretchy="false">[</mo>
+                          <mrow><mi>x</mi><mo>&mapsto;</mo><mi>v</mi></mrow>
+                          <mo stretchy="false">]</mo></mrow>
+                      </mrow>
+                      <mo>,</mo><mi>k</mi></mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+              </mtr>
+              <mtr>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow><mi mathvariant="monospace">stop</mi><mo>,</mo><mi>v</mi></mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+                <mtd>
+                  <msub><mo>&rArr;</mo><mi mathvariant="italic">cont</mi></msub>
+                </mtd>
+                <mtd><mi>v</mi></mtd>
+              </mtr>
+            </mtable>
+          </math>
+        </li>
+      </ul>
+    </p>
+    <math display="block">
+      <mtable columnalign="left right center left">
+        <mtr>
+          <mtd><mtext>其中</mtext></mtd>
+          <mtd>
+            <mrow><mi>&gamma;</mi><mo>&af;</mo>
+              <mrow><mo stretchy="false">(</mo>
+                <mrow><mi>x</mi><mo>,</mo><mi>e</mi></mrow>
+                <mo stretchy="false">)</mo></mrow>
+            </mrow>
+          </mtd>
+          <mtd><mo>=</mo></mtd>
+          <mtd>
+            <mrow><mi>e</mi><mo>&af;</mo>
+              <mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow>
+            </mrow>
+          </mtd>
+        </mtr>
+        <mtr>
+          <mtd>
+            <mrow/>
+          </mtd>
+          <mtd>
+            <mrow><mi>&gamma;</mi><mo>&af;</mo>
+              <mrow><mo stretchy="false">(</mo>
+                <mrow>
+                  <mrow><mi>&lambda;</mi><mi>x</mi><mo>.</mo><mi>t</mi></mrow>
+                  <mo>,</mo><mi>e</mi></mrow>
+                <mo stretchy="false">)</mo></mrow>
+            </mrow>
+          </mtd>
+          <mtd><mo>=</mo></mtd>
+          <mtd>
+            <mrow><mo stretchy="false">[</mo>
+              <mrow><mi>x</mi><mo>,</mo><mi>t</mi><mo>,</mo><mi>e</mi></mrow>
+              <mo stretchy="false">]</mo></mrow>
+          </mtd>
+        </mtr>
+      </mtable>
+    </math>
+    <p>变量<math><mi>x</mi></math>由它的名字表示, 抽象机由两个互递归的转移函数组成. 第一个转移函数作用于由一个项, 一个环境和一个求值上下文组成的三元组. 第二个作用于由一个求值上下文和一个可表达值组成的序对. 环境在<code>fun</code>转移中扩展, 在<math><mi>&gamma;</mi></math>中查询. 空环境记作<math><mi mathvariant="italic">mt</mi></math>.</p>
+    <p>这个规约可以直接用ML编程实现:<pre><code>signature ENV
+= sig
+    type 'a env
+    val mt : 'a env
+    val lookup : 'a env * string -> 'a
+    val extend : string * 'a * 'a env -> 'a env
+  end</code></pre>环境表示为一个结构<code>Env : ENV</code>, 它包含空环境的表示<code>mt</code>, 用来取出环境中绑定到一个名字的值的操作<code>lookup</code>, 以及用一个绑定扩展环境的操作<code>Env.extend</code>.<pre><code>structure Eval0
+= struct
+    datatype expval = CLOSURE of string * term * expval Env.env
+    datatype evaluation_context = STOP
+             | ARG of term * expval Env.env * evaluation_context
+             | FUN of expval * evaluation_context
+
+    (*  eval : term * expval Env.env * evaluation_context -> expval  *)
+    fun eval (VALUE v, e, k)
+        = continue (k, eval_value (v, e))
+      | eval (COMP (APP (t0, t1)), e, k)
+        = eval (t0, e, ARG (t1, e, k))
+    and eval_value (VAR x, e)
+        = Env.lookup (e, x)
+      | eval_value (LAM (x, t), e)
+        = CLOSURE (x, t, e)
+    and continue (STOP, w)
+        = w
+      | continue (ARG (t1, e, k), w)
+        = eval (t1, e, FUN (w, k))
+      | continue (FUN (CLOSURE (x, t, e), k), w)
+        = eval (t, Env.extend (x, w, e), k)
+
+    (*  main : term -> expval  *)
+    fun main t
+        = eval (t, Env.mt, STOP)
+  end</code></pre></p>
+    <h4 id="cek-refunct">第2.2.2小节 把求值上下文再函数化为延续</h4>
+    <p>我们认出数据类型<code>evaluation_context</code>和函数<code>continue</code>是一个去函数化的表示. 相应的高阶求值器如下. 可以看出, 它采用延续传递风格.<pre><code>structure Eval1
+= struct
+    datatype expval = CLOSURE of string * term * expval Env.env
+
+    (*  eval : term * expval Env.env * (expval -> 'a) -> 'a  *)
+    fun eval (VALUE v, e, k)
+        = k (eval_value (v, e))
+      | eval (COMP (APP (t0, t1)), e, k)
+        = eval (t0,
+                e,
+                fn (CLOSURE (x, t, e'))
+                => eval (t1,
+                         e,
+                         fn w
+                         => eval (t,
+                                  Env.extend (x, w, e'),
+                                  k)))
+    and eval_value (VAR x, e)
+        = Env.lookup (e, x)
+      | eval_value (LAM (x, t), e)
+        = CLOSURE (x, t, e)
+
+    (*  main : term -> expval  *)
+    fun main t
+        = eval (t, Env.mt, fn w => w)
+  end</code></pre>{译注: 原文此处写作<code>Env.extend (x, w, e)</code>, 应为笔误: 闭包的环境是<code>e'</code>, 与<code>Eval0</code>中的<code>continue</code>一致.}</p>
+    <p>下面的命题是去函数化正确性的推论. (这里观察等价归结为类型<code>expval</code>的ML值上的结构相等.)</p>
+    <div class="proposition" id="prop-cek-refunct"><b>命题5. </b><b>[完全正确性]</b> 对任意表示一个程序的ML值<code>p : term</code>,
+      <div style="text-align: center"><code>Eval0.main p</code> &cong; <code>Eval1.main p</code></div>
+    </div>
+    <h4 id="cek-direct-style">第2.2.3小节 回到直接风格</h4>
+    <p>对下面的直接风格求值器进行CPS变换, 就得到<cite>第<a href="#cek-refunct">2.2.2</a>小节</cite>的求值器 <span>[<a href="#ref9">9</a>]</span>.<pre><code>structure Eval2
+= struct
+    datatype expval = CLOSURE of string * term * expval Env.env
+
+    (*  eval : term * expval Env.env -> expval  *)
+    fun eval (VALUE v, e)
+        = eval_value (v, e)
+      | eval (COMP (APP (t0, t1)), e)
+        = let val (CLOSURE (x, t, e')) = eval (t0, e)
+              val w = eval (t1, e)
+          in eval (t, Env.extend (x, w, e'))
+          end
+    and eval_value (VAR x, e)
+        = Env.lookup (e, x)
+      | eval_value (LAM (x, t), e)
+        = CLOSURE (x, t, e)
+
+    (*  main : term -> expval  *)
+    fun main t
+        = eval (t, Env.mt)
+  end</code></pre>{译注: 同上, 原文此处写作<code>Env.extend (x, w, e)</code>, 应为笔误.}</p>
+    <p>下面的命题是直接风格变换正确性的推论. (这里观察等价同样归结为类型<code>expval</code>的ML值上的结构相等.)</p>
+    <div class="proposition" id="prop-cek-direct-style"><b>命题6. </b><b>[完全正确性]</b> 对任意表示一个程序的ML值<code>p : term</code>,
+      <div style="text-align: center"><code>Eval1.main p</code> &cong; <code>Eval2.main p</code></div>
+    </div>
+    <h4 id="cek-functions">第2.2.4小节 从闭包到高阶函数</h4>
+    <p>我们观察到, <code>Eval2</code>中的闭包是内联了apply函数的去函数化表示. 相应的高阶求值器如下.<pre><code>structure Eval3
+= struct
+    datatype expval = CLOSURE of expval -> expval
+
+    (*  eval : term * expval Env.env -> expval  *)
+    fun eval (VALUE v, e)
+        = eval_value (v, e)
+      | eval (COMP (APP (t0, t1)), e)
+        = let val (CLOSURE f) = eval (t0, e)
+              val w = eval (t1, e)
+          in f w
+          end
+    and eval_value (VAR x, e)
+        = Env.lookup (e, x)
+      | eval_value (LAM (x, t), e)
+        = CLOSURE (fn w => eval (t, Env.extend (x, w, e)))
+
+    (*  main : term -> expval  *)
+    fun main t
+        = eval (t, Env.mt)
+  end</code></pre></p>
+    <p>下面的命题是去函数化正确性的推论.</p>
+    <div class="proposition" id="prop-cek-functions"><b>命题7. </b><b>[完全正确性]</b> 对任意表示一个程序的ML值<code>p : term</code>, 求值<code>Eval2.main p</code>得到一个值<code>CLOSURE (x, t, e)</code>, 求值<code>Eval3.main p</code>得到一个值<code>CLOSURE f</code>, 使得
+      <div style="text-align: center"><code>fn w => Eval2.eval (t, Env.extend (x, w, e))</code> &cong; <code>f</code></div>
+    </div>
+    <h4 id="cbv-evaluator">第2.2.5小节 一个高阶的组合式按值调用求值器</h4>
+    <p><code>Eval3</code>中的结果是一个组合式的高阶按值调用求值器. 这个按值调用求值器就是λ演算的典范按值调用求值器 <span>[<a href="#ref33">33</a>, <a href="#ref35">35</a>]</span>. 我们的结论是, CEK机器可以看作λ项的标准按值调用求值器经过去函数化, CPS变换和闭包转换之后的版本.</p>
+    <h3 id="krivine-cek-variants">第2.3节 Krivine的机器与CEK机器的变体</h3>
+    <p>从带名字的λ项的按名调用求值器出发, 很容易构造出Krivine抽象机针对带名字的λ项的变体. 类似地, 从带索引的λ项的按值调用求值器出发, 很容易构造出CEK机器针对带de Bruijn索引的λ项的变体. 从带de Bruijn索引且不区分值和计算的λ项的按值调用求值器出发也同样容易; 得到的抽象机与Hankin的急切机器一致 <span>[<a href="#ref20">20</a>, 第8.1.2节]</span>.</p>
+    <p>处理带de Bruijn索引的λ项的抽象机常常用如下转移来解析索引:
+      <math display="block">
+        <mtable columnalign="right center left">
+          <mtr>
+            <mtd>
+              <mrow><mo stretchy="false">&lang;</mo>
+                <mrow><mn>0</mn><mo>,</mo>
+                  <mrow><mi>v</mi><mo>::</mo><mi>e</mi></mrow>
+                  <mo>,</mo><mi>s</mi></mrow>
+                <mo stretchy="false">&rang;</mo></mrow>
+            </mtd>
+            <mtd><mo>&rArr;</mo></mtd>
+            <mtd>
+              <mrow><mi>v</mi><mo>::</mo><mi>s</mi></mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mo stretchy="false">&lang;</mo>
+                <mrow>
+                  <mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow>
+                  <mo>,</mo>
+                  <mrow><mi>v</mi><mo>::</mo><mi>e</mi></mrow>
+                  <mo>,</mo><mi>s</mi></mrow>
+                <mo stretchy="false">&rang;</mo></mrow>
+            </mtd>
+            <mtd><mo>&rArr;</mo></mtd>
+            <mtd>
+              <mrow><mo stretchy="false">&lang;</mo>
+                <mrow><mi>n</mi><mo>,</mo><mi>e</mi><mo>,</mo><mi>s</mi></mrow>
+                <mo stretchy="false">&rang;</mo></mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+      与<cite>第<a href="#cbn-evaluator">2.1.1</a>小节</cite>的求值器相比, 对应于这个机器的求值器内联了<code>List.nth</code>, 并且不是组合式的:<pre><code>fun eval (IND 0, denval :: e, s)
+    = ... denval ...
+  | eval (IND n, denval :: e, s)
+    = eval (IND (n - 1), e, s)
+  | ...</code></pre></p>
+    <h3 id="cbn-cbv-conclusion">第2.4节 结论</h3>
+    <p>我们已经证明, Krivine的抽象机和CEK抽象机分别是按名调用λ项和按值调用λ项的典范求值器的对应物. Krivine机器的推导比文献中能找到的推导简单得惊人. 就我们所知, CEK机器可以被推导出来这一点是新的. 这两个机器是同一枚硬币的两面, 这一点也是新的. 我们没有探索这种按名调用/按值调用对偶性 <span>[<a href="#ref8">8</a>]</span> 的任何其他方面.</p>
+    <p>在按值调用求值器中用替换代替环境, 或者内联一个标准的计算单子 (状态, 延续等 <span>[<a href="#ref37">37</a>]</span>), 就得到文献中已有记载的CEK机器的各种变体 <span>[<a href="#ref15">15</a>, 第8章]</span>. 例如, 在一个单子式求值器中内联状态单子, 就得到一个状态传递求值器. 相应的抽象机多一个分量来表示状态. 一般而言, 内联单子提供了一种通用的配方, 可以构造出任意多个新的抽象机. 然而, 构造一个<q>单子式抽象机</q>再内联一个单子, 似乎就没有那么直接了; 我们目前正在研究这个问题.</p>
+    <p>另一方面, 我们可以考虑带严格性标注的λ项的求值器&mdash;&mdash;这些项可以用名字或索引表示, 可以区分也可以不区分值和计算. 这样就会得到一个推广了Krivine机器和CEK机器的抽象机 <span>[<a href="#ref12">12</a>]</span>.</p>
+    <p>最后, 从更大的源语言 (带有字面量, 原始操作, 条件表达式, 块结构, 递归等) 的求值器出发, 可以直接把Krivine的机器和CEK机器扩展到这些更大的语言. 例如, <q>The essence of compiling with continuations</q> <span>[<a href="#ref18">18</a>]</span> 中的所有抽象机都是去函数化的延续传递求值器, 也就是解释器.</p>
+    <p>在本文的其余部分, 我们进一步说明求值器与抽象机之间的对应.</p>
+    <h2 id="cls">第3章 CLS抽象机</h2>
+    <p>CLS抽象机出自Hannan和Miller <span>[<a href="#ref21">21</a>]</span>. 下文中, <math><mi>t</mi></math>表示项, <math><mi>v</mi></math>表示可表达值, <math><mi>c</mi></math>表示指示 (一个项或特殊标记<math><mi mathvariant="monospace">ap</mi></math>) 的列表, <math><mi>e</mi></math>表示环境, <math><mi>l</mi></math>表示环境的栈, <math><mi>s</mi></math>表示可表达值的栈.
+      <ul>
+        <li>源语法:
+          <math display="block">
+            <mtable columnalign="right center left">
+              <mtr>
+                <mtd><mi>t</mi></mtd>
+                <mtd><mo>&Colone;</mo></mtd>
+                <mtd>
+                  <mrow><mi>n</mi><mo>|</mo>
+                    <mrow><mi>&lambda;</mi><mi>t</mi></mrow>
+                    <mo>|</mo>
+                    <mrow>
+                      <msub><mi>t</mi><mn>0</mn></msub>
+                      <mspace width="1ex"/>
+                      <msub><mi>t</mi><mn>1</mn></msub>
+                    </mrow>
+                  </mrow>
+                </mtd>
+              </mtr>
+            </mtable>
+          </math>
+        </li>
+        <li>可表达值 (闭包):
+          <math display="block">
+            <mtable columnalign="right center left">
+              <mtr>
+                <mtd><mi>v</mi></mtd>
+                <mtd><mo>&Colone;</mo></mtd>
+                <mtd>
+                  <mrow><mo stretchy="false">[</mo>
+                    <mrow><mi>t</mi><mo>,</mo><mi>e</mi></mrow>
+                    <mo stretchy="false">]</mo></mrow>
+                </mtd>
+              </mtr>
+            </mtable>
+          </math>
+        </li>
+        <li>初始转移, 转移规则, 以及最终转移:
+          <math display="block">
+            <mtable columnalign="right center left left" frame="solid" rowlines="solid none none none none solid" columnspacing="0.4em 0.4em 0.8em">
+              <mtr>
+                <mtd><mi>t</mi></mtd>
+                <mtd><mo>&rArr;</mo></mtd>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow>
+                      <mrow><mi>t</mi><mo>::</mo><mi mathvariant="italic">nil</mi></mrow>
+                      <mo>,</mo>
+                      <mrow><mi mathvariant="italic">nil</mi><mo>::</mo><mi mathvariant="italic">nil</mi></mrow>
+                      <mo>,</mo><mi mathvariant="italic">nil</mi></mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+              </mtr>
+              <mtr>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow>
+                      <mrow>
+                        <mrow><mi>&lambda;</mi><mi>t</mi></mrow>
+                        <mo>::</mo><mi>c</mi></mrow>
+                      <mo>,</mo>
+                      <mrow><mi>e</mi><mo>::</mo><mi>l</mi></mrow>
+                      <mo>,</mo><mi>s</mi></mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+                <mtd><mo>&rArr;</mo></mtd>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow><mi>c</mi><mo>,</mo><mi>l</mi><mo>,</mo>
+                      <mrow>
+                        <mrow><mo stretchy="false">[</mo>
+                          <mrow><mi>t</mi><mo>,</mo><mi>e</mi></mrow>
+                          <mo stretchy="false">]</mo></mrow>
+                        <mo>::</mo><mi>s</mi></mrow>
+                    </mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+              </mtr>
+              <mtr>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow>
+                      <mrow>
+                        <mrow><mo stretchy="false">(</mo>
+                          <mrow>
+                            <msub><mi>t</mi><mn>0</mn></msub>
+                            <mspace width="1ex"/>
+                            <msub><mi>t</mi><mn>1</mn></msub>
+                          </mrow>
+                          <mo stretchy="false">)</mo></mrow>
+                        <mo>::</mo><mi>c</mi></mrow>
+                      <mo>,</mo>
+                      <mrow><mi>e</mi><mo>::</mo><mi>l</mi></mrow>
+                      <mo>,</mo><mi>s</mi></mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+                <mtd><mo>&rArr;</mo></mtd>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow>
+                      <mrow>
+                        <msub><mi>t</mi><mn>0</mn></msub>
+                        <mo>::</mo>
+                        <msub><mi>t</mi><mn>1</mn></msub>
+                        <mo>::</mo><mi mathvariant="monospace">ap</mi><mo>::</mo><mi>c</mi></mrow>
+                      <mo>,</mo>
+                      <mrow><mi>e</mi><mo>::</mo><mi>e</mi><mo>::</mo><mi>l</mi></mrow>
+                      <mo>,</mo><mi>s</mi></mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+              </mtr>
+              <mtr>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow>
+                      <mrow><mn>0</mn><mo>::</mo><mi>c</mi></mrow>
+                      <mo>,</mo>
+                      <mrow>
+                        <mrow><mo stretchy="false">(</mo>
+                          <mrow><mi>v</mi><mo>::</mo><mi>e</mi></mrow>
+                          <mo stretchy="false">)</mo></mrow>
+                        <mo>::</mo><mi>l</mi></mrow>
+                      <mo>,</mo><mi>s</mi></mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+                <mtd><mo>&rArr;</mo></mtd>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow><mi>c</mi><mo>,</mo><mi>l</mi><mo>,</mo>
+                      <mrow><mi>v</mi><mo>::</mo><mi>s</mi></mrow>
+                    </mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+              </mtr>
+              <mtr>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow>
+                      <mrow>
+                        <mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow>
+                        <mo>::</mo><mi>c</mi></mrow>
+                      <mo>,</mo>
+                      <mrow>
+                        <mrow><mo stretchy="false">(</mo>
+                          <mrow><mi>v</mi><mo>::</mo><mi>e</mi></mrow>
+                          <mo stretchy="false">)</mo></mrow>
+                        <mo>::</mo><mi>l</mi></mrow>
+                      <mo>,</mo><mi>s</mi></mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+                <mtd><mo>&rArr;</mo></mtd>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow>
+                      <mrow><mi>n</mi><mo>::</mo><mi>c</mi></mrow>
+                      <mo>,</mo>
+                      <mrow><mi>e</mi><mo>::</mo><mi>l</mi></mrow>
+                      <mo>,</mo><mi>s</mi></mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+              </mtr>
+              <mtr>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow>
+                      <mrow><mi mathvariant="monospace">ap</mi><mo>::</mo><mi>c</mi></mrow>
+                      <mo>,</mo><mi>l</mi><mo>,</mo>
+                      <mrow><mi>v</mi><mo>::</mo>
+                        <mrow><mo stretchy="false">[</mo>
+                          <mrow><mi>t</mi><mo>,</mo><mi>e</mi></mrow>
+                          <mo stretchy="false">]</mo></mrow>
+                        <mo>::</mo><mi>s</mi></mrow>
+                    </mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+                <mtd><mo>&rArr;</mo></mtd>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow>
+                      <mrow><mi>t</mi><mo>::</mo><mi>c</mi></mrow>
+                      <mo>,</mo>
+                      <mrow>
+                        <mrow><mo stretchy="false">(</mo>
+                          <mrow><mi>v</mi><mo>::</mo><mi>e</mi></mrow>
+                          <mo stretchy="false">)</mo></mrow>
+                        <mo>::</mo><mi>l</mi></mrow>
+                      <mo>,</mo><mi>s</mi></mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+              </mtr>
+              <mtr>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow><mi mathvariant="italic">nil</mi><mo>,</mo><mi mathvariant="italic">nil</mi><mo>,</mo>
+                      <mrow><mi>v</mi><mo>::</mo><mi>s</mi></mrow>
+                    </mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+                <mtd><mo>&rArr;</mo></mtd>
+                <mtd><mi>v</mi></mtd>
+              </mtr>
+            </mtable>
+          </math>
+        </li>
+      </ul>
+      变量<math><mi>n</mi></math>由它的de Bruijn索引表示, 抽象机作用于由一个指示列表, 一个环境的栈和一个可表达值的栈组成的三元组.</p>
+    <h3 id="cls-machine">第3.1节 CLS机器</h3>
+    <p>Hannan和Miller的规约可以直接用ML编程实现:<pre><code>datatype term = IND of int    (* de Bruijn index *)
+              | ABS of term
+              | APP of term * term</code></pre>程序是闭项.<pre><code>structure Eval0
+= struct
+    datatype directive = TERM of term
+                       | AP
+    datatype env = ENV of expval list
+      and expval = CLOSURE of term * env
+
+    (*  run : directive list * env list * expval list -> expval  *)
+    fun run (nil, nil, v :: s)
+        = v
+      | run ((TERM (IND 0)) :: c, (ENV (v :: e)) :: l, s)
+        = run (c, l, v :: s)
+      | run ((TERM (IND n)) :: c, (ENV (v :: e)) :: l, s)
+        = run ((TERM (IND (n - 1))) :: c, (ENV e) :: l, s)
+      | run ((TERM (ABS t)) :: c, e :: l, s)
+        = run (c, l, (CLOSURE (t, e)) :: s)
+      | run ((TERM (APP (t0, t1))) :: c, e :: l, s)
+        = run ((TERM t0) :: (TERM t1) :: AP :: c, e :: e :: l, s)
+      | run (AP :: c, l, v :: (CLOSURE (t, ENV e)) :: s)
+        = run ((TERM t) :: c, (ENV (v :: e)) :: l, s)
+
+    (*  main : term -> expval  *)
+    fun main t
+        = run ((TERM t) :: nil, (ENV nil) :: nil, nil)
+  end</code></pre></p>
+    <h3 id="cls-disentangled">第3.2节 CLS机器的解耦定义</h3>
+    <p>在<cite>第<a href="#cls-machine">3.1</a>节</cite>的定义中, 所有可能的转移都交织在一个递归函数<code>run</code>中. 我们换一种做法, 把<code>run</code>分解为若干互递归的函数, 每个函数只有一个归纳变量.</p>
+    <p>在这个解耦的定义中,
+      <ul>
+        <li><code>run_c</code>解释控制指示的列表, 也就是说, 它规定当列表为空, 以一个项开头, 或者以一个应用指示开头时, 分别采取哪个转移. 如果列表为空, 计算终止. 如果列表以一个项开头, 就调用<code>run_t</code>, 并把这个项缓存在第一个参数中. 如果列表以一个应用指示开头, 就调用<code>run_a</code>.</li>
+        <li><code>run_t</code>解释控制指示列表中最上面的项.</li>
+        <li><code>run_a</code>解释当前栈中最上面的值.</li>
+      </ul>
+    </p>
+    <p>解耦的定义如下:<pre><code>structure Eval1
+= struct
+    datatype directive = TERM of term
+                       | AP
+    datatype env = ENV of expval list
+      and expval = CLOSURE of term * env
+
+    (*  run_c : directive list * env list * expval list -> expval  *)
+    fun run_c (nil, nil, v :: s)
+        = v
+      | run_c ((TERM t) :: c, l, s)
+        = run_t (t, c, l, s)
+      | run_c (AP :: c, l, s)
+        = run_a (c, l, s)
+    and run_t (IND 0, c, (ENV (v :: e)) :: l, s)
+        = run_c (c, l, v :: s)
+      | run_t (IND n, c, (ENV (v :: e)) :: l, s)
+        = run_t (IND (n - 1), c, (ENV e) :: l, s)
+      | run_t (ABS t, c, e :: l, s)
+        = run_c (c, l, (CLOSURE (t, e)) :: s)
+      | run_t (APP (t0, t1), c, e :: l, s)
+        = run_t (t0, (TERM t1) :: AP :: c, e :: e :: l, s)
+    and run_a (c, l, v :: (CLOSURE (t, ENV e)) :: s)
+        = run_t (t, c, (ENV (v :: e)) :: l, s)
+
+    (*  main : term -> expval  *)
+    fun main t
+        = run_t (t, nil, (ENV nil) :: nil, nil)
+  end</code></pre></p>
+    <div class="proposition" id="prop-cls-disentangled"><b>命题8. </b><b>[完全正确性]</b> 对任意表示一个程序的ML值<code>p : term</code>,
+      <div style="text-align: center"><code>Eval0.main p</code> &cong; <code>Eval1.main p</code></div>
+    </div>
+    <div class="proof"><b>证明.</b> 由fold-unfold <span>[<a href="#ref4">4</a>]</span>. 不变量如下. 对任意ML值<code>t : term</code>, <code>e : expval list</code>和<code>s : expval list</code>,
+      <table style="margin: auto">
+        <tr>
+          <td rowspan="3"><math><mo stretchy="true" minsize="4.2em">{</mo></math></td>
+          <td align="right"><code>Eval1.run_c (c, l, s)</code></td>
+          <td>&cong;</td>
+          <td><code>Eval0.run (c, l, s)</code></td>
+        </tr>
+        <tr>
+          <td align="right"><code>Eval1.run_t (t, c, l, s)</code></td>
+          <td>&cong;</td>
+          <td><code>Eval0.run ((TERM t) :: c, l, s)</code></td>
+        </tr>
+        <tr>
+          <td align="right"><code>Eval1.run_a (c, l, s)</code></td>
+          <td>&cong;</td>
+          <td><code>Eval0.run (AP :: c, l, s)</code></td>
+        </tr>
+      </table>
+      <div class="qed"><math><mo>&EmptySmallSquare;</mo></math></div>
+    </div>
+    <h3 id="cls-evaluator">第3.3节 对应于CLS机器的求值器</h3>
+    <p>在<cite>第<a href="#cls-disentangled">3.2</a>节</cite>的解耦定义中, 构造控制指示列表的方式有三种 (nil, 把一个项cons上去, 以及把一个应用指示cons上去). 我们可以把这些构造规定为一个数据类型, 而不是一个列表. 这样一个数据类型连同<code>run_c</code>一起, 处在去函数化的像中 (<code>run_c</code>就是这个数据类型的apply函数). 相应的高阶求值器采用延续传递风格. 把它变换回直接风格, 就得到如下求值器:<pre><code>structure Eval3
+= struct
+    datatype env = ENV of expval list
+      and expval = CLOSURE of term * env
+
+    (*  run_t : term * env list * expval list -> env list * expval list  *)
+    fun run_t (IND 0, (ENV (v :: e)) :: l, s)
+        = (l, v :: s)
+      | run_t (IND n, (ENV (v :: e)) :: l, s)
+        = run_t (IND (n - 1), (ENV e) :: l, s)
+      | run_t (ABS t, e :: l, s)
+        = (l, (CLOSURE (t, e)) :: s)
+      | run_t (APP (t0, t1), e :: l, s)
+        = let val (l, s) = run_t (t0, e :: e :: l, s)
+              val (l, s) = run_t (t1, l, s)
+          in run_a (l, s)
+          end
+    and run_a (l, v :: (CLOSURE (t, ENV e)) :: s)
+        = run_t (t, (ENV (v :: e)) :: l, s)
+
+    (*  main : term -> expval  *)
+    fun main t
+        = let val (nil, v :: s) = run_t (t, (ENV nil) :: nil, nil)
+          in v
+          end
+  end</code></pre></p>
+    <p>下面的命题是去函数化和CPS变换正确性的推论. (这里观察等价归结为类型<code>expval</code>的ML值上的结构相等.)</p>
+    <div class="proposition" id="prop-cls-evaluator"><b>命题9. </b><b>[完全正确性]</b> 对任意表示一个程序的ML值<code>p : term</code>,
+      <div style="text-align: center"><code>Eval1.main p</code> &cong; <code>Eval3.main p</code></div>
+    </div>
+    <p>和<cite>第<a href="#cbn-cbv">2</a>章</cite>一样, 把闭包再函数化为高阶函数, 并把de Bruijn索引的解析分解到一个辅助的查找函数中, 就可以使这个求值器成为组合式的.</p>
+    <p>我们的结论是, CLS机器所体现的求值模型是一个按值调用解释器, 它贯穿传递一个环境的栈和一个中间结果的栈, 采用调用者保存策略 (应用的含义中环境在栈上的复制即为明证), 并从左到右地求值子项. 特别地, 一个项的含义是环境的栈和中间结果的栈上的一个部分自函数.</p>
+    <h2 id="secd">第4章 SECD抽象机</h2>
+    <p>SECD抽象机出自Landin <span>[<a href="#ref25">25</a>]</span>. 下文中, <math><mi>t</mi></math>表示项, <math><mi>v</mi></math>表示可表达值, <math><mi>c</mi></math>表示指示 (一个项或特殊标记<math><mi mathvariant="monospace">ap</mi></math>) 的列表, <math><mi>e</mi></math>表示环境, <math><mi>s</mi></math>表示可表达值的栈, <math><mi>d</mi></math>表示转储 (由一个栈, 一个环境和一个指示列表组成的三元组的列表).
+      <ul>
+        <li>源语法:
+          <math display="block">
+            <mtable columnalign="right center left">
+              <mtr>
+                <mtd><mi>t</mi></mtd>
+                <mtd><mo>&Colone;</mo></mtd>
+                <mtd>
+                  <mrow><mi>x</mi><mo>|</mo>
+                    <mrow><mi>&lambda;</mi><mi>x</mi><mo>.</mo><mi>t</mi></mrow>
+                    <mo>|</mo>
+                    <mrow>
+                      <msub><mi>t</mi><mn>0</mn></msub>
+                      <mspace width="1ex"/>
+                      <msub><mi>t</mi><mn>1</mn></msub>
+                    </mrow>
+                  </mrow>
+                </mtd>
+              </mtr>
+            </mtable>
+          </math>
+        </li>
+        <li>可表达值 (闭包):
+          <math display="block">
+            <mtable columnalign="right center left">
+              <mtr>
+                <mtd><mi>v</mi></mtd>
+                <mtd><mo>&Colone;</mo></mtd>
+                <mtd>
+                  <mrow><mo stretchy="false">[</mo>
+                    <mrow><mi>x</mi><mo>,</mo><mi>t</mi><mo>,</mo><mi>e</mi></mrow>
+                    <mo stretchy="false">]</mo></mrow>
+                </mtd>
+              </mtr>
+            </mtable>
+          </math>
+        </li>
+        <li>初始转移, 转移规则, 以及最终转移:
+          <math display="block">
+            <mtable columnalign="right center left left" frame="solid" rowlines="solid none none none none solid" columnspacing="0.4em 0.4em 0.8em">
+              <mtr>
+                <mtd><mi>t</mi></mtd>
+                <mtd><mo>&rArr;</mo></mtd>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow><mi mathvariant="italic">nil</mi><mo>,</mo><mi mathvariant="italic">mt</mi><mo>,</mo>
+                      <mrow><mi>t</mi><mo>::</mo><mi mathvariant="italic">nil</mi></mrow>
+                      <mo>,</mo><mi mathvariant="italic">nil</mi></mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+              </mtr>
+              <mtr>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow><mi>s</mi><mo>,</mo><mi>e</mi><mo>,</mo>
+                      <mrow><mi>x</mi><mo>::</mo><mi>c</mi></mrow>
+                      <mo>,</mo><mi>d</mi></mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+                <mtd><mo>&rArr;</mo></mtd>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow>
+                      <mrow>
+                        <mrow><mi>e</mi><mo>&af;</mo>
+                          <mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow>
+                        </mrow>
+                        <mo>::</mo><mi>s</mi></mrow>
+                      <mo>,</mo><mi>e</mi><mo>,</mo><mi>c</mi><mo>,</mo><mi>d</mi></mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+              </mtr>
+              <mtr>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow><mi>s</mi><mo>,</mo><mi>e</mi><mo>,</mo>
+                      <mrow>
+                        <mrow><mo stretchy="false">(</mo>
+                          <mrow><mi>&lambda;</mi><mi>x</mi><mo>.</mo><mi>t</mi></mrow>
+                          <mo stretchy="false">)</mo></mrow>
+                        <mo>::</mo><mi>c</mi></mrow>
+                      <mo>,</mo><mi>d</mi></mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+                <mtd><mo>&rArr;</mo></mtd>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow>
+                      <mrow>
+                        <mrow><mo stretchy="false">[</mo>
+                          <mrow><mi>x</mi><mo>,</mo><mi>t</mi><mo>,</mo><mi>e</mi></mrow>
+                          <mo stretchy="false">]</mo></mrow>
+                        <mo>::</mo><mi>s</mi></mrow>
+                      <mo>,</mo><mi>e</mi><mo>,</mo><mi>c</mi><mo>,</mo><mi>d</mi></mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+              </mtr>
+              <mtr>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow><mi>s</mi><mo>,</mo><mi>e</mi><mo>,</mo>
+                      <mrow>
+                        <mrow><mo stretchy="false">(</mo>
+                          <mrow>
+                            <msub><mi>t</mi><mn>0</mn></msub>
+                            <mspace width="1ex"/>
+                            <msub><mi>t</mi><mn>1</mn></msub>
+                          </mrow>
+                          <mo stretchy="false">)</mo></mrow>
+                        <mo>::</mo><mi>c</mi></mrow>
+                      <mo>,</mo><mi>d</mi></mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+                <mtd><mo>&rArr;</mo></mtd>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow><mi>s</mi><mo>,</mo><mi>e</mi><mo>,</mo>
+                      <mrow>
+                        <msub><mi>t</mi><mn>1</mn></msub>
+                        <mo>::</mo>
+                        <msub><mi>t</mi><mn>0</mn></msub>
+                        <mo>::</mo><mi mathvariant="monospace">ap</mi><mo>::</mo><mi>c</mi></mrow>
+                      <mo>,</mo><mi>d</mi></mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+              </mtr>
+              <mtr>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow>
+                      <mrow>
+                        <mrow><mo stretchy="false">[</mo>
+                          <mrow><mi>x</mi><mo>,</mo><mi>t</mi><mo>,</mo>
+                            <msup><mi>e</mi><mo>&prime;</mo></msup>
+                          </mrow>
+                          <mo stretchy="false">]</mo></mrow>
+                        <mo>::</mo><mi>v</mi><mo>::</mo><mi>s</mi></mrow>
+                      <mo>,</mo><mi>e</mi><mo>,</mo>
+                      <mrow><mi mathvariant="monospace">ap</mi><mo>::</mo><mi>c</mi></mrow>
+                      <mo>,</mo><mi>d</mi></mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+                <mtd><mo>&rArr;</mo></mtd>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow><mi mathvariant="italic">nil</mi><mo>,</mo>
+                      <mrow>
+                        <msup><mi>e</mi><mo>&prime;</mo></msup>
+                        <mrow><mo stretchy="false">[</mo>
+                          <mrow><mi>x</mi><mo>&mapsto;</mo><mi>v</mi></mrow>
+                          <mo stretchy="false">]</mo></mrow>
+                      </mrow>
+                      <mo>,</mo>
+                      <mrow><mi>t</mi><mo>::</mo><mi mathvariant="italic">nil</mi></mrow>
+                      <mo>,</mo>
+                      <mrow>
+                        <mrow><mo stretchy="false">(</mo>
+                          <mrow><mi>s</mi><mo>,</mo><mi>e</mi><mo>,</mo><mi>c</mi></mrow>
+                          <mo stretchy="false">)</mo></mrow>
+                        <mo>::</mo><mi>d</mi></mrow>
+                    </mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+              </mtr>
+              <mtr>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow>
+                      <mrow><mi>v</mi><mo>::</mo><mi>s</mi></mrow>
+                      <mo>,</mo><mi>e</mi><mo>,</mo><mi mathvariant="italic">nil</mi><mo>,</mo>
+                      <mrow>
+                        <mrow><mo stretchy="false">(</mo>
+                          <mrow>
+                            <msup><mi>s</mi><mo>&prime;</mo></msup>
+                            <mo>,</mo>
+                            <msup><mi>e</mi><mo>&prime;</mo></msup>
+                            <mo>,</mo>
+                            <msup><mi>c</mi><mo>&prime;</mo></msup>
+                          </mrow>
+                          <mo stretchy="false">)</mo></mrow>
+                        <mo>::</mo><mi>d</mi></mrow>
+                    </mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+                <mtd><mo>&rArr;</mo></mtd>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow>
+                      <mrow><mi>v</mi><mo>::</mo>
+                        <msup><mi>s</mi><mo>&prime;</mo></msup>
+                      </mrow>
+                      <mo>,</mo>
+                      <msup><mi>e</mi><mo>&prime;</mo></msup>
+                      <mo>,</mo>
+                      <msup><mi>c</mi><mo>&prime;</mo></msup>
+                      <mo>,</mo><mi>d</mi></mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+              </mtr>
+              <mtr>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow>
+                      <mrow><mi>v</mi><mo>::</mo><mi>s</mi></mrow>
+                      <mo>,</mo><mi>e</mi><mo>,</mo><mi mathvariant="italic">nil</mi><mo>,</mo><mi mathvariant="italic">nil</mi></mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+                <mtd><mo>&rArr;</mo></mtd>
+                <mtd><mi>v</mi></mtd>
+              </mtr>
+            </mtable>
+          </math>
+        </li>
+      </ul>
+      {译注: 原文倒数第二条转移规则的左边写作<math><mrow><mo stretchy="false">(</mo><mrow><msup><mi>s</mi><mo>&prime;</mo></msup><mo>,</mo><msup><mi>e</mi><mo>&prime;</mo></msup><mo>,</mo><msup><mi>d</mi><mo>&prime;</mo></msup></mrow><mo stretchy="false">)</mo></mrow></math>, 应为笔误.} 变量<math><mi>x</mi></math>由它的名字表示, 抽象机作用于由一个可表达值的栈, 一个环境, 一个指示列表和一个转储组成的四元组. 环境在第一条转移规则中查询, 在第四条中扩展. 空环境记作<math><mi mathvariant="italic">mt</mi></math>.</p>
+    <h3 id="secd-machine">第4.1节 SECD机器</h3>
+    <p>Landin的规约可以直接用ML编程实现. 程序是闭项. 环境同<cite>第<a href="#cek-cbv">2.2</a>节</cite>.<pre><code>datatype term = VAR of string    (* name *)
+              | LAM of string * term
+              | APP of term * term
+
+structure Eval0
+= struct
+    datatype directive = TERM of term
+                       | AP
+
+    datatype value = CLOSURE of string * term * value Env.env
+
+    fun run (v :: nil, e', nil, nil)
+        = v
+      | run (s, e, (TERM (VAR x)) :: c, d)
+        = run ((Env.lookup (e, x)) :: s, e, c, d)
+      | run (s, e, (TERM (LAM (x, t))) :: c, d)
+        = run ((CLOSURE (x, t, e)) :: s, e, c, d)
+      | run (s, e, (TERM (APP (t0, t1))) :: c, d)
+        = run (s, e, (TERM t1) :: (TERM t0) :: AP :: c, d)
+      | run ((CLOSURE (x, t, e')) :: v :: s, e, AP :: c, d)
+        = run (nil, Env.extend (x, v, e'), (TERM t) :: nil, (s, e, c) :: d)
+      | run (v :: nil, e', nil, (s, e, c) :: d)
+        = run (v :: s, e, c, d)
+
+    (*  main : term -> value  *)
+    fun main t
+        = run (nil, Env.mt, (TERM t) :: nil, nil)
+  end</code></pre></p>
+    <h3 id="secd-disentangled">第4.2节 SECD机器的解耦定义</h3>
+    <p>和CLS机器一样, 在<cite>第<a href="#secd-machine">4.1</a>节</cite>的定义中, 所有可能的转移都交织在一个递归函数<code>run</code>中. 我们可以换一种做法, 把<code>run</code>分解为若干互递归的函数, 每个函数只有一个归纳变量. 这些互递归的函数处于去函数化的形式: 处理转储的那个函数是表示转储的数据类型 (栈, 环境和指示列表的列表) 的apply函数, 而处理控制的那个函数是表示控制的数据类型 (指示列表) 的apply函数. 相应的高阶求值器采用延续传递风格, 带有两个嵌套的延续和一个控制定界符 <span>[<a href="#ref11">11</a>, <a href="#ref17">17</a>]</span>. 在求值λ抽象的体时, 这个定界符重置控制延续. (更多细节见一份技术报告 <span>[<a href="#ref10">10</a>]</span>.)</p>
+    <h3 id="secd-evaluator">第4.3节 对应于SECD机器的求值器</h3>
+    <p><cite>第<a href="#secd-disentangled">4.2</a>节</cite>中的求值器的直接风格版本如下:<pre><code>structure Eval4
+= struct
+    datatype value = CLOSURE of string * term * value Env.env
+
+    (*  eval : term * value list * value Env.env  *)
+    (*             -> value list * value Env.env  *)
+    fun eval (VAR x, s, e)
+        = ((Env.lookup (e, x)) :: s, e)
+      | eval (LAM (x, t), s, e)
+        = ((CLOSURE (x, t, e)) :: s, e)
+      | eval (APP (t0, t1), s, e)
+        = let val (s, e) = eval (t1, s, e)
+              val (s, e) = eval (t0, s, e)
+          in apply (s, e)
+          end
+    and apply ((CLOSURE (x, t, e')) :: v :: s, e)
+        = let val (v :: nil, _)
+                  = reset (fn ()
+                           => eval (t, nil, Env.extend (x, v, e')))
+          in (v :: s, e)
+          end
+
+    (*  main : term -> value  *)
+    fun main t
+        = let val (v :: nil, _)
+                  = reset (fn ()
+                           => eval (t, nil, Env.mt))
+          in v
+          end
+  end</code></pre>{译注: 原文此处写作<code>Env.lookup (x, e)</code>, 应为笔误, 参数的顺序应与签名<code>ENV</code>以及<code>Eval0</code>一致.}</p>
+    <p>下面的命题是去函数化和CPS变换正确性的推论. (这里观察等价归结为类型<code>value</code>的ML值上的结构相等.)</p>
+    <div class="proposition" id="prop-secd-evaluator"><b>命题10. </b><b>[完全正确性]</b> 对任意表示一个程序的ML值<code>p : term</code>,
+      <div style="text-align: center"><code>Eval0.main p</code> &cong; <code>Eval4.main p</code></div>
+    </div>
+    <p>和<cite>第<a href="#cbn-cbv">2</a>章</cite>与<cite>第<a href="#cls">3</a>章</cite>一样, 把闭包再函数化为高阶函数, 就可以使这个求值器成为组合式的.</p>
+    <p>我们的结论是, SECD机器所体现的求值模型是一个按值调用解释器, 它贯穿传递一个中间结果的栈和一个环境, 采用被调用者保存策略 (应用的含义中环境的动态传递即为明证), 从右到左地求值子项, 并带有一个控制定界符. 特别地, 一个项的含义是中间结果的栈和环境上的一个部分自函数. 此外, 这个求值器显然实现了Hardin, Maranget和Pagano的L策略, 即从右到左的按值调用, 而我们不必去<q>猜</q>它的推理规则 <span>[<a href="#ref22">22</a>, 第4节]</span>.</p>
+    <p>SECD机器的指称内容让人们以新的眼光看待它. 例如, 它把控制寄存器和转储寄存器分开, 这可以用求值器中的控制定界符来解释. 去掉这个控制定界符, 就得到一个只有单个控制栈分量的抽象机&mdash;&mdash;这不是靠对机器本身的巧妙改动, 而是靠对相应求值器的直接简化.</p>
+    <h2 id="cls-secd-variants">第5章 CLS机器与SECD机器的变体</h2>
+    <p>从带名字的λ项的求值器出发, 可以直接构造出CLS机器针对带名字的λ项的变体. 类似地, 从带索引的λ项的求值器出发, 可以直接构造出SECD机器针对带de Bruijn索引的λ项的变体. 同样, 从按名调用求值器出发, 可以简单地构造出CLS机器和SECD机器的按名调用版本. 通过扩展相应的求值器, 还可以简单地构造出SECD机器的一个真正尾递归的版本, 以及把CLS机器和SECD机器扩展到更大的源语言.</p>
+    <h2 id="cam">第6章 Categorical Abstract Machine</h2>
+    <p>抽象机和虚拟机的区别是什么? 在一篇姊妹篇 <span>[<a href="#ref1">1</a>]</span> 中, 我们提议基于指令集的概念来区分它们: 虚拟机有指令集, 而抽象机没有. 抽象机直接作用于λ项, 而虚拟机作用于λ项的一种编译后的表示, 这种表示是用指令集表达的.</p>
+    <p>例如, Categorical Abstract Machine <span>[<a href="#ref5">5</a>]</span> 有一个指令集&mdash;&mdash;范畴组合子&mdash;&mdash;因此 (尽管它叫这个名字) 它是虚拟机, 而不是抽象机. 相反, Krivine的机器, CEK机器, CLS机器和SECD机器都是抽象机, 而不是虚拟机, 因为它们直接作用于λ项. 在本章中, 我们给出对应于Categorical Abstract Machine (CAM) 的抽象机. 我们从CAM所体现的求值模型出发, 它是在姊妹篇中得到的.</p>
+    <h3 id="cam-evaluator">第6.1节 对应于CAM的求值器</h3>
+    <p>CAM所体现的求值模型是一个解释器, 它贯穿传递一个栈, 栈顶元素缓存在一个寄存器中; 它把环境表示为可表达值 (即像列表那样链接起来的嵌套序对), 采用调用者保存策略 (下面应用的含义中寄存器在栈上的复制即为明证), 并从左到右地求值子项. 特别地, 一个项的含义是寄存器和栈上的一个部分自函数. 这个求值器如下:<pre><code>datatype term = IND of int    (* de Bruijn index *)
+              | ABS of term
+              | APP of term * term
+              | NIL
+              | CONS of term * term
+              | CAR of term
+              | CDR of term</code></pre>程序是闭项.<pre><code>structure Eval0
+= struct
+    datatype expval = NULL
+                    | PAIR of expval * expval
+                    | CLOSURE of expval * (expval * expval list ->
+                                           expval * expval list)
+
+    (*  access : int * expval * 'a -> expval * 'a  *)
+    fun access (0, PAIR (v1, v2), s)
+        = (v2, s)
+      | access (n, PAIR (v1, v2), s)
+        = access (n - 1, v1, s)
+
+    (*  eval : term * expval * expval list -> expval * expval list  *)
+    fun eval (IND n, v, s)
+        = access (n, v, s)
+      | eval (ABS t, v, s)
+        = (CLOSURE (v, fn (v, s) => eval (t, v, s)), s)
+      | eval (APP (t0, t1), v, s)
+        = let val (v, v' :: s) = eval (t0, v, v :: s)
+              val (v', (CLOSURE (v, f)) :: s) = eval (t1, v', v :: s)
+          in f (PAIR (v, v'), s)
+          end
+      | eval (NIL, v, s)
+        = (NULL, s)
+      | eval (CONS (t1, t2), v, s)
+        = let val (v, v' :: s) = eval (t1, v, v :: s)
+              val (v, v' :: s) = eval (t2, v', v :: s)
+          in (PAIR (v', v), s)
+          end
+      | eval (CAR t, v, s)
+        = let val (PAIR (v1, v2), s) = eval (t, v, s)
+          in (v1, s)
+          end
+      | eval (CDR t, v, s)
+        = let val (PAIR (v1, v2), s) = eval (t, v, s)
+          in (v2, s)
+          end
+
+    (*  main : term -> expval  *)
+    fun main t
+        = let val (v, nil) = eval (t, NULL, nil)
+          in v
+          end
+  end</code></pre>这个求值器显然实现了Hardin, Maranget和Pagano的X策略 <span>[<a href="#ref22">22</a>, 第6节]</span>.</p>
+    <h3 id="cam-machine">第6.2节 对应于CAM的抽象机</h3>
+    <p>和<cite>第<a href="#cbn-cbv">2</a>章</cite>, <cite>第<a href="#cls">3</a>章</cite>与<cite>第<a href="#secd">4</a>章</cite>一样, 我们可以对<cite>第<a href="#cam-evaluator">6.1</a>节</cite>的求值器进行闭包转换 (对它的可表达值去函数化), 把它变换为延续传递风格, 再对它的延续去函数化. 得到的抽象机如下, 其中<math><mi>t</mi></math>表示项, <math><mi>v</mi></math>表示可表达值, <math><mi>k</mi></math>表示求值上下文, <math><mi>s</mi></math>表示可表达值的栈.
+      <ul>
+        <li>源语法:
+          <math display="block">
+            <mtable columnalign="right center left">
+              <mtr>
+                <mtd><mi>t</mi></mtd>
+                <mtd><mo>&Colone;</mo></mtd>
+                <mtd>
+                  <mrow><mi>n</mi><mo>|</mo>
+                    <mrow><mi>&lambda;</mi><mi>t</mi></mrow>
+                    <mo>|</mo>
+                    <mrow>
+                      <msub><mi>t</mi><mn>0</mn></msub>
+                      <mspace width="1ex"/>
+                      <msub><mi>t</mi><mn>1</mn></msub>
+                    </mrow>
+                    <mo>|</mo><mi mathvariant="monospace">nil</mi><mo>|</mo>
+                    <mrow><mo stretchy="false">(</mo>
+                      <mrow><mi mathvariant="monospace">cons</mi><mspace width="1ex"/>
+                        <msub><mi>t</mi><mn>1</mn></msub>
+                        <mspace width="1ex"/>
+                        <msub><mi>t</mi><mn>2</mn></msub>
+                      </mrow>
+                      <mo stretchy="false">)</mo></mrow>
+                    <mo>|</mo>
+                    <mrow><mo stretchy="false">(</mo>
+                      <mrow><mi mathvariant="monospace">car</mi><mspace width="1ex"/><mi>t</mi></mrow>
+                      <mo stretchy="false">)</mo></mrow>
+                    <mo>|</mo>
+                    <mrow><mo stretchy="false">(</mo>
+                      <mrow><mi mathvariant="monospace">cdr</mi><mspace width="1ex"/><mi>t</mi></mrow>
+                      <mo stretchy="false">)</mo></mrow>
+                  </mrow>
+                </mtd>
+              </mtr>
+            </mtable>
+          </math>
+        </li>
+        <li>可表达值 (单位值, 序对和闭包) 和求值上下文:
+          <math display="block">
+            <mtable columnalign="right center left">
+              <mtr>
+                <mtd><mi>v</mi></mtd>
+                <mtd><mo>&Colone;</mo></mtd>
+                <mtd>
+                  <mrow><mi mathvariant="monospace">null</mi><mo>|</mo>
+                    <mrow><mo stretchy="false">(</mo>
+                      <mrow>
+                        <msub><mi>v</mi><mn>1</mn></msub>
+                        <mo>,</mo>
+                        <msub><mi>v</mi><mn>2</mn></msub>
+                      </mrow>
+                      <mo stretchy="false">)</mo></mrow>
+                    <mo>|</mo>
+                    <mrow><mo stretchy="false">[</mo>
+                      <mrow><mi>v</mi><mo>,</mo><mi>t</mi></mrow>
+                      <mo stretchy="false">]</mo></mrow>
+                  </mrow>
+                </mtd>
+              </mtr>
+              <mtr>
+                <mtd><mi>k</mi></mtd>
+                <mtd><mo>&Colone;</mo></mtd>
+                <mtd>
+                  <mrow>
+                    <mrow><mi mathvariant="monospace">CONT0</mi><mo>|</mo>
+                      <mrow><mi mathvariant="monospace">CONT1</mi><mo>&af;</mo>
+                        <mrow><mo stretchy="false">(</mo>
+                          <mrow><mi>t</mi><mo>,</mo><mi>k</mi></mrow>
+                          <mo stretchy="false">)</mo></mrow>
+                      </mrow>
+                      <mo>|</mo>
+                      <mrow><mi mathvariant="monospace">CONT2</mi><mo>&af;</mo>
+                        <mrow><mo stretchy="false">(</mo><mi>k</mi><mo stretchy="false">)</mo></mrow>
+                      </mrow>
+                      <mo>|</mo>
+                      <mrow><mi mathvariant="monospace">CONT3</mi><mo>&af;</mo>
+                        <mrow><mo stretchy="false">(</mo>
+                          <mrow><mi>t</mi><mo>,</mo><mi>k</mi></mrow>
+                          <mo stretchy="false">)</mo></mrow>
+                      </mrow>
+                    </mrow>
+                    <mo>|</mo></mrow>
+                </mtd>
+              </mtr>
+              <mtr>
+                <mtd>
+                  <mrow/>
+                </mtd>
+                <mtd>
+                  <mrow/>
+                </mtd>
+                <mtd>
+                  <mrow>
+                    <mrow><mi mathvariant="monospace">CONT4</mi><mo>&af;</mo>
+                      <mrow><mo stretchy="false">(</mo><mi>k</mi><mo stretchy="false">)</mo></mrow>
+                    </mrow>
+                    <mo>|</mo>
+                    <mrow><mi mathvariant="monospace">CONT5</mi><mo>&af;</mo>
+                      <mrow><mo stretchy="false">(</mo><mi>k</mi><mo stretchy="false">)</mo></mrow>
+                    </mrow>
+                    <mo>|</mo>
+                    <mrow><mi mathvariant="monospace">CONT6</mi><mo>&af;</mo>
+                      <mrow><mo stretchy="false">(</mo><mi>k</mi><mo stretchy="false">)</mo></mrow>
+                    </mrow>
+                  </mrow>
+                </mtd>
+              </mtr>
+            </mtable>
+          </math>
+        </li>
+        <li>初始转移, 转移规则 (两种), 以及最终转移:
+          <math display="block">
+            <mtable columnalign="right center left left" frame="solid" rowlines="solid none none none none none none solid none none none none none solid" columnspacing="0.4em 0.4em 0.8em">
+              <mtr>
+                <mtd><mi>t</mi></mtd>
+                <mtd>
+                  <msub><mo>&rArr;</mo><mi mathvariant="italic">eval</mi></msub>
+                </mtd>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow><mi>t</mi><mo>,</mo><mi mathvariant="monospace">null</mi><mo>,</mo><mi mathvariant="italic">nil</mi><mo>,</mo><mi mathvariant="monospace">CONT0</mi></mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+              </mtr>
+              <mtr>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow><mi>n</mi><mo>,</mo><mi>v</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>k</mi></mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+                <mtd>
+                  <msub><mo>&rArr;</mo><mi mathvariant="italic">eval</mi></msub>
+                </mtd>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow><mi>k</mi><mo>,</mo>
+                      <mrow><mi>&gamma;</mi><mo>&af;</mo>
+                        <mrow><mo stretchy="false">(</mo>
+                          <mrow><mi>n</mi><mo>,</mo><mi>v</mi></mrow>
+                          <mo stretchy="false">)</mo></mrow>
+                      </mrow>
+                      <mo>,</mo><mi>s</mi></mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+              </mtr>
+              <mtr>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow>
+                      <mrow><mi>&lambda;</mi><mi>t</mi></mrow>
+                      <mo>,</mo><mi>v</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>k</mi></mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+                <mtd>
+                  <msub><mo>&rArr;</mo><mi mathvariant="italic">eval</mi></msub>
+                </mtd>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow><mi>k</mi><mo>,</mo>
+                      <mrow><mo stretchy="false">[</mo>
+                        <mrow><mi>v</mi><mo>,</mo><mi>t</mi></mrow>
+                        <mo stretchy="false">]</mo></mrow>
+                      <mo>,</mo><mi>s</mi></mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+              </mtr>
+              <mtr>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow><mi mathvariant="monospace">nil</mi><mo>,</mo><mi>v</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>k</mi></mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+                <mtd>
+                  <msub><mo>&rArr;</mo><mi mathvariant="italic">eval</mi></msub>
+                </mtd>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow><mi>k</mi><mo>,</mo><mi mathvariant="monospace">null</mi><mo>,</mo><mi>s</mi></mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+              </mtr>
+              <mtr>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow>
+                      <mrow>
+                        <msub><mi>t</mi><mn>0</mn></msub>
+                        <mspace width="1ex"/>
+                        <msub><mi>t</mi><mn>1</mn></msub>
+                      </mrow>
+                      <mo>,</mo><mi>v</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>k</mi></mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+                <mtd>
+                  <msub><mo>&rArr;</mo><mi mathvariant="italic">eval</mi></msub>
+                </mtd>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow>
+                      <msub><mi>t</mi><mn>0</mn></msub>
+                      <mo>,</mo><mi>v</mi><mo>,</mo>
+                      <mrow><mi>v</mi><mo>::</mo><mi>s</mi></mrow>
+                      <mo>,</mo>
+                      <mrow><mi mathvariant="monospace">CONT1</mi><mo>&af;</mo>
+                        <mrow><mo stretchy="false">(</mo>
+                          <mrow>
+                            <msub><mi>t</mi><mn>1</mn></msub>
+                            <mo>,</mo><mi>k</mi></mrow>
+                          <mo stretchy="false">)</mo></mrow>
+                      </mrow>
+                    </mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+              </mtr>
+              <mtr>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow>
+                      <mrow><mo stretchy="false">(</mo>
+                        <mrow><mi mathvariant="monospace">cons</mi><mspace width="1ex"/>
+                          <msub><mi>t</mi><mn>1</mn></msub>
+                          <mspace width="1ex"/>
+                          <msub><mi>t</mi><mn>2</mn></msub>
+                        </mrow>
+                        <mo stretchy="false">)</mo></mrow>
+                      <mo>,</mo><mi>v</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>k</mi></mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+                <mtd>
+                  <msub><mo>&rArr;</mo><mi mathvariant="italic">eval</mi></msub>
+                </mtd>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow>
+                      <msub><mi>t</mi><mn>1</mn></msub>
+                      <mo>,</mo><mi>v</mi><mo>,</mo>
+                      <mrow><mi>v</mi><mo>::</mo><mi>s</mi></mrow>
+                      <mo>,</mo>
+                      <mrow><mi mathvariant="monospace">CONT3</mi><mo>&af;</mo>
+                        <mrow><mo stretchy="false">(</mo>
+                          <mrow>
+                            <msub><mi>t</mi><mn>2</mn></msub>
+                            <mo>,</mo><mi>k</mi></mrow>
+                          <mo stretchy="false">)</mo></mrow>
+                      </mrow>
+                    </mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+              </mtr>
+              <mtr>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow>
+                      <mrow><mo stretchy="false">(</mo>
+                        <mrow><mi mathvariant="monospace">car</mi><mspace width="1ex"/><mi>t</mi></mrow>
+                        <mo stretchy="false">)</mo></mrow>
+                      <mo>,</mo><mi>v</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>k</mi></mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+                <mtd>
+                  <msub><mo>&rArr;</mo><mi mathvariant="italic">eval</mi></msub>
+                </mtd>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow><mi>t</mi><mo>,</mo><mi>v</mi><mo>,</mo><mi>s</mi><mo>,</mo>
+                      <mrow><mi mathvariant="monospace">CONT5</mi><mo>&af;</mo>
+                        <mrow><mo stretchy="false">(</mo><mi>k</mi><mo stretchy="false">)</mo></mrow>
+                      </mrow>
+                    </mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+              </mtr>
+              <mtr>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow>
+                      <mrow><mo stretchy="false">(</mo>
+                        <mrow><mi mathvariant="monospace">cdr</mi><mspace width="1ex"/><mi>t</mi></mrow>
+                        <mo stretchy="false">)</mo></mrow>
+                      <mo>,</mo><mi>v</mi><mo>,</mo><mi>s</mi><mo>,</mo><mi>k</mi></mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+                <mtd>
+                  <msub><mo>&rArr;</mo><mi mathvariant="italic">eval</mi></msub>
+                </mtd>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow><mi>t</mi><mo>,</mo><mi>v</mi><mo>,</mo><mi>s</mi><mo>,</mo>
+                      <mrow><mi mathvariant="monospace">CONT6</mi><mo>&af;</mo>
+                        <mrow><mo stretchy="false">(</mo><mi>k</mi><mo stretchy="false">)</mo></mrow>
+                      </mrow>
+                    </mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+              </mtr>
+              <mtr>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow>
+                      <mrow><mi mathvariant="monospace">CONT1</mi><mo>&af;</mo>
+                        <mrow><mo stretchy="false">(</mo>
+                          <mrow><mi>t</mi><mo>,</mo><mi>k</mi></mrow>
+                          <mo stretchy="false">)</mo></mrow>
+                      </mrow>
+                      <mo>,</mo><mi>v</mi><mo>,</mo>
+                      <mrow>
+                        <msup><mi>v</mi><mo>&prime;</mo></msup>
+                        <mo>::</mo><mi>s</mi></mrow>
+                    </mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+                <mtd>
+                  <msub><mo>&rArr;</mo><mi mathvariant="italic">cont</mi></msub>
+                </mtd>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow><mi>t</mi><mo>,</mo>
+                      <msup><mi>v</mi><mo>&prime;</mo></msup>
+                      <mo>,</mo>
+                      <mrow><mi>v</mi><mo>::</mo><mi>s</mi></mrow>
+                      <mo>,</mo>
+                      <mrow><mi mathvariant="monospace">CONT2</mi><mo>&af;</mo>
+                        <mrow><mo stretchy="false">(</mo><mi>k</mi><mo stretchy="false">)</mo></mrow>
+                      </mrow>
+                    </mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+              </mtr>
+              <mtr>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow>
+                      <mrow><mi mathvariant="monospace">CONT2</mi><mo>&af;</mo>
+                        <mrow><mo stretchy="false">(</mo><mi>k</mi><mo stretchy="false">)</mo></mrow>
+                      </mrow>
+                      <mo>,</mo>
+                      <msup><mi>v</mi><mo>&prime;</mo></msup>
+                      <mo>,</mo>
+                      <mrow>
+                        <mrow><mo stretchy="false">[</mo>
+                          <mrow><mi>v</mi><mo>,</mo><mi>t</mi></mrow>
+                          <mo stretchy="false">]</mo></mrow>
+                        <mo>::</mo><mi>s</mi></mrow>
+                    </mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+                <mtd>
+                  <msub><mo>&rArr;</mo><mi mathvariant="italic">cont</mi></msub>
+                </mtd>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow><mi>t</mi><mo>,</mo>
+                      <mrow><mo stretchy="false">(</mo>
+                        <mrow><mi>v</mi><mo>,</mo>
+                          <msup><mi>v</mi><mo>&prime;</mo></msup>
+                        </mrow>
+                        <mo stretchy="false">)</mo></mrow>
+                      <mo>,</mo><mi>s</mi><mo>,</mo><mi>k</mi></mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+              </mtr>
+              <mtr>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow>
+                      <mrow><mi mathvariant="monospace">CONT3</mi><mo>&af;</mo>
+                        <mrow><mo stretchy="false">(</mo>
+                          <mrow>
+                            <msub><mi>t</mi><mn>1</mn></msub>
+                            <mo>,</mo><mi>k</mi></mrow>
+                          <mo stretchy="false">)</mo></mrow>
+                      </mrow>
+                      <mo>,</mo><mi>v</mi><mo>,</mo>
+                      <mrow>
+                        <msup><mi>v</mi><mo>&prime;</mo></msup>
+                        <mo>::</mo><mi>s</mi></mrow>
+                    </mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+                <mtd>
+                  <msub><mo>&rArr;</mo><mi mathvariant="italic">cont</mi></msub>
+                </mtd>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow>
+                      <msub><mi>t</mi><mn>1</mn></msub>
+                      <mo>,</mo>
+                      <msup><mi>v</mi><mo>&prime;</mo></msup>
+                      <mo>,</mo>
+                      <mrow><mi>v</mi><mo>::</mo><mi>s</mi></mrow>
+                      <mo>,</mo>
+                      <mrow><mi mathvariant="monospace">CONT4</mi><mo>&af;</mo>
+                        <mrow><mo stretchy="false">(</mo><mi>k</mi><mo stretchy="false">)</mo></mrow>
+                      </mrow>
+                    </mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+              </mtr>
+              <mtr>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow>
+                      <mrow><mi mathvariant="monospace">CONT4</mi><mo>&af;</mo>
+                        <mrow><mo stretchy="false">(</mo><mi>k</mi><mo stretchy="false">)</mo></mrow>
+                      </mrow>
+                      <mo>,</mo><mi>v</mi><mo>,</mo>
+                      <mrow>
+                        <msup><mi>v</mi><mo>&prime;</mo></msup>
+                        <mo>::</mo><mi>s</mi></mrow>
+                    </mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+                <mtd>
+                  <msub><mo>&rArr;</mo><mi mathvariant="italic">cont</mi></msub>
+                </mtd>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow><mi>k</mi><mo>,</mo>
+                      <mrow><mo stretchy="false">(</mo>
+                        <mrow>
+                          <msup><mi>v</mi><mo>&prime;</mo></msup>
+                          <mo>,</mo><mi>v</mi></mrow>
+                        <mo stretchy="false">)</mo></mrow>
+                      <mo>,</mo><mi>s</mi></mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+              </mtr>
+              <mtr>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow>
+                      <mrow><mi mathvariant="monospace">CONT5</mi><mo>&af;</mo>
+                        <mrow><mo stretchy="false">(</mo><mi>k</mi><mo stretchy="false">)</mo></mrow>
+                      </mrow>
+                      <mo>,</mo>
+                      <mrow><mo stretchy="false">(</mo>
+                        <mrow>
+                          <msub><mi>v</mi><mn>1</mn></msub>
+                          <mo>,</mo>
+                          <msub><mi>v</mi><mn>2</mn></msub>
+                        </mrow>
+                        <mo stretchy="false">)</mo></mrow>
+                      <mo>,</mo><mi>s</mi></mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+                <mtd>
+                  <msub><mo>&rArr;</mo><mi mathvariant="italic">cont</mi></msub>
+                </mtd>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow><mi>k</mi><mo>,</mo>
+                      <msub><mi>v</mi><mn>1</mn></msub>
+                      <mo>,</mo><mi>s</mi></mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+              </mtr>
+              <mtr>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow>
+                      <mrow><mi mathvariant="monospace">CONT6</mi><mo>&af;</mo>
+                        <mrow><mo stretchy="false">(</mo><mi>k</mi><mo stretchy="false">)</mo></mrow>
+                      </mrow>
+                      <mo>,</mo>
+                      <mrow><mo stretchy="false">(</mo>
+                        <mrow>
+                          <msub><mi>v</mi><mn>1</mn></msub>
+                          <mo>,</mo>
+                          <msub><mi>v</mi><mn>2</mn></msub>
+                        </mrow>
+                        <mo stretchy="false">)</mo></mrow>
+                      <mo>,</mo><mi>s</mi></mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+                <mtd>
+                  <msub><mo>&rArr;</mo><mi mathvariant="italic">cont</mi></msub>
+                </mtd>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow><mi>k</mi><mo>,</mo>
+                      <msub><mi>v</mi><mn>2</mn></msub>
+                      <mo>,</mo><mi>s</mi></mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+              </mtr>
+              <mtr>
+                <mtd>
+                  <mrow><mo stretchy="false">&lang;</mo>
+                    <mrow><mi mathvariant="monospace">CONT0</mi><mo>,</mo><mi>v</mi><mo>,</mo><mi mathvariant="italic">nil</mi></mrow>
+                    <mo stretchy="false">&rang;</mo></mrow>
+                </mtd>
+                <mtd>
+                  <msub><mo>&rArr;</mo><mi mathvariant="italic">cont</mi></msub>
+                </mtd>
+                <mtd><mi>v</mi></mtd>
+              </mtr>
+            </mtable>
+          </math>
+        </li>
+      </ul>
+    </p>
+    <math display="block">
+      <mtable columnalign="left right center left">
+        <mtr>
+          <mtd><mtext>其中</mtext></mtd>
+          <mtd>
+            <mrow><mi>&gamma;</mi><mo>&af;</mo>
+              <mrow><mo stretchy="false">(</mo>
+                <mrow><mn>0</mn><mo>,</mo>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow>
+                      <msub><mi>v</mi><mn>1</mn></msub>
+                      <mo>,</mo>
+                      <msub><mi>v</mi><mn>2</mn></msub>
+                    </mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                </mrow>
+                <mo stretchy="false">)</mo></mrow>
+            </mrow>
+          </mtd>
+          <mtd><mo>=</mo></mtd>
+          <mtd>
+            <msub><mi>v</mi><mn>2</mn></msub>
+          </mtd>
+        </mtr>
+        <mtr>
+          <mtd>
+            <mrow/>
+          </mtd>
+          <mtd>
+            <mrow><mi>&gamma;</mi><mo>&af;</mo>
+              <mrow><mo stretchy="false">(</mo>
+                <mrow><mi>n</mi><mo>,</mo>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow>
+                      <msub><mi>v</mi><mn>1</mn></msub>
+                      <mo>,</mo>
+                      <msub><mi>v</mi><mn>2</mn></msub>
+                    </mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                </mrow>
+                <mo stretchy="false">)</mo></mrow>
+            </mrow>
+          </mtd>
+          <mtd><mo>=</mo></mtd>
+          <mtd>
+            <mrow><mi>&gamma;</mi><mo>&af;</mo>
+              <mrow><mo stretchy="false">(</mo>
+                <mrow>
+                  <mrow><mi>n</mi><mo>&minus;</mo><mn>1</mn></mrow>
+                  <mo>,</mo>
+                  <msub><mi>v</mi><mn>1</mn></msub>
+                </mrow>
+                <mo stretchy="false">)</mo></mrow>
+            </mrow>
+          </mtd>
+        </mtr>
+      </mtable>
+    </math>
+    <p>变量<math><mi>n</mi></math>由它的de Bruijn索引表示, 抽象机由两个互递归的转移函数组成. 第一个转移函数作用于由一个项, 一个可表达值, 一个可表达值的栈和一个求值上下文组成的四元组. 第二个转移函数作用于由一个求值上下文, 一个可表达值和一个可表达值的栈组成的三元组.</p>
+    <p>这个抽象机体现了CAM的求值模型. 当然, 可以选用比<code>CONT0</code>, <code>CONT1</code>等更直观的名字.</p>
+    <h2 id="conclusion">第7章 结论与问题</h2>
+    <p>我们给出了函数式求值器与抽象机之间一种构造性的, 机械的, 通用的对应. 这种对应建立在现成的程序变换之上: 闭包转换, CPS变换, 去函数化, 以及内联. {原注: 事实上, Krivine机器的push-enter特色就是通过在<cite>第<a href="#krivine-machine">2.1.5</a>小节</cite>中内联<code>apply_cont</code>得到的.} 我们展示了如何重构已知的机器 (Krivine的机器, CEK机器, CLS机器和SECD机器), 以及如何构造新的机器. 反过来, 我们揭示了已知抽象机的指称内容. 我们证明了Krivine的抽象机和CEK机器对应于λ演算的典范求值器. 我们还证明了它们互为对偶, 因为它们对应于同一种直接风格中的按名调用求值器和按值调用求值器. {原注: 事实上, 可以说它们对应于同一个求值器, 意思是在闭包转换之后, Krivine的机器由按名调用CPS变换得到, 而CEK机器由按值调用CPS变换得到 <span>[<a href="#ref23">23</a>]</span>. 我们在姊妹篇 <span>[<a href="#ref1">1</a>]</span> 中详细阐述这一点.} 用指称语义的术语 <span>[<a href="#ref26">26</a>, <a href="#ref32">32</a>]</span> 来说, Krivine的机器和CEK机器对应于λ演算的标准语义, 而CLS机器和SECD机器对应于λ演算的栈语义. 最后, 我们展示了对应于CAM的抽象机, 这让读者处于一个新的位置, 来回答一个反复出现的问题: CLS机器究竟更接近CAM, 还是更接近SECD机器.</p>
+    <p>在我们看来, 函数式求值器与抽象机之间的这种对应, 在指称定义与抽象机的定义之间架起了一座可靠的桥梁. 一方面, 它让人们能够以函数式解释器的形式辨认出一个抽象机的指称内容. 另一方面, 它给出了一种精确而通用的配方, 可以从一个带有任意给定计算单子 <span>[<a href="#ref27">27</a>]</span> 的求值器出发, 构造出任意多个抽象机的新变体 (例如, 带替换或环境的, 或者带栈的), 或者任意多个新的抽象机.</p>
+    <p><b>致谢: </b>我们感谢Małgorzata Biernacka和Henning Korsholm Rohde及时的意见.</p>
+    <h2 id="references">参考文献</h2>
+    <ol>
+      <li id="ref1">Mads Sig Ager, Dariusz Biernacki, Olivier Danvy, and Jan Midtgaard. From interpreter to compiler and virtual machine: a functional derivation. Technical Report BRICS RS-03-14, DAIMI, Department of Computer Science, University of Aarhus, Aarhus, Denmark, March 2003.</li>
+      <li id="ref2">Anindya Banerjee, Nevin Heintze, and Jon G. Riecke. Design and correctness of program transformations based on control-flow analysis. In Naoki Kobayashi and Benjamin C. Pierce, editors, Theoretical Aspects of Computer Software, 4th International Symposium, TACS 2001, number 2215 in Lecture Notes in Computer Science, Sendai, Japan, October 2001. Springer-Verlag.</li>
+      <li id="ref3">Hans-J. Boehm, editor. Proceedings of the Twenty-First Annual ACM Symposium on Principles of Programming Languages, Portland, Oregon, January 1994. ACM Press.</li>
+      <li id="ref4">Rod M. Burstall and John Darlington. A transformational system for developing recursive programs. Journal of ACM, 24(1):44&ndash;67, 1977.</li>
+      <li id="ref5">Guy Cousineau, Pierre-Louis Curien, and Michel Mauny. The categorical abstract machine. Science of Computer Programming, 8(2):173&ndash;202, 1987.</li>
+      <li id="ref6">Pierre Crégut. An abstract machine for lambda-terms normalization. In Mitchell Wand, editor, Proceedings of the 1990 ACM Conference on Lisp and Functional Programming, pages 333&ndash;340, Nice, France, June 1990. ACM Press.</li>
+      <li id="ref7">Pierre-Louis Curien. Categorical Combinators, Sequential Algorithms and Functional Programming. Progress in Theoretical Computer Science. Birkhäuser, 1993.</li>
+      <li id="ref8">Pierre-Louis Curien and Hugo Herbelin. The duality of computation. In Philip Wadler, editor, Proceedings of the 2000 ACM SIGPLAN International Conference on Functional Programming, SIGPLAN Notices, Vol. 35, No. 9, pages 233&ndash;243, Montréal, Canada, September 2000. ACM Press.</li>
+      <li id="ref9">Olivier Danvy. Back to direct style. Science of Computer Programming, 22(3):183&ndash;195, 1994.</li>
+      <li id="ref10">Olivier Danvy. A lambda-revelation of the SECD machine. Technical Report BRICS RS-02-53, DAIMI, Department of Computer Science, University of Aarhus, Aarhus, Denmark, December 2002.</li>
+      <li id="ref11">Olivier Danvy and Andrzej Filinski. Representing control, a study of the CPS transformation. Mathematical Structures in Computer Science, 2(4):361&ndash;391, 1992.</li>
+      <li id="ref12">Olivier Danvy and John Hatcliff. CPS transformation after strictness analysis. ACM Letters on Programming Languages and Systems, 1(3):195&ndash;212, 1993.</li>
+      <li id="ref13">Olivier Danvy and John Hatcliff. On the transformation between direct and continuation semantics. In Stephen Brookes, Michael Main, Austin Melton, Michael Mislove, and David Schmidt, editors, Proceedings of the 9th Conference on Mathematical Foundations of Programming Semantics, number 802 in Lecture Notes in Computer Science, pages 627&ndash;648, New Orleans, Louisiana, April 1993. Springer-Verlag.</li>
+      <li id="ref14">Olivier Danvy and Lasse R. Nielsen. Defunctionalization at work. In Harald Søndergaard, editor, Proceedings of the Third International Conference on Principles and Practice of Declarative Programming, pages 162&ndash;174, Firenze, Italy, September 2001. ACM Press. Extended version available as the technical report BRICS RS-01-23.</li>
+      <li id="ref15">Matthias Felleisen and Matthew Flatt. Programming languages and lambda calculi. Unpublished lecture notes. <a href="http://www.ccs.neu.edu/home/matthias/3810-w02/readings.html">http://www.ccs.neu.edu/home/matthias/3810-w02/readings.html</a>, 1989&ndash;2003.</li>
+      <li id="ref16">Matthias Felleisen and Daniel P. Friedman. Control operators, the SECD machine, and the λ-calculus. In Martin Wirsing, editor, Formal Description of Programming Concepts III, pages 193&ndash;217. Elsevier Science Publishers B.V. (North-Holland), Amsterdam, 1986.</li>
+      <li id="ref17">Andrzej Filinski. Representing monads. In Boehm <span>[<a href="#ref3">3</a>]</span>, pages 446&ndash;457.</li>
+      <li id="ref18">Cormac Flanagan, Amr Sabry, Bruce F. Duba, and Matthias Felleisen. The essence of compiling with continuations. In David W. Wall, editor, Proceedings of the ACM SIGPLAN'93 Conference on Programming Languages Design and Implementation, SIGPLAN Notices, Vol. 28, No 6, pages 237&ndash;247, Albuquerque, New Mexico, June 1993. ACM Press.</li>
+      <li id="ref19">Daniel P. Friedman, Mitchell Wand, and Christopher T. Haynes. Essentials of Programming Languages, second edition. The MIT Press, 2001.</li>
+      <li id="ref20">Chris Hankin. Lambda Calculi, a guide for computer scientists, volume 1 of Graduate Texts in Computer Science. Oxford University Press, 1994.</li>
+      <li id="ref21">John Hannan and Dale Miller. From operational semantics to abstract machines. Mathematical Structures in Computer Science, 2(4):415&ndash;459, 1992.</li>
+      <li id="ref22">Thérèse Hardin, Luc Maranget, and Bruno Pagano. Functional runtime systems within the lambda-sigma calculus. Journal of Functional Programming, 8(2):131&ndash;172, 1998.</li>
+      <li id="ref23">John Hatcliff and Olivier Danvy. A generic account of continuation-passing styles. In Boehm <span>[<a href="#ref3">3</a>]</span>, pages 458&ndash;471.</li>
+      <li id="ref24">Jean-Louis Krivine. Un interprète du λ-calcul. Brouillon. Available online at <a href="http://www.logique.jussieu.fr/~krivine">http://www.logique.jussieu.fr/~krivine</a>, 1985.</li>
+      <li id="ref25">Peter J. Landin. The mechanical evaluation of expressions. The Computer Journal, 6(4):308&ndash;320, 1964.</li>
+      <li id="ref26">Robert E. Milne and Christopher Strachey. A Theory of Programming Language Semantics. Chapman and Hall, London, and John Wiley, New York, 1976.</li>
+      <li id="ref27">Eugenio Moggi. Notions of computation and monads. Information and Computation, 93:55&ndash;92, 1991.</li>
+      <li id="ref28">Lasse R. Nielsen. A denotational investigation of defunctionalization. Technical Report BRICS RS-00-47, DAIMI, Department of Computer Science, University of Aarhus, Aarhus, Denmark, December 2000.</li>
+      <li id="ref29">Gordon D. Plotkin. Call-by-name, call-by-value and the λ-calculus. Theoretical Computer Science, 1:125&ndash;159, 1975.</li>
+      <li id="ref30">John C. Reynolds. Definitional interpreters for higher-order programming languages. Higher-Order and Symbolic Computation, 11(4):363&ndash;397, 1998. Reprinted from the proceedings of the 25th ACM National Conference (1972).</li>
+      <li id="ref31">Amr Sabry and Matthias Felleisen. Reasoning about programs in continuation-passing style. Lisp and Symbolic Computation, 6(3/4):289&ndash;360, 1993.</li>
+      <li id="ref32">David A. Schmidt. Denotational Semantics: A Methodology for Language Development. Allyn and Bacon, Inc., 1986.</li>
+      <li id="ref33">Guy L. Steele Jr. and Gerald J. Sussman. The art of the interpreter or, the modularity complex (parts zero, one, and two). AI Memo 453, Artificial Intelligence Laboratory, Massachusetts Institute of Technology, Cambridge, Massachusetts, May 1978.</li>
+      <li id="ref34">Joseph Stoy. Some mathematical aspects of functional programming. In John Darlington, Peter Henderson, and David A. Turner, editors, Functional Programming and its Applications. Cambridge University Press, 1982.</li>
+      <li id="ref35">Joseph E. Stoy. Denotational Semantics: The Scott-Strachey Approach to Programming Language Theory. The MIT Press, 1977.</li>
+      <li id="ref36">Christopher Strachey. Fundamental concepts in programming languages. Higher-Order and Symbolic Computation, 13(1/2):1&ndash;49, 2000.</li>
+      <li id="ref37">Philip Wadler. The essence of functional programming (invited talk). In Andrew W. Appel, editor, Proceedings of the Nineteenth Annual ACM Symposium on Principles of Programming Languages, pages 1&ndash;14, Albuquerque, New Mexico, January 1992. ACM Press.</li>
+      <li id="ref38">Mitchell Wand. A short proof of the lexical addressing algorithm. Information Processing Letters, 35:1&ndash;5, 1990.</li>
+      <li id="ref39">Glynn Winskel. The Formal Semantics of Programming Languages. Foundation of Computing Series. The MIT Press, 1993.</li>
+    </ol>
+  </body>
+</html>
