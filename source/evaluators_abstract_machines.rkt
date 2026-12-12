@@ -4,7 +4,7 @@
 (define-syntax SimpleTable
   (syntax-rules ()
     ((_ (x ...) ...)
-     (Table
+     (CTable
       (Tr (Td x) ...)
       ...))))
 (define (Href url . html*)
@@ -44,11 +44,9 @@
 (define $stop (Tt "stop"))
 (define $null (Tt "null"))
 (define $nil:tt (Tt "nil"))
-(define $. (Mo "."))
 (define $:: (Mo "::"))
 (define-infix*
   (&:: $::))
-(define $=> $rArr)
 (define $=>eval (_ $rArr (It "eval")))
 (define $=>cont (_ $rArr (It "cont")))
 (define $where (Mtext "其中&nbsp;"))
@@ -87,8 +85,7 @@
       ", BRICS报告RS-03-13, 2003年3月 ("
       (Href "http://www.brics.dk/RS/03/13/" "原文") ").")
    (H2 "翻译术语对照")
-   (set-attr*
-    (SimpleTable
+   (SimpleTable
      ("英文" "中文")
      ("evaluator / abstract machine / virtual machine" "求值器 / 抽象机 / 虚拟机")
      ("instruction set" "指令集")
@@ -117,7 +114,6 @@
      ("strictness-annotated" "带严格性标注的")
      ("standard semantics / stack semantics" "标准语义 / 栈语义")
      ("companion article" "姊妹篇"))
-    'align "center")
    (H2 "摘要")
    (P "我们借助闭包转换, 到延续传递风格的变换, 以及延续的去函数化, "
       "在λ演算的函数式求值器与抽象机之间架起一座桥梁.")
@@ -136,7 +132,7 @@
    (H2. "引言与相关工作" #:id "introduction")
    (P "用Hannan和Miller的话说 " (Cites '(21 "第7节"))
       ", 指称定义与抽象机的定义之间存在根本的差异. "
-      "函数式程序员往往熟悉指称定义 " (Cites 34) ", 而他通常会对以下问题感到疑惑:")
+      "函数式程序员虽然往往熟悉指称定义 " (Cites 34) ", 却通常会对以下问题感到疑惑:")
    (Ul
     (Li "人们如何设计抽象机? 已有的抽象机, 从Landin的SECD机器开始, 是如何设计出来的? "
         "人们如何构造已有抽象机的变体? 人们如何把已有抽象机扩展到更大的源语言? "
@@ -788,7 +784,7 @@
                       (list (Tup (&:: $v $s) $e $nil (&:: (Pr $s^ $e^ $c^) $d)) $=>
                             (Tup (&:: $v $s^) $e^ $c^ $d))
                       (list (Tup (&:: $v $s) $e $nil $nil) $=> $v)))))
-      "{译注: 原文倒数第二条转移规则的左边写作" (Pr $s^ $e^ (&prime $d))
+      "{译注: 原文倒数第二条转移规则的左边写作" (Pr $s^ $e^ $d^)
       ", 应为笔误.} 变量" $x "由它的名字表示, 抽象机作用于由一个可表达值的栈, 一个环境, "
       "一个指示列表和一个转储组成的四元组. 环境在第一条转移规则中查询, 在第四条中扩展. "
       "空环境记作" $mt ".")
@@ -896,7 +892,7 @@ structure Eval0
    (P "例如, Categorical Abstract Machine " (Cites 5) " 有一个指令集" -- "范畴组合子"
       -- "因此 (尽管它叫这个名字) 它是虚拟机, 而不是抽象机. "
       "相反, Krivine的机器, CEK机器, CLS机器和SECD机器都是抽象机, 而不是虚拟机, "
-      "因为它们直接作用于λ项. 在本章中, 我们给出对应于Categorical Abstract Machine (CAM) "
+      "因为它们直接作用于λ项. 在本节中, 我们给出对应于Categorical Abstract Machine (CAM) "
       "的抽象机. 我们从CAM所体现的求值模型出发, 它是在姊妹篇中得到的.")
    (H3. "对应于CAM的求值器" #:id "cam-evaluator")
    (P "CAM所体现的求值模型是一个解释器, 它贯穿传递一个栈, 栈顶元素缓存在一个寄存器中; "
@@ -1022,8 +1018,8 @@ structure Eval0
       ". 我们在姊妹篇 " (Cites 1) " 中详细阐述这一点.} "
       "用指称语义的术语 " (Cites 26 32) " 来说, Krivine的机器和CEK机器对应于λ演算的标准语义, "
       "而CLS机器和SECD机器对应于λ演算的栈语义. "
-      "最后, 我们展示了对应于CAM的抽象机, 这让读者处于一个新的位置, "
-      "来回答一个反复出现的问题: CLS机器究竟更接近CAM, 还是更接近SECD机器.")
+      "最后, 我们展示了对应于CAM的抽象机, 这让读者能够站在一个新的位置上, "
+      "回答一个反复出现的问题: CLS机器究竟更接近CAM, 还是更接近SECD机器.")
    (P "在我们看来, 函数式求值器与抽象机之间的这种对应, "
       "在指称定义与抽象机的定义之间架起了一座可靠的桥梁. "
       "一方面, 它让人们能够以函数式解释器的形式辨认出一个抽象机的指称内容. "

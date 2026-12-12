@@ -8,7 +8,7 @@
     <h1>求值器与抽象机之间的函数式对应</h1>
     <p>Mads Sig Ager, Dariusz Biernacki, Olivier Danvy, Jan Midtgaard (BRICS, 奥胡斯大学计算机科学系). 原文标题为<q>A Functional Correspondence between Evaluators and Abstract Machines</q>, BRICS报告RS-03-13, 2003年3月 (<a href="http://www.brics.dk/RS/03/13/">原文</a>).</p>
     <h2>翻译术语对照</h2>
-    <table align="center">
+    <table style="margin: auto">
       <tr>
         <td>英文</td>
         <td>中文</td>
@@ -128,7 +128,7 @@
     <p>然后, 我们揭示Hannan和Miller的CLS机器以及Landin的SECD机器的指称内容. 我们形式地比较相应的求值器, 并展示带计算效应的λ演算的求值器与抽象机的设计空间中的若干相对自由度.</p>
     <p>就本文而言, 我们区分虚拟机与抽象机: 虚拟机有指令集, 抽象机则没有. 例如, Categorical Abstract Machine有指令集, 而Krivine的机器, CEK机器, CLS机器和SECD机器都没有; 它们直接作用于λ项. 我们给出与Categorical Abstract Machine相对应的抽象机.</p>
     <h2 id="introduction">第1章 引言与相关工作</h2>
-    <p>用Hannan和Miller的话说 <span>[<a href="#ref21">21</a>, 第7节]</span>, 指称定义与抽象机的定义之间存在根本的差异. 函数式程序员往往熟悉指称定义 <span>[<a href="#ref34">34</a>]</span>, 而他通常会对以下问题感到疑惑:</p>
+    <p>用Hannan和Miller的话说 <span>[<a href="#ref21">21</a>, 第7节]</span>, 指称定义与抽象机的定义之间存在根本的差异. 函数式程序员虽然往往熟悉指称定义 <span>[<a href="#ref34">34</a>]</span>, 却通常会对以下问题感到疑惑:</p>
     <ul>
       <li>人们如何设计抽象机? 已有的抽象机, 从Landin的SECD机器开始, 是如何设计出来的? 人们如何构造已有抽象机的变体? 人们如何把已有抽象机扩展到更大的源语言? 人们如何着手设计一个新的抽象机? 人们如何把两个抽象机联系起来?</li>
       <li>人们如何证明一个抽象机的正确性? 假设它实现了某种归约策略, 是否应当证明它的每个转移都实现了这一策略的一部分? 还是应当参照一个给定的求值器, 或者另一个抽象机来刻画它?</li>
@@ -473,7 +473,7 @@
                 <mtd><mo>&Colone;</mo></mtd>
                 <mtd>
                   <mrow><mi>x</mi><mo>|</mo>
-                    <mrow><mi>&lambda;</mi><mi>x</mi><mo>.</mo><mi>t</mi></mrow>
+                    <mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo><mi>t</mi></mrow>
                   </mrow>
                 </mtd>
               </mtr>
@@ -684,7 +684,7 @@
             <mrow><mi>&gamma;</mi><mo>&af;</mo>
               <mrow><mo stretchy="false">(</mo>
                 <mrow>
-                  <mrow><mi>&lambda;</mi><mi>x</mi><mo>.</mo><mi>t</mi></mrow>
+                  <mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo><mi>t</mi></mrow>
                   <mo>,</mo><mi>e</mi></mrow>
                 <mo stretchy="false">)</mo></mrow>
             </mrow>
@@ -1207,7 +1207,7 @@
                 <mtd><mo>&Colone;</mo></mtd>
                 <mtd>
                   <mrow><mi>x</mi><mo>|</mo>
-                    <mrow><mi>&lambda;</mi><mi>x</mi><mo>.</mo><mi>t</mi></mrow>
+                    <mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo><mi>t</mi></mrow>
                     <mo>|</mo>
                     <mrow>
                       <msub><mi>t</mi><mn>0</mn></msub>
@@ -1276,7 +1276,7 @@
                     <mrow><mi>s</mi><mo>,</mo><mi>e</mi><mo>,</mo>
                       <mrow>
                         <mrow><mo stretchy="false">(</mo>
-                          <mrow><mi>&lambda;</mi><mi>x</mi><mo>.</mo><mi>t</mi></mrow>
+                          <mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo><mi>t</mi></mrow>
                           <mo stretchy="false">)</mo></mrow>
                         <mo>::</mo><mi>c</mi></mrow>
                       <mo>,</mo><mi>d</mi></mrow>
@@ -1486,7 +1486,7 @@ structure Eval0
     <p>从带名字的λ项的求值器出发, 可以直接构造出CLS机器针对带名字的λ项的变体. 类似地, 从带索引的λ项的求值器出发, 可以直接构造出SECD机器针对带de Bruijn索引的λ项的变体. 同样, 从按名调用求值器出发, 可以简单地构造出CLS机器和SECD机器的按名调用版本. 通过扩展相应的求值器, 还可以简单地构造出SECD机器的一个真正尾递归的版本, 以及把CLS机器和SECD机器扩展到更大的源语言.</p>
     <h2 id="cam">第6章 Categorical Abstract Machine</h2>
     <p>抽象机和虚拟机的区别是什么? 在一篇姊妹篇 <span>[<a href="#ref1">1</a>]</span> 中, 我们提议基于指令集的概念来区分它们: 虚拟机有指令集, 而抽象机没有. 抽象机直接作用于λ项, 而虚拟机作用于λ项的一种编译后的表示, 这种表示是用指令集表达的.</p>
-    <p>例如, Categorical Abstract Machine <span>[<a href="#ref5">5</a>]</span> 有一个指令集&mdash;&mdash;范畴组合子&mdash;&mdash;因此 (尽管它叫这个名字) 它是虚拟机, 而不是抽象机. 相反, Krivine的机器, CEK机器, CLS机器和SECD机器都是抽象机, 而不是虚拟机, 因为它们直接作用于λ项. 在本章中, 我们给出对应于Categorical Abstract Machine (CAM) 的抽象机. 我们从CAM所体现的求值模型出发, 它是在姊妹篇中得到的.</p>
+    <p>例如, Categorical Abstract Machine <span>[<a href="#ref5">5</a>]</span> 有一个指令集&mdash;&mdash;范畴组合子&mdash;&mdash;因此 (尽管它叫这个名字) 它是虚拟机, 而不是抽象机. 相反, Krivine的机器, CEK机器, CLS机器和SECD机器都是抽象机, 而不是虚拟机, 因为它们直接作用于λ项. 在本节中, 我们给出对应于Categorical Abstract Machine (CAM) 的抽象机. 我们从CAM所体现的求值模型出发, 它是在姊妹篇中得到的.</p>
     <h3 id="cam-evaluator">第6.1节 对应于CAM的求值器</h3>
     <p>CAM所体现的求值模型是一个解释器, 它贯穿传递一个栈, 栈顶元素缓存在一个寄存器中; 它把环境表示为可表达值 (即像列表那样链接起来的嵌套序对), 采用调用者保存策略 (下面应用的含义中寄存器在栈上的复制即为明证), 并从左到右地求值子项. 特别地, 一个项的含义是寄存器和栈上的一个部分自函数. 这个求值器如下:<pre><code>datatype term = IND of int    (* de Bruijn index *)
               | ABS of term
@@ -2104,7 +2104,7 @@ structure Eval0
     <p>变量<math><mi>n</mi></math>由它的de Bruijn索引表示, 抽象机由两个互递归的转移函数组成. 第一个转移函数作用于由一个项, 一个可表达值, 一个可表达值的栈和一个求值上下文组成的四元组. 第二个转移函数作用于由一个求值上下文, 一个可表达值和一个可表达值的栈组成的三元组.</p>
     <p>这个抽象机体现了CAM的求值模型. 当然, 可以选用比<code>CONT0</code>, <code>CONT1</code>等更直观的名字.</p>
     <h2 id="conclusion">第7章 结论与问题</h2>
-    <p>我们给出了函数式求值器与抽象机之间一种构造性的, 机械的, 通用的对应. 这种对应建立在现成的程序变换之上: 闭包转换, CPS变换, 去函数化, 以及内联. {原注: 事实上, Krivine机器的push-enter特色就是通过在<cite>第<a href="#krivine-machine">2.1.5</a>小节</cite>中内联<code>apply_cont</code>得到的.} 我们展示了如何重构已知的机器 (Krivine的机器, CEK机器, CLS机器和SECD机器), 以及如何构造新的机器. 反过来, 我们揭示了已知抽象机的指称内容. 我们证明了Krivine的抽象机和CEK机器对应于λ演算的典范求值器. 我们还证明了它们互为对偶, 因为它们对应于同一种直接风格中的按名调用求值器和按值调用求值器. {原注: 事实上, 可以说它们对应于同一个求值器, 意思是在闭包转换之后, Krivine的机器由按名调用CPS变换得到, 而CEK机器由按值调用CPS变换得到 <span>[<a href="#ref23">23</a>]</span>. 我们在姊妹篇 <span>[<a href="#ref1">1</a>]</span> 中详细阐述这一点.} 用指称语义的术语 <span>[<a href="#ref26">26</a>, <a href="#ref32">32</a>]</span> 来说, Krivine的机器和CEK机器对应于λ演算的标准语义, 而CLS机器和SECD机器对应于λ演算的栈语义. 最后, 我们展示了对应于CAM的抽象机, 这让读者处于一个新的位置, 来回答一个反复出现的问题: CLS机器究竟更接近CAM, 还是更接近SECD机器.</p>
+    <p>我们给出了函数式求值器与抽象机之间一种构造性的, 机械的, 通用的对应. 这种对应建立在现成的程序变换之上: 闭包转换, CPS变换, 去函数化, 以及内联. {原注: 事实上, Krivine机器的push-enter特色就是通过在<cite>第<a href="#krivine-machine">2.1.5</a>小节</cite>中内联<code>apply_cont</code>得到的.} 我们展示了如何重构已知的机器 (Krivine的机器, CEK机器, CLS机器和SECD机器), 以及如何构造新的机器. 反过来, 我们揭示了已知抽象机的指称内容. 我们证明了Krivine的抽象机和CEK机器对应于λ演算的典范求值器. 我们还证明了它们互为对偶, 因为它们对应于同一种直接风格中的按名调用求值器和按值调用求值器. {原注: 事实上, 可以说它们对应于同一个求值器, 意思是在闭包转换之后, Krivine的机器由按名调用CPS变换得到, 而CEK机器由按值调用CPS变换得到 <span>[<a href="#ref23">23</a>]</span>. 我们在姊妹篇 <span>[<a href="#ref1">1</a>]</span> 中详细阐述这一点.} 用指称语义的术语 <span>[<a href="#ref26">26</a>, <a href="#ref32">32</a>]</span> 来说, Krivine的机器和CEK机器对应于λ演算的标准语义, 而CLS机器和SECD机器对应于λ演算的栈语义. 最后, 我们展示了对应于CAM的抽象机, 这让读者能够站在一个新的位置上, 回答一个反复出现的问题: CLS机器究竟更接近CAM, 还是更接近SECD机器.</p>
     <p>在我们看来, 函数式求值器与抽象机之间的这种对应, 在指称定义与抽象机的定义之间架起了一座可靠的桥梁. 一方面, 它让人们能够以函数式解释器的形式辨认出一个抽象机的指称内容. 另一方面, 它给出了一种精确而通用的配方, 可以从一个带有任意给定计算单子 <span>[<a href="#ref27">27</a>]</span> 的求值器出发, 构造出任意多个抽象机的新变体 (例如, 带替换或环境的, 或者带栈的), 或者任意多个新的抽象机.</p>
     <p><b>致谢: </b>我们感谢Małgorzata Biernacka和Henning Korsholm Rohde及时的意见.</p>
     <h2 id="references">参考文献</h2>
