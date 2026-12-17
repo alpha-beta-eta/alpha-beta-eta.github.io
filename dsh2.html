@@ -24,7 +24,7 @@
       <li><b>依赖必须声明</b>: 私有的和导出的都一样, 没有隐式的读取.</li>
       <li><b>保守</b>: 所有名字都导出, 每个名字至多一个提供者, 没有私有依赖, 并且父组件为子树声明导出依赖 (<cite>定义<a href="#def-ksub">1.3.2</a></cite>) 时, 就是核心; 确切的说法见<cite>定理<a href="#thm-kcons">3.1</a></cite>.</li>
     </ol>
-    <p>做法与<a href="dsh1.html">笔记1</a>相同: 扩展的每一步都归约为核心在某张组件表下的一步, 核心不改. 不同的是, 这里的作用域是运行时的实例, 不是静态的标签, 所以它不能归约为笔记0中用键重命名表达的隔离. 扩展在Rocq中形式化 (cordis-rocq仓库的<code>keys/theories/</code>), 对应关系见<cite>第<a href="#sec-rocq">10</a>章</cite>.</p>
+    <p>做法与<a href="dsh1.html">笔记1</a>相同: 扩展的每一步都归约为核心在某张组件表下的一步, 核心不改. 不同的是, 这里的作用域是运行时的实例, 不是静态的标签, 所以它不能归约为笔记0中用键重命名表达的隔离. 扩展在Rocq中形式化 (cordis-rocq仓库的<code>keys/theories/</code>), 对应关系见<cite>第<a href="#sec-rocq">11</a>章</cite>.</p>
     <h2 id="sec-model">第1章 模型</h2>
     <h3>第1.1节 名字, 作用域与键</h3>
     <p>关键的一步是: <em>运行时的键总是带实例的</em>, 名字到键的映射是一次解析. 程序和组件声明里写的是名字<math><mi>x</mi></math>; 键是<math><mrow><mo stretchy="false">(</mo><mrow><mi>s</mi><mo>,</mo><mi>x</mi></mrow><mo stretchy="false">)</mo></mrow></math>, 即作用域为<math><mi>s</mi></math>的fiber提供的名字<math><mi>x</mi></math>. 每个fiber有自己的作用域, 所以<em>绑定永远不冲突</em>: fiber中的<code>provide x</code>写的是键<math><mrow><mo stretchy="false">(</mo><mrow><mrow><mi>scope</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>n</mi><mo stretchy="false">)</mo></mrow></mrow><mo>,</mo><mi>x</mi></mrow><mo stretchy="false">)</mo></mrow></math>, 别的fiber碰不到它.</p>
@@ -59,7 +59,7 @@
     <div class="definition" id="def-krules"><b>定义1.3.1. </b>扩展的规则如下, 未列出的标签都是核心规则.
       <ul>
         <li><b><math><mi>X-Insert</mi></math></b>: 若没有在场的fiber占用作用域<math><mrow><mo stretchy="false">[</mo><mrow><mi mathvariant="normal">Rt</mi><mspace width="2ex"/><mrow><mi>inst</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>c</mi><mo stretchy="false">)</mo></mrow></mrow></mrow><mo stretchy="false">]</mo></mrow></math>, 则走核心的<math><mi>O-Insert</mi></math>, 否则拒绝.</li>
-        <li><b><math><mi>X-Begin</mi></math></b>: 若fiber是<math><mrow><mi>Inactive</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>&bottom;</mi><mo stretchy="false">)</mo></mrow></mrow></math>, 每个导出依赖都已解析, 则根fiber按当前的<math><mi>select</mi></math>选定, 子fiber检查它继承的选择仍是当前的; 再走核心的<math><mi>L-Begin</mi></math>.</li>
+        <li><b><math><mi>X-Begin</mi></math></b>: 若fiber是<math><mrow><mi>Inactive</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi mathvariant="normal">ok</mi><mo stretchy="false">)</mo></mrow></mrow></math>, 每个导出依赖都已解析, 则根fiber按当前的<math><mi>select</mi></math>选定, 子fiber检查它继承的选择仍是当前的; 再走核心的<math><mi>L-Begin</mi></math>.</li>
         <li><b><math><mi>X-Step</mi></math></b>: 若选择仍是当前的, 则走核心的<math><mi>L-Step</mi></math>.</li>
         <li><b><span><math><mi>X-Divert</mi></math>, <math><mi>X-Leave</mi></math></span></b>: 若核心的<math><mi>L-Divert</mi></math>或<math><mi>L-Leave</mi></math>可走, 或者fiber加载中或Active, 且选择已不是当前的, 则fiber进入Unloading (fiber被请求移除时是核心以空目标走的<math><mi>L-Divert</mi></math>或<math><mi>L-Leave</mi></math>, 选择变了时是核心的<math><mi>O-Restart</mi></math>).</li>
         <li><b><math><mi>X-React</mi></math></b>: 若核心的<math><mi>O-React</mi></math>可走, 则先给父fiber盖戳, 再走核心的<math><mi>O-React</mi></math>.</li>
@@ -183,7 +183,18 @@ export const inject = ['webServer', 'local:state']   // 导出依赖与私有依
       <li>迁移: 旧插件的<code>provide</code>全部视为导出, 优先级相同; 新写法逐步采用.</li>
     </ul>
     <p>待定的有三处: 私有依赖取最近的祖先 (允许遮蔽, 与Cordis现在的查找一致) 还是要求唯一的提供者; 导出冲突的默认策略, 以及优先级由组件声明还是由用户配置覆盖; 一个组件能否对同一个名字既导出又私有地提供.</p>
-    <h2 id="sec-rocq">第10章 Rocq对应</h2>
+    <h2 id="sec-ktakeover">第10章 赢家离开, 另一方接手</h2>
+    <p><cite>定义<a href="#def-select">1.2.1</a></cite>之后说过: 冲突的一方离开, 解析就落到唯一的一方, 依赖者照常加载. 合流定理只比较两个终态, 没有直接说这件事. 下面把它写成沿执行的定理.</p>
+    <div class="theorem" id="thm-takeover"><b>定理10.1. </b>设秩有界且满足<cite>定义<a href="#def-kabove">4.1</a></cite>, kSub成立.
+      <ol>
+        <li><b>静止状态</b>: 在可达的静止状态中, 依赖导出名<math><mi>x</mi></math>的Active fiber, <math><mrow><mi>select</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></mrow></math>必有值, 它的选择在<math><mi>x</mi></math>上就是这个值; 优先级严格高于其余候选的那个被选中. 在场, 没有失败, 每个导出依赖<math><mi>x</mi></math>都有<math><mrow><mi>select</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></mrow></math>的值, 私有依赖的键都可见的fiber一定是Active的, 并且绑在选出的作用域上; 依赖一个没有选出值的导出名 (没有候选, 或最高优先级并列) 的fiber不是Active的.</li>
+        <li><b>根不会丢</b>: 执行中没有移除的根到终点仍在场, 基组件和作用域不变, 既没有被移除, 也没有被重新插入. 执行中被移除的fiber到静止的终点已经不在.</li>
+        <li><b>接手</b>: 从可达状态出发, 执行可以移除赢家或任何别的fiber, 只要不移除依赖者<math><mi>d</mi></math>, 并且停在静止状态. 则<math><mi>d</mi></math>仍在场; 若它在终点没有失败, 私有依赖可见, 并且每个导出依赖在终点都选出了值 (例如有一个优先级严格最高的候选), 那么<math><mi>d</mi></math>是Active的, 绑在选出的作用域上. 剩下的最高优先级并列时, <math><mi>d</mi></math>在场但不是Active的, 并列由<math><mi>tied</mi></math>报告.</li>
+      </ol>
+    </div>
+    <p>第2条要一条新的不变式: 子fiber的spawn撤销项只由它的父fiber持有. 这样退役子fiber碰不到根, 根只会因为自己被移除而离开. 第3条的条件 (终点上选出了值, 依赖者没有失败) 是关于终点的前提, 定理新给出的是依赖者还是原来那个fiber. 败者在自己的作用域下不因撞名而离开 (不同作用域不冲突), 但它是否要重新加载没有定理: 它若还依赖赢家导出的别的名字, 赢家离开时它也会重载. 实例: 导出者A的优先级是20, B是10, 依赖者先绑在A上; 移除A之后只走生命周期步, 依赖者离开, 卸载, 重新开始, 绑到B上, 这个例子里B全程Active. 全部前提由计算给出.</p>
+    <p>结论都在静止的终点上陈述, 依赖者最终会到达静止由<cite>定理<a href="#thm-klive">4.2</a></cite>的终止保证. 依赖者不是Active而另有原因 (失败, 私有键不可见) 时, 定理只给条件, 不另讲原因. 讲原因的是<a href="dsh0.html">笔记0</a>中不静默失败的那条定理, 它只对核心陈述, 没有搬到这里.</p>
+    <h2 id="sec-rocq">第11章 Rocq对应</h2>
     <p>文件都在cordis-rocq仓库的<code>keys/theories/</code>下, 逻辑名<code>CordisKeys</code>, 核心不引用它们.</p>
     <table border="1" style="border-collapse: collapse; margin: auto;">
       <tr>
@@ -240,6 +251,11 @@ export const inject = ['webServer', 'local:state']   // 导出依赖与私有依
         <td><span><cite>定理<a href="#thm-kconf">5.1</a></cite>的实例</span></td>
         <td><code>e2e, no_copair</code></td>
         <td><code>ExamplesConf.v</code></td>
+      </tr>
+      <tr>
+        <td><cite>定理<a href="#thm-takeover">10.1</a></cite></td>
+        <td><code>quiet_sel, select_top, quiet_takeover, quiet_unresolved, SpawnParent, spp_step, step_fwd, root_persists, winner_gone, takeover, takeover_sel, takeover_tied, ex_takeover, ex_winner_gone</code></td>
+        <td><code>Takeover.v</code></td>
       </tr>
       <tr>
         <td><cite>例子<a href="#ex-two-branch">6.1</a></cite></td>

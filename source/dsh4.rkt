@@ -191,7 +191,8 @@
         (Li "宿主的观察只要对贡献的置换不变, 等价的服务状态就给出相同的观察.")))
    (P "因为" $Put "放入多重集, 两两可交换; " $Read "读的是常量, 与一切可交换; 两者都不失败. "
       "就合流而言, 插件的义务只剩演算原有的那几条, 不需要再检查" (Q "不同插件不得用同一个名字") "之类的条件. "
-      "恢复层没有证明: 两次相同的" $Put "的逆并不独立, 这在Rocq中也计算过.")
+      "两次相同的" $Put "的逆并不撤销独立, 这在Rocq中也计算过, 所以核心恢复定理的(H)对它不成立; "
+      "但撤销独立只在" (Q "操作之后") "的状态上要求时 (" (Note0 "笔记0") "中只在操作之后要求撤销独立的那条定理), 这个库对一切相遇关系都满足, 恢复精确性成立, 对组件表也没有要求.")
    (P "已有的接口都能放进这个形状: 计数器取整数, " $view "求和; " (Code "tools.register")
       "的贡献是名字, 优先级, 工具, " $view "对每个名字取优先级最高的并列出冲突; " (Code "ctx.on")
       "的贡献是事件, 优先级, 回调, " $view "排序后派发; 覆盖写配置的贡献是优先级与值, " $view
@@ -201,8 +202,8 @@
       "重名不再在登记时报错, 冲突由" $view "呈现, 宿主决定怎么处理. 提供者不能在运行期改" $F
       ", 它的可变状态也只能以贡献的形式放进" $C ". 审计中常见的" (Q "有这个服务就用") "不能靠启动时的读取实现, "
       "要交给" $view "或" (Note1 "笔记1") "的可选依赖.")
-   (P "还没有做的: 一般地从" (Q "操作发生之后的撤销独立") "推出恢复精确性 (按值贡献的恢复已经经令牌得到, 缺的是一般的核心定理, 以及冻结部分非空时的恢复, 冻结部分为空时这个库就是贡献键); "
-      "把监听器列表与登记表写成这个代数的实例.")
+   (P "从" (Q "操作发生之后的撤销独立") "推出恢复精确性的一般核心定理已经有了 (2026-12-17), 冻结部分非空时的恢复由它得到, 监听器注册也是. "
+      "还没有做的: 把监听器列表与登记表写成这个代数的实例.")
 
    (H2. "分层" #:id "sec-layer")
    (P "覆盖式的写法在真实插件里到处都是: 猴补丁服务方法与进程全局, " (Code "dns") "这类进程级设置, 写"
@@ -330,6 +331,7 @@ ctx.on('tools/pre-execute', handler, { priority: 10 })")
              (Span (Code "ContribGuard.v") ", " (Code "GHygiene.v")))
         (Row (Ref "thm-guard") (Code "effective_perm, gresolve_perm, gchain_perm, gparties_perm, effective_true, gresolve_true, pos_no_bad, pos_effective_fix, pos_effective_least, pos_effective_mono, neg_two_fixpoints, neg_both_bad, effective_sound, stratified_no_bad, gcontrib_hyps, gcontrib_revertible, gcontrib_confluence, gcontrib_recovery") (Code "ContribGuard.v"))
         (Row (Ref "thm-frozen") (Code "frozen_contrib_hyps, frozen_host_view_respects, equal_puts_not_revert_independent") (Code "FrozenContrib.v"))
+        (Row (Span (Ref "thm-frozen") "之后的恢复") (Code "frozen_recovery, listeners_recovery") (Code "RecoveryAfter.v"))
         (Row (Span (Ref "thm-layer") "的第1, 2条") (Code "eff_perm, comb_perm, eff_val_absent, eff_val_single, eff_val_agree, eff_val_conflict") (Code "Layer.v"))
         (Row (Span (Ref "thm-layer") "的第3条") (Code "comb_base_reached, comb_no_claim, comb_claim_unique, comb_claim_conflict, comb_inert") (Code "Layer.v"))
         (Row (Span (Ref "thm-layer") "的第4, 5条") (Code "layer_confluence, layer_static, layer_recovery, comb_confluence, comb_static, comb_recovery, layer_vs_store") (Code "Layer.v"))

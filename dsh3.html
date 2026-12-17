@@ -51,7 +51,7 @@
       <li>调度B: <math><mi>n</mi></math>等到<math><msub><mi>w</mi><mn>2</mn></msub></math>出现才开始加载, 成功.</li>
     </ul>
     <p>编排输入相同, 终态不同. 失败本身由程序决定, 但<em>失败一直留着</em>这件事取决于调度. Cordis正是这样: 依赖变化不会让FAILED的fiber重新加载, 失败只由<code>update()</code>一类的编排清除.</p>
-    <div class="definition" id="def-vclear"><b>定义1.1. </b><b>失败按视图记录</b>. 状态多记下每个失败的fiber卸载时所在的视图. 新的生命周期规则<math><mrow><mi>V-Clear</mi><mspace width="2ex"/><mi>n</mi></mrow></math>: 若<math><mi>n</mi></math>失败, 而<math><mrow><mi>target</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>n</mi><mo stretchy="false">)</mo></mrow></mrow></math>已不是记下的那个视图, 就清除失败, <math><mi>n</mi></math>回到<math><mrow><mi>Inactive</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>&bottom;</mi><mo stretchy="false">)</mo></mrow></mrow></math>. 它就是核心的<math><mrow><mi>O-Reset</mi><mspace width="2ex"/><mi>n</mi></mrow></math>, 只是由运行时而不是编排者发起.</div>
+    <div class="definition" id="def-vclear"><b>定义1.1. </b><b>失败按视图记录</b>. 状态多记下每个失败的fiber卸载时所在的视图. 新的生命周期规则<math><mrow><mi>V-Clear</mi><mspace width="2ex"/><mi>n</mi></mrow></math>: 若<math><mi>n</mi></math>失败, 而<math><mrow><mi>target</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>n</mi><mo stretchy="false">)</mo></mrow></mrow></math>已不是记下的那个视图, 就清除失败, <math><mi>n</mi></math>回到<math><mrow><mi>Inactive</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi mathvariant="normal">ok</mi><mo stretchy="false">)</mo></mrow></mrow></math>. 它就是核心的<math><mrow><mi>O-Reset</mi><mspace width="2ex"/><mi>n</mi></mrow></math>, 只是由运行时而不是编排者发起.</div>
     <p>视图记的是提供的编号, 依赖被重新提供就是新的编号, 所以<q>目标不再是那个视图</q>就是<q>某个依赖换了一次提供, 或者被撤回</q>. 而在同一视图下重试, 仍然只能靠编排者的<math><mi>O-Reset</mi></math>.</p>
     <div class="theorem" id="thm-vfail"><b>定理1.2. </b>
       <ol>
@@ -61,7 +61,7 @@
         <li><b>终止</b>: 生命周期步 (核心的加上<math><mi>V-Clear</mi></math>) 不会无限进行.</li>
       </ol>
     </div>
-    <p>终止不能直接沿用核心的结论: <math><mi>V-Clear</mi></math>之后fiber会重新加载, 工作量增加, 而核心的度量把失败的fiber记得几乎为零. 新的度量只在三处与核心不同: 视图过时的失败fiber记为比有同样目标的<math><mrow><mi>Inactive</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>&bottom;</mi><mo stretchy="false">)</mo></mrow></mrow></math>多一步; 视图过时且带错误卸载中的fiber, 记为撤销项与收尾之和, 再加上同样的量; 目标已转向的加载中的fiber比核心多1 (它现在可能以过时的失败结束, 比转向多走一步). 成立的原因与核心相同: 失败的视图过时, 只能是更低秩的提供者换了一次提供, 而那一步已经让更低秩的度量下降.</p>
+    <p>终止不能直接沿用核心的结论: <math><mi>V-Clear</mi></math>之后fiber会重新加载, 工作量增加, 而核心的度量把失败的fiber记得几乎为零. 新的度量只在三处与核心不同: 视图过时的失败fiber记为比有同样目标的<math><mrow><mi>Inactive</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi mathvariant="normal">ok</mi><mo stretchy="false">)</mo></mrow></mrow></math>多一步; 视图过时且带错误卸载中的fiber, 记为撤销项与收尾之和, 再加上同样的量; 目标已转向的加载中的fiber比核心多1 (它现在可能以过时的失败结束, 比转向多走一步). 成立的原因与核心相同: 失败的视图过时, 只能是更低秩的提供者换了一次提供, 而那一步已经让更低秩的度量下降.</p>
     <div class="example" id="ex-vfail"><b>例子1.3. </b>Rocq中计算了一个例子: 同样的编排输入, 核心里一种调度让依赖者永久失败, 另一种让全部fiber都成为Active; 加上<math><mi>V-Clear</mi></math>, 前一种继续走下去, 终态与后一种在重命名意义下一致 (例子比较的是依赖者与新提供者的状态和服务的内容). 那里依赖者的失败来自服务操作被拒 (<math><mi mathvariant="normal">EOp</mi></math>): 旧提供者的状态里名字已被占用.</div>
     <p><b>过时的加载不记失败.</b> 还有一条更强的规则: 加载中的fiber在目标已经转向时走到失败, 不记错误标记, 按<math><mi>L-Divert</mi></math>进入卸载. 照<cite>定义<a href="#def-vclear">1.1</a></cite>, 过时的失败记下之后, 下一步就可以由<math><mi>V-Clear</mi></math>清除; 这条规则让错误标记一次也不出现 (两者终态相同, 这是推理, 没有定理把两个扩展联系起来). Cordis在这里做对了: 被取代的加载失败时只记日志, 不置错误. 这个扩展的每一步也是核心的一步 (标签相同, 或以转向代替一步), 安全, 进展, 终止都可以从核心沿用; 加载以失败结束, 只发生在目标仍是这次加载所依据的视图时.</p>
     <h2 id="sec-fconf">第2章 合流包含失败</h2>

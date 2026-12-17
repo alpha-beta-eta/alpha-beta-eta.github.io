@@ -68,10 +68,10 @@
         <li>宿主的观察只要对贡献的置换不变, 等价的服务状态就给出相同的观察.</li>
       </ol>
     </div>
-    <p>因为<math><mi mathvariant="normal">Put</mi></math>放入多重集, 两两可交换; <math><mi mathvariant="normal">Read</mi></math>读的是常量, 与一切可交换; 两者都不失败. 就合流而言, 插件的义务只剩演算原有的那几条, 不需要再检查<q>不同插件不得用同一个名字</q>之类的条件. 恢复层没有证明: 两次相同的<math><mi mathvariant="normal">Put</mi></math>的逆并不独立, 这在Rocq中也计算过.</p>
+    <p>因为<math><mi mathvariant="normal">Put</mi></math>放入多重集, 两两可交换; <math><mi mathvariant="normal">Read</mi></math>读的是常量, 与一切可交换; 两者都不失败. 就合流而言, 插件的义务只剩演算原有的那几条, 不需要再检查<q>不同插件不得用同一个名字</q>之类的条件. 两次相同的<math><mi mathvariant="normal">Put</mi></math>的逆并不撤销独立, 这在Rocq中也计算过, 所以核心恢复定理的(H)对它不成立; 但撤销独立只在<q>操作之后</q>的状态上要求时 (<a href="dsh0.html">笔记0</a>中只在操作之后要求撤销独立的那条定理), 这个库对一切相遇关系都满足, 恢复精确性成立, 对组件表也没有要求.</p>
     <p>已有的接口都能放进这个形状: 计数器取整数, <math><mi>view</mi></math>求和; <code>tools.register</code>的贡献是名字, 优先级, 工具, <math><mi>view</mi></math>对每个名字取优先级最高的并列出冲突; <code>ctx.on</code>的贡献是事件, 优先级, 回调, <math><mi>view</mi></math>排序后派发; 覆盖写配置的贡献是优先级与值, <math><mi>view</mi></math>取最高者; 提供者的配置就是<math><mi>F</mi></math>; 单独撤销某次登记, 就把这次<math><mi mathvariant="normal">Put</mi></math>放进一个子fiber再撤销它, 不需要句柄.</p>
     <p>代价有四个. 启动程序不能根据共享状态做分支: <math><mi mathvariant="normal">Put</mi></math>没有结果, <math><mi mathvariant="normal">Read</mi></math>读的是常量, 程序退化成读配置, 做一组贡献, spawn一些子fiber; 这正是本方案的意图, 依赖时机的读取是合流失败的根源. 重名不再在登记时报错, 冲突由<math><mi>view</mi></math>呈现, 宿主决定怎么处理. 提供者不能在运行期改<math><mi>F</mi></math>, 它的可变状态也只能以贡献的形式放进<math><mi>C</mi></math>. 审计中常见的<q>有这个服务就用</q>不能靠启动时的读取实现, 要交给<math><mi>view</mi></math>或<a href="dsh1.html">笔记1</a>的可选依赖.</p>
-    <p>还没有做的: 一般地从<q>操作发生之后的撤销独立</q>推出恢复精确性 (按值贡献的恢复已经经令牌得到, 缺的是一般的核心定理, 以及冻结部分非空时的恢复, 冻结部分为空时这个库就是贡献键); 把监听器列表与登记表写成这个代数的实例.</p>
+    <p>从<q>操作发生之后的撤销独立</q>推出恢复精确性的一般核心定理已经有了 (2026-12-17), 冻结部分非空时的恢复由它得到, 监听器注册也是. 还没有做的: 把监听器列表与登记表写成这个代数的实例.</p>
     <h2 id="sec-layer">第3章 分层</h2>
     <p>覆盖式的写法在真实插件里到处都是: 猴补丁服务方法与进程全局, <code>dns</code>这类进程级设置, 写<code>process.env</code>, <q>设为v</q>的配置写入. 我们自己改写whale时也写过一个: 资源获取时记下旧的DNS解析序再设成<code>ipv4first</code>, 释放时写回旧值. 只有它一个人改时没事; 两个插件都这样改, 只要卸载的次序不是装上的逆序, 先卸的那个就会写回它装上前的值, 把还在的那个插件的值换掉; 都卸掉之后, 留下的是一个已经卸掉的插件的值. 资源的LIFO只在一个fiber内成立, 管不到两个插件之间.</p>
     <p>办法是: 对每个要被覆盖的对象 (<b>目标</b>), 由唯一的<b>所有者</b>持有它, 别人不直接写. 插件要覆盖, 就往这个目标贡献一层; 目标的实际值由所有者从当前全部层推导出来, 写到真实对象上. 撤销只删自己那一层, 所有者重新推导, 重新写. 没有人写回旧值, 所以逆与状态无关. 这就是贡献键加上一个推导; 包装层与组合层的推导是沿链的折叠:</p>
@@ -250,6 +250,11 @@ ctx.on('tools/pre-execute', handler, { priority: 10 })</code></pre>
         <td><cite>定理<a href="#thm-frozen">2.2</a></cite></td>
         <td><code>frozen_contrib_hyps, frozen_host_view_respects, equal_puts_not_revert_independent</code></td>
         <td><code>FrozenContrib.v</code></td>
+      </tr>
+      <tr>
+        <td><span><cite>定理<a href="#thm-frozen">2.2</a></cite>之后的恢复</span></td>
+        <td><code>frozen_recovery, listeners_recovery</code></td>
+        <td><code>RecoveryAfter.v</code></td>
       </tr>
       <tr>
         <td><span><cite>定理<a href="#thm-layer">3.1</a></cite>的第1, 2条</span></td>

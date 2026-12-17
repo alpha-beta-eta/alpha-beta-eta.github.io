@@ -228,6 +228,16 @@
          "linearlisp.rkt"
          "monadic.rkt"
          "judgmental.rkt"
+         "cbn_cbv.rkt"
+         "lcf_programming_language.rkt"
+         "formulae_as_types_control.rkt"
+         "data_representations.rkt"
+         "next_700.rkt"
+         "syntactic_type_soundness.rkt"
+         "expressive_power.rkt"
+         "notions_of_computation.rkt"
+         "reynolds_discoveries.rkt"
+         "definitional_interpreters.rkt"
          "shift_reset_tutorial.rkt"
          "intensional_functionals.rkt"
          "system_t.rkt"
@@ -288,12 +298,17 @@
          "ucam_cl_tr_77.rkt"
          "meanings_logical_constants.rkt"
          "pl1.rkt"
+         "pl_classics.rkt"
+         "iris_gu.rkt"
          
          )
 (define emitXml (emit XML))
 (define emitXml-thunk (emit-thunk XML))
 (define (emit-web)
   (parameterize ([replace? #t])
+    (emitXml iris_gu.html "../iris_gu.html")
+    (emitXml pl_classics.html
+             "../pl_classics.html")
     (emitXml pl1.html "../pl1.html")
     (emitXml meanings_logical_constants.html
              "../meanings_logical_constants.html")
@@ -343,7 +358,7 @@
     (emitXml pli.html "../pli.html")
     (emitXml iris-reference.html
              "../iris-reference.html")
-    (emitXml iris-lecture-notes.html
+    (emitXml-thunk thunk:iris-lecture-notes.html
              "../iris-lecture-notes.html")
     (emitXml semantics_of_type_systems.html
              "../semantics_of_type_systems.html")
@@ -371,6 +386,21 @@
     (emitXml system_t.html "../system_t.html")
     (emitXml-thunk thunk:judgmental.html
                    "../judgmental.html")
+    (emitXml-thunk thunk:cbn_cbv.html
+                   "../cbn_cbv.html")
+    (emitXml lcf_programming_language.html "../lcf_programming_language.html")
+    (emitXml-thunk thunk:formulae_as_types_control.html
+                   "../formulae_as_types_control.html")
+    (emitXml data_representations.html "../data_representations.html")
+    (emitXml next_700.html "../next_700.html")
+    (emitXml-thunk thunk:syntactic_type_soundness.html
+                   "../syntactic_type_soundness.html")
+    (emitXml-thunk thunk:expressive_power.html
+                   "../expressive_power.html")
+    (emitXml-thunk thunk:notions_of_computation.html
+                   "../notions_of_computation.html")
+    (emitXml reynolds_discoveries.html "../reynolds_discoveries.html")
+    (emitXml definitional_interpreters.html "../definitional_interpreters.html")
     (emitXml monadic.html "../monadic.html")
     (emitXml linearlisp.html
              "../linearlisp.html")

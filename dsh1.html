@@ -8,12 +8,12 @@
     <h1>deepseek harness笔记1</h1>
     <p><a href="dsh0.html">笔记0</a>给出了插件生命周期的核心模型和它的元理论, 最后把结果汇总成一个定理: 若服务满足规格, 插件满足义务, 系统就有安全, 活性, 恢复, 合流四层保证. 随后我们按这四层审计了npm上下载量最高的26个第三方dsh插件: 0个到第3层, 5个到第2层, 7个到第1层, 14个不在模型之内. 不在模型内的一部分是真正的bug (猴补丁, <code>globalThis</code>, <code>internal/*</code>钩子), 应当保持排除; 另一部分是模型缺少相应的机制. 缺的主要有三样, 按影响的插件数排列:</p>
     <ol>
-      <li><b>可选依赖</b>: 有就用, 没有不等. 审计中这个问题涉及过半插件: 读未注入的服务, 或者按它在不在决定启动时登记什么. 其中多数写成依赖它的子fiber就能表达, 只有父fiber按它在不在分支时才需要本文的扩展, 这样的插件有12个 (见<cite>第<a href="#sec-regrade">5</a>章</cite>).</li>
+      <li><b>可选依赖</b>: 有就用, 没有不等. 审计中这个问题涉及过半插件: 读未注入的服务, 或者按它在不在决定启动时登记什么. 其中多数写成依赖它的子fiber就能表达, 只有父fiber按它在不在分支时才需要本文的扩展, 这样的插件有12个 (见<cite>第<a href="#sec-regrade">6</a>章</cite>).</li>
       <li><b>编排者</b>: 插件市场, 自更新, bundle这类插件安装, 移除, 重启别的插件或自己.</li>
       <li><b>交集生命期</b>: 效应挂在另一个fiber (如agent的上下文) 上, 任一方结束即撤销.</li>
     </ol>
-    <p>本文给出这三项扩展, 每项都说明规则, 插件的义务, 以及在义务之下哪几层保证仍然成立. 三项都和核心隔离: 核心的规则不改动, 扩展只单向依赖核心. 做法是在能归约的地方把扩展的每一步归约为核心的一步: 要么就是核心在某张按状态选定的组件表下的一步, 要么是一个不碰服务状态, 也不碰累加器的簿记步. 核心的定理都对任意组件表陈述, 所以单步的结论 (保持性, 顺序) 直接沿用, 进展经过一次换表也能沿用, 只有核心没有的步 (如group严格版本中的摘除) 需要新的证明. 编排者一节另有四种常见的形状: 监督者, 由fiber发出的编排, group按id对账成员, 带数据的更新与升级. 可选依赖一节最后说明可替换性 (外界看不出区别的两个插件可以互相替换) 在可选依赖下照样成立.</p>
-    <p>术语和记号沿用笔记0. 扩展在Rocq中形式化 (cordis-rocq仓库的<code>theories/Ext/</code>), 对应关系见<cite>第<a href="#sec-rocq">7</a>章</cite>; 可运行的原型是<code>programs/cordis3.rkt</code>, 下面的例子都取自它.</p>
+    <p>本文给出这三项扩展, 每项都说明规则, 插件的义务, 以及在义务之下哪几层保证仍然成立. 三项都和核心隔离: 核心的规则不改动, 扩展只单向依赖核心. 做法是在能归约的地方把扩展的每一步归约为核心的一步: 要么就是核心在某张按状态选定的组件表下的一步, 要么是一个不碰服务状态, 也不碰累加器的簿记步. 核心的定理都对任意组件表陈述, 所以单步的结论 (保持性, 顺序) 直接沿用, 进展经过一次换表也能沿用, 只有核心没有的步 (如group严格版本中的摘除) 需要新的证明. 编排者一节另有四种常见的形状: 监督者, 由fiber发出的编排, group按id对账成员, 带数据的更新与升级. 可选依赖一节最后说明可替换性 (外界看不出区别的两个插件可以互相替换) 在可选依赖下照样成立. 最后一项扩展是局部回卷: 依赖变了时只撤掉受影响的操作, 不整个重载.</p>
+    <p>术语和记号沿用笔记0. 扩展在Rocq中形式化 (cordis-rocq仓库的<code>theories/Ext/</code>), 对应关系见<cite>第<a href="#sec-rocq">8</a>章</cite>; 可运行的原型是<code>programs/cordis3.rkt</code>, 下面的例子都取自它.</p>
     <h2 id="sec-opt">第1章 可选依赖</h2>
     <p>审计中最常见的写法是这样的:</p>
     <pre><code>const llm = ctx.get('llm')   // 没有 inject
@@ -38,7 +38,7 @@ if (llm) { ... 登记 A ... } else { ... 登记 B ... }</code></pre>
     <p>语义的关键是在场集变化时怎么办. 我们规定: fiber在开始加载时取定在场集<math><mi>S</mi></math>, 运行变体<math><mrow><mrow><mi>xbody</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>c</mi><mo stretchy="false">)</mo></mrow></mrow><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mrow><mo>&isin;</mo><mi>S</mi></mrow><mo stretchy="false">)</mo></mrow></mrow></math>; 在场的可选依赖进入它的视图, 程序可以在其上执行操作. 加载中或Active的fiber, 只要当前的在场集不再等于<math><mi>S</mi></math>, 就中途放弃或离开, 之后按新的在场集重新加载. 出现和消失两个方向都重载. 若出现时不重载, 终态中的<math><mi>S</mi></math>就取决于提供者是否恰好先激活, 合流一般不成立 (反例见<cite>评注<a href="#rem-reluctant">1.9</a></cite>). 可选依赖从不阻止激活: fiber能否激活只取决于必需依赖.</p>
     <div class="definition" id="def-xrules"><b>定义1.3. </b>扩展的规则如下, 未列出的标签都是核心规则.
       <ul>
-        <li><b><math><mrow><mi>X-Begin</mi><mspace width="2ex"/><mi>n</mi></mrow></math></b>: 若<math><mi>n</mi></math>是<math><mrow><mi>Inactive</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>&bottom;</mi><mo stretchy="false">)</mo></mrow></mrow></math>, 则<math><mi>n</mi></math>先取<math><mrow><mi>S</mi><mo>=</mo><mrow><msub><mi>present</mi><mi>&gamma;</mi></msub><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>c</mi><mo stretchy="false">)</mo></mrow></mrow></mrow></math>, 再走核心的<math><mi>L-Begin</mi></math>.</li>
+        <li><b><math><mrow><mi>X-Begin</mi><mspace width="2ex"/><mi>n</mi></mrow></math></b>: 若<math><mi>n</mi></math>是<math><mrow><mi>Inactive</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi mathvariant="normal">ok</mi><mo stretchy="false">)</mo></mrow></mrow></math>, 则<math><mi>n</mi></math>先取<math><mrow><mi>S</mi><mo>=</mo><mrow><msub><mi>present</mi><mi>&gamma;</mi></msub><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>c</mi><mo stretchy="false">)</mo></mrow></mrow></mrow></math>, 再走核心的<math><mi>L-Begin</mi></math>.</li>
         <li><b><math><mrow><mi>X-Step</mi><mspace width="2ex"/><mi>n</mi></mrow></math></b>: 若在场集仍是<math><mi>S</mi></math>, 则走核心的<math><mi>L-Step</mi></math> (核心目标改变后, 剩下的迭代照样可以落地, 见<a href="dsh0.html">笔记0</a>; 在场集改变之后的落地不在扩展之内).</li>
         <li><b><span><math><mrow><mi>X-Divert</mi><mspace width="2ex"/><mi>n</mi></mrow></math>, <math><mrow><mi>X-Leave</mi><mspace width="2ex"/><mi>n</mi></mrow></math></span></b>: 若核心的<math><mi>L-Divert</mi></math>或<math><mi>L-Leave</mi></math>可走, 或者在场集已不是<math><mi>S</mi></math>, 则<math><mi>n</mi></math>进入<math><mi>Unloading</mi></math>.</li>
       </ul>
@@ -119,7 +119,7 @@ if (llm) { ... 登记 A ... } else { ... 登记 B ... }</code></pre>
       <li><b>进展</b>要用核心的<q>静止即稳定</q>. 它要求子fiber的组件是父组件的程序可能spawn的, 而给子fiber换上在场集之后, 它的组件<math><mrow><mo stretchy="false">(</mo><mrow><msup><mi>c</mi><mo>&prime;</mo></msup><mo>,</mo><msup><mi>S</mi><mo>&prime;</mo></msup></mrow><mo stretchy="false">)</mo></mrow></math>不再字面地等于父程序中的<math><mrow><mo stretchy="false">(</mo><mrow><msup><mi>c</mi><mo>&prime;</mo></msup><mo>,</mo><mi>[]</mi></mrow><mo stretchy="false">)</mo></mrow></math>. 办法是换一张组件表: 它与<math><msup><mi>comp</mi><mo>&prime;</mo></msup></math>只差在事件处理器列表上, 把当前状态中子fiber的组件都列进去. 生命周期规则不读事件处理器列表, 所以两张表走同样的生命周期步, 而这张表满足核心的前提.</li>
       <li><b>终止</b>需要新的度量. 核心的度量读核心目标, 而可选依赖刚出现的fiber核心目标没变, 却必须重载. 新的度量形状与核心相同, 只改两处: 加载中或Active的fiber算作<q>在目标上</q>, 要求在场集仍是当前的且核心目标等于它的视图; 卸载将尽或Inactive的fiber会不会再加载, 按它换上当前在场集之后的目标判断. 一个fiber的一步, 不改变秩不高于它的fiber所读的键 (必需的和可选的) 的可见性, 因而也不改变它们的在场集; 这里用到秩沿可选边递增. 于是按秩分层的度量向量仍然按字典序下降.</li>
       <li><b>恢复</b>: 换组件不碰存储, 也不碰任何累加器, 所以保持核心的影子不变式; 其余步都是核心步.</li>
-      <li><b>合流</b>的核心是: 静止且没有失败时, 一个fiber是Active, 当且仅当它没有被请求移除, 且它的<em>必需</em>依赖都由Active的fiber提供. 否则它是<math><mrow><mi>Inactive</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>&bottom;</mi><mo stretchy="false">)</mo></mrow></mrow></math>, 而换上当前在场集之后它的目标可解析, <math><mi>X-Begin</mi></math>可走, 与静止矛盾. 这个不动点方程只涉及基组件, 沿秩只有一个解, 所以两个终态的Active集合相同. 在场集由Active集合决定, 所以也相同. 服务状态一层沿用笔记0的理想轨迹. 含spawn时, 规范名的秩归纳对根和子fiber是同一个论证: 两个对应的fiber起初只知道基组件相同 (根由插入的次序给出, 子fiber由父fiber轨迹中的spawn事件给出), 在场集相同由更低秩上的对应得到, 因为每个可选键的提供者秩更低; 于是完整的组件也相同.</li>
+      <li><b>合流</b>的核心是: 静止且没有失败时, 一个fiber是Active, 当且仅当它没有被请求移除, 且它的<em>必需</em>依赖都由Active的fiber提供. 否则它是<math><mrow><mi>Inactive</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi mathvariant="normal">ok</mi><mo stretchy="false">)</mo></mrow></mrow></math>, 而换上当前在场集之后它的目标可解析, <math><mi>X-Begin</mi></math>可走, 与静止矛盾. 这个不动点方程只涉及基组件, 沿秩只有一个解, 所以两个终态的Active集合相同. 在场集由Active集合决定, 所以也相同. 服务状态一层沿用笔记0的理想轨迹. 含spawn时, 规范名的秩归纳对根和子fiber是同一个论证: 两个对应的fiber起初只知道基组件相同 (根由插入的次序给出, 子fiber由父fiber轨迹中的spawn事件给出), 在场集相同由更低秩上的对应得到, 因为每个可选键的提供者秩更低; 于是完整的组件也相同.</li>
     </ul>
     <div class="remark" id="rem-child"><b>评注1.7. </b>子组件的可选依赖碰上的是笔记0的两处检查. 一处是进展用的: 子fiber的组件出现在父组件程序的spawn中; 另一处是理想轨迹不变式: 子fiber的组件等于父fiber轨迹中的spawn事件. 两处都按组件的完整值比较, 而父程序里写死的spawn目标是<math><mrow><mo stretchy="false">(</mo><mrow><msup><mi>c</mi><mo>&prime;</mo></msup><mo>,</mo><mi>[]</mi></mrow><mo stretchy="false">)</mo></mrow></math>, 子fiber的组件却要记下它的在场集<math><mrow><mo stretchy="false">(</mo><mrow><msup><mi>c</mi><mo>&prime;</mo></msup><mo>,</mo><msup><mi>S</mi><mo>&prime;</mo></msup></mrow><mo stretchy="false">)</mo></mrow></math>. 这绕不过去: 子fiber的组件必须记下在场集, 因为在场集决定它运行哪个变体, 依赖哪些键. 办法是在扩展一侧把这两处检查换成只比较基组件, 核心不改. 理想轨迹不变式以及用到它的合流部分照抄一份, 唯一的改动是在每个fiber的组件都换成基组件的状态上读它; 这份照抄对任意组件类型成立, 只要spawn目标是它自己的基组件, 并且取基组件不改变秩, 取基组件为恒等时它就是核心 (这一点显然, 但没有写成引理). 进展一侧沿用上面换组件表的办法. 两个对应的fiber完整组件相同, 不再由不变式直接给出, 而是在秩归纳的每一层, 凭更低秩上的对应补上 (见上面合流一条).</div>
     <div class="example" id="ex-assistant"><b>例子1.8. </b>组件assistant可选依赖llm. 有llm时它往llm登记自己, 并提供用llm的summarize; 没有时提供退化的summarize. 两个变体都提供skills. 先装assistant, 后装llm时, 原型的记录是 (Rocq中的对应是一个更小的系统, 只检查两种安装顺序终态相同; 移除llm一段只在原型中检查):<pre><code>实例 25 (插件 assistant) 开始加载, 依赖 (服务 . 编号): (), 在场的可选依赖: ()
@@ -174,8 +174,20 @@ if (llm) { ... 登记 A ... } else { ... 登记 B ... }</code></pre>
         <li>在这样的终态里, 一个fiber只要声明的键都由Active的fiber提供, 它就是Active.</li>
       </ol>
     </div>
-    <p>第2条成立, 是因为存活组件只看插入与移除, 重置与重启不改变它, 剩下的就是笔记0中与编排交错的合流. 笔记0说失败是合流唯一的例外, 有了监督者, 这个例外缩小成<q>重试之后仍然失败</q>. 第3条说的是: 提供者重启之后, 依赖者不必由监督者点名就会回来; OTP中rest_for_one的效果, 在这里由目标沿依赖边自动得到. 预算用完之后的升级 (移除那个根) 改变存活组件, 在这里算用户的决定, 不在定理之内; 监督非根的fiber违反<q>只编排根</q>, 也不在之内.</p>
-    <h3 id="sec-emit">第2.2节 由fiber发出的编排</h3>
+    <p>第2条成立, 是因为存活组件只看插入与移除, 重置与重启不改变它, 剩下的就是笔记0中与编排交错的合流. 笔记0说失败是合流唯一的例外, 有了监督者, 这个例外缩小成<q>重试之后仍然失败</q>. 第3条说的是: 提供者重启之后, 依赖者不必由监督者点名就会回来; OTP中rest_for_one的效果, 在这里由目标沿依赖边自动得到. 预算用完之后的升级 (移除那个根) 与监督非根的fiber见下一小节.</p>
+    <h3 id="sec-escalate">第2.2节 升级与监督非根的fiber</h3>
+    <p>OTP的监督者在重启强度超限时终止自己和全部子进程, 交给上一层处理, 这叫升级. 这里把它写成<q>预算用完时移除监督者所在的根</q>. 监督者看着当前状态行动, 所以直接用fiber在当前状态里的名字指称它; <q>只编排根</q>管的是事先给定的输入, 管不到监督者. 监督者的动作有两种: 对任意fiber (根或子fiber) 重置或重启, 从某个监督节点的预算里扣; 或者放弃一个根, 即移除它. 只有后者改变存活组件.</p>
+    <div class="theorem" id="thm-escalate"><b>定理2.2.1. </b>
+      <ol>
+        <li>安全, 活性与恢复照样成立, 修复的次数不超过各节点预算之和.</li>
+        <li>重置或重启子fiber不改变根台账, 所以监督非根的fiber不需要新的簿记.</li>
+        <li>设组件表满足笔记0的义务, 服务可合流. 两次监督执行 (策略与预算都可以不同) 只要<q>用户的输入加上被放弃的根</q>留下同样的存活组件, 并且都静止, 不含失败的fiber, 就在重命名意义下一致, 并与从头加载这些存活组件一致. 用户的输入相同时, 被放弃的根的集合相同就够了.</li>
+        <li>OTP式的策略: 失败的fiber由它监督链上第一个还有预算的节点付账, 上层节点可以重启祖先fiber (整棵子树重来), 整条链的预算都用完才放弃根. 它只在遇到失败时动作. 付账的节点与被重启的层级没有挂钩, 所以它比OTP宽.</li>
+      </ol>
+    </div>
+    <p>第3条说, 各层的重试与中间层的升级在终态里都看不出来, 看得出来的只有顶层放弃了哪些根. 放弃哪些根却取决于调度. Rocq中的第一个反例是一个单格服务: 一个插件写1, 另一个在格里是1时检查失败. 用户的输入, 策略, 预算都相同, 一种调度里检查先做, 什么都不放弃; 另一种调度里检查失败, 重试, 再失败, 依赖者被放弃. 这两个操作不交换, 合流假设不成立. 第二个反例说明合流假设也救不了: 服务没有任何操作, 合流的前提全部成立, 两个根各spawn一个提供同一个键的子fiber, 先spawn的留下, 另一个根因冲突反复失败, 最后被放弃. 两种调度放弃的分别是这个根和那个根. 所以失败来自冲突的先到先得, 与操作是否交换无关. 排除spawn冲突以后被放弃的集合是否确定, 还不知道.</p>
+    <p>非空的实例有两个: 一个总是失败的根在预算1和预算2下分别重试一次和两次, 再被放弃, 两次的终态一致; 根spawn的子fiber总是失败, 先由子fiber的节点重置, 这个节点的预算用完后由父节点重启父fiber, 最后放弃根. 没有做的: 监督者重新插入被它放弃的根 (这会挪动用户后续输入所指的插入序号), 以及按时间窗口计的预算.</p>
+    <h3 id="sec-emit">第2.3节 由fiber发出的编排</h3>
     <p>上面把编排者建模为演算之外的输入源, 谁发出输入不在模型里, 所以<q>不在启动中自我重启</q>和<q>编排要经loader的条目</q>只能写在模型外. 这里让发出者是一个fiber.</p>
     <ul>
       <li><b>持久配置是一份输入记录</b>: 已经执行的 (历史) 加上已经写下, 还没执行的 (队列). 队列先进先出, 队首在它的规则可用时执行, 与生命周期步任意交错. 暂时执行不了的输入停在队首等待, 不丢弃, 例如提供的键还与正在卸载的旧实例相交的插入 (cordis#358): 旧实例被移除之后它才执行. 没有跳过的规则, 所以永远执行不了的输入 (移除已移除的根, 序号越界, 重启失败的根) 会永远堵住它后面的输入.</li>
@@ -183,12 +195,12 @@ if (llm) { ... 登记 A ... } else { ... 登记 B ... }</code></pre>
       <li><b>fiber</b>: Active且未被请求移除的fiber可以对事件作出反应, 把它算出的输入写进队列. 它算的依据是整份记录, 也就是插件市场或group读自己的配置文件时读到的东西.</li>
     </ul>
     <p>这样<q>只编排根</q>, <q>不在启动中自我重启</q>, <q>经loader的条目</q>三条按构造成立: 输入只能指称根, 发出是Active的fiber的反应, 启动程序里没有发出的原语, 编排手段只有四种输入. 这是对fiber如何发出输入的语法限制, 没有定理以它们为前提: 用户本来就可以写任意输入. 仍需作为义务的是<q>有限</q>与<q>结果确定</q>, 现在都是对fiber算出的输入的要求, 而且只是非形式的义务. 不在启动中自我重启的本意 (避免打转) 也没有因此得到: Active的fiber每次激活都可以发出重启自己的输入, 这样的循环现在算违反<q>有限</q>.</p>
-    <div class="theorem" id="thm-emit"><b>定理2.2.1. </b>带发出的执行就是历史上的一次编排执行, 记录只在末尾追加, 所以前三层照样成立. 两次执行的历史留下同样的存活组件 (顺序可以不同), 最终静止且不含失败的fiber时, 终态在重命名意义下一致.</div>
+    <div class="theorem" id="thm-emit"><b>定理2.3.1. </b>带发出的执行就是历史上的一次编排执行, 记录只在末尾追加, 所以前三层照样成立. 两次执行的历史留下同样的存活组件 (顺序可以不同), 最终静止且不含失败的fiber时, 终态在重命名意义下一致.</div>
     <p>合流比较的是历史, 不约束还在队列里的输入. 审计中判为模型外的编排者, 多数卡在改loader条目的内部结构, <code>internal/*</code>钩子, 给自己发SIGTERM; 按本节的形状改写 (发出只在反应里, 手段只有四种输入) 之后就在模型内, 只剩<q>有限</q>与<q>结果确定</q>要检查. 这只是改写的形状, 不改变下一章各插件的分层.</p>
-    <h3 id="sec-reconcile">第2.3节 group的对账</h3>
+    <h3 id="sec-reconcile">第2.4节 group的对账</h3>
     <p>group改配置时, Cordis按id对成员列表做差分: 还要的成员留下, 其余的卸载, 缺的插入 (论文5.2.1节). 论文说这条捷径只按终点衡量, 终点由定理80保证, 但没有单独证明. 我们分三步证明它.</p>
     <p><b>扁平读法.</b> 成员是经记录插入的根, group是上一小节中发出编排输入的fiber, 收到新成员列表<math><mi>L</mi></math>就写下把记录带到<math><mi>L</mi></math>的输入: 按插入次序走记录中存活的成员, <math><mi>L</mi></math>中每个组件保留第一个存活的根, 其余移除, 再插入<math><mi>L</mi></math>中没有保留下来的组件. 成员组件带着它的配置, 所以改了配置就是另一个组件.</p>
-    <div class="theorem" id="thm-reconcile"><b>定理2.3.1. </b>设<math><mi>L</mi></math>没有重复; 第3条另设组件表满足笔记0的义务, 服务可合流.
+    <div class="theorem" id="thm-reconcile"><b>定理2.4.1. </b>设<math><mi>L</mi></math>没有重复; 第3条另设组件表满足笔记0的义务, 服务可合流.
       <ol>
         <li><b>结果确定</b>: 对账之后, 存活组件是记录中不属于本group的存活组件, 接上<math><mi>L</mi></math>, 相差一个排列.</li>
         <li><b>不打转</b>: 若<math><mi>L</mi></math>还只含本group的成员, 对同一个<math><mi>L</mi></math>再对账一次, 什么也不写.</li>
@@ -205,16 +217,16 @@ if (llm) { ... 登记 A ... } else { ... 登记 B ... }</code></pre>
       <li><b>成员也可以是group</b>, 深度不超过可容许所允许的上界. 嵌套的group改了组件, 它的父group的成员列表里记的还是旧组件, 所以撤下或加入之后, 沿祖先链一直往上把每个祖先的列表中这个位置换成新组件, 到根为止. 嵌套group的配置本来就写在父group的配置里, 这一步就是把改动写回去. 要求每个祖先都是Active的group.</li>
     </ul>
     <p>证明经过一个<q>带洞</q>的不变式: 除了父fiber对某一个子fiber的两项检查把它看成指定的组件之外, 就是笔记0的理想轨迹不变式. 撤下或加入得到洞在group处的不变式, 改写父group把洞上移一层, 到了根洞就没了. 所以每一步之后成立的仍是笔记0的不变式本身, 不需要可选依赖那样按基组件比较. 孤儿不在记录里, 所以根的台账推广为记录每个根的<em>当前</em>组件, 并允许多出已被请求移除的根; 静止且没有失败的终态里孤儿都已移除.</p>
-    <div class="theorem" id="thm-nested"><b>定理2.3.2. </b>设group族与可容许的列表满足上述要求, 组件表满足笔记0的义务, 服务可合流.
+    <div class="theorem" id="thm-nested"><b>定理2.4.2. </b>设group族与可容许的列表满足上述要求, 组件表满足笔记0的义务, 服务可合流.
       <ol>
         <li><b>不变式</b>: 撤下, 加入, 以及沿祖先链的改写保持笔记0的不变式.</li>
         <li><b>合流</b>: 编排输入, group步, 生命周期步任意交错的两次执行, 最终静止且不含失败的fiber, 存活根的当前组件依次相同时, 在重命名意义下一致, 并与从头依次插入这些组件一致.</li>
         <li><b>发出即完成</b>: group按id对账到<math><mi>L</mi></math> (<math><mi>L</mi></math>没有重复) 时, 走它的成员<math><mi>l</mi></math>, <math><mi>L</mi></math>中每个组件保留第一个成员, 其余就地撤下, 再按<math><mi>L</mi></math>的次序加入没有保留下来的组件; 每一步沿上一步改写之后的路径找到group. 记录以它结尾的执行最终静止且不含失败的fiber时, 与从头加载一致, 其中group是<math><mrow><mi>G</mi><mspace width="2ex"/><mrow><mo stretchy="false">(</mo><mrow><mi>kept</mi><mo>++</mo><mi>N</mi></mrow><mo stretchy="false">)</mo></mrow></mrow></math>: 留下的成员按原来的次序, 接上新成员, 上面各层group的列表也换成这个组件. <math><mrow><mi>kept</mi><mo>++</mo><mi>N</mi></mrow></math>是<math><mi>L</mi></math>的一个排列.</li>
       </ol>
     </div>
-    <p>终点是<math><mrow><mi>G</mi><mspace width="2ex"/><mrow><mo stretchy="false">(</mo><mrow><mi>kept</mi><mo>++</mo><mi>N</mi></mrow><mo stretchy="false">)</mo></mrow></mrow></math>, 不是<math><mrow><mi>G</mi><mspace width="2ex"/><mi>L</mi></mrow></math>. 两者spawn的次序不同, 把它们联系起来要重排彼此独立的spawn项, 这是另一条定理, 还没有做. 为了确认定理不是空真的, Rocq中有一个深度为2的具体实例: 根group <math><mrow><mi>G</mi><mspace width="2ex"/><mrow><mo stretchy="false">[</mo><mrow><mi>G</mi><mspace width="2ex"/><mrow><mo stretchy="false">[</mo><mrow><mi>a</mi><mo>,</mo><mi>b</mi></mrow><mo stretchy="false">]</mo></mrow></mrow><mo stretchy="false">]</mo></mrow></mrow></math>, 内层group从<math><mrow><mo stretchy="false">[</mo><mrow><mi>a</mi><mo>,</mo><mi>b</mi></mrow><mo stretchy="false">]</mo></mrow></math>对账到<math><mrow><mo stretchy="false">[</mo><mrow><mi>b</mi><mo>,</mo><mi>c</mi></mrow><mo stretchy="false">]</mo></mrow></math>, 发出撤下<math><mi>a</mi></math>与加入<math><mi>c</mi></math>两步, 各自改写到根; 这次执行和从头加载<math><mrow><mi>G</mi><mspace width="2ex"/><mrow><mo stretchy="false">[</mo><mrow><mi>G</mi><mspace width="2ex"/><mrow><mo stretchy="false">[</mo><mrow><mi>b</mi><mo>,</mo><mi>c</mi></mrow><mo stretchy="false">]</mo></mrow></mrow><mo stretchy="false">]</mo></mrow></mrow></math>都由计算执行到底, 终态静止且没有失败, 代入<cite>定理<a href="#thm-nested">2.3.2</a></cite>的第3条, 所有前提都成立.</p>
+    <p>终点是<math><mrow><mi>G</mi><mspace width="2ex"/><mrow><mo stretchy="false">(</mo><mrow><mi>kept</mi><mo>++</mo><mi>N</mi></mrow><mo stretchy="false">)</mo></mrow></mrow></math>, 不是<math><mrow><mi>G</mi><mspace width="2ex"/><mi>L</mi></mrow></math>. 两者spawn的次序不同, 把它们联系起来要重排彼此独立的spawn项, 这是另一条定理, 还没有做. 为了确认定理不是空真的, Rocq中有一个深度为2的具体实例: 根group <math><mrow><mi>G</mi><mspace width="2ex"/><mrow><mo stretchy="false">[</mo><mrow><mi>G</mi><mspace width="2ex"/><mrow><mo stretchy="false">[</mo><mrow><mi>a</mi><mo>,</mo><mi>b</mi></mrow><mo stretchy="false">]</mo></mrow></mrow><mo stretchy="false">]</mo></mrow></mrow></math>, 内层group从<math><mrow><mo stretchy="false">[</mo><mrow><mi>a</mi><mo>,</mo><mi>b</mi></mrow><mo stretchy="false">]</mo></mrow></math>对账到<math><mrow><mo stretchy="false">[</mo><mrow><mi>b</mi><mo>,</mo><mi>c</mi></mrow><mo stretchy="false">]</mo></mrow></math>, 发出撤下<math><mi>a</mi></math>与加入<math><mi>c</mi></math>两步, 各自改写到根; 这次执行和从头加载<math><mrow><mi>G</mi><mspace width="2ex"/><mrow><mo stretchy="false">[</mo><mrow><mi>G</mi><mspace width="2ex"/><mrow><mo stretchy="false">[</mo><mrow><mi>b</mi><mo>,</mo><mi>c</mi></mrow><mo stretchy="false">]</mo></mrow></mrow><mo stretchy="false">]</mo></mrow></mrow></math>都由计算执行到底, 终态静止且没有失败, 代入<cite>定理<a href="#thm-nested">2.4.2</a></cite>的第3条, 所有前提都成立.</p>
     <p>不覆盖的有两样. 祖先不全是Active的group时不能对账, 例如被普通组件spawn的group: 父组件的程序不会变; 祖先正在卸载或加载时, group步要等它回到Active. 在group之间转移活着的fiber (Cordis的<code>fiber.leak()</code>, cordis#370) 也不能用撤下再加入表达: 撤下让成员被请求移除, 卸载, 加入只spawn新的fiber, 合起来是卸了再装. 转移要一步<q>换父fiber, 不请求移除</q>, 新父fiber的名字可能更大, 它的程序轨迹也要接上一个不是自己spawn的子fiber. 这里不做.</p>
-    <h3 id="sec-reload">第2.4节 更新与升级</h3>
+    <h3 id="sec-reload">第2.5节 更新与升级</h3>
     <p>重载, 更新配置或升级一个插件以后, 应当保留的数据还在, 并且已经换成新版本的格式; 它运行时登记的效应则和从没装过一样. Cordis保留的只有配置: <code>fiber.update</code>先按组件的schema校验 (不通过就拒绝, fiber不动), 默认的收尾是重启; <code>registry.replace</code>让fiber换成新组件, 用原来的配置重启; 热重载只换模块, 不带运行时状态, 新组件启动失败时停在FAILED, 不回滚. 核心里没有持久化, 演算跟踪的状态全是效应状态 (卸载时没有要迁移的状态, 见<a href="dsh0.html">笔记0</a>).</p>
     <p>建模的办法是把插件的持久数据并进组件名: 组件表取在<math><mrow><mo stretchy="false">(</mo><mrow><mi>c</mi><mo>,</mo><mi>d</mi></mrow><mo stretchy="false">)</mo></mrow></math>上, 它是<q>读到数据<math><mi>d</mi></math>的组件<math><mi>c</mi></math></q>. 重启不改组件名, 新的一段生命读到的还是<math><mi>d</mi></math>. 用户的输入除了插入, 移除, 重启, 重置, 还有两种:</p>
     <ul>
@@ -222,7 +234,7 @@ if (llm) { ... 登记 A ... } else { ... 登记 B ... }</code></pre>
       <li><b>升级</b>: 换成新版本<math><msup><mi>c</mi><mo>&prime;</mo></msup></math>并用<math><mi>&tau;</mi></math>变换数据, 编译成移除当前的根, 再插入<math><mrow><mo stretchy="false">(</mo><mrow><msup><mi>c</mi><mo>&prime;</mo></msup><mo>,</mo><mrow><mi>&tau;</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>d</mi><mo stretchy="false">)</mo></mrow></mrow></mrow><mo stretchy="false">)</mo></mrow></math>. 新版本可以有不同的依赖与提供, 所以升级不能只是重启.</li>
     </ul>
     <p>插件按插入的先后编号, 编译时维护一张表, 记下每个插件现在的根与数据. 指不到活插件的输入丢掉不执行; 每个版本对数据有一个检查, 数据通不过检查的插入, 更新, 升级也丢掉, 插件保持原样, 这对应Cordis拒绝schema校验失败的更新. 核心不改, 编译之后就是编排执行, 生命周期步可以插在任何地方, 包括移除与插入之间. <b>幸存者</b>是表里还在的插件, 各带最后一次被接受的数据.</p>
-    <div class="theorem" id="thm-reload"><b>定理2.4.1. </b>
+    <div class="theorem" id="thm-reload"><b>定理2.5.1. </b>
       <ol>
         <li><b>安全与恢复</b> (不需要义务): 可达状态都良构; 服务满足笔记0中恢复层的规格时, 没有安装的fiber在效应状态中不留痕迹. 重启与重置不改插件的数据.</li>
         <li><b>更新的终态确定</b> (组件表满足笔记0的义务, 服务可合流): 以静止且无失败结束的执行, 与按幸存者直接安装, 静止且无失败的执行在重命名意义下一致. 所以两段历史的幸存者相差一个排列时终态一致, 与更新的次数, 时机, 中间的重启无关; 更新一个插件再改回原值, 终态如同没改过.</li>
@@ -230,8 +242,18 @@ if (llm) { ... 登记 A ... } else { ... 登记 B ... }</code></pre>
       </ol>
     </div>
     <p>第2条只能与幸存者相差一个排列地比较: 更新过的插件, 根被重新插到了最后. 所以它用的是<cite>定理<a href="#thm-orch">2.2</a></cite>, 不是笔记0中顺序也相同的合流. 有效性是Gupta, Jalote和Barua对动态更新的要求在数据上的形式; 让编译带上检查以后, <q>幸存者都有效</q>无条件成立, 有效性只用来保证升级生效. 被拒绝的升级不生效, 是<q>升级失败时保留旧版本</q>的静态形式: 两段历史编译出的是同一串编排输入, 第3条的后一半就是编排执行的合流, 演算里没有先装上新版本, 失败了再退回旧版本的过程; Cordis的新组件启动失败属于运行时的失败, 要到<a href="dsh3.html">笔记3</a>里才能谈, 这里没有做.</p>
-    <div class="remark" id="rem-write"><b>评注2.4.2. </b>写了不重启的数据不在这个模型里, 而且一般没有确定的终态. Rocq中的实例: 插件A加载时读数据<math><mi>w</mi></math>, 按它provide一个键, <math><mrow><mi>w</mi><mo>=</mo><mn>0</mn></mrow></math>时登记表为空, <math><mrow><mi>w</mi><mo>=</mo><mn>1</mn></mrow></math>时有一项; 运行时把<math><mi>w</mi></math>从0改成1, 不重启A. 数据在演算之外, 所以一次执行写成两段核心执行的拼接: 写入之前按<math><mrow><mi>w</mi><mo>=</mo><mn>0</mn></mrow></math>的表, 之后按<math><mrow><mi>w</mi><mo>=</mo><mn>1</mn></mrow></math>的表. 两次执行的输入相同 (插入A, 重启A, 写入), 一次在写入之后重启, 一次在写入之前. 两者都在当前的表下静止; 前者A按新数据提供, 后者仍按旧数据提供, 并且后者与按当前数据冷启动的结果不同. 所以启动时读, 运行时写而不重启的数据, 终态取决于重启发生在写入之前还是之后. 本节的模型里改数据的输入只有更新与升级, 都编译成移除加插入, 所以模型里的每次执行都是写即重启. 这是模型的边界, 不是<cite>定理<a href="#thm-reload">2.4.1</a></cite>的前提, 也不筛选执行; 上面的反例不是这个模型里的执行, 而是在模型之外拼出来的. 对插件的建议是二选一: 写即更新, 或者只在反应里读这份数据, 不在启动时读.</div>
-    <p>不覆盖的有两样. Cordis的就地更新 (<code>internal/update</code>的监听器不调用<code>next()</code>) 让实例带着旧的效应接受新配置, 不在模型里. 读写都不重启的数据 (缓存, 会话) 要给状态加一张持久表和读它的原语, 上面的反例说明那时能证的至多是对固定的表合流, 暂不做.</p>
+    <div class="remark" id="rem-write"><b>评注2.5.2. </b>写了不重启的数据不在这个模型里, 而且一般没有确定的终态. Rocq中的实例: 插件A加载时读数据<math><mi>w</mi></math>, 按它provide一个键, <math><mrow><mi>w</mi><mo>=</mo><mn>0</mn></mrow></math>时登记表为空, <math><mrow><mi>w</mi><mo>=</mo><mn>1</mn></mrow></math>时有一项; 运行时把<math><mi>w</mi></math>从0改成1, 不重启A. 数据在演算之外, 所以一次执行写成两段核心执行的拼接: 写入之前按<math><mrow><mi>w</mi><mo>=</mo><mn>0</mn></mrow></math>的表, 之后按<math><mrow><mi>w</mi><mo>=</mo><mn>1</mn></mrow></math>的表. 两次执行的输入相同 (插入A, 重启A, 写入), 一次在写入之后重启, 一次在写入之前. 两者都在当前的表下静止; 前者A按新数据提供, 后者仍按旧数据提供, 并且后者与按当前数据冷启动的结果不同. 所以启动时读, 运行时写而不重启的数据, 终态取决于重启发生在写入之前还是之后. 本节的模型里改数据的输入只有更新与升级, 都编译成移除加插入, 所以模型里的每次执行都是写即重启. 这是模型的边界, 不是<cite>定理<a href="#thm-reload">2.5.1</a></cite>的前提, 也不筛选执行; 上面的反例不是这个模型里的执行, 而是在模型之外拼出来的. 对插件的建议是二选一: 写即更新, 或者只在反应里读这份数据, 不在启动时读.</div>
+    <p>不覆盖的有两样. Cordis的就地更新 (<code>internal/update</code>的监听器不调用<code>next()</code>) 让实例带着旧的效应接受新配置, 不在模型里. 读写都不重启的数据 (缓存, 会话) 要给状态加一张持久表和读它的原语. 持久表下面就有, 运行中读它的原语还没有; 上面的反例说明那时能证的至多是对固定的表合流.</p>
+    <p>再进一步, 把持久数据从组件名里拿出来, 放进一张按键索引的<b>持久表</b>, 与演算并列. 写入只改一个条目, 不记逆, 不重启, 演算看不见它. 版本在插入时读自己声明的那些键上的条目, 读到的快照就是上面模型里的数据. 插入要等可能提供这些键的旧fiber离开, 这是插入时读与首次提供时读一致的理由, 但只是论证: 模型允许在两者之间写这些键. 演算自己重启fiber时沿用插入时的快照, 要重读得发出一次重载. <b>原子升级</b>先用<math><mi>&tau;</mi></math>迁移新版本的键上的条目, 再移除旧根, 以迁移后的快照插入新版本; 新版本拒收迁移后的数据时什么都不发生, 持久表也不动.</p>
+    <div class="theorem" id="thm-persist"><b>定理2.5.3. </b>
+      <ol>
+        <li>安全, 活性与效应状态上的恢复精确性照样成立. 写入不改变编译出的执行; 持久表只被写入与迁移改变.</li>
+        <li>被接受的原子升级与<q>移除, 迁移, 插入</q>三步编译出同样的输入, 执行完全相同. 两者只在拒收时不同: 原子升级什么都不做, 拆开的做法已经丢了插件, 也迁移了表.</li>
+        <li>若<math><mi>&tau;</mi></math>有效, 并且当前的条目旧版本接受, 升级一定生效.</li>
+        <li>合流以持久表为输入: 以静止且无失败结束的执行, 与幸存者各按自己读到的快照冷启动一致; 每个幸存者都读到最终的表时, 与按最终的表冷启动一致. 两次这样的执行只要幸存者相同就一致, 不要求表相同.</li>
+      </ol>
+    </div>
+    <p>第2条是Hayden等人关于动态更新的定理1 (更新的执行与重新装配的执行等价) 在这里的对应物. 原子升级本身就编译成那三步, 所以等价几乎按定义成立, 有内容的是拒收的一侧. 它也只在升级是最后一个输入时成立, 不是同余: 原子升级保留插件的序号, 拆开的做法给新版本一个新序号, 后面的输入再指称原来的序号时两边就不同了. <q>原子</q>说的是决定全有或全无; 演算里两种做法都有一段新旧版本都不在的窗口. 第3条中<q>当前的条目旧版本接受</q>是对当前表的前提, 写入可能破坏它. 第4条后一半的条件不能去掉: 最后一次读取之后又写了表, 幸存者手里的快照就过时了, 与<cite>评注<a href="#rem-write">2.5.2</a></cite>是同一个现象, 重载一次即可. 没有做的: 运行中的读取; 由反应在演算内部写持久表, 而不是作为输入给出; 把服务状态在绑定里拆成效应部分与持久部分; 持久值上比相等粗的等价.</p>
     <h2 id="sec-inter">第3章 交集生命期</h2>
     <p>插件P给agent A的上下文挂一个效应, 例如限制A可用的工具, 要求P与A任一方结束时撤销. 审计中的插件都用私有的表手工回收, 常常只处理一个方向: 有的只在agent结束时释放, 插件卸载时就泄漏了.</p>
     <p>核心已经能表达这件事. 效应做成P的反应子fiber; 它声明依赖A的条目键<math><mrow><mi>entry</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>a</mi><mo stretchy="false">)</mo></mrow></mrow></math> (笔记0中<q>条目即键</q>的编码). P结束时, 它先等运行期子fiber退出; A结束时, A离开Active, 子fiber的目标变为⊥, 子fiber卸载. 而且只要子fiber还解析着A的条目, A的卸载就整体停住, 一项也不撤 (笔记0中卸载的守卫<math><mi>held</mi></math>). 所以效应总在A的上下文的任何部分拆除之前撤销.</p>
@@ -261,7 +283,19 @@ if (llm) { ... 登记 A ... } else { ... 登记 B ... }</code></pre>
       </ol>
     </div>
     <p>这正是<q>整族处理器全部装上, 缺席实例的成员停在Inactive</q>在这样的状态下给出的结果, 两者看不出区别, 前提是<math><mi>h</mi></math>在在场的实例上单射. <math><mrow><mrow><mi>h</mi><mspace width="2ex"/><msub><mi>e</mi><mn>1</mn></msub></mrow><mo>=</mo><mrow><mi>h</mi><mspace width="2ex"/><msub><mi>e</mi><mn>2</mn></msub></mrow></mrow></math>时两个实例共用一个成员, 而整族装上时是两个fiber; 由按边沿的反应或启动程序spawn出, 组件恰好是<math><mrow><mi>h</mi><mspace width="2ex"/><mi>e</mi></mrow></math>的子fiber也算成员. EDSL里<math><mrow><mi>h</mi><mspace width="2ex"/><mi>e</mi></mrow></math>通常带着<math><mi>e</mi></math>, 这时没有区别. EDSL不允许在反应里<code>provide</code>, 所以成员不提供键, 实例化一个成员从不冲突.</p>
-    <h2 id="sec-xsummary">第4章 汇总</h2>
+    <h2 id="sec-rewind">第4章 局部回卷</h2>
+    <p>依赖变了的fiber在核心里要整个卸载再加载. 局部回卷只撤到变化的键上的操作之下, 保留其余的, 等这些键重新可见后从回卷点继续. 它只对不提供键, 不spawn的根开放, 所以依赖者永远看不到提供者半拆的样子. 等待中的fiber随时可以退回整体卸载: 它等的键如果再也不回来 (提供者被移除), 不能让它永远停在加载中. 这个必要条件是有界模型检测先查出来的.</p>
+    <p>建模用一张换过的组件表: 去掉若干声明的键的同一个组件, 提供与程序都不变. 等待中的fiber跑的是这个组件, 所以每个状态仍是核心状态, 核心的保持性引理直接可用. 回卷阶段就是核心的Unloading, 回卷, 撤销, 退回整体卸载都是核心步; 新加的只有<q>撤完了, 开始等</q>与<q>键回来了, 继续</q>两步, 它们只换掉这个fiber的记录, 保留它的撤销项. 等待中又有键变了时, fiber退回卸载, 再<q>撤到更深</q>, 这一步要求新去掉的键非空, 并且都是还没去掉的依赖, 所以每深一层, 组件的依赖严格变少. 继续时从哪里接着跑由前提给出: 换过的组件的一段执行产生了保留下来的项. 规则只要求这个恢复点是对的, 不负责算出它, 实现要记检查点.</p>
+    <div class="theorem" id="thm-rewind"><b>定理4.1. </b>
+      <ol>
+        <li>安全: 沿带回卷的执行, 良构与阶段的不变式保持, 不要求组件表有秩. 不回卷的执行就是核心执行.</li>
+        <li>不留痕迹: 每个绑定的状态等于重放还持有的操作, 回卷撤掉的项在效应状态里不留痕迹.</li>
+        <li>活性: 设组件表满足笔记0中终止的义务. 从不带编排的带回卷执行到达的状态出发, 总有一段执行让所有fiber回到正常阶段并静止. 一次回卷中撤到更深的次数不超过原组件的依赖个数.</li>
+        <li>与整体重载一致: 设组件表与服务满足笔记0中合流的前提. 从同一个状态出发, 一次带回卷的执行与一次只用整体卸载的核心执行都静止, 都不含失败的fiber, 并且前者的fiber都回到了正常阶段. 则两者在场的fiber, 各fiber的组件与是否Active, 键的所有者, 以及各绑定的状态 (<math><mo>&simeq;</mo></math>) 都一致.</li>
+      </ol>
+    </div>
+    <p>第4条复用笔记0的合流定理: 把它的前提从<q>由某次生命周期执行到达</q>换成终态满足的不变式, 原定理改由这个形式推出. 它对应有界模型里的<q>终态与整体重载相同</q>, 但是相对的: 要另一次静止, 无失败的核心执行作对照, <q>都回到正常阶段</q>是前提, 起点上的fiber也都要在正常阶段. 撤销按栈序: 撤到变化的键上最早的操作之下, 之后的操作 (包括未变的键上的) 都撤掉再重做. 实例: 插件D在键0, 1上各登记一项, 键1的提供者重启, D只撤到键1上的登记之下, 保留键0上的那一项, 等待, 继续, 重新登记; 全部前提由计算给出. 第3条的证法是让等待中的fiber放弃, 回卷中的撤空再卸载, 之后就是核心执行, 套用笔记0的终止. 撤到更深的那一条原先没有要求新的键, 退回卸载以后再<q>撤到更深</q>而不加键, 会回到一模一样的状态, 可以无限打转; 有界模型里这一步要求变化的键非空, 现在的规则也照此收紧了. 没有做的: 每次带回卷的执行最终都回到正常阶段 (公平的终止): fiber继续以后还可以再回卷, 需要公平性和跨回卷的度量; 合流仍把<q>都回到正常阶段</q>当作前提. 带编排步的合流, 只有安全; 提供键的fiber回卷.</p>
+    <h2 id="sec-xsummary">第5章 汇总</h2>
     <p><a href="dsh0.html">笔记0</a>中<q>值只被声明或提供该键的fiber改变</q>这一条对两项改变了步骤关系的扩展照样成立: 一个绑定的编号不变时, 它的值要么不变, 要么被某个fiber的<math><mi>L-Step</mi></math>或<math><mi>L-Undo</mi></math>改变, 而这个fiber读取或提供这个键. 可选依赖中, 读取包括在场的可选依赖; 重选在场集只动Inactive的fiber, 它不持有撤销项, 也不改任何绑定. 带参数的反应中, 实例化之后的组件表声明的键相同.</p>
     <p>仿照笔记0的汇总定理, 下表列出每项扩展对组件表 (或编排者) 的义务换来哪几层保证. 服务一侧沿用笔记0的两档规格: 可撤销与可合流.</p>
     <table border="1" style="border-collapse: collapse; margin: auto;">
@@ -296,9 +330,9 @@ if (llm) { ... 登记 A ... } else { ... 登记 B ... }</code></pre>
         <td>不覆盖</td>
       </tr>
     </table>
-    <p>更新与升级 (<cite>第<a href="#sec-reload">2.4</a>节</cite>) 是编排执行, 层次同编排者一列; 它在合流一层多给出<q>终态只由幸存者各自最后的数据决定</q>. 可替换性 (<cite>第<a href="#sec-xsubst">1.1</a>节</cite>) 不是新的一层, 它说的是同一层的保证在换掉一行之后怎样对应; 对可选依赖目前只到执行的对应与静止.</p>
+    <p>更新与升级 (<cite>第<a href="#sec-reload">2.5</a>节</cite>) 是编排执行, 层次同编排者一列; 它在合流一层多给出<q>终态只由幸存者各自最后的数据决定</q>. 监督者的升级 (<cite>第<a href="#sec-escalate">2.2</a>节</cite>) 与持久表也是编排执行, 层次同样; 局部回卷 (<cite>第<a href="#sec-rewind">4</a>章</cite>) 有安全, 恢复与合流, 活性只有存在形式. 可替换性 (<cite>第<a href="#sec-xsubst">1.1</a>节</cite>) 不是新的一层, 它说的是同一层的保证在换掉一行之后怎样对应; 对可选依赖目前只到执行的对应与静止.</p>
     <p>下一章按这张表重新给审计过的26个插件分层.</p>
-    <h2 id="sec-regrade">第5章 按扩展重新分层</h2>
+    <h2 id="sec-regrade">第6章 按扩展重新分层</h2>
     <p>审计按笔记0的四层给26个插件打过分, 也估计过每个插件按怎样的升级路径能到哪一层; 其中8个插件只有等模型扩展之后才有希望进入模型. 有了三项扩展, 我们逐个重看: 哪项扩展适用, 要满足什么前提, 在原有的升级路径之外再用上扩展能到哪一层. 逐条证据 (文件与行号) 在cordis-rocq仓库的<code>docs/PLUGIN-AUDIT.md</code>及其<code>docs/plugin-audit/</code>目录里.</p>
     <p>判断时有几条要点.</p>
     <ul>
@@ -449,21 +483,21 @@ if (llm) { ... 登记 A ... } else { ... 登记 B ... }</code></pre>
       <li><b>原来要等扩展的8个中有6个可以到第2层</b>, 扩展部分都已证明: dshmarket与dsh-mnemon从只覆盖一部分扩大到整个插件, dsh-free-search与ds-harness-remote靠编排者, dsh-ops与dsh-windows-mcp靠交集生命期.</li>
       <li><b>可选依赖</b>让dsh-token-diet不必改行为就到第3层, 让dsh-prime-memory不再需要<code>internal/service</code>; 对多数插件, 它把<q>为兼容旧宿主而软读</q>变成正式的声明.</li>
       <li><b>仍要宿主新增原语</b>的: dsh-mobile-plugin (路由分发与换代), dsh-cost-meter (计费事件), dsh-ops (<code>tools/change</code>), dsh-context (工具所有者查询). 交集生命期还要宿主把agent的上下文暴露成键, 事件带上agent的编号.</li>
-      <li><b>剩下的主要障碍是外部持久的世界</b>: 配置, 凭据, 缓存, 日志不属于上下文, 恢复精确性只对上下文陈述; B类插件第3层的障碍大多是它. 其中写即重启的数据 (经loader的配置) 已按<cite>第<a href="#sec-reload">2.4</a>节</cite>建模, 终态由幸存者各自最后的数据决定; 启动时读, 运行时写而不重启的数据 (缓存, 会话) 仍在模型外, <cite>评注<a href="#rem-write">2.4.2</a></cite>说明它的终态一般取决于重启的时机. 各插件的可达层不因此改变.</li>
+      <li><b>剩下的主要障碍是外部持久的世界</b>: 配置, 凭据, 缓存, 日志不属于上下文, 恢复精确性只对上下文陈述; B类插件第3层的障碍大多是它. 其中写即重启的数据 (经loader的配置) 已按<cite>第<a href="#sec-reload">2.5</a>节</cite>建模, 终态由幸存者各自最后的数据决定; 启动时读, 运行时写而不重启的数据 (缓存, 会话) 仍在模型外, <cite>评注<a href="#rem-write">2.5.2</a></cite>说明它的终态一般取决于重启的时机. 各插件的可达层不因此改变.</li>
     </ul>
     <p>审计文件中有五处原来没写清, 已按插件的发布包和宿主的源码逐一复核. dsh-agent-compare的runner确实在启动时选; <code>pluginManager</code>的装包接口先装包, 再由loader按配置重组条目, 所以经它的编排在模型内, dshmarket的自更新同理; dsh-mnemon移动的只是已禁用的配置行, 不涉及运行中的fiber; dsh-windows-mcp直接改写配置文件, 由下次启动执行, 但绕过了插件管理器的文件锁; dsh-im对<code>connection</code>的检查是对必需依赖接口形状的检查, 不是存在性的分支. 复核之后各插件的可达层不变, 只有dsh-agent-compare的第3层多了上表中的那个前提.</p>
-    <h2 id="sec-xpaper">第6章 与论文的关系</h2>
+    <h2 id="sec-xpaper">第7章 与论文的关系</h2>
     <p>论文 (arXiv:2608.25512v1) 4.4节给出四个扩展: 异步, 失败, 隔离, 配置. 它们在笔记0的核心中已有对应, 都不是本文的三项. 重合与互补在这几处:</p>
     <ul>
       <li>论文5.2.1节说, 由定理80, loader不论以什么顺序实例化和退役, 系统都停在从头加载最终配置的状态. 笔记0中与编排交错的合流要求存活组件顺序相同, 覆盖不到<q>任意顺序</q>; <cite>定理<a href="#thm-orch">2.2</a></cite>补上了这一点.</li>
-      <li>论文5.2.1节说loader按字段挑最不打扰的做法 (group按id差分成员), 只按终点衡量, 但没有单独证明. <cite>第<a href="#sec-reconcile">2.3</a>节</cite>补上了证明: 扁平读法见<cite>定理<a href="#thm-reconcile">2.3.1</a></cite>, 按依赖嵌套的读法紧随其后, 按spawn嵌套的严格版本见<cite>定理<a href="#thm-nested">2.3.2</a></cite>, 后者的终点是保留成员原次序的列表, 不是新配置本身.</li>
-      <li>论文4.4节的修订 (退役, 卸载, 移除, 重新插入) 就是<cite>例子<a href="#ex-update">2.3</a></cite>中的自更新; 论文在同一名字上重新插入, 这里用新的名字, 合流本来就在重命名意义下成立. <cite>定理<a href="#thm-reload">2.4.1</a></cite>把它推广到带数据的更新与升级: 数据通不过新版本的检查时, 修订不发生.</li>
+      <li>论文5.2.1节说loader按字段挑最不打扰的做法 (group按id差分成员), 只按终点衡量, 但没有单独证明. <cite>第<a href="#sec-reconcile">2.4</a>节</cite>补上了证明: 扁平读法见<cite>定理<a href="#thm-reconcile">2.4.1</a></cite>, 按依赖嵌套的读法紧随其后, 按spawn嵌套的严格版本见<cite>定理<a href="#thm-nested">2.4.2</a></cite>, 后者的终点是保留成员原次序的列表, 不是新配置本身.</li>
+      <li>论文4.4节的修订 (退役, 卸载, 移除, 重新插入) 就是<cite>例子<a href="#ex-update">2.3</a></cite>中的自更新; 论文在同一名字上重新插入, 这里用新的名字, 合流本来就在重命名意义下成立. <cite>定理<a href="#thm-reload">2.5.1</a></cite>把它推广到带数据的更新与升级: 数据通不过新版本的检查时, 修订不发生.</li>
       <li>论文说组件修改自己的配置或禁用自己时, 改动写回它的条目. 这与把编排者建模为依据持久配置的输入源一致; 论文覆盖了作为效应的实例化 (即这里的spawn), 没有覆盖比创建者活得久的持久安装 (插件市场), 也没有讨论插件本身充当编排者时的义务.</li>
       <li>交集生命期依赖论文同样采用的L-Unload守卫: 效应在agent上下文的任何部分拆除之前撤销, 正是因为整个卸载被守卫停住.</li>
       <li>可选依赖是论文没有覆盖的. 论文5.1.4节的代理访问对未声明的键抛<code>UNDECLARED_ACCESS</code>, 而<code>ctx.get</code>从不失败; 审计中读可选服务的写法正是绕道<code>ctx.get</code>. 论文5.2.1节说, 组件只在部分配置下装上它声明的键时, 加载结果也随这些配置而定; 这对应于可选依赖要求每个变体都完整提供.</li>
     </ul>
-    <h2 id="sec-rocq">第7章 Rocq对应</h2>
-    <p>文件都在cordis-rocq仓库的<code>theories/Ext/</code>下, 核心不引用它们. 例外有两个: <code>ProjEpisode.v</code>只依赖核心, 核心的含反应合流也用它, 已移到<code>theories/</code>下; <code>WriteNoRestart.v</code>在<code>theories/Examples/</code>下.</p>
+    <h2 id="sec-rocq">第8章 Rocq对应</h2>
+    <p>文件都在cordis-rocq仓库的<code>theories/Ext/</code>下, 核心不引用它们. 例外有两个: <code>ProjEpisode.v</code>只依赖核心, 核心的含反应合流也用它, 已移到<code>theories/</code>下; <code>WriteNoRestart.v</code>与<code>RewindEx.v</code>在<code>theories/Examples/</code>下.</p>
     <table border="1" style="border-collapse: collapse; margin: auto;">
       <tr>
         <th>本文</th>
@@ -516,34 +550,44 @@ if (llm) { ... 登记 A ... } else { ... 登记 B ... }</code></pre>
         <td><code>Supervisor.v</code></td>
       </tr>
       <tr>
-        <td><cite>定理<a href="#thm-emit">2.2.1</a></cite></td>
+        <td><cite>定理<a href="#thm-escalate">2.2.1</a></cite></td>
+        <td><code>ERun, erun_wf, erun_live, erun_recovery, erun_budget, ledger_keep, esc_agree, esc_static, esc_same_gives, otp_fix, otp_give, otp_budget, otp_acts_only_on_failure, otp_no_fail, retries_invisible, child_escalates, gives_depend_on_schedule, gives_depend_on_schedule_conf</code></td>
+        <td><span><code>Escalate.v</code>, <code>EscalateEx.v</code></span></td>
+      </tr>
+      <tr>
+        <td><cite>定理<a href="#thm-emit">2.3.1</a></cite></td>
         <td><code>erun_drun, emit_wf, emit_live, emit_recovery, emit_agree</code></td>
         <td><code>Emit.v</code></td>
       </tr>
       <tr>
-        <td><cite>定理<a href="#thm-reconcile">2.3.1</a></cite></td>
+        <td><cite>定理<a href="#thm-reconcile">2.4.1</a></cite></td>
         <td><code>reconcile_outcome, reconcile_fix, reconcile_complete, member_within_group, group_scope</code></td>
         <td><code>Reconcile.v</code></td>
       </tr>
       <tr>
-        <td><cite>定理<a href="#thm-nested">2.3.2</a></cite></td>
+        <td><cite>定理<a href="#thm-nested">2.4.2</a></cite></td>
         <td><code>detach_inv, adopt_inv, retag_inv, nested_reachable, nested_agree, nested_static, nested_complete, reconcile_perm</code></td>
         <td><code>Nested.v</code></td>
       </tr>
       <tr>
-        <td><span><cite>第<a href="#sec-reconcile">2.3</a>节</cite>的实例</span></td>
+        <td><span><cite>第<a href="#sec-reconcile">2.4</a>节</cite>的实例</span></td>
         <td><code>ex_complete</code></td>
         <td><code>NestedEx.v</code></td>
       </tr>
       <tr>
-        <td><cite>定理<a href="#thm-reload">2.4.1</a></cite></td>
+        <td><cite>定理<a href="#thm-reload">2.5.1</a></cite></td>
         <td><code>scomps_compile, survivors_ok, restart_keeps, reload_wf, reload_recovery, update_static, update_agree, update_revert, upgrade_static, Valid, upgrade_valid, upgrade_rollback</code></td>
         <td><code>Reload.v</code></td>
       </tr>
       <tr>
-        <td><cite>评注<a href="#rem-write">2.4.2</a></cite></td>
+        <td><cite>评注<a href="#rem-write">2.5.2</a></cite></td>
         <td><code>write_no_restart</code></td>
         <td><code>WriteNoRestart.v</code></td>
+      </tr>
+      <tr>
+        <td><cite>定理<a href="#thm-persist">2.5.3</a></cite></td>
+        <td><code>write_invisible, table_keeps, reads_table, persist_wf, persist_live, persist_recovery, upgrade_decompose, upgrade_same_runs, upgrade_atomic_noop, decompose_rejected, PValid, pupgrade_valid, persist_static, persist_cold, persist_agree, persist_agree_surv, ex_upgrade, ex_rollback, ex_stale</code></td>
+        <td><code>Persist.v</code></td>
       </tr>
       <tr>
         <td><cite>定理<a href="#thm-inter">3.2</a></cite></td>
@@ -551,7 +595,12 @@ if (llm) { ... 登记 A ... } else { ... 登记 B ... }</code></pre>
         <td><span><code>Intersect.v</code>, <code>IntersectLive.v</code></span></td>
       </tr>
       <tr>
-        <td><cite>第<a href="#sec-xsummary">4</a>章</cite></td>
+        <td><cite>定理<a href="#thm-rewind">4.1</a></cite></td>
+        <td><code>ext_tinv_run, ext_wf, lrun_erun, rewind_no_trace, deeper_progress, deeper_bound, rewind_settles, rewind_settles_run, rewind_confluence, rewind_confluence_hyps, kept_nonempty, rewind_instance, rewind_loop_gone</code></td>
+        <td><span><code>Rewind.v</code>, <code>Examples/RewindEx.v</code></span></td>
+      </tr>
+      <tr>
+        <td><cite>第<a href="#sec-xsummary">5</a>章</cite></td>
         <td><code>xsum_*, osum_confluence, isum_*</code></td>
         <td><code>ExtSummary.v</code></td>
       </tr>
@@ -576,7 +625,7 @@ if (llm) { ... 登记 A ... } else { ... 登记 B ... }</code></pre>
         <td><code>Each.v</code></td>
       </tr>
       <tr>
-        <td><span><cite>第<a href="#sec-xsummary">4</a>章</cite>中的值的改变</span></td>
+        <td><span><cite>第<a href="#sec-xsummary">5</a>章</cite>中的值的改变</span></td>
         <td><code>xdecl_step, xdecl_reachable, xvalue_moves, idecl_step, idecl_reachable, ivalue_moves</code></td>
         <td><code>ExtOrdering.v</code></td>
       </tr>

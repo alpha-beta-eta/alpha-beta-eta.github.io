@@ -137,7 +137,7 @@
     "扩展的规则如下, 未列出的标签都是核心规则."
     (Ul (RuleLi $X-Insert (list "没有在场的fiber占用作用域" (li0 (&Rt (&inst $c))))
                 "走核心的" $O-Insert ", 否则拒绝.")
-        (RuleLi $X-Begin (list "fiber是" (app (Mi "Inactive") $bottom) ", 每个导出依赖都已解析")
+        (RuleLi $X-Begin (list "fiber是" (app (Mi "Inactive") (Rn "ok")) ", 每个导出依赖都已解析")
                 "根fiber按当前的" $select "选定, 子fiber检查它继承的选择仍是当前的; 再走核心的" $L-Begin ".")
         (RuleLi $X-Step (list "选择仍是当前的") "走核心的" $L-Step ".")
         (RuleLi (Span $X-Divert ", " $X-Leave) (list "核心的" $L-Divert "或" $L-Leave "可走, 或者fiber加载中或Active, 且选择已不是当前的")
@@ -362,6 +362,30 @@ export const inject = ['webServer', 'local:state']   // 导出依赖与私有依
    (P "待定的有三处: 私有依赖取最近的祖先 (允许遮蔽, 与Cordis现在的查找一致) 还是要求唯一的提供者; "
       "导出冲突的默认策略, 以及优先级由组件声明还是由用户配置覆盖; 一个组件能否对同一个名字既导出又私有地提供.")
 
+   (H2. "赢家离开, 另一方接手" #:id "sec-ktakeover")
+   (P (Ref "def-select") "之后说过: 冲突的一方离开, 解析就落到唯一的一方, 依赖者照常加载. "
+      "合流定理只比较两个终态, 没有直接说这件事. 下面把它写成沿执行的定理.")
+   ((Theorem #:id "thm-takeover")
+    "设秩有界且满足" (Ref "def-kabove") ", kSub成立."
+    (Ol (Li (B "静止状态") ": 在可达的静止状态中, 依赖导出名" $x "的Active fiber, " (&select $x)
+            "必有值, 它的选择在" $x "上就是这个值; 优先级严格高于其余候选的那个被选中. "
+            "在场, 没有失败, 每个导出依赖" $x "都有" (&select $x) "的值, 私有依赖的键都可见的fiber一定是Active的, 并且绑在选出的作用域上; "
+            "依赖一个没有选出值的导出名 (没有候选, 或最高优先级并列) 的fiber不是Active的.")
+        (Li (B "根不会丢") ": 执行中没有移除的根到终点仍在场, 基组件和作用域不变, 既没有被移除, 也没有被重新插入. "
+            "执行中被移除的fiber到静止的终点已经不在.")
+        (Li (B "接手") ": 从可达状态出发, 执行可以移除赢家或任何别的fiber, 只要不移除依赖者" $d
+            ", 并且停在静止状态. 则" $d "仍在场; 若它在终点没有失败, 私有依赖可见, 并且每个导出依赖在终点都选出了值 (例如有一个优先级严格最高的候选), 那么"
+            $d "是Active的, 绑在选出的作用域上. 剩下的最高优先级并列时, " $d "在场但不是Active的, 并列由" $tied "报告.")))
+   (P "第2条要一条新的不变式: 子fiber的spawn撤销项只由它的父fiber持有. 这样退役子fiber碰不到根, 根只会因为自己被移除而离开. "
+      "第3条的条件 (终点上选出了值, 依赖者没有失败) 是关于终点的前提, 定理新给出的是依赖者还是原来那个fiber. "
+      "败者在自己的作用域下不因撞名而离开 (不同作用域不冲突), 但它是否要重新加载没有定理: "
+      "它若还依赖赢家导出的别的名字, 赢家离开时它也会重载. "
+      "实例: 导出者A的优先级是20, B是10, 依赖者先绑在A上; 移除A之后只走生命周期步, 依赖者离开, 卸载, 重新开始, 绑到B上, "
+      "这个例子里B全程Active. 全部前提由计算给出.")
+   (P "结论都在静止的终点上陈述, 依赖者最终会到达静止由" (Ref "thm-klive") "的终止保证. "
+      "依赖者不是Active而另有原因 (失败, 私有键不可见) 时, 定理只给条件, 不另讲原因. 讲原因的是"
+      (Note0 "笔记0") "中不静默失败的那条定理, 它只对核心陈述, 没有搬到这里.")
+
    (H2. "Rocq对应" #:id "sec-rocq")
    (P "文件都在cordis-rocq仓库的" (Code "keys/theories/") "下, 逻辑名" (Code "CordisKeys") ", 核心不引用它们.")
    (Tab (HRow "本文" "Rocq" "文件")
@@ -376,6 +400,7 @@ export const inject = ['webServer', 'local:state']   // 导出依赖与私有依
         (Row (Span (Ref "thm-kconf") "的第2条") (Code "kspawn_confluence, select_corr, quiet_child_fresh") (Code "ScopedSpawn.v"))
         (Row (Span (Ref "thm-kconf") "的第3条") (Code "kdynamic_agree, kdynamic_confluence, kstatic_assembly") (Code "ScopedDynamic.v"))
         (Row (Span (Ref "thm-kconf") "的实例") (Code "e2e, no_copair") (Code "ExamplesConf.v"))
+        (Row (Ref "thm-takeover") (Code "quiet_sel, select_top, quiet_takeover, quiet_unresolved, SpawnParent, spp_step, step_fwd, root_persists, winner_gone, takeover, takeover_sel, takeover_tied, ex_takeover, ex_winner_gone") (Code "Takeover.v"))
         (Row (Ref "ex-two-branch") (Code "unqualified_rank_is_impossible, name_rank_impossible")
              (Span (Code "ScopedLexicalExamples.v") ", " (Code "ScopedLexicalSimExamples.v")))
         (Row (Span (Ref "sec-lexical") "的克隆表与词法秩") (Code "contextual_clones_terminate, lexical_above_disjoint") (Code "ScopedLexicalRank.v"))

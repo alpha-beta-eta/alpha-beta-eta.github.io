@@ -12,6 +12,7 @@
 (define $EConflict (Rn "EConflict"))
 (define $Inactive (Mi "Inactive"))
 (define (Inactive z) (app $Inactive z))
+(define $ok (Rn "ok"))
 (define $target (Mi "target"))
 (define (&target n) (app $target n))
 (define $world (Mi "world"))
@@ -83,7 +84,7 @@
       "依赖变化不会让FAILED的fiber重新加载, 失败只由" (Code "update()") "一类的编排清除.")
    ((Definition #:id "def-vclear")
     (B "失败按视图记录") ". 状态多记下每个失败的fiber卸载时所在的视图. 新的生命周期规则" (App $V-Clear $n)
-    ": 若" $n "失败, 而" (&target $n) "已不是记下的那个视图, 就清除失败, " $n "回到" (Inactive $bottom)
+    ": 若" $n "失败, 而" (&target $n) "已不是记下的那个视图, 就清除失败, " $n "回到" (Inactive $ok)
     ". 它就是核心的" (App $O-Reset $n) ", 只是由运行时而不是编排者发起.")
    (P "视图记的是提供的编号, 依赖被重新提供就是新的编号, 所以" (Q "目标不再是那个视图")
       "就是" (Q "某个依赖换了一次提供, 或者被撤回") ". 而在同一视图下重试, 仍然只能靠编排者的" $O-Reset ".")
@@ -93,7 +94,7 @@
         (Li (B "进展") " (组件表有秩): 静止的可达状态是稳定的, 并且每个失败的fiber都是在当前目标下失败的.")
         (Li (B "终止") ": 生命周期步 (核心的加上" $V-Clear ") 不会无限进行.")))
    (P "终止不能直接沿用核心的结论: " $V-Clear "之后fiber会重新加载, 工作量增加, 而核心的度量把失败的fiber记得几乎为零. "
-      "新的度量只在三处与核心不同: 视图过时的失败fiber记为比有同样目标的" (Inactive $bottom)
+      "新的度量只在三处与核心不同: 视图过时的失败fiber记为比有同样目标的" (Inactive $ok)
       "多一步; 视图过时且带错误卸载中的fiber, 记为撤销项与收尾之和, 再加上同样的量; 目标已转向的加载中的fiber比核心多1 "
       "(它现在可能以过时的失败结束, 比转向多走一步). 成立的原因与核心相同: 失败的视图过时, "
       "只能是更低秩的提供者换了一次提供, 而那一步已经让更低秩的度量下降.")

@@ -28,6 +28,7 @@
 (define $Inactive (Mi "Inactive"))
 (define $Unloading (Mi "Unloading"))
 (define (Inactive z) (app $Inactive z))
+(define $ok (Rn "ok"))
 (define $entry (Mi "entry"))
 (define (&entry a) (app $entry a))
 (define $nil (Mi "[]"))
@@ -82,7 +83,8 @@
       "要么是一个不碰服务状态, 也不碰累加器的簿记步. "
       "核心的定理都对任意组件表陈述, 所以单步的结论 (保持性, 顺序) 直接沿用, 进展经过一次换表也能沿用, "
       "只有核心没有的步 (如group严格版本中的摘除) 需要新的证明. 编排者一节另有四种常见的形状: 监督者, 由fiber发出的编排, group按id对账成员, 带数据的更新与升级. "
-      "可选依赖一节最后说明可替换性 (外界看不出区别的两个插件可以互相替换) 在可选依赖下照样成立.")
+      "可选依赖一节最后说明可替换性 (外界看不出区别的两个插件可以互相替换) 在可选依赖下照样成立. "
+      "最后一项扩展是局部回卷: 依赖变了时只撤掉受影响的操作, 不整个重载.")
    (P "术语和记号沿用笔记0. 扩展在Rocq中形式化 (cordis-rocq仓库的" (Code "theories/Ext/")
       "), 对应关系见" (Ref "sec-rocq") "; 可运行的原型是" (Code "programs/cordis3.rkt")
       ", 下面的例子都取自它.")
@@ -111,7 +113,7 @@ if (llm) { ... 登记 A ... } else { ... 登记 B ... }")
       "可选依赖从不阻止激活: fiber能否激活只取决于必需依赖.")
    ((Definition #:id "def-xrules")
     "扩展的规则如下, 未列出的标签都是核心规则."
-    (Ul (RuleLi (Lab $X-Begin $n) (list $n "是" (Inactive $bottom)) $n "先取" (&= $S (&present $c))
+    (Ul (RuleLi (Lab $X-Begin $n) (list $n "是" (Inactive $ok)) $n "先取" (&= $S (&present $c))
                 ", 再走核心的" $L-Begin ".")
         (RuleLi (Lab $X-Step $n) (list "在场集仍是" $S) "走核心的" $L-Step
                 " (核心目标改变后, 剩下的迭代照样可以落地, 见" (Note0 "笔记0") "; 在场集改变之后的落地不在扩展之内).")
@@ -168,7 +170,7 @@ if (llm) { ... 登记 A ... } else { ... 登记 B ... }")
            "于是按秩分层的度量向量仍然按字典序下降.")
        (Li (B "恢复") ": 换组件不碰存储, 也不碰任何累加器, 所以保持核心的影子不变式; 其余步都是核心步.")
        (Li (B "合流") "的核心是: 静止且没有失败时, 一个fiber是Active, 当且仅当它没有被请求移除, 且它的" (Em "必需") "依赖都由Active的fiber提供. "
-           "否则它是" (Inactive $bottom) ", 而换上当前在场集之后它的目标可解析, " $X-Begin
+           "否则它是" (Inactive $ok) ", 而换上当前在场集之后它的目标可解析, " $X-Begin
            "可走, 与静止矛盾. 这个不动点方程只涉及基组件, 沿秩只有一个解, 所以两个终态的Active集合相同. "
            "在场集由Active集合决定, 所以也相同. 服务状态一层沿用笔记0的理想轨迹. "
            "含spawn时, 规范名的秩归纳对根和子fiber是同一个论证: 两个对应的fiber起初只知道基组件相同 "
@@ -298,8 +300,30 @@ if (llm) { ... 登记 A ... } else { ... 登记 B ... }")
    (P "第2条成立, 是因为存活组件只看插入与移除, 重置与重启不改变它, 剩下的就是笔记0中与编排交错的合流. "
       "笔记0说失败是合流唯一的例外, 有了监督者, 这个例外缩小成" (Q "重试之后仍然失败") ". "
       "第3条说的是: 提供者重启之后, 依赖者不必由监督者点名就会回来; OTP中rest_for_one的效果, 在这里由目标沿依赖边自动得到. "
-      "预算用完之后的升级 (移除那个根) 改变存活组件, 在这里算用户的决定, 不在定理之内; "
-      "监督非根的fiber违反" (Q "只编排根") ", 也不在之内.")
+      "预算用完之后的升级 (移除那个根) 与监督非根的fiber见下一小节.")
+   (H3. "升级与监督非根的fiber" #:id "sec-escalate")
+   (P "OTP的监督者在重启强度超限时终止自己和全部子进程, 交给上一层处理, 这叫升级. 这里把它写成"
+      (Q "预算用完时移除监督者所在的根") ". 监督者看着当前状态行动, 所以直接用fiber在当前状态里的名字指称它; "
+      (Q "只编排根") "管的是事先给定的输入, 管不到监督者. 监督者的动作有两种: 对任意fiber (根或子fiber) 重置或重启, "
+      "从某个监督节点的预算里扣; 或者放弃一个根, 即移除它. 只有后者改变存活组件.")
+   ((Theorem #:id "thm-escalate")
+    (Ol (Li "安全, 活性与恢复照样成立, 修复的次数不超过各节点预算之和.")
+        (Li "重置或重启子fiber不改变根台账, 所以监督非根的fiber不需要新的簿记.")
+        (Li "设组件表满足笔记0的义务, 服务可合流. 两次监督执行 (策略与预算都可以不同) 只要"
+            (Q "用户的输入加上被放弃的根") "留下同样的存活组件, 并且都静止, 不含失败的fiber, "
+            "就在重命名意义下一致, 并与从头加载这些存活组件一致. 用户的输入相同时, 被放弃的根的集合相同就够了.")
+        (Li "OTP式的策略: 失败的fiber由它监督链上第一个还有预算的节点付账, 上层节点可以重启祖先fiber (整棵子树重来), "
+            "整条链的预算都用完才放弃根. 它只在遇到失败时动作. 付账的节点与被重启的层级没有挂钩, 所以它比OTP宽.")))
+   (P "第3条说, 各层的重试与中间层的升级在终态里都看不出来, 看得出来的只有顶层放弃了哪些根. "
+      "放弃哪些根却取决于调度. Rocq中的第一个反例是一个单格服务: 一个插件写1, 另一个在格里是1时检查失败. "
+      "用户的输入, 策略, 预算都相同, 一种调度里检查先做, 什么都不放弃; 另一种调度里检查失败, 重试, 再失败, 依赖者被放弃. "
+      "这两个操作不交换, 合流假设不成立. 第二个反例说明合流假设也救不了: 服务没有任何操作, 合流的前提全部成立, "
+      "两个根各spawn一个提供同一个键的子fiber, 先spawn的留下, 另一个根因冲突反复失败, 最后被放弃. "
+      "两种调度放弃的分别是这个根和那个根. 所以失败来自冲突的先到先得, 与操作是否交换无关. "
+      "排除spawn冲突以后被放弃的集合是否确定, 还不知道.")
+   (P "非空的实例有两个: 一个总是失败的根在预算1和预算2下分别重试一次和两次, 再被放弃, 两次的终态一致; "
+      "根spawn的子fiber总是失败, 先由子fiber的节点重置, 这个节点的预算用完后由父节点重启父fiber, 最后放弃根. "
+      "没有做的: 监督者重新插入被它放弃的根 (这会挪动用户后续输入所指的插入序号), 以及按时间窗口计的预算.")
 
    (H3. "由fiber发出的编排" #:id "sec-emit")
    (P "上面把编排者建模为演算之外的输入源, 谁发出输入不在模型里, 所以" (Q "不在启动中自我重启")
@@ -439,8 +463,29 @@ if (llm) { ... 登记 A ... } else { ... 登记 B ... }")
     "这是模型的边界, 不是" (Ref "thm-reload") "的前提, 也不筛选执行; 上面的反例不是这个模型里的执行, 而是在模型之外拼出来的. "
     "对插件的建议是二选一: 写即更新, 或者只在反应里读这份数据, 不在启动时读.")
    (P "不覆盖的有两样. Cordis的就地更新 (" (Code "internal/update") "的监听器不调用" (Code "next()")
-      ") 让实例带着旧的效应接受新配置, 不在模型里. 读写都不重启的数据 (缓存, 会话) 要给状态加一张持久表和读它的原语, "
-      "上面的反例说明那时能证的至多是对固定的表合流, 暂不做.")
+      ") 让实例带着旧的效应接受新配置, 不在模型里. 读写都不重启的数据 (缓存, 会话) 要给状态加一张持久表和读它的原语. "
+      "持久表下面就有, 运行中读它的原语还没有; 上面的反例说明那时能证的至多是对固定的表合流.")
+   (P "再进一步, 把持久数据从组件名里拿出来, 放进一张按键索引的" (B "持久表") ", 与演算并列. "
+      "写入只改一个条目, 不记逆, 不重启, 演算看不见它. 版本在插入时读自己声明的那些键上的条目, 读到的快照就是上面模型里的数据. "
+      "插入要等可能提供这些键的旧fiber离开, 这是插入时读与首次提供时读一致的理由, 但只是论证: 模型允许在两者之间写这些键. "
+      "演算自己重启fiber时沿用插入时的快照, "
+      "要重读得发出一次重载. " (B "原子升级") "先用" $tau "迁移新版本的键上的条目, 再移除旧根, 以迁移后的快照插入新版本; "
+      "新版本拒收迁移后的数据时什么都不发生, 持久表也不动.")
+   ((Theorem #:id "thm-persist")
+    (Ol (Li "安全, 活性与效应状态上的恢复精确性照样成立. 写入不改变编译出的执行; 持久表只被写入与迁移改变.")
+        (Li "被接受的原子升级与" (Q "移除, 迁移, 插入") "三步编译出同样的输入, 执行完全相同. "
+            "两者只在拒收时不同: 原子升级什么都不做, 拆开的做法已经丢了插件, 也迁移了表.")
+        (Li "若" $tau "有效, 并且当前的条目旧版本接受, 升级一定生效.")
+        (Li "合流以持久表为输入: 以静止且无失败结束的执行, 与幸存者各按自己读到的快照冷启动一致; "
+            "每个幸存者都读到最终的表时, 与按最终的表冷启动一致. 两次这样的执行只要幸存者相同就一致, 不要求表相同.")))
+   (P "第2条是Hayden等人关于动态更新的定理1 (更新的执行与重新装配的执行等价) 在这里的对应物. "
+      "原子升级本身就编译成那三步, 所以等价几乎按定义成立, 有内容的是拒收的一侧. "
+      "它也只在升级是最后一个输入时成立, 不是同余: 原子升级保留插件的序号, 拆开的做法给新版本一个新序号, "
+      "后面的输入再指称原来的序号时两边就不同了. " (Q "原子") "说的是决定全有或全无; 演算里两种做法都有一段新旧版本都不在的窗口. "
+      "第3条中" (Q "当前的条目旧版本接受") "是对当前表的前提, 写入可能破坏它. "
+      "第4条后一半的条件不能去掉: 最后一次读取之后又写了表, 幸存者手里的快照就过时了, 与" (Ref "rem-write")
+      "是同一个现象, 重载一次即可. 没有做的: 运行中的读取; 由反应在演算内部写持久表, 而不是作为输入给出; "
+      "把服务状态在绑定里拆成效应部分与持久部分; 持久值上比相等粗的等价.")
 
    (H2. "交集生命期" #:id "sec-inter")
    (P "插件P给agent A的上下文挂一个效应, 例如限制A可用的工具, 要求P与A任一方结束时撤销. "
@@ -500,6 +545,36 @@ if (llm) { ... 登记 A ... } else { ... 登记 B ... }")
       "由按边沿的反应或启动程序spawn出, 组件恰好是" (App $h $e) "的子fiber也算成员. EDSL里" (App $h $e) "通常带着" $e ", 这时没有区别. "
       "EDSL不允许在反应里" (Code "provide") ", 所以成员不提供键, 实例化一个成员从不冲突.")
 
+   (H2. "局部回卷" #:id "sec-rewind")
+   (P "依赖变了的fiber在核心里要整个卸载再加载. 局部回卷只撤到变化的键上的操作之下, 保留其余的, "
+      "等这些键重新可见后从回卷点继续. 它只对不提供键, 不spawn的根开放, 所以依赖者永远看不到提供者半拆的样子. "
+      "等待中的fiber随时可以退回整体卸载: 它等的键如果再也不回来 (提供者被移除), 不能让它永远停在加载中. "
+      "这个必要条件是有界模型检测先查出来的.")
+   (P "建模用一张换过的组件表: 去掉若干声明的键的同一个组件, 提供与程序都不变. 等待中的fiber跑的是这个组件, "
+      "所以每个状态仍是核心状态, 核心的保持性引理直接可用. 回卷阶段就是核心的Unloading, 回卷, 撤销, "
+      "退回整体卸载都是核心步; 新加的只有" (Q "撤完了, 开始等") "与" (Q "键回来了, 继续")
+      "两步, 它们只换掉这个fiber的记录, 保留它的撤销项. 等待中又有键变了时, fiber退回卸载, 再" (Q "撤到更深")
+      ", 这一步要求新去掉的键非空, 并且都是还没去掉的依赖, 所以每深一层, 组件的依赖严格变少. 继续时从哪里接着跑由前提给出: "
+      "换过的组件的一段执行产生了保留下来的项. 规则只要求这个恢复点是对的, 不负责算出它, 实现要记检查点.")
+   ((Theorem #:id "thm-rewind")
+    (Ol (Li "安全: 沿带回卷的执行, 良构与阶段的不变式保持, 不要求组件表有秩. 不回卷的执行就是核心执行.")
+        (Li "不留痕迹: 每个绑定的状态等于重放还持有的操作, 回卷撤掉的项在效应状态里不留痕迹.")
+        (Li "活性: 设组件表满足笔记0中终止的义务. 从不带编排的带回卷执行到达的状态出发, 总有一段执行让所有fiber回到正常阶段并静止. "
+            "一次回卷中撤到更深的次数不超过原组件的依赖个数.")
+        (Li "与整体重载一致: 设组件表与服务满足笔记0中合流的前提. 从同一个状态出发, 一次带回卷的执行与一次只用整体卸载的核心执行"
+            "都静止, 都不含失败的fiber, 并且前者的fiber都回到了正常阶段. 则两者在场的fiber, 各fiber的组件与是否Active, "
+            "键的所有者, 以及各绑定的状态 (" $simeq ") 都一致.")))
+   (P "第4条复用笔记0的合流定理: 把它的前提从" (Q "由某次生命周期执行到达") "换成终态满足的不变式, 原定理改由这个形式推出. "
+      "它对应有界模型里的" (Q "终态与整体重载相同") ", 但是相对的: 要另一次静止, 无失败的核心执行作对照, "
+      (Q "都回到正常阶段") "是前提, 起点上的fiber也都要在正常阶段. 撤销按栈序: 撤到变化的键上最早的操作之下, "
+      "之后的操作 (包括未变的键上的) 都撤掉再重做. "
+      "实例: 插件D在键0, 1上各登记一项, 键1的提供者重启, D只撤到键1上的登记之下, 保留键0上的那一项, 等待, 继续, 重新登记; "
+      "全部前提由计算给出. 第3条的证法是让等待中的fiber放弃, 回卷中的撤空再卸载, 之后就是核心执行, 套用笔记0的终止. "
+      "撤到更深的那一条原先没有要求新的键, 退回卸载以后再" (Q "撤到更深") "而不加键, 会回到一模一样的状态, 可以无限打转; "
+      "有界模型里这一步要求变化的键非空, 现在的规则也照此收紧了. 没有做的: 每次带回卷的执行最终都回到正常阶段 (公平的终止): "
+      "fiber继续以后还可以再回卷, 需要公平性和跨回卷的度量; 合流仍把" (Q "都回到正常阶段") "当作前提. "
+      "带编排步的合流, 只有安全; 提供键的fiber回卷.")
+
    (H2. "汇总" #:id "sec-xsummary")
    (P (Note0 "笔记0") "中" (Q "值只被声明或提供该键的fiber改变") "这一条对两项改变了步骤关系的扩展照样成立: "
       "一个绑定的编号不变时, 它的值要么不变, 要么被某个fiber的" $L-Step "或" $L-Undo "改变, 而这个fiber读取或提供这个键. "
@@ -514,7 +589,8 @@ if (llm) { ... 登记 A ... } else { ... 登记 B ... }")
         (Row "3: 合流" (Span "可合流; 每个变体完整提供; 以及第1层的义务")
              (Span "可合流; 存活组件相同, 顺序不限; 以及第1层的义务") "不覆盖"))
    (P "更新与升级 (" (Ref "sec-reload") ") 是编排执行, 层次同编排者一列; 它在合流一层多给出" (Q "终态只由幸存者各自最后的数据决定")
-      ". 可替换性 (" (Ref "sec-xsubst") ") 不是新的一层, 它说的是同一层的保证在换掉一行之后怎样对应; 对可选依赖目前只到执行的对应与静止.")
+". 监督者的升级 (" (Ref "sec-escalate") ") 与持久表也是编排执行, 层次同样; 局部回卷 (" (Ref "sec-rewind")
+      ") 有安全, 恢复与合流, 活性只有存在形式. 可替换性 (" (Ref "sec-xsubst") ") 不是新的一层, 它说的是同一层的保证在换掉一行之后怎样对应; 对可选依赖目前只到执行的对应与静止.")
    (P "下一章按这张表重新给审计过的26个插件分层.")
 
    (H2. "按扩展重新分层" #:id "sec-regrade")
@@ -640,7 +716,7 @@ if (llm) { ... 登记 A ... } else { ... 登记 B ... }")
    (H2. "Rocq对应" #:id "sec-rocq")
    (P "文件都在cordis-rocq仓库的" (Code "theories/Ext/") "下, 核心不引用它们. 例外有两个: "
       (Code "ProjEpisode.v") "只依赖核心, 核心的含反应合流也用它, 已移到" (Code "theories/") "下; "
-      (Code "WriteNoRestart.v") "在" (Code "theories/Examples/") "下.")
+      (Code "WriteNoRestart.v") "与" (Code "RewindEx.v") "在" (Code "theories/Examples/") "下.")
    (Tab (HRow "本文" "Rocq" "文件")
         (Row (Ref "thm-xcore") (Code "xstep_core, xstep_conservative") (Code "Optional.v"))
         (Row (Span (Ref "thm-opt") "的安全") (Code "wf_recomp, xwf_reachable") (Code "Optional.v"))
@@ -653,6 +729,8 @@ if (llm) { ... 登记 A ... } else { ... 登记 B ... }")
         (Row (Ref "thm-xsubst") (Code "XCompS, present_S, fresh_S, recomp_S, xsubst, xsubst_back, xquiet_core, xquiet_transfer, xsubst_quiet, xsubst_quiet_back") (Code "SubstOptional.v"))
         (Row (Ref "thm-orch") (Code "orch_wf, orch_live, orch_recovery, dynamic_agree_perm, install_order, self_update") (Code "Orchestrator.v"))
         (Row (Ref "thm-sup") (Code "srun_drun, sup_wf, sup_live, sup_agree, sup_static, sup_rest_for_one") (Code "Supervisor.v"))
+        (Row (Ref "thm-escalate") (Code "ERun, erun_wf, erun_live, erun_recovery, erun_budget, ledger_keep, esc_agree, esc_static, esc_same_gives, otp_fix, otp_give, otp_budget, otp_acts_only_on_failure, otp_no_fail, retries_invisible, child_escalates, gives_depend_on_schedule, gives_depend_on_schedule_conf")
+             (Span (Code "Escalate.v") ", " (Code "EscalateEx.v")))
         (Row (Ref "thm-emit") (Code "erun_drun, emit_wf, emit_live, emit_recovery, emit_agree") (Code "Emit.v"))
         (Row (Ref "thm-reconcile") (Code "reconcile_outcome, reconcile_fix, reconcile_complete, member_within_group, group_scope") (Code "Reconcile.v"))
         (Row (Ref "thm-nested") (Code "detach_inv, adopt_inv, retag_inv, nested_reachable, nested_agree, nested_static, nested_complete, reconcile_perm")
@@ -660,7 +738,10 @@ if (llm) { ... 登记 A ... } else { ... 登记 B ... }")
         (Row (Span (Ref "sec-reconcile") "的实例") (Code "ex_complete") (Code "NestedEx.v"))
         (Row (Ref "thm-reload") (Code "scomps_compile, survivors_ok, restart_keeps, reload_wf, reload_recovery, update_static, update_agree, update_revert, upgrade_static, Valid, upgrade_valid, upgrade_rollback") (Code "Reload.v"))
         (Row (Ref "rem-write") (Code "write_no_restart") (Code "WriteNoRestart.v"))
+        (Row (Ref "thm-persist") (Code "write_invisible, table_keeps, reads_table, persist_wf, persist_live, persist_recovery, upgrade_decompose, upgrade_same_runs, upgrade_atomic_noop, decompose_rejected, PValid, pupgrade_valid, persist_static, persist_cold, persist_agree, persist_agree_surv, ex_upgrade, ex_rollback, ex_stale") (Code "Persist.v"))
         (Row (Ref "thm-inter") (Code "iwf_reachable, effect_within, unload_blocked_i, iquiet_settled, ieffect_exact, itermination") (Span (Code "Intersect.v") ", " (Code "IntersectLive.v")))
+        (Row (Ref "thm-rewind") (Code "ext_tinv_run, ext_wf, lrun_erun, rewind_no_trace, deeper_progress, deeper_bound, rewind_settles, rewind_settles_run, rewind_confluence, rewind_confluence_hyps, kept_nonempty, rewind_instance, rewind_loop_gone")
+             (Span (Code "Rewind.v") ", " (Code "Examples/RewindEx.v")))
         (Row (Ref "sec-xsummary") (Code "xsum_*, osum_confluence, isum_*") (Code "ExtSummary.v"))
         (Row (Span (Ref "ex-assistant") ", " (Ref "ex-agent")) (Code "OptEx, AgentEx") (Code "Examples.v"))
         (Row (Ref "rem-reluctant") (Code "reluctant_not_confluent, greedy_reloads_reluctant_does_not") (Code "Reluctant.v"))

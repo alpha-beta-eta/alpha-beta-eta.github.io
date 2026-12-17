@@ -64,8 +64,21 @@
         (Li "一个线程的操作, 之后是不碰它的栈, 并且与它撤销独立的别的步, 再之后是它的撤销, 这样的轨迹可以改写成只有别的步. "
             "所以终点与从未执行这个操作的执行等价.")))
    (P "第3条就是笔记0中服务层的省略引理, 也是恢复精确性的形状, 在这里成为因果一致的一个实例: "
-      "影子存储算的, 正是去掉" $n "的步之后那条因果等价的轨迹的终点. "
-      "还没有做的是把演算的" $L-Step "与" $L-Undo "投影到这个迁移系统上, 由此给出恢复精确性的第二个证明.")
+      "影子存储算的, 正是去掉" $n "的步之后那条因果等价的轨迹的终点. 下面把演算投影到这个迁移系统上, 从因果一致的角度重新读恢复精确性.")
+   ((Theorem #:id "thm-lpu")
+    (Ol (Li "每个绑定带着一条轨迹: fiber在这个绑定上跑通一个操作是一个前进步, 撤销它是对应线程的倒退步, 别的规则不碰这条轨迹; 绑定被撤回时轨迹清空. "
+            "沿任意执行, 轨迹的终点等于绑定的状态 (相等, 不只是等价), 各线程的撤销栈逐项等于对应fiber的累加器在这个绑定上的待撤项.")
+        (Li "一条轨迹若从好的配置出发, 线程" $n "的栈起止都为空, 并且每个别的步遇到" $n "的待撤项时与它撤销独立, "
+            "就可以用交换与相消改写成删去" $n "的全部步骤的轨迹, 终点等价.")
+        (Li "所以对从初始状态出发的执行, " $n "不再安装时, 每个绑定的状态等价于删去它的步骤以后那条因果等价轨迹的终点. "
+            "前提与笔记0中从初始状态出发的恢复精确性相同, 没有加强.")))
+   (P "第2条的证法是反复取" $n "的第一个倒退步和它之前" $n "的最后一个前进步, 把倒退步挪过中间的别的步, 再与前进步相消. "
+      "所需的撤销独立在投影时由笔记0的(H)收集, 撤销栈上记着操作本身, 所以改写之后条件照样成立. "
+      "与笔记0的证明对照: 那里不变式中" (Q "把待撤销的逆挪过别的fiber的操作或撤销") "的两处, 就是Square Property的两种情形; "
+      (Q "把待撤销的逆作用上去") "就是Loop Lemma的相消; 不变式里尚未抵消的逆, 就是轨迹中还没改写的部分. "
+      "两个证明的影子也对得上: 笔记0的影子沿用实际执行算出的逆, 这里删去" $n "之后的轨迹在自己的状态上重新算逆, 两者等价. "
+      "不过这一点的证明用到了笔记0的恢复精确性, 所以对影子存储的陈述而言, 这不是独立的第二个证明; 独立的是第3条本身, 它讲的是轨迹的终点. "
+      "只证了从初始状态出发的版本: 中途状态里已有的待撤项不记录操作本身, 造不出带操作的初始栈.")
    (P "第3条只让一个线程的操作与它的撤销相消. 在演算一侧, 一组fiber的版本已经证明 ("
       (Code "RecoveryGroup.v") "): 可判定的一组fiber都不再安装时, 真实存储在" (Q "≃")
       "下等于跳过这组fiber的全部操作与撤销, 其余照做的影子存储. 组里的fiber可以按任意次序卸载, 与组外的步任意交错, "
@@ -143,6 +156,7 @@
    (Tab (HRow "本文" "Rocq" "文件")
         (Row (Ref "thm-twophase") (Code "rstep_sim, rrun_reachable, rt_wf, rt_live, rt_recovery, abort_is_divert") (Code "TwoPhase.v"))
         (Row (Ref "thm-reversible") (Code "rews_cofinal, store_loop, store_square, store_cofinal, omission_lpu") (Code "Reversible.v"))
+        (Row (Ref "thm-lpu") (Code "Track, Track_step, erase_rews, erase_cofinal, recovery_lpu, shadows_agree") (Code "RecoveryLPU.v"))
         (Row (Span (Ref "sec-reversible") "中一组fiber的恢复") (Code "recoveryN_exact, summary_recovery_group") (Code "RecoveryGroup.v"))
         (Row (Ref "thm-tvc") (Code "tvc_step, tvc_reachable, single_version, tvc_bound") (Code "GlitchTVC.v"))
         (Row (Ref "thm-serial") (Code "episode_serial, view_const") (Code "GlitchSerial.v"))

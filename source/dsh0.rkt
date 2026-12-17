@@ -179,6 +179,7 @@
 (define $step (Mi "step"))
 (define $Label (Mi "Label"))
 (define $WF (Mi "WF"))
+(define $ok (Rn "ok"))
 (define $EUser (Rn "EUser"))
 (define $EConflict (Rn "EConflict"))
 (define $EOp (Rn "EOp"))
@@ -293,7 +294,7 @@
                  (Path #:attr* '((d "M 0 0 L 10 5 L 0 10 z")))))
    (Circle #:attr* '((cx "50") (cy "80") (r "16") (fill "white") (stroke "black")))
    (:label 50 85 $empty)
-   (:node 210 80 (Inactive $bottom))
+   (:node 210 80 (Inactive $ok))
    (:node 420 80 $Loading)
    (:node 660 80 $Active)
    (:node 420 260 $Unloading)
@@ -384,6 +385,10 @@
       " (arXiv:2608.25512v1) 的第3章和第4章, 并以插件运行时Cordis及其在deepseek harness中的使用为背景. "
       "这不是翻译: 定义和定理的形状按本文的需要重新安排, 论文的说法只在对照时提到. "
       "目标是验证插件的生命周期性质, 插件的业务逻辑不在范围之内.")
+   (P "出发点是: 插件卸载时, 它对共享状态做过的每件事都必须撤销, "
+      "所以每个改动共享状态的操作都要给出它的逆; 逆可以依赖于操作作用前的状态, "
+      "比如" (Q "把" $x "设为5") "的逆是" (Q "把" $x "改回原来的值")
+      ". 另一方面, 插件通过服务相互依赖, 提供者卸载时依赖者必须先停下.")
    (P "重构遵循以下几条原则.")
    (Ol (Li "论文和Cordis都不是权威. 每个设计点都选合理, 直接, 简单的方案; "
            "Cordis的做法若体现了局部的最佳实践就跟着它.")
@@ -391,66 +396,39 @@
        (Li "程序是归纳类型, 看不到状态, 只能通过操作的结果决定下一步. "
            "所以组件只碰自己声明过的东西, 这是由构造保证的.")
        (Li "服务状态从一开始就配备等价关系" $simeq
-           ", 控制部分 (生命周期, 名字, 绑定的身份) 用严格相等.")
-       (Li "定理的最终形状是一个格: 前提按包含排序, 每条保证有它的最小前提, 前提越强, 得到的保证越多. "
-           "安全无条件成立; 插件有界且有秩时有活性; 服务可撤销且插件相遇受控时有恢复; "
-           "服务可合流且插件满足全部义务时有合流. 活性与恢复互不需要对方的前提, 合流需要活性的前提, 却不需要恢复的, "
-           "所以这些前提排不成一条链. 全部前提合起来就是: 若每个服务满足它的规格, 插件满足它们的义务, "
-           "则整个系统满足生命周期性质 (" (Ref "thm-summary") ", " (Ref "sec-summary") "中的图)."))
-   (P "出发点是: 插件卸载时, 它对共享状态做过的每件事都必须撤销, "
-      "所以每个改动共享状态的操作都要给出它的逆; 逆可以依赖于操作作用前的状态, "
-      "比如" (Q "把" $x "设为5") "的逆是" (Q "把" $x "改回原来的值")
-      ". 另一方面, 插件通过服务相互依赖, 提供者卸载时依赖者必须先停下.")
+           ", 控制部分 (生命周期, 名字, 绑定的身份) 用严格相等."))
    (P "下图是一个fiber (组件的一个实例) 的生命周期, 规则的精确陈述见" (Ref "sec-rules") ".")
    lifecycle.svg
    (P "实线是生命周期规则, 由演算自己驱动; 虚线是编排规则, 代表外部输入; "
       "空心的" (Q "∅") "表示条目不在fiber表中. " $L-Step "在加载中每次执行一个操作, "
       "程序到达" $Done "时进入Active, 失败时进入Unloading. "
-      $L-Unloaded "在没有错误时回到" (Inactive $bottom) ", 否则停在" (Inactive $xi)
+      $L-Unloaded "在没有错误时回到" (Inactive $ok) ", 否则停在" (Inactive $xi)
       ", 由" $O-Reset "决定是否重试. "
       "图中略去" $O-Dispose ": 它只设置" (Q "已请求移除") "标记, 在每个状态都可用, "
       "之后由" $L-Divert ", " $L-Leave "和" $L-Remove "完成移除.")
-   (P "模型分两章: 第1章给出服务, 程序, 组件与fiber, 以及派生概念, 第2章给出生命周期规则. "
-      "第3章证明元理论, 每个定理需要的服务假设在它所在的节里引入. "
-      "附录A给出单个组件的语义 (论文3.1节的对应物), 附录B说明服务的等价关系应该怎样取, "
-      "附录C逐条对照论文, 附录D列出各定理在Rocq形式化中的对应. 正文的定理不依赖附录; "
-      "论文中本文的论证用不到的部分不再复述, 只在对照表中列出. "
-      "模型的三项扩展 (可选依赖, 编排者, 交集生命期) 见" (A "笔记1" #:attr* '((href "dsh1.html")))
-      ", 键的卫生 (默认私有, 显式导出) 见" (A "笔记2" #:attr* '((href "dsh2.html")))
-      ", 错误处理 (失败按视图记录, 接纳队列, 外部读取与资源) 见" (A "笔记3" #:attr* '((href "dsh3.html")))
-      ", 共享服务上的贡献键, 受限的操作库与分层见" (A "笔记4" #:attr* '((href "dsh4.html")))
-      "; 演算与运行时实现, 可逆计算等相邻框架的对照见"
-      (A "笔记5" #:attr* '((href "dsh5.html"))) ". 本文是对核心演算的完整描述, 核心本身的结果都收在这里.")
-   (P "主要结果如下, 其中的术语 (fiber, Active, 撤销独立, 秩等) 在正文中定义.")
-   (Ul (Li (B "保持性与顺序") ": 良构性被每条规则保持; fiber只针对Active的提供者开始加载, "
-           "提供者比依赖者活得久 (" (Ref "thm-preservation") ", "
-           (Ref "thm-outlive") ", " (Ref "thm-ordering") ").")
-       (Li (B "无毛刺") ": 任何fiber的上游都不混用同一个键的两个版本; 稳定时, 以及fiber开始对外服务时, 它的上游就是当前的 ("
-           (Ref "thm-glitch") ").")
-       (Li (B "恢复精确性") ": 若服务的操作良好, 且可能相遇的操作撤销独立, "
-           "则卸载一个fiber的结果, 等于同一次执行中略去它的全部操作所得的结果 ("
-           (Ref "thm-recovery") ").")
-       (Li (B "进展与终止") ": 若依赖与spawn关系没有无限上升链, 则没有生命周期规则可用的可达状态都是稳定的; "
-           "再有秩和程序路径长度的界, 从可达状态出发就没有只走生命周期步的无限执行 ("
-           (Ref "thm-progress") ", " (Ref "thm-termination") ").")
-       (Li (B "合流") ": 再设可能相遇的操作可交换 (连同合流假设的其余几条), 且每条到达" $Done
-           "的路径提供组件可能提供的全部键, 则不同调度到达的终态, 只要都静止且没有失败的fiber, "
-           "就在重命名意义下一致, 并与静态组装的结果一致 ("
-           (Ref "thm-dynamic") "). 有运行期反应时, 若反应都在静止时送达, 结论照样成立 ("
-           (Ref "thm-react-two") ").")
-       (Li (B "波及范围") ": 一次输入之后, 波及集之外的fiber不走步, 它们依赖的绑定不变, 执行的步数有只依赖波及集的界; "
-           "在所列的条件下每个fiber至多重新开始一次; 重启时实际波及集中原本Active的fiber都要动. "
-           "在稳定状态中, 就活跃与否而言, 失败的fiber像从未插入过一样被略去. 合流, 活性与恢复都有只对一个组件集合提出要求的版本 ("
-           (Ref "thm-reach") ", " (Ref "thm-cost") ", " (Ref "thm-once") ", " (Ref "thm-tight") ", " (Ref "thm-fail")
-           ", " (Ref "thm-cloc") ", " (Ref "thm-liveloc") ", " (Ref "thm-recloc") ").")
-       (Li (B "可替换性与迁移") ": 与运行中的组件表逐行相关的表, 执行一步对一步地对应, 也可以在运行中途接替; "
-           "表示改变时, 先迁移状态, 此后与从未切换一样 (" (Ref "thm-subst") ", " (Ref "thm-migrate") ").")
-       (Li (B "事件投递") ": 发出是一串反应, 在场的订阅者各收到恰好一次, 离开Active的不再收到 (" (Ref "thm-events") ").")
-       (Li (B "汇总") ": 以上性质按服务规格的两部分和组件义务的各条重新组织为四个定理, 前提构成一个格, "
-           "每层只带它需要的假设: 服务一侧只依赖一个操作上的关系, 插件一侧只需逐条检查义务 ("
-           (Ref "thm-safety") ", " (Ref "thm-liveness") ", " (Ref "thm-sum-recovery") ", "
-           (Ref "thm-sum-confluence") "); 再把它们与后来的性质合成一条定理, 每个条款只带自己的前提 ("
-           (Ref "thm-unified") ")."))
+   (P "本文的结构如下.")
+   (Ul (Li "第1章: 服务, 程序, 组件与fiber, 以及四个派生概念; 末尾的" (Ref "sec-notation") "汇总全文的记号.")
+       (Li "第2章: 生命周期规则与设计决定.")
+       (Li "第3章: 元理论; 每个定理需要的服务假设在它所在的节里引入.")
+       (Li "附录A给出单个组件的语义 (论文3.1节的对应物), 附录B说明服务的等价关系应该怎样取, "
+           "附录C逐条对照论文, 附录D列出各定理在Rocq形式化中的对应. 正文的定理不依赖附录; "
+           "论文中本文的论证用不到的部分不再复述, 只在对照表中列出.")
+       (Li "后续笔记: 模型的三项扩展 (可选依赖, 编排者, 交集生命期) 见" (A "笔记1" #:attr* '((href "dsh1.html")))
+           ", 键的卫生 (默认私有, 显式导出) 见" (A "笔记2" #:attr* '((href "dsh2.html")))
+           ", 错误处理 (失败按视图记录, 接纳队列, 外部读取与资源) 见" (A "笔记3" #:attr* '((href "dsh3.html")))
+           ", 共享服务上的贡献键, 受限的操作库与分层见" (A "笔记4" #:attr* '((href "dsh4.html")))
+           "; 演算与运行时实现, 可逆计算等相邻框架的对照见"
+           (A "笔记5" #:attr* '((href "dsh5.html"))) ". 本文是对核心演算的完整描述, 核心本身的结果都收在这里."))
+   (P "主要结果是四条保证, 各有自己的最小前提. 其中的术语在正文中定义.")
+   (Ul (Li (B "安全") ": 无条件成立. 良构性被每条规则保持, 提供者比依赖者活得久 (" (Ref "thm-safety") ").")
+       (Li (B "活性") ": 组件表有界且有秩时, 不会卡住, 也没有无限的生命周期执行 (" (Ref "thm-liveness") ").")
+       (Li (B "恢复") ": 服务可撤销且组件相遇受控时, 卸载一个fiber的结果, "
+           "等于同一次执行中略去它的全部操作所得的结果 (" (Ref "thm-sum-recovery") ").")
+       (Li (B "合流") ": 服务可合流且组件满足全部义务时, 不同调度到达的干净终态在重命名意义下一致 ("
+           (Ref "thm-sum-confluence") ")."))
+   (P "活性与恢复互不需要对方的前提, 合流需要活性的前提, 却不需要恢复的, 所以这些前提排不成一条链, "
+      "而是构成一个格 (" (Ref "sec-summary") "中的图). 无毛刺, 波及范围, 局部保证, 可替换性与事件投递不在四层之内, "
+      "它们与四层一起收进" (Ref "thm-unified") ", 每个条款只带它需要的前提, 其中有些不要前提.")
 
    (H2. "服务, 程序与状态" #:id "sec-model")
    (H3. "服务" #:id "sec-service")
@@ -547,16 +525,15 @@
          ($Binding $::= (tupa0 (∈ $iota $NN) (∈ $q $NN) (∈ $s $St)))
          ($theta $::= (&\| (Inactive $zeta) (Loading $P $acc $omega)
                            (Active $acc $omega) (Unloading $acc $omega $zeta)))
-         ($zeta $::= (&\| $bottom $EUser $EOp $EUnresolved $EConflict))
+         ($zeta $::= (&\| $ok $EUser $EOp $EUnresolved $EConflict))
          ($u $::= (&\| (appl $UOp $k $iota $t $g) (appl $UProv $k $iota) (appl $USpawn $m)))))
     "各部分的含义如下."
     (Ul (Li "fiber " (tupa0 $c $pi $tau $theta) ": " $c "是它的组件, " $pi "是父fiber的名字 (根fiber为"
             $root "), " $tau "是" (Q "已请求移除") "标记, " $theta "是" (B "生命周期状态") ".")
         (Li "绑定 " (tupa0 $iota $q $s) ": " $iota "是这次提供的" (B "提供编号") ", " $q
             "是提供者的名字, " $s "是服务状态.")
-        (Li "错误 " $zeta ": " (&= $zeta $bottom) "表示没有错误; 这里的" $bottom "与后文"
-            $target "的" $bottom " (" (Ref "def-target") ") 含义不同, 后者表示fiber不该运行. 以下" $xi
-            "总表示非" $bottom "的错误. 它们依次在程序执行" $Fail ", 操作失败, 解析失败, 键冲突时产生; "
+        (Li "错误 " $zeta ": " (&= $zeta $ok) "表示没有错误, 以下" $xi
+            "总表示" $ok "以外的错误. 它们依次在程序执行" $Fail ", 操作失败, 解析失败, 键冲突时产生; "
             "具体的错误值不影响本文的结论.")
         (Li (B "累加器") " " $acc ": 撤销项的列表, 表头是最近的一项.")
         (Li (B "撤销项") " " $u ": " (appl $UOp $k $iota $t $g) "记下在键" $k "上, 提供编号为" $iota
@@ -587,7 +564,7 @@
            "; 由" (Q "绑定有提供者") ", " (&dom $B) "中的键都属于" (&dom $F)
            "中某个fiber的组件可能提供的键, 而每个" (app $p $c) "都有限; 视图的定义域是有限集"
            (app $d $c) ".")
-       (Li "四个生命周期状态代替Cordis的七个: " (Code "PENDING") "就是" (Inactive $bottom) ", "
+       (Li "四个生命周期状态代替Cordis的七个: " (Code "PENDING") "就是" (Inactive $ok) ", "
            (Code "FAILED") "就是" (Inactive $xi) ", " (Code "DISPOSED") "就是条目不存在, "
            (Code "LOADING") ", " (Code "ACTIVE") ", " (Code "UNLOADING") "与同名状态对应. 第七个值"
            (Code "UPDATING") "是Cordis新近加入的, 表示原地应用配置更新; 本文的组件表固定, "
@@ -637,12 +614,12 @@
    (P $target "是整个演算的驱动力. 第2章的生命周期规则比较fiber的视图与它的" $target
       ", 以" $target "为前提的生命周期规则只有下面四条:")
    (Tab (HRow "fiber的状态" "条件" "可用的规则")
-        (Row (Inactive $bottom) (&!= (&target $n) $bottom) (Span $L-Begin ", 以" (&target $n) "为视图开始加载"))
+        (Row (Inactive $ok) (&!= (&target $n) $bottom) (Span $L-Begin ", 以" (&target $n) "为视图开始加载"))
         (Row (Loading $P $acc $omega) (&!= (&target $n) $omega) (Span $L-Divert ", 放弃加载"))
         (Row (Loading $Done $acc $omega) (&= (&target $n) $omega) (Span $L-Step ", 进入Active"))
         (Row (Active $acc $omega) (&!= (&target $n) $omega) (Span $L-Leave ", 开始卸载")))
    (P "其余的步不看" $target ": 加载中除收尾外的各步照样可走, 这是在途迭代的落地; "
-      "卸载一旦开始就走完, 即使" $target "中途恢复, 也要先回到" (Inactive $bottom)
+      "卸载一旦开始就走完, 即使" $target "中途恢复, 也要先回到" (Inactive $ok)
       "再重新加载; 失败的fiber即使" $target "不为" $bottom "也不重新加载, 要等" $O-Reset
       ". 所以fiber追赶" $target "的方式是: 偏离时放弃加载或离开, 卸载完毕后再按新的"
       $target "重新开始.")
@@ -675,11 +652,52 @@
           (Row "开始时" $iota (setE (&\|-> $k $iota)) "成立" "")
           (Row (Span $q "进入Unloading") $bottom $bottom "成立"
                (Span $m "可走" $L-Leave "; " $q "被守卫挡住"))
-          (Row (Span $m "卸载完毕, 处于" (Inactive $bottom)) $bottom $bottom "不成立"
+          (Row (Span $m "卸载完毕, 处于" (Inactive $ok)) $bottom $bottom "不成立"
                (Span $q "撤销全部效应并删除绑定, 然后重新加载"))
           (Row (Span $q "重新提供" $k ", 取得新编号" $iota^ ", 进入Active") $iota^ (setE (&\|-> $k $iota^)) "不成立"
                (Span $m "以新的视图走" $L-Begin))))
    (P "编号从" $iota "变为" $iota^ ", 保证" $m "不会拿着旧的绑定继续运行.")
+
+   (H3. "记号一览" #:id "sec-notation")
+   (P "下表汇总全文反复用到的记号, 最后两组在后文才定义, 列在这里供查阅. 精确的定义见" (Q "出处") "一列.")
+   (let ((GRow (lambda (x) (Tr (Td #:attr* '((colspan "3")) (B x))))))
+     (Tab (HRow "记号" "含义" "出处")
+          (GRow "服务")
+          (Row (Span Σ ", " $St ", " $simeq ", " $Op ", " $Out) "服务, 它的状态类型, 等价关系, 操作类型, 结果类型" (Ref "sec-service"))
+          (Row (&= (&run $a $t $s) (tu0 $s^ $g $o)) (Span "以令牌" (∈ $t $Tok) "在状态" $s "上运行操作" $a ", 得到新状态, 逆和结果; 失败时为" $None) (Ref "sec-service"))
+          (GRow "程序与组件")
+          (Row (Span $Done ", " $Fail ", " (Con $Call $k $a $kappa) ", " (Con $Provide $k $s $P) ", " (Con $Spawn $c $P))
+               (Span "程序的五种形式, " $k "是键, " $kappa "是延续") (Ref "sec-programs"))
+          (Row (Span (&: $comp (&-> $C $Component)) ", " $c) "组件表, 组件标识" (Ref "def-component"))
+          (Row (Span (app $d $c) ", " (app $p $c) ", " (app $body $c) ", " (app $reacts $c)) "依赖, 可能提供的键, 启动程序, 事件处理器" (Ref "def-component"))
+          (GRow "状态")
+          (Row (Span (&= $gamma (tupa0 $next $F $B)) ", " $gamma_init) "状态: 计数器, fiber表, 服务绑定; 初始状态" (Ref "def-state"))
+          (Row (tupa0 $c $pi $tau $theta) (Span "fiber: 组件, 父fiber (根fiber为" $root "), 已请求移除标记, 生命周期状态") (Ref "def-state"))
+          (Row (tupa0 $iota $q $s) "绑定: 提供编号, 提供者的名字, 服务状态" (Ref "def-state"))
+          (Row (Span (Inactive $zeta) ", " (Loading $P $acc $omega) ", " (Active $acc $omega) ", " (Unloading $acc $omega $zeta)) "四个生命周期状态" (Ref "def-state"))
+          (Row (Span $zeta ", " $xi) (Span "错误; " (&= $zeta $ok) "表示没有错误, " $xi "总表示" $ok "以外的错误") (Ref "def-state"))
+          (Row $acc "累加器: 撤销项的列表, 表头是最近的一项" (Ref "def-state"))
+          (Row (Span (appl $UOp $k $iota $t $g) ", " (appl $UProv $k $iota) ", " (appl $USpawn $m)) "三种撤销项: 做过的操作及其逆, 建立的绑定, 插入的子fiber" (Ref "def-state"))
+          (Row $omega "视图: 把每个依赖映到它解析到的提供编号" (Ref "def-state"))
+          (GRow "fiber的记号")
+          (Row (Span c_n ", " (_ $pi $n) ", " τ_n ", " θ_n) (Span (app $F $n) "的四个分量") (Ref "def-fiber-notation"))
+          (Row (Span (_ $acc $n) ", " (_ $omega $n)) (Span $n "已安装时, " θ_n "中的累加器和视图") (Ref "def-fiber-notation"))
+          (Row (&installed $n) (Span $n "处于Loading, Active或Unloading; " $n "失败指" (&= θ_n (Inactive $xi))) (Ref "def-fiber-notation"))
+          (Row (Span (_^ $c $n $prime) ", " θ^_n ", " acc^_n ", " (_ $F $i) ", " $B^)
+               (Span "撇号表示相对另一状态" $gamma^ ", 下标" $i "表示相对" $gamma_i ", 不加装饰时相对" $gamma) (Ref "def-fiber-notation"))
+          (GRow "派生概念")
+          (Row (&visible $k) (Span "此刻对新的解析可见的提供编号; 提供者不处于Active时为" $bottom) (Ref "def-visible"))
+          (Row (&target $n) (Span $n "此刻应有的视图; " $bottom "表示" $n "不该运行") (Ref "def-target"))
+          (Row (&resolves $m $iota) (Span "已安装的" $m "的视图中有编号" $iota) (Ref "def-resolves"))
+          (Row (&held $n $acc) (Span $acc "中某个提供仍被别的已安装fiber解析; 它的否定是卸载的守卫") (Ref "def-held"))
+          (GRow "规则与执行")
+          (Row (Span (Step $gamma $ell $gamma^) ", " (Steps $gamma $gamma^)) "一步, 一次执行" (Span (Ref "def-step") ", " (Ref "def-reach")))
+          (Row (Span (&quiet $gamma) ", " (&settled $gamma)) "静止 (没有生命周期规则可用), 稳定 (每个fiber都处在应处的样子)" (Span (Ref "def-reach") ", " (Ref "def-settled")))
+          (GRow "元理论")
+          (Row (Span (&prec $c $c^) ", " $r) (Span $c "必须先于" $c^ " (依赖或spawn), 秩") (Span (Ref "def-prec") ", " (Ref "def-rank")))
+          (Row (Span (&store $gamma) ", " $shadow) "存储, 影子存储 (略去一个fiber全部操作的存储)" (Span (Ref "def-store") ", " (Ref "def-shadow")))
+          (Row (&meet $k $a $b) (Span $a "和" $b "在键" $k "上可能相遇") (Ref "def-meet"))
+          (Row $G "服务规格与组件义务对接处的操作关系" (Span (Ref "def-spec") ", " (Ref "def-obligation")))))
 
    (H2. "规则" #:id "sec-rules")
    ((Definition #:id "def-step")
@@ -705,14 +723,7 @@
     (Steps $gamma_init $gamma) ". 称" $gamma (B "静止") ", 记作" (&quiet $gamma) ", 如果没有生命周期标签在"
     $gamma "可用:"
     (MB (&:<=> (&quiet $gamma)
-               (∀ $n (∀ (∈ $ell (app $L $n)) (&= (appl $step $gamma $ell) $None)))) ".")
-    "一串编排标签称为" (B "编排输入") ". 编排输入以插入次序而不是名字指称根fiber (插入得到的名字依赖于调度): "
-    "第" $i "个" $O-Insert "插入的根fiber称为第" $i "个根fiber. 只由" $O-Insert
-    "以及对根fiber的" $O-Dispose ", " $O-Restart ", " $O-Reset "组成的编排输入称为" (B "根编排输入")
-    "; 一次执行" (B "接受") "一个编排输入, 如果它的编排步依次就是这个输入, 生命周期步可以任意穿插在其间. "
-    "我们称" $gamma (B "根可达") ", 如果存在从" $gamma_init "出发, 接受某个根编排输入的执行"
-    (Steps $gamma_init $gamma) ". 称" $gamma (B "干净") ", 如果它静止, 并且没有失败的fiber (失败见"
-    (Ref "def-fiber-notation") ").")
+               (∀ $n (∀ (∈ $ell (app $L $n)) (&= (appl $step $gamma $ell) $None)))) "."))
    (P "选择哪个标签是调度的事, 不在演算之内. "
       "凡是从" $next "取名字, 编号或令牌的规则, 都随后把" $next "加一. "
       "规则中" (&<- $x $v) "表示把状态的这一部分改为" $v ", 其余部分不变; "
@@ -723,20 +734,20 @@
    (H3. "编排规则")
    (Ul (RuleLi (Lab $O-Insert $c)
                (list "组件" $c "不冲突 (" (Ref "def-conflict") ")")
-               "以" (&:= $m $next) "为名插入" (tupa0 $c $root $false (Inactive $bottom))
+               "以" (&:= $m $next) "为名插入" (tupa0 $c $root $false (Inactive $ok))
                ", " $next "加一.")
        (RuleLi (Lab $O-Dispose $n) (list (∈ $n (&dom $F)))
                (&<- τ_n $true) ".")
        (RuleLi (Lab $O-Reset $n) (list (&= θ_n (Inactive $xi)))
-               (&<- θ_n (Inactive $bottom)) ".")
+               (&<- θ_n (Inactive $ok)) ".")
        (RuleLi (Lab $O-Restart $n)
                (list θ_n "为" (Loading $_ $acc $omega) "或" (Active $acc $omega)
                   ", 且" (&neg τ_n))
-               (&<- θ_n (Unloading $acc $omega $bottom)) ".")
+               (&<- θ_n (Unloading $acc $omega $ok)) ".")
        (RuleLi (Lab $O-React $n $i)
                (list (&= θ_n (Active $acc $omega)) ", " (&neg τ_n) ", "
                   (app $reacts c_n) "的第" $i "项为" $c ", 且" $c "不冲突")
-               "插入子fiber " (tupa0 $c $n $false (Inactive $bottom)) ", 名为"
+               "插入子fiber " (tupa0 $c $n $false (Inactive $ok)) ", 名为"
                (&:= $m $next) ", 并令" (&<- θ_n (Active (Cons (appl $USpawn $m) $acc) $omega)) "."))
    (P $O-Reset "对应Cordis在失败后用" (Code "update") "重试; "
       $O-Restart "对应" (Code "restart") ", 卸载后由" $L-Begin "重新加载; "
@@ -744,14 +755,15 @@
       "构成一个运行期效应, 单独撤销就是对子fiber执行" $O-Dispose ".")
    (H3. "加载")
    (P $target "偏离视图后, " $L-Divert "与除收尾外的" $L-Step
-      "同时可用, 由调度选择: 前者立即放弃, 后者让在途迭代落地.")
+      "同时可用, 由调度选择: 前者立即放弃, 后者让在途迭代" (Q "落地")
+      ": 已经开始的一步不因" $target "改变而作废, 它给出的逆照样进入累加器. 这与Cordis的对应见" (Ref "sec-design") ".")
    (Ul (RuleLi (Lab $L-Begin $n)
-               (list (&= θ_n (Inactive $bottom)) "且" (&!= (&target $n) $bottom)
+               (list (&= θ_n (Inactive $ok)) "且" (&!= (&target $n) $bottom)
                      ", 记" (&:= $omega (&target $n)))
                (&<- θ_n (Loading (app $body c_n) $nil $omega)) ".")
        (RuleLi (Lab $L-Divert $n)
                (list (&= θ_n (Loading $P $acc $omega)) "且" (&!= (&target $n) $omega))
-               (&<- θ_n (Unloading $acc $omega $bottom)) ".")
+               (&<- θ_n (Unloading $acc $omega $ok)) ".")
        (RuleLi (Lab $L-Step $n)
                (list (&= θ_n (Loading $P $acc $omega)))
                "按" $P "分情况:"
@@ -778,35 +790,20 @@
                        (&<- θ_n (Loading $P^ (Cons (appl $UProv $k $iota) $acc) $omega))
                        ". 要求不满足时进入Unloading并带错误" $EConflict ";")
                    (Li (Con $Spawn $c $P^) ": 要求" $c
-                       "不冲突; 插入子fiber " (tupa0 $c $n $false (Inactive $bottom))
+                       "不冲突; 插入子fiber " (tupa0 $c $n $false (Inactive $ok))
                        ", 名为" (&:= $m $next) ", 并令"
                        (&<- θ_n (Loading $P^ (Cons (appl $USpawn $m) $acc) $omega))
                        ". 冲突时进入Unloading并带错误" $EConflict "."))))
    (P "因此Loading的fiber不会卡住: " $L-Step "除收尾外总是可用的, 收尾时若"
-      (&!= (&target $n) $omega) ", 则" $L-Divert "可用. " $target
-      "偏离视图之后, 除" $Done "外的各步照样可走, 这是在途迭代的" (Q "落地")
-      ": 已经开始的一步不因" $target "改变而作废, 它给出的逆照样进入累加器. "
-      "Cordis正是这样: 异步迭代器正在" (Code "await") "的那一步返回后, 它的逆照样收下, "
-      "下一步之前才检查是否放弃; 同步迭代器则一口气跑完. 何时放弃由调度决定, "
-      "所以规则允许落地任意多步, " $L-Divert "随时可用; 只有收尾要求" $target
-      "仍等于视图, 这与Cordis在加载结束时的做法一致: " $target "已经偏离时直接卸载, 不进入Active.")
-   (P "不过, 这一对应以操作的逻辑原子性为前提. 演算中一个操作是一步, 而真实Cordis的启动函数可以在操作中途"
-      (Code "await") ": 比如操作先写" $x ", 等待之后再写" $y ", 其他组件就能在中间看到只改了一半的状态, "
-      "这不是演算的任何一次执行. 要让异步实现符合演算, 实现方须满足下面几条, 演算本身不检查它们:")
-   (Ul (Li "操作和它给出的逆各自的行为可以解释为单个原子步, 例如对共享状态的修改集中在一个同步片段中;")
-       (Li "操作失败时不留下未登记的修改;")
-       (Li "在途操作提交后, 运行时先登记它的逆, 再完成卸载."))
+      (&!= (&target $n) $omega) ", 则" $L-Divert "可用.")
    (P "对良构状态, 解析得到的编号总对应一个现存的绑定 (" (Ref "thm-outlive")
       "; 自己提供的键由解析的定义即得), 所以" $Call "情形中" (Q (app $B $k) "不是编号为" $iota "的绑定")
-      "不会发生. 键" $k "同时在" (app $d c_n) "和" (app $p c_n) "中时以依赖为准, 查视图. "
-      "这时" $n "提供" $k ", " $k "已经由它依赖的提供者绑定, 必然冲突; 并且组件" c_n "在自己之上 ("
-      (&prec c_n c_n) ", " $prec "见" (Ref "def-prec") "), 从而没有秩 (" (Ref "def-rank")
-      "), 违反" (Ref "def-obligation") "中的有秩. 因此在满足义务的组件表中, 每个组件"
-      $c "都有" (&= (&cap (app $d $c) (app $p $c)) $empty) ".")
+      "不会发生. 键" $k "同时在" (app $d c_n) "和" (app $p c_n) "中时以依赖为准, 查视图; "
+      "有秩的组件表中不会出现这种情形 (见" (Ref "def-rank") "之后的说明).")
    (H3. "卸载")
    (Ul (RuleLi (Lab $L-Leave $n)
                (list (&= θ_n (Active $acc $omega)) "且" (&!= (&target $n) $omega))
-               (&<- θ_n (Unloading $acc $omega $bottom)) ".")
+               (&<- θ_n (Unloading $acc $omega $ok)) ".")
        (RuleLi (Lab $L-Undo $n)
                (list (&= θ_n (Unloading (Cons $u $acc) $omega $zeta)) ", "
                      (&neg (&held $n (Cons $u $acc))) ", 且满足下面按" $u "分情况给出的前提")
@@ -835,7 +832,7 @@
       "于是父fiber按后进先出 (LIFO) 撤销到" (appl $USpawn $m) "时, 先请求子fiber退出, "
       "然后等它卸载并被移除, 再继续撤销更早的项; 在spawn之后登记的效应此时已经撤销完毕. "
       "等依赖者离开和等子fiber被移除, 是演算中仅有的两处等待.")
-   (H3. "设计决定")
+   (H3. "设计决定" #:id "sec-design")
    (P "主要的设计决定如下, 与论文的差别见" (Ref "sec-compare") ".")
    (Ul (Li (B "移除") ": 只有一个外部请求" $O-Dispose ", 条目在"
            (Q "已请求移除, 已Inactive, 没有子fiber") "时由" $L-Remove
@@ -849,7 +846,17 @@
        (Li (B "放弃与落地") ": 每个服务操作是原子步. " $target "偏离视图后, 步与步之间都可以"
            $L-Divert ", 也可以先让剩下的迭代落地, 只有收尾的" $Done "要求" $target
            "等于视图. 论文的" $L-Divert "有放弃在途迭代和让它落地两支, 本文两支都保留, 落地由"
-           $L-Step "承担; 论文的异步宿主只落地一次迭代, 这里允许任意多步, Cordis的异步和同步迭代器都在其中.")
+           $L-Step "承担. Cordis正是这样: 异步迭代器正在" (Code "await") "的那一步返回后, 它的逆照样收下, "
+           "下一步之前才检查是否放弃; 同步迭代器则一口气跑完. 何时放弃由调度决定, 所以规则允许落地任意多步 "
+           "(论文的异步宿主只落地一次迭代), Cordis的异步和同步迭代器都在其中. "
+           "收尾时" $target "已经偏离就直接卸载, 不进入Active, 这也与Cordis在加载结束时的做法一致.")
+       (Li (B "操作的原子性") ": 上一条的对应以操作的逻辑原子性为前提. "
+           "演算中一个操作是一步, 而真实Cordis的启动函数可以在操作中途"
+           (Code "await") ": 比如操作先写" $x ", 等待之后再写" $y ", 其他组件就能在中间看到只改了一半的状态, "
+           "这不是演算的任何一次执行. 要让异步实现符合演算, 实现方须满足下面几条, 演算本身不检查它们:"
+           (Ul (Li "操作和它给出的逆各自的行为可以解释为单个原子步, 例如对共享状态的修改集中在一个同步片段中;")
+               (Li "操作失败时不留下未登记的修改;")
+               (Li "在途操作提交后, 运行时先登记它的逆, 再完成卸载.")))
        (Li (B "失败之后") ": 失败的fiber停在" (Inactive $xi) ", 由外部用" $O-Reset "决定是否重试.")
        (Li (B "运行期效应") ": 不把累加器改成树, 而是用" $O-React
            "把反应编码为子fiber. 子fiber本身就是一棵子效应树.")
@@ -858,9 +865,18 @@
            "在提供时求值的检查是程序自己就能做的判断."))
 
    (H2. "元理论" #:id "sec-meta")
-   (P "这一章陈述演算的性质: 良构性被保持, 依赖顺序被遵守, 卸载精确地撤销效应, "
-      "系统不会死锁且会终止, 以及终态与执行顺序无关. 最后一节把它们按假设分层汇总.")
-   (H3. "保持性")
+   (P "这一章陈述演算的性质, 各节如下.")
+   (Ul (Li "保持性与顺序 (" (Ref "sec-preservation") ", " (Ref "sec-ordering") "): 良构性被每条规则保持, 依赖顺序被遵守, 不出现毛刺.")
+       (Li "恢复精确性 (" (Ref "sec-recovery") "): 卸载精确地撤销效应.")
+       (Li "进展与终止 (" (Ref "sec-progress") "): 系统不会卡住, 并且会终止.")
+       (Li "合流 (" (Ref "sec-confluence") ", " (Ref "sec-react") "): 终态与执行顺序无关.")
+       (Li "派生形式 (" (Ref "sec-meta-derived") "): 隔离与提供时的可用性检查不需要新规则, 前面的定理直接适用.")
+       (Li "波及范围 (" (Ref "sec-reach") "): 一次输入影响多远, 失败的fiber影响多远.")
+       (Li "局部保证 (" (Ref "sec-local") "): 只对一个组件集合提出要求的合流, 活性与恢复, 以及增量检查.")
+       (Li "可替换性与迁移 (" (Ref "sec-subst") "): 换掉插件的实现或状态的表示, 其余插件察觉不到.")
+       (Li "事件投递 (" (Ref "sec-events") "): 在场的订阅者各收到恰好一次.")
+       (Li "汇总 (" (Ref "sec-summary") "): 把以上结果按假设分层, 前提构成一个格."))
+   (H3. "保持性" #:id "sec-preservation")
    ((Definition #:id "def-wf")
     "我们称状态" $gamma (B "良构") ", 记作" (app $WF $gamma) ", 如果以下各条成立:"
     (Ol (Li (B "新鲜") ": " (&dom $F) "中的名字, " $B "中的提供编号, 以及各累加器的"
@@ -893,7 +909,7 @@
    ((Corollary #:id "cor-wf")
     "设" (app $WF $gamma) ". 有子fiber或绑定的fiber一定已安装; 一个fiber卸载完毕 (处于Inactive) 时, "
     "它的子fiber和它提供的绑定都已经不存在了.")
-   (H3. "顺序")
+   (H3. "顺序" #:id "sec-ordering")
    ((Theorem #:id "thm-outlive")
     (B "提供者比依赖者活得久") ": 设" (app $WF $gamma) ". 若" (&installed $m) "且"
     (&= (app (_ $omega $m) $k) $iota) ", 则有" (&!= $q $m) "使" (&= (app $B $k) (tupa0 $iota $q $_))
@@ -1101,6 +1117,29 @@
     "初始状态满足来源不变式. 若" $gamma "良构且满足来源不变式, 则它经一步到达的状态也满足: " $L-Step
     "只把剩余程序换成它的后段; 令牌取自" $next ", 每取一次" $next "加一; " (Q "逆的来源") "中的" (&< $iota $next)
     "用到了良构性 (" (Ref "def-wf") "中的" (Q "新鲜") "). 由" (Ref "thm-preservation") ", 每个可达状态都满足来源不变式.")
+   (P "恢复精确性的证明要把一个fiber所有待撤销的逆一起挪过别的操作. 撤销独立只对单个逆给出, 下面的引理把它推广到逆的复合.")
+   ((Lemma #:id "thm-revert-list")
+    "设" (&: (&cm (_ $g $1) $..c (_ $g $l)) (&-> $St $St)) "都尊重" $simeq ", 记" $f
+    "为先施加" (_ $g $1) ", 再施加" (_ $g $2) ", 依此类推, 最后施加" (_ $g $l) "的复合 (" (&= $l $0)
+    "时为恒等映射)."
+    (Ol (Li "若" (tu0 $b $t_b) "关于每个" (_ $g $i) "满足" (Ref "def-revert-indep") "中的" (Q "不在乎撤销")
+            ", 则它关于" $f "也满足.")
+        (Li "若映射" $h "与每个" (_ $g $i) "满足" (Ref "def-revert-indep") "中的" (Q "逆可交换")
+            ", 即" (&compose (_ $g $i) $h) "与" (&compose $h (_ $g $i)) "逐点相关, 则"
+            (&compose $f $h) "与" (&compose $h $f) "也逐点相关.")))
+   ((proof)
+    "两条都对" $l "归纳, " (&= $l $0) "时显然. 设" (&> $l $0) ", 记" (^ $f $prime) "为" (_ $g $2) ", " $..c ", " (_ $g $l)
+    "的复合, 于是" (&= (app $f $x) (app (^ $f $prime) (app (_ $g $1) $x))) ", 并且" (^ $f $prime) "作为尊重" $simeq
+    "的映射的复合仍尊重" $simeq ". 第1条: 由" (_ $g $1) ", " $b "在" $x "上和在" (app (_ $g $1) $x)
+    "上同时失败, 或分别得到" (tu0 $x_1 $h_1 $o) "和" (tu0 (_prime $x $2) (_prime $h $2) $o) ", 其中"
+    (&simeq (_prime $x $2) (app (_ $g $1) $x_1)) ", " (_prime $h $2) "与" $h_1 "逐点相关. 对状态"
+    (app (_ $g $1) $x) "用归纳假设, " $b "在" (app (_ $g $1) $x) "上和在" (app $f $x)
+    "上同时失败, 或分别得到" (tu0 (_prime $x $2) (_prime $h $2) $o) "和" (tu0 $x_2 $h_2 $o) ", 其中"
+    (&simeq $x_2 (app (^ $f $prime) (_prime $x $2))) ", " $h_2 "与" (_prime $h $2) "逐点相关. 由"
+    (^ $f $prime) "尊重" $simeq ", " (&simeq $x_2 (app (^ $f $prime) (_prime $x $2)) (app (^ $f $prime) (app (_ $g $1) $x_1)))
+    ", 后者就是" (app $f $x_1) "; 逐点相关是等价关系, 所以" $h_2 "与" $h_1 "逐点相关. 第2条: 对每个" $y ", 由" (_ $g $1)
+    "的条件和" (^ $f $prime) "尊重" $simeq ", 再对" (app (_ $g $1) $y) "用归纳假设, 得"
+    (&simeq (app $f (app $h $y)) (app (^ $f $prime) (app $h (app (_ $g $1) $y))) (app $h (app $f $y))) ".")
    ((Theorem #:id "thm-recovery")
     "设所有服务操作良好, 且(H)成立 (" (Ref "def-H") "). 设" $gamma_0 "良构 (" (Ref "def-wf")
     ") 并满足来源不变式 (" (Ref "def-prov") "), 名字" $n "在" $gamma_0 "中没有待撤销操作 ("
@@ -1142,8 +1181,7 @@
             (&simeq (app (^ $shadow $prime) $k) (app (_^ $pend $k $prime) $s))
             "也执行" $b ". 需要比较" $b "在" $s "上和在" (app (_^ $pend $k $prime) $s)
             "上的运行. 对" (_^ $pend $k $prime) "中的每个" $g ", 由上面的讨论和(H), 撤销独立中的" (Q "不在乎撤销") "成立; "
-            "对列表的长度归纳, 它对整个复合" (_^ $pend $k $prime) "也成立: 每用一次, " $b
-            "两边给出的结果相同, 给出的逆逐点" $simeq ", 所以可以接着用下一个. 于是"
+            "由" (Ref "thm-revert-list") "第1条, 它对整个复合" (_^ $pend $k $prime) "也成立. 于是"
             $b "在" $s "上和在" (app (_^ $pend $k $prime) $s) "上同时失败或同时成功, 成功时若" $b "在" $s
             "上的后继为" $s^
             ", 则它在" (app (_^ $pend $k $prime) $s) "上的后继" $simeq (app (_^ $pend $k $prime) $s^)
@@ -1153,9 +1191,9 @@
         (Li "其他fiber的撤销项" $h ": 两边都施加" $h ". 对" (_^ $pend $k $prime) "中的每个" $g
             ", 由上面的讨论和(H), 撤销独立中的" (Q "逆可交换") "给出"
             (∀ $y (&simeq (app $g (app $h $y)) (app $h (app $g $y))))
-            "; 同样对列表长度归纳, 得到"
+            "; 由" (Ref "thm-revert-list") "第2条, 得到"
             (&simeq (app (_^ $pend $k $prime) (app $h $s)) (app $h (app (_^ $pend $k $prime) $s)))
-            ", 再由" $h "尊重" $simeq "得到主不变式. 这里和上一种情形都用到了: " (_^ $pend $k $prime)
+            ", 再由" $h "尊重" $simeq "得到主不变式. 这里和上一种情形用" (Ref "thm-revert-list") "时都要求: " (_^ $pend $k $prime)
             "中的每个逆都尊重" $simeq ", 依据是来源不变式中的" (Q "逆的来源") "和" (Ref "def-wb") "中的" (Q "逆尊重") ".")
         (Li "绑定的创建与删除: 在两边同时发生; " $n
             "仍有待撤销操作的绑定不会被删除, 这由守卫保证."))
@@ -1201,6 +1239,29 @@
       "以登记表为例, 插件可以用提供者启动时也登记的名字登记. 反方向仍然需要独立性: "
       "影子存储保留依赖者的操作而略去提供者的, 所以提供者的逆要挪过依赖者的操作. "
       "运行期的反应也是普通的fiber, 由同一个论证覆盖.")
+   (P "反方向用的(H)也可以减弱, 办法是只在操作确实发生过的状态上要求它.")
+   ((Theorem #:id "thm-recafter")
+    (B "[只在操作之后要求撤销独立]: ") "设服务的操作都良好, 逆与状态无关. 对从初始状态出发的执行, "
+    (Ref "thm-recovery") "把(H)换成下面的条件之后照样成立: 若" (appl (_ $meet $k) $a $b) "且" (&!= $t_a $t_b) ", 则对"
+    (tu0 $a $t_a) "给出的每个逆" $g "和每个" (∈ $x (appl (_ $After (_ $meet $k)) $a $t_a)) " (" (Ref "def-after") "), "
+    (tu0 $b $t_b) "在" $x "上和在" (app $g $x) "上的两次运行满足" (Ref "def-revert-indep") "中" (Q "不在乎撤销")
+    "的关系, " $b "失败的情形也算在内.")
+   ((proof)
+    "合流层的不变式说, 每个绑定的状态" $simeq "初始状态上按令牌次序重放尚未撤销的操作 (" (Ref "thm-state")
+    "证明的第1步). 撤销一个操作, 就是从这段重放里删去它; 从最近的开始逐个撤销" $n "的操作, 等于把它们全部删去. "
+    "(H)用到的两处于是都化成删除. 把" $n "待撤销的逆挪过别的fiber的新操作" $b ", 只需" $b "在" (Q $a "之后")
+    "的状态上可挪, 而重放给出的正是这样的状态. 把它挪过别的fiber的撤销, 两种次序都从同一段重放里删去同样的项, "
+    "这里不需要撤销的交换, 但删除本身仍要用上面的条件和逆与状态无关. 不变式只用到良构与提供表, 两者每一步都保持, "
+    "所以组件表可以无界, 也可以不完整提供.")
+   (P "它与" (Ref "thm-recovery") "的关系是: 这里不要求撤销本身的交换, 挪动也只在" $After
+      "上要求, 但要求逆与状态无关. (H)蕴含本定理的条件, 所以在逆与状态无关的服务上本定理包含"
+      (Ref "thm-recovery") ", 两者只差这一条. 起点也不必是初始状态: 任何可达, 并且" $n
+      "没有待撤销项的状态都可以. 条件就是" (Ref "def-confhyps") "中"
+      (Q "相关可交换") "里撤销独立的部分, 再补上" $b "失败的情形, 所以恢复与合流对服务的要求在这里合到了一起. "
+      "受益的是按值撤回的服务. 冻结部分加贡献多重集的服务 (受限的操作库) 两次放入同一个条目时(H)不成立, "
+      "本定理却对一切相遇关系都成立; 监听器注册同理. 两个插件往提供者给出的空袋里放同一个条目, "
+      "(H)和" (Ref "thm-recdep") "的条件都不成立, 本定理成立. 与" (Ref "thm-recdep")
+      "合成一条 (只对" (&meetR $k $a $b) "要求本定理的条件) 还没有做: 保持合流层不变式的那一步仍对全部相遇的操作对提出要求.")
    (P "恢复精确性还有一个推论: 动态软件更新要把旧版本的状态迁移到新版本, 而核心演算里没有可迁移的东西.")
    ((Corollary #:id "cor-nomig")
     (B "[卸载之后没有要迁移的状态]: ") "设组件表有界, 组件完整提供, 服务满足合流假设 (" (Ref "def-confhyps")
@@ -1216,7 +1277,7 @@
       "提供者撤回提供时" (&= $x $1) ". 要做状态迁移的扩展 (卸载时保留一部分持久状态, 升级时把它交给新版本) 可以从这条推论出发: "
       "能活过卸载的东西, 一定在演算所跟踪的效应状态之外. 推论只说服务状态在它自己的等价关系下回到初态; "
       "新版本换了状态空间或等价关系时怎样对应, 不在它的范围内.")
-   (H3. "进展与终止")
+   (H3. "进展与终止" #:id "sec-progress")
    ((Definition #:id "def-prec")
     "设" (∈ (&cm $c $c^) $C) ". 我们称" $c (B "可能spawn") " " $c^ ", 如果" $c^ "出现在" (app $body $c)
     "的某条路径上的某个" (Con $Spawn $c^ $_) "中, 或者是" (app $reacts $c) "的某一项. 称" $c^ "在" $c
@@ -1228,10 +1289,15 @@
              (∀ $c (&< (app $r $c) $M))) ".")
     "另外, 对" (∈ $N $NN) ", 我们称组件表" (B "以" $N "为界") ", 如果每个程序的任一路径长度都不超过" $N
     "; 称它" (B "有界") ", 如果它以某个" $N "为界.")
+   (P "有秩的组件表中, 没有组件同时依赖和提供同一个键: 若" (∈ $k (&cap (app $d $c) (app $p $c)))
+      ", 则" (&prec $c $c) ", 秩要求" (&< (app $r $c) (app $r $c)) ", 不可能. 所以对有秩的组件表, 每个组件" $c "都有"
+      (&= (&cap (app $d $c) (app $p $c)) $empty) ", 加载规则中解析" (Q "以依赖为准")
+      "的约定只在没有秩的组件表中起作用. 即使不看秩, 这样的组件也加载不成: 它的fiber开始加载时" $k
+      "可见, 即已经由别的提供者绑定, 所以它提供" $k "时必然冲突.")
    ((Definition #:id "def-settled")
     "我们称状态" $gamma (B "稳定") ", 记作" (&settled $gamma) ", 如果每个" (∈ $n (&dom $F)) "满足下列之一:"
     (MB (Choice0 ((&conj (&= θ_n (Inactive $xi)) (&neg τ_n)) ", 失败并停下")
-                 ((&conj (&= θ_n (Inactive $bottom)) (&neg τ_n) (&= (&target $n) $bottom))
+                 ((&conj (&= θ_n (Inactive $ok)) (&neg τ_n) (&= (&target $n) $bottom))
                   ", 不该运行")
                  ((&conj (&= θ_n (Active $_ $omega)) (&= (&target $n) $omega))
                   ", 该运行且视图正确")))
@@ -1268,7 +1334,7 @@
     "设没有生命周期规则可用, 但状态不稳定. 先按生命周期状态检查一个不稳定的fiber " $n ":"
     (Ul (Li (Inactive $_) ": 若" τ_n ", 则" $L-Remove
             "可用 (由" (Ref "cor-wf") ", 未安装的fiber没有子fiber); 否则不稳定意味着"
-            (&= θ_n (Inactive $bottom)) "且" (&!= (&target $n) $bottom) ", 于是" $L-Begin "可用.")
+            (&= θ_n (Inactive $ok)) "且" (&!= (&target $n) $bottom) ", 于是" $L-Begin "可用.")
         (Li "Loading: 剩余程序不是" $Done "时" $L-Step "可用; 是" $Done "时视"
             (&target $n) "是否等于视图, " $L-Step "或" $L-Divert "可用.")
         (Li "Active: 不稳定意味着" (&target $n) "不等于视图, 于是" $L-Leave "可用.")
@@ -1312,60 +1378,80 @@
     "被等待的" $m "已安装且目标为" $bottom ", 静止时它不可能处于Loading或Active, 只能处于Unloading.")
    (P "第1条对守卫的情形, 就是把论文的原则5写成不变式: 一个绑定唯一的所有者引用是它的提供项, "
       "每个客户引用都来自秩更高的fiber. 第3条是按优先级证明无死锁的论证 (Kobayashi, Padovani), 在这里只陈述一次.")
-   (P "稳定的状态里, 一个没有失败, 没有被请求移除, 却停在" (Inactive $bottom) "的fiber, 总能说出它为什么没有运行.")
+   (P "稳定的状态里, 一个没有失败, 没有被请求移除, 却停在" (Inactive $ok) "的fiber, 总能说出它为什么没有运行.")
    ((Theorem #:id "thm-blame")
-    (B "[归因链]: ") "设" $gamma "可达且稳定, " (&= θ_n (Inactive $bottom)) ", " (&neg τ_n) "."
+    (B "[归因链]: ") "设" $gamma "可达且稳定, " (&= θ_n (Inactive $ok)) ", " (&neg τ_n) "."
     (Ol (Li "有" (∈ $k (app $d c_n)) "使" (&= (&visible $k) $bottom) ".")
         (Li "并且可以取这样的" $k ", 使" (app $B $k) "无定义.")
         (Li "设组件表有界, 有秩且完整提供. 则" $n "有一条有限的原因链: 它声明的某个键" $k
             ", 或者没有现存的fiber可能提供, 或者可能提供它的是一个失败的fiber, "
-            "或者可能提供它的是一个秩更低, 因自己的原因停在" (Inactive $bottom) "的fiber.")))
+            "或者可能提供它的是一个秩更低, 因自己的原因停在" (Inactive $ok) "的fiber.")))
    ((proof)
     "第1条: 稳定时" (&= (&target $n) $bottom) ", 而" $n "没有被请求移除. 第2条: 对第1条中的" $k
     ", 若" (&= (app $B $k) (tupa0 $iota $q $_)) ", 由" (Q "绑定有提供者") ", " (&installed $q)
     ", 而稳定时没有Loading或Unloading的fiber, 所以" $q "处于Active, " $iota "可见, 矛盾. 第3条: 沿秩归纳; 有界和完整提供保证Active的fiber提供了它可能提供的全部键.")
    (P "第2条比第1条强: 原因不是提供者还没就绪, 而是这个键根本没有绑定. 顺着可能提供它的组件往上找, 就是第3条的链. "
       "EDSL的运行时据此回答" (Q "这个插件为什么没有运行") ".")
+   (P (Ref "thm-blame") "第3条要求组件表有界, 完整提供, 而且只讲没有失败的fiber. 去掉这两个限制, "
+      "就是对用户的一条承诺: 插件没有运行时, 总说得出原因.")
+   ((Theorem #:id "thm-explain")
+    (B "[不静默失败]: ") "设组件表有秩, " $gamma "良构 (" (Ref "def-wf") ") 且稳定, " $n "是" $gamma
+    "中不处于Active的fiber. 则" $n "有一条有限的原因链. 链的每一环是一个fiber " $m ", 它声明而没有绑定的键" $k
+    ", 以及一个可能提供" $k "却不处于Active的fiber, 下一环从那个fiber开始. 链的终点是下面三种之一, 并且与" $gamma "相符:"
+    (Ol (Li "某个fiber失败了, 停在" (Inactive $xi) ", 带着错误" $xi " (撞名记为" $EConflict ");")
+        (Li "某个键没有任何现存的fiber可能提供;")
+        (Li "可能提供某个键的fiber处于Active, 却没有提供它 (只在组件不完整提供时出现).")))
+   ((proof)
+    "对" $n "的秩归纳. 稳定时不处于Active的fiber停在Inactive. 带错误时是第1种终点. 没有错误时, 由"
+    (Ref "thm-blame") "第2条, 它声明的某个键" $k "没有绑定. 在现存的fiber中找可能提供" $k
+    "的: 没有, 是第2种终点; 有而处于Active, 是第3种终点; 有而不处于Active, 它的秩更低, 由归纳假设得到它的链.")
+   (P "终点都是用户能处理的原因: 装上提供者, 重置失败的插件, 修好没有提供它声明的键的组件. "
+      "有了第3种终点, 定理就不需要完整提供; 完整提供时它不会出现, 链就是" (Ref "thm-blame")
+      "第3条的链, 只是失败的fiber也有了自己的原因.")
+   ((Definition #:id "def-measure")
+    "设组件表以" $N "为界 (" (Ref "def-rank") "), 取" (&= $D (&+ (: $3 $N) $4))
+    ". 对状态" $gamma "中的fiber " $n ", 定义它的" (B "度量") (∈ (_ $mu $n) $NN) "如下; 它是" (&target $n)
+    "不变时" $n "还能走的生命周期步数的上界. 其中累加器的" (B "权重") "是: 每项计1, "
+    (appl $USpawn $m) "在子fiber " $m "还在且未被请求移除时再计1 (留给" $L-RetireChild ")."
+    (Ul (Li (Inactive $xi) ": 已请求移除时为1 (还剩" $L-Remove "), 否则为0;")
+        (Li (Inactive $ok) ": " (&target $n) "有值时为" $D " (还要整个加载一遍), 否则同上;")
+        (Li "Loading, 视图等于" $target ": " (&- $D $1 (: (Mo "|") $acc (Mo "|"))) ";")
+        (Li "Loading, 视图不等于" $target ": "
+            (&- (&+ (: $2 $N) $1 $N) (: (Mo "|") $acc (Mo "|")))
+            ", 再加上累加器为空时Unloading的度量;")
+        (Li "Active, 视图等于" $target ": 0;")
+        (Li "Unloading: 累加器的权重, 加上收尾的步数 (至多2步: " $L-Unloaded "和" $L-Remove
+            "); 若卸载后还会重新加载 (没有错误且" $target "有值), 再加" $D ";")
+        (Li "Active, 视图不等于" $target ": 按Unloading计, 再加1 (留给" $L-Leave ")."))
+    "状态的度量是向量" (app $Phi $gamma) ", 它的第" $i "个分量是秩为" $i
+    "的fiber的度量之和; 向量按字典序比较, 低秩的分量优先.")
+   (P "关于各情形的取值:")
+   (Ul (Li "卸载的步数按累加器的实际权重计, 不用常数界定: " $O-React
+           "可以在Active的fiber的累加器中留下任意多条" $USpawn ".")
+       (Li "常数" $D "只需覆盖从Inactive开始加载, 并可能在加载中途失败转入卸载的情形. 这时累加器的长度不超过"
+           $N ", 每项的权重至多为2, 收尾至多2步, 带错误的卸载之后不再重新加载, 所以失败转入的卸载的度量至多为"
+           (&+ (: $2 $N) $2) ", 小于Loading情形中的" (&- $D $1 $N) ".")
+       (Li "视图不等于" $target "的Loading中, " (&+ (: $2 $N) $1)
+           "加上累加器为空时Unloading的度量, 是此刻放弃 (一步" $L-Divert ") 及之后卸载所需步数的上界; "
+           (&- $N (: (Mo "|") $acc (Mo "|"))) "是还能落地的步数. 后一项不能省: 它可能含" $D
+           ", 所以总量不是" (&- (&+ (: $3 $N) $1) (: (Mo "|") $acc (Mo "|"))) "."))
    ((Theorem #:id "thm-termination")
     "设有以" $M "为界的秩" $r ", 并且组件表以" $N "为界 (" (Ref "def-rank")
     "). 那么从任何可达状态 (" (Ref "def-reach") ") 出发, 都不存在无限的执行"
     (MB (: (Step $gamma_0 (_ $ell $1) $gamma_1) (^^ $--> (_ $ell $2)) $..c) ",")
     "其中每个" (_ $ell $i) "都是生命周期标签.")
    ((proof)
-    (B "思路") ": 每个fiber有一个度量, 它自己走一步时严格下降; 别的fiber走一步不改变它的度量, "
-    "只可能让秩更高的fiber的度量增加, 比如新spawn出的子fiber. 所以把度量按秩分层, "
-    "低秩的层优先, 按字典序比较, 每一步生命周期步都使它严格下降. "
-    "给每个fiber " $n "一个自然数度量" (_ $mu $n) ", 它是" $target
-    "不变时" $n "还能走的生命周期步数的上界. 卸载的步数按累加器的实际权重计, 不用常数界定: "
-    $O-React "可以在Active的fiber的累加器中留下任意多条" $USpawn ". 常数" $D
-    "只需覆盖从Inactive开始加载, 并可能在加载中途失败转入卸载的情形, 取"
-    (&= $D (&+ (: $3 $N) $4)) "即可: 这时累加器的长度不超过" $N ", 每项的权重至多为2, 收尾至多2步 ("
-    $L-Unloaded "和" $L-Remove "), 带错误的卸载之后不再重新加载, 所以失败转入的卸载的度量至多为"
-    (&+ (: $2 $N) $2) ", 小于下面Loading情形中的" (&- $D $1 $N) ". 按生命周期状态:"
-    (Ul (Li (Inactive $xi) ": 已请求移除时为1 (还剩" $L-Remove "), 否则为0.")
-        (Li (Inactive $bottom) ": " $target "有值时为" $D " (还要整个加载一遍), 否则同上.")
-        (Li "Loading, 视图等于" $target ": " (&- $D $1 (: (Mo "|") $acc (Mo "|")))
-            ". " $L-Begin "从" $D "降到" (&- $D $1) "; 每个" $L-Step
-            "都压入一项或结束加载, 所以严格下降.")
-        (Li "Loading, 视图不等于" $target ": "
-            (&- (&+ (: $2 $N) $1 $N) (: (Mo "|") $acc (Mo "|")))
-            ", 再加上累加器为空的卸载的度量 (见最后一条: 收尾的步数, 卸载后还会重新加载时再加" $D
-            "). 注意后一项不能省, 它可能含" $D ", 所以总量不是" (&- (&+ (: $3 $N) $1) (: (Mo "|") $acc (Mo "|")))
-            ". 其中" (&+ (: $2 $N) $1)
-            "加上后者, 是此刻放弃 (一步" $L-Divert ") 及之后卸载所需步数的上界 (累加器每项的权重至多为2, 长度不超过" $N
-            "), " (&- $N (: (Mo "|") $acc (Mo "|"))) "是还能落地的步数. 落地一步压入一项, 使它减一 (程序以"
-            $N "为界, 所以还能走时" (&< (: (Mo "|") $acc (Mo "|")) $N) "); 落地时失败, 或者" $L-Divert
-            ", 都转入卸载, 度量降到这个上界之下.")
-        (Li "Active, 视图等于" $target ": 0.")
-        (Li "Unloading, 以及视图不等于" $target "的Active: 累加器的权重 (每项为1, "
-            (appl $USpawn $m) "在子fiber还在且未请求移除时再加1, 留给" $L-RetireChild
-            "), 加上收尾的步数; 若卸载后还会重新加载 (没有错误且" $target "有值), 再加" $D
-            ". Active的情形再加1, 留给" $L-Leave "."))
-    "状态的度量是向量" (app $Phi $gamma) ", 它的第" $i "个分量是秩为" $i
-    "的fiber的度量之和; 向量按字典序比较, 低秩的分量优先. 秩有界, 所以这个字典序是良基的. "
+    (B "思路") ": 每个fiber的度量在它自己走一步时严格下降; 别的fiber走一步不改变它的度量, "
+    "只可能让秩更高的fiber的度量增加, 比如新spawn出的子fiber. 所以按秩分层, "
+    "低秩的层优先, 按字典序比较, 每一步生命周期步都使" $Phi "严格下降. "
+    "秩有界, 所以" (Ref "def-measure") "中的字典序是良基的. "
     "设这一步生命周期步由fiber " $n "走出, 它的秩为" $i ". 逐条检查规则可得:"
-    (Ol (Li $n "自己的度量严格下降 (被" $L-Remove "删除时记为0);")
-        (Li "其他秩不超过" $i "的fiber " $m "的度量不变. 由上面的定义, " $m "的度量只取决于"
+    (Ol (Li $n "自己的度量严格下降. " $L-Begin "从" $D "降到" (&- $D $1) "; 视图等于" $target
+            "时, 加载中每个" $L-Step "都压入一项或结束加载; 视图不等于" $target "时, 落地一步压入一项, 使"
+            (&- $N (: (Mo "|") $acc (Mo "|"))) "减一 (程序以" $N "为界, 所以还能走时"
+            (&< (: (Mo "|") $acc (Mo "|")) $N) "), 落地时失败或" $L-Divert
+            "都转入卸载, 度量降到上面的上界之下; 卸载中的每一步减少权重或走掉一步收尾; 被" $L-Remove "删除时记为0.")
+        (Li "其他秩不超过" $i "的fiber " $m "的度量不变. 由定义, " $m "的度量只取决于"
             (_ $theta $m) ", " τ_m ", " (&target $m) ", 以及" (_ $acc $m) "中各" $USpawn
             "项的子fiber是否还在, 是否已被请求移除. 逐项看: " $n "的步不改变" (_ $theta $m)
             "; 它改变的" $tau "只有" $L-RetireChild "中自己的子fiber的, 而子fiber的秩高于" $i
@@ -1377,11 +1463,22 @@
         (Li "新出现的fiber (spawn的子fiber) 的秩高于" $i "."))
     "于是" (app $Phi $gamma) "的第" $i "个分量严格下降, 更低的分量不变, 更高的分量可能增加, "
     "整体按字典序严格下降. 良基序上没有无限下降链, 所以没有无限的执行.")
-   (H3. "合流")
+   (H3. "合流" #:id "sec-confluence")
    (P "合流分四层证明, 每层建立在前一层的基础上: 控制层 (" (Ref "thm-control") "), 服务状态 ("
       (Ref "thm-state") "), 带spawn (" (Ref "thm-spawn") "), 编排与生命周期交错 (" (Ref "thm-dynamic")
       "). 另有服务的组合 (" (Ref "thm-compose") "), 它与这四层并列, 说明服务一侧的假设对服务的和封闭. "
-      "下面先给出服务一侧的假设和删步引理 (" (Ref "thm-delete") "), 再给出组件一侧的假设.")
+      "下面先固定要比较的执行和终态, 再给出服务一侧的假设和删步引理 (" (Ref "thm-delete") "), 最后给出组件一侧的假设.")
+   ((Definition #:id "def-root")
+    "一串编排标签称为" (B "编排输入") ". 编排输入以插入次序而不是名字指称根fiber (插入得到的名字依赖于调度): "
+    "第" $i "个" $O-Insert "插入的根fiber称为第" $i "个根fiber. 只由" $O-Insert
+    "以及对根fiber的" $O-Dispose ", " $O-Restart ", " $O-Reset "组成的编排输入称为" (B "根编排输入")
+    "; 一次执行" (B "接受") "一个编排输入, 如果它的编排步依次就是这个输入, 生命周期步可以任意穿插在其间. "
+    "我们称" $gamma (B "根可达") ", 如果存在从" $gamma_init "出发, 接受某个根编排输入的执行"
+    (Steps $gamma_init $gamma) ". 称" $gamma (B "干净") ", 如果它静止 (" (Ref "def-reach")
+    "), 并且没有失败的fiber (失败见" (Ref "def-fiber-notation") ").")
+   (P "合流只比较干净的终态. 静止说的是没有生命周期规则可用; 没有失败要单独假设, "
+      "因为失败取决于操作的结果, 不取决于调度 (见" (Ref "sec-summary") "中" (Q "失败不是义务") "一条). "
+      "以插入次序指称根fiber, 是因为两次执行中同一次插入得到的名字可能不同.")
    ((Definition #:id "def-commute")
     "我们称" (tu0 $a $t_a) "与" (tu0 $b $t_b) (B "可交换") ", 如果对每个" $s ", 先" $a "后" $b
     "与先" $b "后" $a "都失败, 或都成功并给出" $simeq "相关的终态, 且" $a "和" $b
@@ -1474,7 +1571,7 @@
    ((Theorem #:id "thm-control")
     (B "[控制层, 无spawn]: ") "设组件表中的组件都不spawn, 都完整提供 (" (Ref "def-total")
     "), 有界, 并有以某个" $M "为界的秩 (" (Ref "def-rank") "). 设" $gamma_0 "根可达 ("
-    (Ref "def-reach") "), " (Steps $gamma_0 $gamma_1) "和" (Steps $gamma_0 $gamma_2)
+    (Ref "def-root") "), " (Steps $gamma_0 $gamma_1) "和" (Steps $gamma_0 $gamma_2)
     "只走生命周期步, " $gamma_1 "和" $gamma_2 "都干净. 那么对每个名字" $n "和键" $k ":"
     (Ol (Li (∈ $n (&dom (_ $F $1))) "当且仅当" (∈ $n (&dom (_ $F $2))) ";")
         (Li "若" (∈ $n (&dom (_ $F $1))) ", 则" (app (_ $F $1) $n) "与" (app (_ $F $2) $n)
@@ -1513,7 +1610,7 @@
       "两条都要求没有失败, 失败的情形见" (Ref "sec-reach") ". 检查器按真实宿主的服务图预测了28个插件, "
       "再装到真实的Cordis上 (宿主服务是桩) 对照. 其中3个不在比较之内: 一个不是Cordis插件, "
       "一个加载不了, 一个在宿主桩上因配置无效而失败, 而预测要求没有失败. "
-      "其余25个全部一致, 包括一个预测停下, 实际也停在" (Inactive $bottom) "的插件.")
+      "其余25个全部一致, 包括一个预测停下, 实际也停在" (Inactive $ok) "的插件.")
    ((Theorem #:id "thm-state")
     (B "[服务状态, 无spawn]: ") "在" (Ref "thm-control") "的全部前提下, 再设服务满足合流假设 ("
     (Ref "def-confhyps") "). 则对每个键" $k ", 若"
@@ -1903,7 +2000,7 @@
     $n_0 "或另一个在下行的fiber, 它仍持有对前者的撤销项. " $n_0 "回到Inactive时累加器为空, 沿秩归纳, "
     "这时没有别的fiber在下行, 所以" $n_0 "开始加载时其余部分都已稳定. 之后是上行段: 每个Active或Loading的fiber的目标都等于它的视图, "
     $L-Leave "和" $L-Divert "都不可用, Active的提供者走不了步, 可见的绑定一直可见; 加载失败只会停在带错误的Inactive, "
-    "不会回到可以开始的" (Inactive $bottom) ". 所以开始过的fiber不会再开始. "
+    "不会回到可以开始的" (Inactive $ok) ". 所以开始过的fiber不会再开始. "
     "第2条: 先拆的那一段停下时, 没有fiber在加载或卸载, Active的都与目标一致, 这正是上行段的不变式. "
     "第3条: 按秩调度的fiber开始时, 它解析到的提供者都是Active, 目标等于视图, 并且它们的提供者也是这样; "
     "这样的fiber没有生命周期步, 别的fiber的步也不改动它们. "
@@ -1970,13 +2067,42 @@
     "中. 第2条由第1条和" (Ref "thm-predict") "; 第3条由第1条和" (Ref "thm-mono") "第2条; "
     "第4条: 稳定时Active的fiber声明的键都由Active的fiber提供.")
    (P "定理只讲稳定状态, 所以不论失败从何而来都成立. 它只覆盖活跃与否, 没有覆盖绑定与服务状态. "
-      "它的前提是全局的: 表里一个从未插入的自环组件就让秩不存在; 只对一个组件集合要求的版本见" (Ref "thm-cloc") ".")
-   (P "上面的定理都要求整张组件表有秩, 有界, 完整提供. 一个无关的插件违反义务, 它们就对其余插件什么也说不出. "
-      "下面把保证缩小到一个组件集合" $U "上, 只对" $U "提出要求, " $U
-      "之外的组件可以失败, 卡在加载, 无界, 不完整提供, 也没有秩. 称" $U (B "对提供者封闭")
-      ", 如果" $U "的组件所依赖的键的可能提供者都在" $U "中; " (B "对共同提供者封闭")
-      ", 如果与" $U "的组件可能提供同一个键的组件都在" $U "中; " (B "对spawn双向封闭") ", 如果" $U
-      "的组件可能spawn的组件在" $U "中, " $U "外的组件可能spawn的组件在" $U "外.")
+      "它的前提是全局的: 表里一个从未插入的自环组件就让秩不存在; 只对一个组件集合要求的版本见" (Ref "sec-local") ".")
+   (P "失败等于缺席还说明了用户期待的另一件事: 原因消失以后, 插件自己恢复.")
+   ((Theorem #:id "thm-recover")
+    (B "[原因消失后自动恢复]: ") "设" $gamma "是编排与生命周期交错的执行 (" (Ref "thm-dynamic")
+    ") 从初始状态到达的状态, 第" $i "次插入取得的名字是" $n ", 执行中没有请求移除它."
+    (Ol (Li $n "仍在" $gamma "中, 组件与插入时相同, 没有被请求移除.")
+        (Li "设" $gamma "稳定, " $n "没有失败. 则" $n "处于Active当且仅当它声明的每个键" $k "都有"
+            (&!= (&visible $k) $bottom) " (" (Ref "def-visible") ").")
+        (Li "再设组件表有秩. 则" $n "处于Active当且仅当" (&predict (app $live $gamma) c_n) ".")
+        (Li "失败的根不会自己重试: 设" (&= θ_n (Inactive $xi)) ", 则在之后不含重置" $n "的输入的执行中, " $n
+            "一直停在" (Inactive $xi) ".")))
+   ((proof)
+    "第1条: 编排执行记着每次插入取得的名字; 没有移除请求时, 这个名字上的fiber一直在, 组件不变. "
+    "第2条: 稳定时没有失败的fiber若不处于Active, 它的目标是" $bottom ", 由" (Ref "def-target")
+    "只能是某个依赖不可见; 反过来, 依赖都可见而不处于Active的fiber还有步可走. 不需要秩, 也不需要组件表有界或完整提供. "
+    "第3条: 由第1条和" (Ref "thm-fail") "第1条. 第4条: 逐条检查规则, 能让fiber离开" (Inactive $xi) "的只有"
+    $O-Reset "; " $L-Remove "要求已被请求移除, 而没有移除请求的根不会被标记.")
+   (P "第3条是说, 是否运行只取决于现在装着哪些没有失败的插件; 哪些插件失败, 与之前发生过什么有关. 所以缺的提供者装上了, "
+      "失败的提供者重置了, 下一个稳定状态里依赖者就在运行, 用户不必重装它. 第4条是这条承诺的边界: "
+      "核心演算不重试失败, 重试是编排输入, 可以由监督者发出 (笔记1). 错误处理的演算 (笔记3) "
+      "把失败连同它遇到的视图一起记下, 视图变了就清除并重试, 所以在那里因依赖而起的失败也会自己恢复.")
+   (P "例如插件A声明键0, 提供键1, 插件B声明键1. 只装A和B时, 两者都停下, B的原因链是"
+      (Q "B等键1, 键1由A提供; A等键0, 没有插件提供") ". 再装上提供键0的插件, 不碰A和B, "
+      "下一个稳定状态里B就在运行, 还是原来那个fiber.")
+   (H3. "局部保证" #:id "sec-local")
+   (P "活性, 合流与波及范围的定理都要求整张组件表有秩, 有界或完整提供. 一个无关的插件违反义务, 它们就对其余插件什么也说不出. "
+      "本节把保证缩小到一个组件集合" $U "上, 只对" $U "提出要求, " $U
+      "之外的组件可以失败, 卡在加载, 无界, 不完整提供, 也没有秩. 合流, 活性与恢复各有这样的版本 ("
+      (Ref "thm-cloc") ", " (Ref "thm-liveloc") ", " (Ref "thm-recloc") "), 最后是插件集合增长时的增量检查 ("
+      (Ref "thm-open") "). 对" $U "的要求都是下面几种封闭性.")
+   ((Definition #:id "def-closed")
+    "设" $U "是组件的集合. 我们称"
+    (Ul (Li $U (B "对提供者封闭") ", 如果" $U "的组件所依赖的键的可能提供者都在" $U "中;")
+        (Li $U (B "对共同提供者封闭") ", 如果与" $U "的组件可能提供同一个键的组件都在" $U "中;")
+        (Li $U (B "对spawn双向封闭") ", 如果" $U "的组件可能spawn的组件在" $U "中, "
+            $U "外的组件可能spawn的组件在" $U "外.")))
    ((Theorem #:id "thm-cloc")
     (B "[按闭包的保证]: ") "设" $U "对提供者封闭, " $U "中提供者的秩低于依赖者, " $U "的组件完整提供."
     (Ol (Li (B "活跃") ": 设" $gamma ", " $gamma^ "可达, " $U "的fiber在两边都稳定且没有失败, " $U
@@ -2014,7 +2140,7 @@
         (Li "设" $U "也向上封闭. 在对" $U "公平的调度下 (" $U "的某个fiber有规则可用时, 之后总有" $U
             "的某个fiber走一步; 按动作的弱公平蕴涵它), " $U "的fiber最终都稳定, 并且此后一直稳定, 不论" $U "外怎样运行.")))
    ((proof)
-    "第1条: 取" (Ref "thm-termination") "的度量在投影上的值. " $U "的fiber走一步, 度量下降; " $U
+    "第1条: 取" (Ref "def-measure") "的度量在投影上的值. " $U "的fiber走一步, 度量下降; " $U
     "外的fiber走一步, 投影只在绑定的值上变, 度量不读这些值. 第2条就是" (Ref "thm-progress") "的局部化. "
     "第3条: 由第1条, 只需" $U "外的一步不关掉" $U "中已经可用的规则, 也不破坏" $U "的稳定: " $U
     "的fiber的规则只读它自己, 它的目标 (只看" $U "的键), 依赖它的提供的fiber和它的子fiber, 它们都在" $U "中.")
@@ -2216,7 +2342,7 @@
     ", 再与" (&!= $t_a $t_b) "一起蕴涵" (appl $RI $a $t_a $b $t_b) ".")
    ((Theorem #:id "thm-sum-confluence")
     (B "[合流]: ") "设服务相对" $G "可合流, 组件表相对" $G "满足义务 (" (Ref "def-obligation")
-    "的全部四条). 设两次执行从初始状态出发, 接受相同的根编排输入 (" (Ref "def-reach")
+    "的全部四条). 设两次执行从初始状态出发, 接受相同的根编排输入 (" (Ref "def-root")
     "). 若都到达干净的状态, 则两个终态在重命名意义下一致; 并且若静态组装 (只按插入次序插入留下的组件) "
     "也到达干净的状态, 它的终态与它们一致.")
    ((proof)
@@ -2277,7 +2403,7 @@
       "注册表取关联同名登记的" $G "时只能到活性与合流. 这里" $G "是固定的; " (Ref "thm-unified") "让两种规格各取各的关系. "
       "格里任何一条从底到顶的极大链都是一条前提与保证同时增强的阶梯. 按插件作者做到的次序, 常用的一条是"
       (Q "无, 有界与有秩, 再加可撤销与相遇受控, 再加其余") "; 但第二步与第三步可以交换, 阶梯的次序是讲法, 不是定理的结构.")
-   (P "本节之前的几节 (波及范围, 按闭包的保证, 可替换性与迁移, 事件投递) 各带自己的前提. "
+   (P "本节之前的几节 (波及范围, 局部保证, 可替换性与迁移, 事件投递) 各带自己的前提. "
       "下面把它们和四层放进一条定理, 每个条款只带它的证明用到的前提.")
    ((Theorem #:id "thm-unified")
     (B "[统一陈述]: ") "对任意服务与组件表, 下列条款在所列的前提下成立."
@@ -2603,11 +2729,14 @@
              (Code "Recovery.v"))
         (Row (Ref "cor-runtime") (Code "effect_exact, effect_exact_inactive") (Code "Runtime.v"))
         (Row (Ref "thm-recdep") (Code "recovery_dep, recovery_from_init_dep, summary_recovery_dep") (Code "RecoveryDep.v"))
+        (Row (Ref "thm-recafter") (Code "remove_owned, shift_at_sinv, comm_at_sinv, hind_hra, recovery_after, recovery_from_init_after, recovery_exact_after, summary_recovery_after, frozen_recovery, listeners_recovery, ex_not_hind, ex_not_hind_dep, ex_recovery") (Code "RecoveryAfter.v"))
         (Row (Ref "cor-nomig") (Code "opsrc_reachable, withdraw_initial, withdraw_initial_reachable") (Code "NoMigration.v"))
         (Row (Ref "thm-progress") (Code "progress, quiet_settled, down_stuck") (Code "Progress.v"))
         (Row (Ref "thm-waits") (Code "waits_above, client_above, blocked_waits, rank_progress, quiet_settled_by_waits") (Code "Waits.v"))
         (Row (Ref "thm-blame") (Span (Code "inactive_missing") "; " (Code "blame_chain, blame_chain_reachable"))
              (Span (Code "Glitch.v") ", " (Code "Structured.v")))
+        (Row (Ref "thm-explain") (Code "explain_rank, no_silent_failure, explain_sound, no_silent_failure_root, explains_blame, why_b, b_explained")
+             (Span (Code "Explain.v") ", " (Code "Examples/ExplainEx.v")))
         (Row (Ref "thm-termination") (Code "termination, phi_drop, no_infinite_run, NoInfiniteRun")
              (Code "Termination.v"))
         (Row (Ref "thm-control") (Code "control_confluence") (Code "Confluence.v"))
@@ -2653,6 +2782,8 @@
              (Span (Code "two_inputs") "; " (Code "twice, twice_rank") "; " (Code "twice_unsafe, twice_not_patient, twice_rank_not_patient"))
              (Span (Code "ReachTwice.v") ", " (Code "ReachSpawn.v") ", " (Code "ReachSafe.v") ", " (Code "ReachPatient.v")))
         (Row (Ref "thm-fail") (Code "predict_failed, fail_absent, fail_two, fail_dependent") (Code "FailAbsent.v"))
+        (Row (Ref "thm-recover") (Code "root_stays, recover_visible, active_iff_visible, root_predict, root_predict_rank, recover_auto, failed_step, failed_stays, b_recovers")
+             (Span (Code "Explain.v") ", " (Code "Examples/ExplainEx.v")))
         (Row (Ref "thm-cloc")
              (Span (Code "closure_agree, closure_binds, closure_agree_run") "; "
                    (Code "predict_failed_loc, fail_absent_loc, fail_two_loc, fail_dependent_loc, failok_global") "; "
@@ -2697,7 +2828,7 @@
            (Code "shifted_all") "和" (Code "commute_all") ".")
        (Li "合流假设 (" (Ref "def-confhyps") ") 是" (Code "Compose.v") "中的" (Code "ConfHyps")
            ", " (Q "相关可交换") "中的状态集合是" (Code "ServiceSeq.v") "中归纳定义的" (Code "After") ".")
-       (Li "终止证明中的度量是" (Code "Termination.v") "中的" (Code "mu") "和" (Code "Phi")
+       (Li "终止证明中的度量 (" (Ref "def-measure") ") 是" (Code "Termination.v") "中的" (Code "mu") "和" (Code "Phi")
            ", 字典序是" (Code "lexR") ".")
        (Li "服务状态合流证明中的理想轨迹是" (Code "Episode.v") "中的" (Code "Tr") ".")
        (Li (Code "Bridge.v") "还证明了: 论文的定义44蕴涵本文的假设(H) (" (Code "paper_hind")
@@ -2740,7 +2871,7 @@
         (Row (Span "fiber的" $pi ", " $tau ", " $theta) (Code "parent, disposed, life")
              (Span $root "是" (Code "None")))
         (Row (Span "绑定的" $iota ", " $q ", " $s) (Code "pid, owner, bst") "")
-        (Row (Span "错误与" $target "中的" $bottom) (Code "None") "")
+        (Row (Span "错误中的" $ok ", " $target "中的" $bottom) (Code "None") "")
         (Row (Span "视图" $omega) (Span (Code "View") ", 即" (Code "list (K * nat)"))
              (Span "按" (Code "deps") "的顺序排列"))
         (Row (Span $O-Insert ", " $L-Step "等标签") (Code "OInsert, LStep, …") "去掉连字符"))
