@@ -51,17 +51,17 @@
       <li>调度B: <math><mi>n</mi></math>等到<math><msub><mi>w</mi><mn>2</mn></msub></math>出现才开始加载, 成功.</li>
     </ul>
     <p>编排输入相同, 终态不同. 失败本身由程序决定, 但<em>失败一直留着</em>这件事取决于调度. Cordis正是这样: 依赖变化不会让FAILED的fiber重新加载, 失败只由<code>update()</code>一类的编排清除.</p>
-    <div class="definition" id="def-vclear"><b>定义1.1. </b><b>失败按视图记录</b>. 状态多记下每个失败的fiber卸载时所在的视图. 新的生命周期规则<math><mrow><mi>V-Clear</mi><mspace width="2ex"/><mi>n</mi></mrow></math>: 若<math><mi>n</mi></math>失败, 而<math><mrow><mi>target</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>n</mi><mo stretchy="false">)</mo></mrow></mrow></math>已不是记下的那个视图, 就清除失败, <math><mi>n</mi></math>回到<math><mrow><mi>Inactive</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>&bottom;</mi><mo stretchy="false">)</mo></mrow></mrow></math>. 它就是核心的<math><mrow><mi>O-Reset</mi><mspace width="2ex"/><mi>n</mi></mrow></math>, 只是由运行时而不是编排者发起.</div>
+    <div class="definition" id="def-vclear"><b>定义1.1. </b><b>失败按视图记录</b>. 状态多记下每个失败的fiber卸载时所在的视图. 新的生命周期规则<math><mrow><mi>V-Clear</mi><mspace width="2ex"/><mi>n</mi></mrow></math>: 若<math><mi>n</mi></math>失败, 而<math><mrow><mi>target</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>n</mi><mo stretchy="false">)</mo></mrow></mrow></math>已不是记下的那个视图, 就清除失败, <math><mi>n</mi></math>回到<math><mrow><mi>Inactive</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi mathvariant="normal">ok</mi><mo stretchy="false">)</mo></mrow></mrow></math>. 它就是核心的<math><mrow><mi>O-Reset</mi><mspace width="2ex"/><mi>n</mi></mrow></math>, 只是由运行时而不是编排者发起.</div>
     <p>视图记的是提供的编号, 依赖被重新提供就是新的编号, 所以<q>目标不再是那个视图</q>就是<q>某个依赖换了一次提供, 或者被撤回</q>. 而在同一视图下重试, 仍然只能靠编排者的<math><mi>O-Reset</mi></math>.</p>
     <div class="theorem" id="thm-vfail"><b>定理1.2. </b>
       <ol>
         <li>扩展的每一步都是核心的一步, 所以可达状态都良构, 笔记0的顺序性质都成立.</li>
         <li>失败的fiber只由卸载完毕的一步产生, 并且每个失败的fiber都记有视图.</li>
-        <li><b>进展</b> (组件表有秩): 静止的可达状态是稳定的, 并且每个失败的fiber都是在当前目标下失败的.</li>
+        <li><b>进展</b> (组件表有秩, 秩有上界): 静止的可达状态是稳定的, 并且每个失败的fiber都是在当前目标下失败的.</li>
         <li><b>终止</b>: 生命周期步 (核心的加上<math><mi>V-Clear</mi></math>) 不会无限进行.</li>
       </ol>
     </div>
-    <p>终止不能直接沿用核心的结论: <math><mi>V-Clear</mi></math>之后fiber会重新加载, 工作量增加, 而核心的度量把失败的fiber记得几乎为零. 新的度量只在三处与核心不同: 视图过时的失败fiber记为比有同样目标的<math><mrow><mi>Inactive</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>&bottom;</mi><mo stretchy="false">)</mo></mrow></mrow></math>多一步; 视图过时且带错误卸载中的fiber, 记为撤销项与收尾之和, 再加上同样的量; 目标已转向的加载中的fiber比核心多1 (它现在可能以过时的失败结束, 比转向多走一步). 成立的原因与核心相同: 失败的视图过时, 只能是更低秩的提供者换了一次提供, 而那一步已经让更低秩的度量下降.</p>
+    <p>终止不能直接沿用核心的结论: <math><mi>V-Clear</mi></math>之后fiber会重新加载, 工作量增加, 而核心的度量把失败的fiber记得几乎为零. 新的度量只在三处与核心不同: 视图过时的失败fiber记为比有同样目标的<math><mrow><mi>Inactive</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi mathvariant="normal">ok</mi><mo stretchy="false">)</mo></mrow></mrow></math>多一步; 视图过时且带错误卸载中的fiber, 记为撤销项与收尾之和, 再加上同样的量; 目标已转向的加载中的fiber比核心多1 (它现在可能以过时的失败结束, 比转向多走一步). 成立的原因与核心相同: 失败的视图过时, 只能是更低秩的提供者换了一次提供, 而那一步已经让更低秩的度量下降.</p>
     <div class="example" id="ex-vfail"><b>例子1.3. </b>Rocq中计算了一个例子: 同样的编排输入, 核心里一种调度让依赖者永久失败, 另一种让全部fiber都成为Active; 加上<math><mi>V-Clear</mi></math>, 前一种继续走下去, 终态与后一种在重命名意义下一致 (例子比较的是依赖者与新提供者的状态和服务的内容). 那里依赖者的失败来自服务操作被拒 (<math><mi mathvariant="normal">EOp</mi></math>): 旧提供者的状态里名字已被占用.</div>
     <p><b>过时的加载不记失败.</b> 还有一条更强的规则: 加载中的fiber在目标已经转向时走到失败, 不记错误标记, 按<math><mi>L-Divert</mi></math>进入卸载. 照<cite>定义<a href="#def-vclear">1.1</a></cite>, 过时的失败记下之后, 下一步就可以由<math><mi>V-Clear</mi></math>清除; 这条规则让错误标记一次也不出现 (两者终态相同, 这是推理, 没有定理把两个扩展联系起来). Cordis在这里做对了: 被取代的加载失败时只记日志, 不置错误. 这个扩展的每一步也是核心的一步 (标签相同, 或以转向代替一步), 安全, 进展, 终止都可以从核心沿用; 加载以失败结束, 只发生在目标仍是这次加载所依据的视图时.</p>
     <h2 id="sec-fconf">第2章 合流包含失败</h2>
@@ -103,7 +103,7 @@
       <li><b>静止状态</b>: 失败的fiber记下的视图就是当前目标, 在它下面以所带的标记理想失败; Active的fiber在当前目标下理想地走到结束.</li>
       <li><b>跨两次执行</b>: 沿秩归纳, 依赖由同样的Active fiber以同样的理想轨迹提供, 于是看到同样的初始状态, 理想失败与否相同, 标记也相同.</li>
     </ul>
-    <div class="theorem" id="thm-fconf"><b>定理2.2. </b>设组件表满足笔记0合流的义务 (终态无失败一条除外) 与<cite>定义<a href="#def-fobl">2.1</a></cite>, 服务满足可合流规格.
+    <div class="theorem" id="thm-fconf"><b>定理2.2. </b>设组件表有秩 (秩有上界) 且相遇受控, 满足<cite>定义<a href="#def-fobl">2.1</a></cite>, 服务满足可合流规格; 不要求程序有界, 也不要求组件完整提供.
       <ol>
         <li><b>控制层与服务状态</b> (不spawn): 从不经运行期反应可达的状态出发, 两次只走生命周期步 (含<math><mi>V-Clear</mi></math>) 的执行最终静止时, 失败的fiber相同, 两边都失败的fiber标记相同, 并且它们记下的两个视图在依赖上解析到相同的初始状态. 此外, fiber集合, 组件, Active集合, 每个键的提供者相同; 每个绑定的服务状态<math><mo>&simeq;</mo></math>.</li>
         <li><b>含spawn</b>: 起点还满足笔记0含spawn合流的不变式, 并且到达起点的前缀只插入可插入的组件时, 两个终态在重命名意义下一致, 失败的fiber也对应, 标记相同.</li>
@@ -128,7 +128,7 @@
       <ol>
         <li>每一步或者不改核心状态, 或者是核心的一步; 每次执行对应一次核心执行, 名字一致, 不需要重命名. 安全性由此得到.</li>
         <li><b>终止</b>: 生命周期步 (核心的加上<math><mi>L-Admit</mi></math>) 不会无限进行 (队列长度与核心度量的字典序).</li>
-        <li><b>进展</b>: 设组件表有秩, spawn出的组件不提供任何可插入组件提供的键. 则队列两两不交, 不与未被请求移除的fiber相交; 静止的可达状态队列为空.</li>
+        <li><b>进展</b>: 设组件表有秩, 秩有上界, spawn出的组件不提供任何可插入组件提供的键. 则队列两两不交, 不与未被请求移除的fiber相交; 静止的可达状态队列为空.</li>
       </ol>
     </div>
     <p>第3条的理由: 静止时核心状态稳定, 稳定状态中没有被请求移除的fiber; 队首只可能被未被请求移除的fiber挡住, 而不变式排除了这一点. 对#358的序列, Rocq算出新提供者排队, 旧fiber移除之后接纳, 全部fiber都成为Active; 从请求新提供者的那个状态出发穷举全部接纳与生命周期步, 只有一个终点, 就是这个结果. 到达那个状态之前的步骤是固定的一种交错, 所以这是对这个前缀的结论, 不是对全部调度的定理.</p>
@@ -137,14 +137,14 @@
     <p>程序多一个外部读取: 发出请求<math><mi>e</mi></math>, 按回答继续, 外部拒绝时失败. 它不碰服务状态, 不进累加器. 需要外部数据的服务操作写成<q>读取之后跟一个操作, 外部数据作为操作的参数</q>.</p>
     <div class="definition" id="def-world"><b>定义4.1. </b>外部世界建模为<math><mrow><mi>world</mi><mo>:</mo><mrow><mi>组件</mi><mo>&rarr;</mo><mi>请求</mi><mo>&rarr;</mo><mi>回答或拒绝</mi></mrow></mrow></math>; 一次运行中, 同一个组件的同一个请求得到同一个回答.</div>
     <p>这里有两处取舍. 世界不读视图: 程序对视图的依赖要经过服务操作的结果才能进入程序, 而请求本身可以由这些结果构造 (先读配置, 再按配置里的路径请求文件), 所以<q>同样的依赖, 同样的结果</q>已经由<q>同样的请求, 同样的回答</q>覆盖. 重新读取外部世界由编排者完成: 移除旧组件, 插入带新世界的组件, 与核心对配置变更的建模相同; <math><mi>O-Reset</mi></math>保持核心的含义.</p>
-    <p>于是扩展不是新的演算: 把每个读取按世界展开就得到核心程序, 组件表是普通的核心组件表, <em>凡是对任意核心组件表陈述的定理 (核心的, 以及本文各节的) 都对它成立</em>. 组件的一部分义务可以写在扩展程序上, 对任何世界成立: 有界 (读取不计步), 走到结束的路径提供声明的键, spawn与秩. 失败合流另需的<cite>定义<a href="#def-fobl">2.1</a></cite>的第2, 3条与服务的规格没有提升: 服务的规格看展开之后的程序里有哪些操作, 随世界变化, 要对展开之后的表逐个世界验证. 合流说的是相同输入的执行, 世界是输入之一.</p>
+    <p>于是扩展不是新的演算: 把每个读取按世界展开就得到核心程序, 组件表是普通的核心组件表, <em>凡是对任意核心组件表陈述的定理 (核心的, 以及本文各节的) 都对它成立</em>. 组件的一部分义务可以写在扩展程序上, 对任何世界成立: 有界 (读取不计步; 终止已不需要它), 走到结束的路径提供声明的键, spawn与秩. 失败合流另需的<cite>定义<a href="#def-fobl">2.1</a></cite>的第2, 3条与服务的规格没有提升: 服务的规格看展开之后的程序里有哪些操作, 随世界变化, 要对展开之后的表逐个世界验证. 合流说的是相同输入的执行, 世界是输入之一.</p>
     <div class="theorem" id="thm-kind"><b>定理4.2. </b><b>外部失败的归因</b>. 展开之后, 外部拒绝与程序自己的失败在核心状态里都是<math><mi mathvariant="normal">EUser</mi></math>. 区分放在扩展程序的理想轨迹上做: 一个组件在展开之后的表中理想失败, 当且仅当它的扩展轨迹停在被拒的读取, 程序失败或操作失败上, 而且恰好是其中一种; 种类只取决于<math><mi>&rho;</mi></math>在依赖上的取值.</div>
     <p>配合<cite>定理<a href="#thm-fconf">2.2</a></cite>对静止状态的刻画, 静止状态中每个失败的fiber都有唯一的失败种类, 运行时可以据此报告. 不含spawn时, 两次运行中失败的fiber看到的<math><mi>&rho;</mi></math>在依赖上相同, 所以种类也相同 (这一步没有单独陈述成定理); 含spawn时只证了标记相同.</p>
     <p><b>只替换回答变了的组件.</b> 按上面的读法, 外部世界变了 (例如配置文件改了), 编排者要把每个组件换成按新世界构造的版本. EDSL的运行时的<code>reconfigure</code>只重问记下的请求, 只替换回答变了的组件, 其余照常运行. 这与全部替换一致, 不过世界并不出现在下面的定理里.</p>
     <div class="theorem" id="thm-reconf"><b>定理4.3. </b>给每个存活的根组件<math><mi>c</mi></math>一个新版本<math><mrow><mi>rep</mi><mspace width="2ex"/><mi>c</mi></mrow></math>, 并把其中一些组件标为变了, 只要求没标为变了的组件就是它自己的新版本.
       <ol>
         <li>只替换标为变了的组件所留下的存活组件, 是全部替换所留下的存活组件的一个排列.</li>
-        <li>设组件表满足笔记0合流的义务, 服务可合流. 两种做法的执行都最终静止且不含失败的fiber时, 终态在重命名意义下一致 (经<a href="dsh1.html">笔记1</a>中顺序不限的编排合流), 并与从头只插入新版本的执行一致.</li>
+        <li>设组件表有秩且相遇受控, 服务可合流. 两种做法的执行都最终静止且不含失败的fiber时, 终态在重命名意义下一致 (经<a href="dsh1.html">笔记1</a>中顺序不限的编排合流), 并与从头只插入新版本的执行一致.</li>
         <li>两个世界对程序可能发出的每个请求回答相同时, 程序按两者展开成同一个核心程序.</li>
       </ol>
     </div>

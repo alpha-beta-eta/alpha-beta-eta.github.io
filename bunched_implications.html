@@ -1,0 +1,3154 @@
+<html>
+  <head>
+    <meta charset="utf-8"/>
+    <title>束推出逻辑</title>
+    <link href="styles.css" rel="stylesheet"/>
+  </head>
+  <body>
+    <h1>束推出逻辑</h1>
+    <p>Peter W. O'Hearn和David J. Pym (Queen Mary &amp; Westfield College计算机科学系, University of London). 原文标题为<q>The Logic of Bunched Implications</q>, 载于The Bulletin of Symbolic Logic, 第5卷第2期, 1999年6月, 第215–244页. 1998年8月21日收稿, 1998年12月9日修订.</p>
+    <h2>翻译术语对照</h2>
+    <table align="center">
+      <tr>
+        <td>英文</td>
+        <td>中文</td>
+      </tr>
+      <tr>
+        <td>bunch / bunched implications</td>
+        <td>束 / 束推出</td>
+      </tr>
+      <tr>
+        <td>implication</td>
+        <td>推出</td>
+      </tr>
+      <tr>
+        <td>additive / multiplicative</td>
+        <td>加性的 / 乘性的</td>
+      </tr>
+      <tr>
+        <td>structural rules / Weakening / Contraction</td>
+        <td>结构规则 / 弱化 / 收缩</td>
+      </tr>
+      <tr>
+        <td>sequential natural deduction</td>
+        <td>相继式自然演绎</td>
+      </tr>
+      <tr>
+        <td>antecedent / context</td>
+        <td>前件 / 上下文</td>
+      </tr>
+      <tr>
+        <td>judgement / premiss</td>
+        <td>判断 / 前提</td>
+      </tr>
+      <tr>
+        <td>number-of-uses reading</td>
+        <td>使用次数解读</td>
+      </tr>
+      <tr>
+        <td>resource interpretation</td>
+        <td>资源解释</td>
+      </tr>
+      <tr>
+        <td>sharing interpretation</td>
+        <td>共享解释</td>
+      </tr>
+      <tr>
+        <td>coherent equivalence</td>
+        <td>相干等价</td>
+      </tr>
+      <tr>
+        <td>admissible / conservative</td>
+        <td>可容许的 / 保守的</td>
+      </tr>
+      <tr>
+        <td>commuting conversion / strongly normalizing</td>
+        <td>交换转换 / 强正规化的</td>
+      </tr>
+      <tr>
+        <td>subject reduction</td>
+        <td>主体归约</td>
+      </tr>
+      <tr>
+        <td>doubly closed category (DCC)</td>
+        <td>双闭范畴 (DCC)</td>
+      </tr>
+      <tr>
+        <td>bicartesian (closed)</td>
+        <td>双笛卡尔(闭)的</td>
+      </tr>
+      <tr>
+        <td>symmetric monoidal closed category</td>
+        <td>对称幺半闭范畴</td>
+      </tr>
+      <tr>
+        <td>end / co-end</td>
+        <td>端 / 余端</td>
+      </tr>
+      <tr>
+        <td>smash product / strict function space</td>
+        <td>压缩积 / 严格函数空间</td>
+      </tr>
+      <tr>
+        <td>coherence space / stable map</td>
+        <td>相干空间 / 稳定映射</td>
+      </tr>
+      <tr>
+        <td>syntactic control of interference</td>
+        <td>干扰的句法控制</td>
+      </tr>
+      <tr>
+        <td>relevant logic</td>
+        <td>相关逻辑</td>
+      </tr>
+      <tr>
+        <td>intensional quantifier</td>
+        <td>内涵量词</td>
+      </tr>
+      <tr>
+        <td>forcing</td>
+        <td>力迫</td>
+      </tr>
+    </table>
+    <h2>摘要</h2>
+    <p>我们引入了一个逻辑<b>BI</b>, 其中乘性的 (或线性的) 推出与加性的 (或直觉主义的) 推出并存. 命题<b>BI</b>源于对合取与推出之间证明论关系的分析; 它可以看作直觉主义逻辑与乘性直觉主义线性逻辑的合并. <b>BI</b>的自然性可以从范畴的角度看出: 命题<b>BI</b>的证明的模型由双笛卡尔双闭范畴给出, 也就是那些自由地结合了命题直觉主义逻辑与命题乘性直觉主义线性逻辑之语义的范畴. 谓词<b>BI</b>除了标准的加性量词之外, 还包括乘性的 (或内涵的) 量词<math><msub><mo>&forall;</mo><mi mathvariant="bold">new</mi></msub></math>和<math><msub><mo>&exist;</mo><mi mathvariant="bold">new</mi></msub></math>, 它们源于在项的层面上 (而不仅是命题的层面上) 对结构规则施加限制. 我们讨论了基于共享的计算解释, 命题层面和谓词层面都有.</p>
+    <h2>第1章 引论</h2>
+    <h3>第1.1节 论对结构规则的限制</h3>
+    <p>线性逻辑留下的最持久的印象, 也许远不在于形式系统本身, 而在于它揭示了弱化 (Weakening) 与收缩 (Contraction) 这两条结构规则的计算意义 [15]. 在逻辑上, 去掉它们会使合取分解为<em>加性的</em> (<math><mo>&amp;</mo></math>) 与<em>乘性的</em> (<math><mo>&otimes;</mo></math>) 两种形式, 它们可以用如下的相继式自然演绎来表述:
+      <math display="block">
+        <mtable columnalign="center" rowspacing="1.2em" columnspacing="4em">
+          <mtr>
+            <mtd>
+              <mrow>
+                <mfrac displaystyle="true">
+                  <mrow>
+                    <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo><mi>&phi;</mi></mrow>
+                    <mspace width="8ex"/>
+                    <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo><mi>&psi;</mi></mrow>
+                  </mrow>
+                  <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo>
+                    <mrow><mi>&phi;</mi><mo>&amp;</mo><mi>&psi;</mi></mrow>
+                  </mrow>
+                </mfrac>
+                <mrow><mo>&amp;</mo><mi>I</mi></mrow>
+              </mrow>
+            </mtd>
+            <mtd>
+              <mrow>
+                <mfrac displaystyle="true">
+                  <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo>
+                    <mrow>
+                      <msub><mi>&phi;</mi><mn>1</mn></msub>
+                      <mo>&amp;</mo>
+                      <msub><mi>&phi;</mi><mn>2</mn></msub>
+                    </mrow>
+                  </mrow>
+                  <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo>
+                    <msub><mi>&phi;</mi><mi>i</mi></msub>
+                  </mrow>
+                </mfrac>
+                <mrow>
+                  <mrow><mspace width="1em"/>
+                    <mrow><mtext>(</mtext>
+                      <mrow><mi>i</mi><mo>=</mo>
+                        <mrow><mn>1</mn><mo>,</mo><mn>2</mn></mrow>
+                      </mrow>
+                      <mtext>)</mtext></mrow>
+                  </mrow>
+                  <mspace width="3ex"/>
+                  <mrow><mo>&amp;</mo><mi>E</mi></mrow>
+                </mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow>
+                <mfrac displaystyle="true">
+                  <mrow>
+                    <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo><mi>&phi;</mi></mrow>
+                    <mspace width="8ex"/>
+                    <mrow><mi mathvariant="normal">&Delta;</mi><mo>&vdash;</mo><mi>&psi;</mi></mrow>
+                  </mrow>
+                  <mrow>
+                    <mrow><mi mathvariant="normal">&Gamma;</mi><mo>,</mo><mi mathvariant="normal">&Delta;</mi></mrow>
+                    <mo>&vdash;</mo>
+                    <mrow><mi>&phi;</mi><mo>&otimes;</mo><mi>&psi;</mi></mrow>
+                  </mrow>
+                </mfrac>
+                <mrow><mo>&otimes;</mo><mi>I</mi></mrow>
+              </mrow>
+            </mtd>
+            <mtd>
+              <mrow>
+                <mfrac displaystyle="true">
+                  <mrow>
+                    <mrow>
+                      <mrow><mi mathvariant="normal">&Gamma;</mi><mo>,</mo><mi>&phi;</mi><mo>,</mo><mi>&psi;</mi></mrow>
+                      <mo>&vdash;</mo><mi>&chi;</mi></mrow>
+                    <mspace width="8ex"/>
+                    <mrow><mi mathvariant="normal">&Delta;</mi><mo>&vdash;</mo>
+                      <mrow><mi>&phi;</mi><mo>&otimes;</mo><mi>&psi;</mi></mrow>
+                    </mrow>
+                  </mrow>
+                  <mrow>
+                    <mrow><mi mathvariant="normal">&Gamma;</mi><mo>,</mo><mi mathvariant="normal">&Delta;</mi></mrow>
+                    <mo>&vdash;</mo><mi>&chi;</mi></mrow>
+                </mfrac>
+                <mrow><mo>&otimes;</mo><mi>E</mi></mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+    </p>
+    <p>如果我们有弱化规则与收缩规则
+      <math display="block">
+        <mrow>
+          <mrow>
+            <mfrac displaystyle="true">
+              <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo><mi>&psi;</mi></mrow>
+              <mrow>
+                <mrow><mi mathvariant="normal">&Gamma;</mi><mo>,</mo><mi>&phi;</mi></mrow>
+                <mo>&vdash;</mo><mi>&psi;</mi></mrow>
+            </mfrac>
+            <mi>W</mi></mrow>
+          <mspace width="16ex"/>
+          <mrow>
+            <mfrac displaystyle="true">
+              <mrow>
+                <mrow><mi mathvariant="normal">&Gamma;</mi><mo>,</mo><mi>&phi;</mi><mo>,</mo><mi>&phi;</mi></mrow>
+                <mo>&vdash;</mo><mi>&psi;</mi></mrow>
+              <mrow>
+                <mrow><mi mathvariant="normal">&Gamma;</mi><mo>,</mo><mi>&phi;</mi></mrow>
+                <mo>&vdash;</mo><mi>&psi;</mi></mrow>
+            </mfrac>
+            <mi>C</mi></mrow>
+        </mrow>
+      </math>
+      那么<math><mo>&otimes;</mo></math>与<math><mo>&amp;</mo></math>的这些规则定义的是同一个联结词; 但没有它们, 这两个联结词就是不同的.</p>
+    <p>联结词的这种分裂有着悠久的历史 [12], 但线性逻辑生动的<q>资源解释</q>为限制结构规则所开启的可能性赋予了新的视角. 最主要的例子或许是<em>使用次数</em>解读: 线性推出<math><mrow><mi>&phi;</mi><mo>&multimap;</mo><mi>&psi;</mi></mrow></math>的证明决定了一个恰好<em>使用</em>其参数一次的函数. 线性推出与<math><mo>&otimes;</mo></math>一样是<q>乘性的</q>, 也就是说, 它在消去规则 (即二元规则) 中把分离的上下文组合起来.
+      <math display="block">
+        <mrow>
+          <mrow>
+            <mfrac displaystyle="true">
+              <mrow>
+                <mrow><mi mathvariant="normal">&Gamma;</mi><mo>,</mo><mi>&phi;</mi></mrow>
+                <mo>&vdash;</mo><mi>&psi;</mi></mrow>
+              <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo>
+                <mrow><mi>&phi;</mi><mo>&multimap;</mo><mi>&psi;</mi></mrow>
+              </mrow>
+            </mfrac>
+            <mrow><mo>&multimap;</mo><mi>I</mi></mrow>
+          </mrow>
+          <mspace width="16ex"/>
+          <mrow>
+            <mfrac displaystyle="true">
+              <mrow>
+                <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo>
+                  <mrow><mi>&phi;</mi><mo>&multimap;</mo><mi>&psi;</mi></mrow>
+                </mrow>
+                <mspace width="8ex"/>
+                <mrow><mi mathvariant="normal">&Delta;</mi><mo>&vdash;</mo><mi>&phi;</mi></mrow>
+              </mrow>
+              <mrow>
+                <mrow><mi mathvariant="normal">&Gamma;</mi><mo>,</mo><mi mathvariant="normal">&Delta;</mi></mrow>
+                <mo>&vdash;</mo><mi>&psi;</mi></mrow>
+            </mfrac>
+            <mrow><mo>&multimap;</mo><mi>E</mi></mrow>
+          </mrow>
+        </mrow>
+      </math>
+    </p>
+    <p>然而, 线性逻辑传达的一个重要信息是, 为了得到一个表达力强的系统, 人们不能停留在一个漂亮却弱小的系统里: 以某种方式访问结构规则似乎是至关重要的. 在线性逻辑中, 这是以一种非常特定的方式完成的, 即通过<q>!</q>模态, 它允许把常规的直觉主义 (或加性) 推出<math><mrow><mi>&phi;</mi><mo>&rarr;</mo><mi>&psi;</mi></mrow></math>恢复为<math><mrow><mrow><mo lspace="0" rspace="0">!</mo><mi>&phi;</mi></mrow><mo>&multimap;</mo><mi>&psi;</mi></mrow></math>. 推出的使用次数解读也延伸到了这个模态上, 办法是把<math><mrow><mo lspace="0" rspace="0">!</mo><mi>&phi;</mi></mrow></math>读作<q>需要多少个<math><mi>&phi;</mi></math>就有多少个</q>.</p>
+    <p>但请注意这里有一种奇怪的不对称. 去掉结构规则使得合取可以直接分裂为加性与乘性两部分, 而加性推出的处理却用到了一个额外的概念, 即模态. 很自然地会问: 能否像对合取那样, 给出推出的直接分解?</p>
+    <p>答案是肯定的. 特别地, 对结构规则的访问可以用另一种相当不同的方式恢复, 而不涉及模态. 这种概念上的对称性在技术上的代价是, 我们必须使用一种结构更丰富的相继式概念, 这就要求对推出与合取之间的证明论关系作更细致的分析.</p>
+    <p>我们在本文中的目的是探索这条结合乘性推出与加性推出的另一条道路. 我们引入一个逻辑<b>BI</b>, 即<em>束推出</em>逻辑 (logic of bunched implications), 给出它的证明论, 证明论的语义, 以及真值语义. 我们也考虑<q>资源解释</q>, 它们开始揭示所作的某些选择在计算上的后果.</p>
+    <p>在展示这些材料时, 我们将从较高的层次进行: 我们专注于想法而非形式结果; 事实上, 本文根本没有给出任何证明. 我们采用这种方式有两个理由. 首先, 所涉及的材料太过广泛, 无法在这样一篇短文中合理地给出全部细节. 其次, 我们希望这种呈现风格有助于直接揭示<b>BI</b>的一些主要特点与性质; 我们觉得, 其中许多特点不必陷入过多的形式细节与证明就能领会. 我们各自的配套论文 [28, 34, 33] 更详细地探讨了<b>BI</b>的语义, 证明论及应用的技术方面.</p>
+    <h3>第1.2节 证明论的引入</h3>
+    <p>回想一下, 推出与合取紧密地交织在一起, 至少与用来构成相继式的前件构成运算交织在一起. 这种联系紧密到有时人们说, 引入规则
+      <math display="block">
+        <mfrac displaystyle="true">
+          <mrow>
+            <mrow><mi mathvariant="normal">&Gamma;</mi><mo>,</mo><mi>&phi;</mi></mrow>
+            <mo>&vdash;</mo><mi>&psi;</mi></mrow>
+          <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo>
+            <mrow><mi>&phi;</mi><mo>&rarr;</mo><mi>&psi;</mi></mrow>
+          </mrow>
+        </mfrac>
+      </math>
+      在证明论上可以被看作定义了<math><mo>&rarr;</mo></math>的意义. 无论我们想把这一点推进到什么程度, 显然一个逻辑中的推出的特性都与逗号或合取的特性结合在一起, 并且在某种意义上由后者决定.</p>
+    <p>如果像<b>BI</b>中那样有两种形式的推出, 那么我们就面临着在引入规则
+      <math display="block">
+        <mfrac displaystyle="true">
+          <mrow>
+            <mrow><mi mathvariant="normal">&Gamma;</mi><mo>,</mo><mi>&phi;</mi></mrow>
+            <mo>&vdash;</mo><mi>&psi;</mi></mrow>
+          <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo>
+            <mrow><mi>&phi;</mi><mo>?</mo><mi>&psi;</mi></mrow>
+          </mrow>
+        </mfrac>
+        <mtext>.</mtext></math>
+      中用哪一种的问题. 也就是说, 这条规则的结论<math><mrow><mi>&phi;</mi><mo>?</mo><mi>&psi;</mi></mrow></math>应该是乘性推出还是加性推出?</p>
+    <p>引入规则与推出之间的联系提示了一条走出这一困境的路: 如果前件构成运算决定了推出的行为, 而我们有两种推出, 那么我们就应该有两种前件构成运算. 于是, 我们假定一个额外的上下文构成运算<q>;</q>, 并规定收缩与弱化对<q>;</q>可行而对<q>,</q>不可行. 引入规则于是成为
+      <math display="block">
+        <mrow>
+          <mfrac displaystyle="true">
+            <mrow>
+              <mrow><mi mathvariant="normal">&Gamma;</mi><mo>,</mo><mi>&phi;</mi></mrow>
+              <mo>&vdash;</mo><mi>&psi;</mi></mrow>
+            <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo>
+              <mrow><mi>&phi;</mi><mo>&minus;&lowast;</mo><mi>&psi;</mi></mrow>
+            </mrow>
+          </mfrac>
+          <mspace width="16ex"/><mtext>和</mtext><mspace width="16ex"/>
+          <mfrac displaystyle="true">
+            <mrow>
+              <mrow><mi mathvariant="normal">&Gamma;</mi><mo>;</mo><mi>&phi;</mi></mrow>
+              <mo>&vdash;</mo><mi>&psi;</mi></mrow>
+            <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo>
+              <mrow><mi>&phi;</mi><mo>&rarr;</mo><mi>&psi;</mi></mrow>
+            </mrow>
+          </mfrac>
+        </mrow>
+        <mtext>.</mtext></math>
+      在这一方案中, 前件不再是序列, 而是以命题为叶子, 内部结点标记为<q>,</q>或<q>;</q>的树, 简言之, 就是<em>束</em> (bunch) [13, 6, 36].</p>
+    <p>(题外话: 我们为乘性推出选用了一个不同的符号<math><mo>&minus;&lowast;</mo></math>, 以免与<math><mo>&multimap;</mo></math>混淆. 尽管乘性联结词的许多形式性质是相同的, 但它们与加性联结词交织的方式会产生不同的行为. 特别地, <math><mo>&multimap;</mo></math>的一些常见解读, 例如使用次数解读, 并不能直接搬到<math><mo>&minus;&lowast;</mo></math>上.)</p>
+    <p>用这种方式假定证明规则固然很好, 但由此得到的逻辑有什么意义或重要性呢, 如果有的话? 我们在本文中论证<b>BI</b>具有两种非常自然的语义. 第一种是证明论的语义, 它来自<em>双闭范畴</em> (doubly closed category, DCC), 其中单个范畴容许两种闭结构, 或者说两种函数空间. 它清楚地显示了<b>BI</b>与线性逻辑的区别, 后者通常要用到两个闭范畴. 我们将在第3.2节和第8章回到这一点.</p>
+    <p>第二种语义是公式的Kripke式语义, 它结合了Kripke对直觉主义逻辑的语义与Urquhart对乘性直觉主义线性逻辑的语义. 这第二种语义使<b>BI</b>更像是一个真正意义上的逻辑. 也就是说, 它提供了一种方式, 把公式读作相对于给定世界或真或假的命题.</p>
+    <p><b>BI</b>的资源解释是用<em>共享</em>的概念来陈述的. 我们在两个领域中解释这一点: 命令式程序设计, 其中<q>资源</q>是计算机存储的一部分; 以及逻辑程序设计, 其中<q>资源</q>指的是出现在答案代换中的变量, 以及它们在证明搜索所走路径上的位置.</p>
+    <p>我们也考虑了乘性量词这个令人头疼的问题. 在<b>BI</b>中, 量词有两类:
+      <math display="block">
+        <mtable columnalign="left left left" columnspacing="2em">
+          <mtr>
+            <mtd><mtext>加性量词</mtext></mtd>
+            <mtd><mo>&forall;</mo></mtd>
+            <mtd><mo>&exist;</mo></mtd>
+          </mtr>
+          <mtr>
+            <mtd><mtext>乘性量词</mtext></mtd>
+            <mtd>
+              <msub><mo>&forall;</mo><mi mathvariant="bold">new</mi></msub>
+            </mtd>
+            <mtd>
+              <mrow>
+                <msub><mo>&exist;</mo><mi mathvariant="bold">new</mi></msub>
+                <mo lspace="0">.</mo></mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+      加性量词恰恰就是经典逻辑, 直觉主义逻辑和线性逻辑中的量词. 乘性量词则是新的, 它们是相关逻辑中长期寻求的那种<em>内涵</em>量词.</p>
+    <p>在本文的大部分篇幅中, 我们专注于命题<b>BI</b>; 量词只在第6章和第7章中简要讨论. 但一般的要点在于, 结构上的限制在谓词逻辑的项的层面上与在命题的层面上同样有意义. 量词反映了这一点, 它们在谓词逻辑中产生了一种针对个体或项的指称的<q>资源敏感性</q>. 事实上, 谓词<b>BI</b>是一个丰富, 微妙, 并且 (我们认为) 优雅的逻辑, 它在联结词之间作出的区分要比命题<b>BI</b>多得多. 然而, 这一理论超出了这篇介绍性文章的范围; 谓词<b>BI</b>的细节可以在 [33] 中找到.</p>
+    <h3>第1.3节 BI的意义</h3>
+    <p>我们必须强调, 用来定义和分析<b>BI</b>的工具早已存在了一段时间. 一方面, 束已经被用于相关逻辑的相继式演算 [13]; 像<b>BI</b>这样的逻辑的存在本身不会让相关逻辑学者感到惊讶. 另一方面, <b>BI</b>的许多范畴论基础 (事后看来) 甚至更早就在Day的一篇经典论文 [10] 中奠定了. 我们在此的主要目的之一是强调语义上的联系, 它为本章所概述的从证明论考虑出发对束结构的非形式推导提供了理论上的辩护.</p>
+    <p><b>BI</b>在逻辑上的意义可以说在于其语义的清晰. DCC直接结合了笛卡尔闭范畴与对称幺半闭范畴, 也就是直觉主义逻辑的模型与乘性直觉主义线性逻辑的模型 [24, 23, 42], 这些结构独立于逻辑而存在于数学之中. 事实上, DCC也是自然地出现的; 见第3章和第3.1节. 类似地, <b>BI</b>的Kripke语义是Kripke对直觉主义逻辑的语义与Urquhart对乘性直觉主义线性逻辑的语义的直接结合. 后一种语义提供了与<b>BI</b>的计算意义的联系. 对资源的本性在命题与谓词两个层面上作一番初步的考察, 就会引导人们考虑这类语义. 这一观点在 [34, 33, 32] 中有所讨论.</p>
+    <p>我们将在本文末尾的第8章中更多地谈论与相关逻辑的联系, 在那里我们还会与线性逻辑作详细的比较, 并讨论<b>BI</b>在限制使用结构规则的逻辑这一总的背景中的位置.</p>
+    <h2>第2章 命题BI</h2>
+    <p>本章中, 我们以相继式自然演绎的形式, 即基于引入规则与消去规则的相继式表述, 给出<b>BI</b>.</p>
+    <p><b>联结词.</b>
+      <math display="block">
+        <mtable columnalign="left left" columnspacing="2em">
+          <mtr>
+            <mtd><mtext>加性联结词</mtext></mtd>
+            <mtd>
+              <mrow><mn>1</mn><mspace width="3ex"/><mo>&and;</mo><mspace width="3ex"/><mo>&rarr;</mo><mspace width="3ex"/><mi>&bottom;</mi><mspace width="3ex"/><mo>&or;</mo></mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd><mtext>乘性联结词</mtext></mtd>
+            <mtd>
+              <mrow><mi>I</mi><mspace width="3ex"/><mo>&lowast;</mo><mspace width="3ex"/><mo>&minus;&lowast;</mo></mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+      加性联结词对应于直觉主义逻辑<b>IL</b>的联结词, 而乘性联结词对应于乘性直觉主义线性逻辑 (即<b>MILL</b>) 的联结词 (关于这两个系统的背景知识, 请参考 [43]).</p>
+    <p><b>束.</b>
+      <math display="block">
+        <mtable columnalign="right center left right" columnspacing="1em">
+          <mtr>
+            <mtd><mi mathvariant="normal">&Gamma;</mi></mtd>
+            <mtd><mo>&Colone;</mo></mtd>
+            <mtd><mi>&phi;</mi></mtd>
+            <mtd><mtext>命题假设</mtext></mtd>
+          </mtr>
+          <mtr>
+            <mtd><mtext></mtext></mtd>
+            <mtd><mo>|</mo></mtd>
+            <mtd>
+              <msub>
+                <mrow><mo stretchy="false">{</mo><mo stretchy="false">}</mo></mrow>
+                <mi>m</mi></msub>
+            </mtd>
+            <mtd><mtext>乘性单位</mtext></mtd>
+          </mtr>
+          <mtr>
+            <mtd><mtext></mtext></mtd>
+            <mtd><mo>|</mo></mtd>
+            <mtd>
+              <mrow><mi mathvariant="normal">&Gamma;</mi><mo>,</mo><mi mathvariant="normal">&Gamma;</mi></mrow>
+            </mtd>
+            <mtd><mtext>乘性组合</mtext></mtd>
+          </mtr>
+          <mtr>
+            <mtd><mtext></mtext></mtd>
+            <mtd><mo>|</mo></mtd>
+            <mtd>
+              <msub>
+                <mrow><mo stretchy="false">{</mo><mo stretchy="false">}</mo></mrow>
+                <mi>a</mi></msub>
+            </mtd>
+            <mtd><mtext>加性单位</mtext></mtd>
+          </mtr>
+          <mtr>
+            <mtd><mtext></mtext></mtd>
+            <mtd><mo>|</mo></mtd>
+            <mtd>
+              <mrow><mi mathvariant="normal">&Gamma;</mi><mo>;</mo><mi mathvariant="normal">&Gamma;</mi></mrow>
+            </mtd>
+            <mtd><mtext>加性组合.</mtext></mtd>
+          </mtr>
+        </mtable>
+      </math>
+      我们写<math><mrow><mi mathvariant="normal">&Gamma;</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi mathvariant="normal">&Delta;</mi><mo stretchy="false">)</mo></mrow></mrow></math>来表示一个以<math><mi mathvariant="normal">&Delta;</mi></math>为子树的束. 我们写<math><mrow><mi mathvariant="normal">&Gamma;</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><msup><mi mathvariant="normal">&Delta;</mi><mo>&prime;</mo></msup><mo stretchy="false">)</mo></mrow></mrow></math>表示把<math><mi mathvariant="normal">&Delta;</mi></math>换成<math><msup><mi mathvariant="normal">&Delta;</mi><mo>&prime;</mo></msup></math>之后的类似的树. (因此<math><mrow><mi mathvariant="normal">&Gamma;</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mo>&minus;</mo><mo stretchy="false">)</mo></mrow></mrow></math>是一种位置记号, 它表示一棵不完整的树, 可以在它的洞里放进各种树来补全它.) 我们不给出束的更紧凑的表示, 比如说用嵌套的多重集或序列代替二元运算符; 束的真正要点在于让我们把推出处理对. 我们在树上使用一个等价关系, 而不必为表示操心.</p>
+    <p><b>相干等价: </b><math><mrow><mi mathvariant="normal">&Gamma;</mi><mo>&equiv;</mo><msup><mi mathvariant="normal">&Gamma;</mi><mo>&prime;</mo></msup></mrow></math>. <math><mo>&equiv;</mo></math>是束上满足以下条件的最小等价关系:
+      <ol>
+        <li><math><msub><mrow><mo stretchy="false">{</mo><mo stretchy="false">}</mo></mrow><mi>a</mi></msub></math>与<math><mo>;</mo></math>的交换幺半群方程,</li>
+        <li><math><msub><mrow><mo stretchy="false">{</mo><mo stretchy="false">}</mo></mrow><mi>m</mi></msub></math>与<math><mo>,</mo></math>的交换幺半群方程,</li>
+        <li>同余: 若<math><mrow><mi mathvariant="normal">&Delta;</mi><mo>&equiv;</mo><msup><mi mathvariant="normal">&Delta;</mi><mo>&prime;</mo></msup></mrow></math>, 则<math><mrow><mrow><mi mathvariant="normal">&Gamma;</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi mathvariant="normal">&Delta;</mi><mo stretchy="false">)</mo></mrow></mrow><mo>&equiv;</mo><mrow><mi mathvariant="normal">&Gamma;</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><msup><mi mathvariant="normal">&Delta;</mi><mo>&prime;</mo></msup><mo stretchy="false">)</mo></mrow></mrow></mrow></math>.</li>
+      </ol>
+      注意<q>;</q>与<q>,</q>互不分配.</p>
+    <p><b>判断. </b>逻辑后承的形式为
+      <math display="block">
+        <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo><mi>&phi;</mi></mrow>
+      </math>
+      其中<math><mi mathvariant="normal">&Gamma;</mi></math>是一个束, <math><mi>&phi;</mi></math>是一个公式. 下面是推导判断的规则.</p>
+    <p><b>恒等与结构.</b>
+      <math display="block">
+        <mtable columnalign="center" rowspacing="1.2em" columnspacing="4em">
+          <mtr>
+            <mtd>
+              <mrow>
+                <mfrac displaystyle="true">
+                  <mrow/>
+                  <mrow><mi>&phi;</mi><mo>&vdash;</mo><mi>&phi;</mi></mrow>
+                </mfrac>
+                <mi mathvariant="italic">Id</mi></mrow>
+            </mtd>
+            <mtd>
+              <mrow>
+                <mfrac displaystyle="true">
+                  <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo><mi>&phi;</mi></mrow>
+                  <mrow><mi mathvariant="normal">&Delta;</mi><mo>&vdash;</mo><mi>&phi;</mi></mrow>
+                </mfrac>
+                <mrow><mo>&equiv;</mo>
+                  <mrow><mspace width="1em"/>
+                    <mrow><mtext>(其中</mtext>
+                      <mrow><mi mathvariant="normal">&Delta;</mi><mo>&equiv;</mo><mi mathvariant="normal">&Gamma;</mi></mrow>
+                      <mtext>)</mtext></mrow>
+                  </mrow>
+                </mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow>
+                <mfrac displaystyle="true">
+                  <mrow>
+                    <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&af;</mo>
+                      <mrow><mo stretchy="false">(</mo><mi mathvariant="normal">&Delta;</mi><mo stretchy="false">)</mo></mrow>
+                    </mrow>
+                    <mo>&vdash;</mo><mi>&phi;</mi></mrow>
+                  <mrow>
+                    <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&af;</mo>
+                      <mrow><mo stretchy="false">(</mo>
+                        <mrow><mi mathvariant="normal">&Delta;</mi><mo>;</mo>
+                          <msup><mi mathvariant="normal">&Delta;</mi><mo>&prime;</mo></msup>
+                        </mrow>
+                        <mo stretchy="false">)</mo></mrow>
+                    </mrow>
+                    <mo>&vdash;</mo><mi>&phi;</mi></mrow>
+                </mfrac>
+                <mi>W</mi></mrow>
+            </mtd>
+            <mtd>
+              <mrow>
+                <mfrac displaystyle="true">
+                  <mrow>
+                    <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&af;</mo>
+                      <mrow><mo stretchy="false">(</mo>
+                        <mrow><mi mathvariant="normal">&Delta;</mi><mo>;</mo><mi mathvariant="normal">&Delta;</mi></mrow>
+                        <mo stretchy="false">)</mo></mrow>
+                    </mrow>
+                    <mo>&vdash;</mo><mi>&phi;</mi></mrow>
+                  <mrow>
+                    <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&af;</mo>
+                      <mrow><mo stretchy="false">(</mo><mi mathvariant="normal">&Delta;</mi><mo stretchy="false">)</mo></mrow>
+                    </mrow>
+                    <mo>&vdash;</mo><mi>&phi;</mi></mrow>
+                </mfrac>
+                <mi>C</mi></mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+    </p>
+    <p><b>乘性规则.</b>
+      <math display="block">
+        <mtable columnalign="center" rowspacing="1.2em" columnspacing="4em">
+          <mtr>
+            <mtd>
+              <mrow>
+                <mfrac displaystyle="true">
+                  <mrow/>
+                  <mrow>
+                    <msub>
+                      <mrow><mo stretchy="false">{</mo><mo stretchy="false">}</mo></mrow>
+                      <mi>m</mi></msub>
+                    <mo>&vdash;</mo><mi>I</mi></mrow>
+                </mfrac>
+                <mrow><mi>I</mi><mi>I</mi></mrow>
+              </mrow>
+            </mtd>
+            <mtd>
+              <mrow>
+                <mfrac displaystyle="true">
+                  <mrow>
+                    <mrow>
+                      <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&af;</mo>
+                        <mrow><mo stretchy="false">(</mo>
+                          <msub>
+                            <mrow><mo stretchy="false">{</mo><mo stretchy="false">}</mo></mrow>
+                            <mi>m</mi></msub>
+                          <mo stretchy="false">)</mo></mrow>
+                      </mrow>
+                      <mo>&vdash;</mo><mi>&chi;</mi></mrow>
+                    <mspace width="8ex"/>
+                    <mrow><mi mathvariant="normal">&Delta;</mi><mo>&vdash;</mo><mi>I</mi></mrow>
+                  </mrow>
+                  <mrow>
+                    <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&af;</mo>
+                      <mrow><mo stretchy="false">(</mo><mi mathvariant="normal">&Delta;</mi><mo stretchy="false">)</mo></mrow>
+                    </mrow>
+                    <mo>&vdash;</mo><mi>&chi;</mi></mrow>
+                </mfrac>
+                <mrow><mi>I</mi><mi>E</mi></mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow>
+                <mfrac displaystyle="true">
+                  <mrow>
+                    <mrow><mi mathvariant="normal">&Gamma;</mi><mo>,</mo><mi>&phi;</mi></mrow>
+                    <mo>&vdash;</mo><mi>&psi;</mi></mrow>
+                  <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo>
+                    <mrow><mi>&phi;</mi><mo>&minus;&lowast;</mo><mi>&psi;</mi></mrow>
+                  </mrow>
+                </mfrac>
+                <mrow><mo>&minus;&lowast;</mo><mi>I</mi></mrow>
+              </mrow>
+            </mtd>
+            <mtd>
+              <mrow>
+                <mfrac displaystyle="true">
+                  <mrow>
+                    <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo>
+                      <mrow><mi>&phi;</mi><mo>&minus;&lowast;</mo><mi>&psi;</mi></mrow>
+                    </mrow>
+                    <mspace width="8ex"/>
+                    <mrow><mi mathvariant="normal">&Delta;</mi><mo>&vdash;</mo><mi>&phi;</mi></mrow>
+                  </mrow>
+                  <mrow>
+                    <mrow><mi mathvariant="normal">&Gamma;</mi><mo>,</mo><mi mathvariant="normal">&Delta;</mi></mrow>
+                    <mo>&vdash;</mo><mi>&psi;</mi></mrow>
+                </mfrac>
+                <mrow><mo>&minus;&lowast;</mo><mi>E</mi></mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow>
+                <mfrac displaystyle="true">
+                  <mrow>
+                    <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo><mi>&phi;</mi></mrow>
+                    <mspace width="8ex"/>
+                    <mrow><mi mathvariant="normal">&Delta;</mi><mo>&vdash;</mo><mi>&psi;</mi></mrow>
+                  </mrow>
+                  <mrow>
+                    <mrow><mi mathvariant="normal">&Gamma;</mi><mo>,</mo><mi mathvariant="normal">&Delta;</mi></mrow>
+                    <mo>&vdash;</mo>
+                    <mrow><mi>&phi;</mi><mo>&lowast;</mo><mi>&psi;</mi></mrow>
+                  </mrow>
+                </mfrac>
+                <mrow><mo>&lowast;</mo><mi>I</mi></mrow>
+              </mrow>
+            </mtd>
+            <mtd>
+              <mrow>
+                <mfrac displaystyle="true">
+                  <mrow>
+                    <mrow>
+                      <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&af;</mo>
+                        <mrow><mo stretchy="false">(</mo>
+                          <mrow><mi>&phi;</mi><mo>,</mo><mi>&psi;</mi></mrow>
+                          <mo stretchy="false">)</mo></mrow>
+                      </mrow>
+                      <mo>&vdash;</mo><mi>&chi;</mi></mrow>
+                    <mspace width="8ex"/>
+                    <mrow><mi mathvariant="normal">&Delta;</mi><mo>&vdash;</mo>
+                      <mrow><mi>&phi;</mi><mo>&lowast;</mo><mi>&psi;</mi></mrow>
+                    </mrow>
+                  </mrow>
+                  <mrow>
+                    <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&af;</mo>
+                      <mrow><mo stretchy="false">(</mo><mi mathvariant="normal">&Delta;</mi><mo stretchy="false">)</mo></mrow>
+                    </mrow>
+                    <mo>&vdash;</mo><mi>&chi;</mi></mrow>
+                </mfrac>
+                <mrow><mo>&lowast;</mo><mi>E</mi></mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+    </p>
+    <p><b>加性规则.</b>
+      <math display="block">
+        <mtable columnalign="center" rowspacing="1.2em" columnspacing="4em">
+          <mtr>
+            <mtd>
+              <mrow>
+                <mfrac displaystyle="true">
+                  <mrow/>
+                  <mrow>
+                    <msub>
+                      <mrow><mo stretchy="false">{</mo><mo stretchy="false">}</mo></mrow>
+                      <mi>a</mi></msub>
+                    <mo>&vdash;</mo><mn>1</mn></mrow>
+                </mfrac>
+                <mrow><mn>1</mn><mi>I</mi></mrow>
+              </mrow>
+            </mtd>
+            <mtd>
+              <mrow>
+                <mfrac displaystyle="true">
+                  <mrow>
+                    <mrow>
+                      <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&af;</mo>
+                        <mrow><mo stretchy="false">(</mo>
+                          <msub>
+                            <mrow><mo stretchy="false">{</mo><mo stretchy="false">}</mo></mrow>
+                            <mi>a</mi></msub>
+                          <mo stretchy="false">)</mo></mrow>
+                      </mrow>
+                      <mo>&vdash;</mo><mi>&chi;</mi></mrow>
+                    <mspace width="8ex"/>
+                    <mrow><mi mathvariant="normal">&Delta;</mi><mo>&vdash;</mo><mn>1</mn></mrow>
+                  </mrow>
+                  <mrow>
+                    <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&af;</mo>
+                      <mrow><mo stretchy="false">(</mo><mi mathvariant="normal">&Delta;</mi><mo stretchy="false">)</mo></mrow>
+                    </mrow>
+                    <mo>&vdash;</mo><mi>&chi;</mi></mrow>
+                </mfrac>
+                <mrow><mn>1</mn><mi>E</mi></mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow>
+                <mfrac displaystyle="true">
+                  <mrow>
+                    <mrow><mi mathvariant="normal">&Gamma;</mi><mo>;</mo><mi>&phi;</mi></mrow>
+                    <mo>&vdash;</mo><mi>&psi;</mi></mrow>
+                  <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo>
+                    <mrow><mi>&phi;</mi><mo>&rarr;</mo><mi>&psi;</mi></mrow>
+                  </mrow>
+                </mfrac>
+                <mrow><mo>&rarr;</mo><mi>I</mi></mrow>
+              </mrow>
+            </mtd>
+            <mtd>
+              <mrow>
+                <mfrac displaystyle="true">
+                  <mrow>
+                    <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo>
+                      <mrow><mi>&phi;</mi><mo>&rarr;</mo><mi>&psi;</mi></mrow>
+                    </mrow>
+                    <mspace width="8ex"/>
+                    <mrow><mi mathvariant="normal">&Delta;</mi><mo>&vdash;</mo><mi>&phi;</mi></mrow>
+                  </mrow>
+                  <mrow>
+                    <mrow><mi mathvariant="normal">&Gamma;</mi><mo>;</mo><mi mathvariant="normal">&Delta;</mi></mrow>
+                    <mo>&vdash;</mo><mi>&psi;</mi></mrow>
+                </mfrac>
+                <mrow><mo>&rarr;</mo><mi>E</mi></mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow>
+                <mfrac displaystyle="true">
+                  <mrow>
+                    <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo><mi>&phi;</mi></mrow>
+                    <mspace width="8ex"/>
+                    <mrow><mi mathvariant="normal">&Delta;</mi><mo>&vdash;</mo><mi>&psi;</mi></mrow>
+                  </mrow>
+                  <mrow>
+                    <mrow><mi mathvariant="normal">&Gamma;</mi><mo>;</mo><mi mathvariant="normal">&Delta;</mi></mrow>
+                    <mo>&vdash;</mo>
+                    <mrow><mi>&phi;</mi><mo>&and;</mo><mi>&psi;</mi></mrow>
+                  </mrow>
+                </mfrac>
+                <mrow><mo>&and;</mo><mi>I</mi></mrow>
+              </mrow>
+            </mtd>
+            <mtd>
+              <mrow>
+                <mfrac displaystyle="true">
+                  <mrow>
+                    <mrow>
+                      <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&af;</mo>
+                        <mrow><mo stretchy="false">(</mo>
+                          <mrow><mi>&phi;</mi><mo>;</mo><mi>&psi;</mi></mrow>
+                          <mo stretchy="false">)</mo></mrow>
+                      </mrow>
+                      <mo>&vdash;</mo><mi>&chi;</mi></mrow>
+                    <mspace width="8ex"/>
+                    <mrow><mi mathvariant="normal">&Delta;</mi><mo>&vdash;</mo>
+                      <mrow><mi>&phi;</mi><mo>&and;</mo><mi>&psi;</mi></mrow>
+                    </mrow>
+                  </mrow>
+                  <mrow>
+                    <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&af;</mo>
+                      <mrow><mo stretchy="false">(</mo><mi mathvariant="normal">&Delta;</mi><mo stretchy="false">)</mo></mrow>
+                    </mrow>
+                    <mo>&vdash;</mo><mi>&chi;</mi></mrow>
+                </mfrac>
+                <mrow><mo>&and;</mo><mi>E</mi></mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow>
+                <mfrac displaystyle="true">
+                  <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo>
+                    <msub><mi>&phi;</mi><mi>i</mi></msub>
+                  </mrow>
+                  <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo>
+                    <mrow>
+                      <msub><mi>&phi;</mi><mn>1</mn></msub>
+                      <mo>&or;</mo>
+                      <msub><mi>&phi;</mi><mn>2</mn></msub>
+                    </mrow>
+                  </mrow>
+                </mfrac>
+                <mrow>
+                  <mrow><mspace width="1em"/>
+                    <mrow><mtext>(</mtext>
+                      <mrow><mi>i</mi><mo>=</mo>
+                        <mrow><mn>1</mn><mo>,</mo><mn>2</mn></mrow>
+                      </mrow>
+                      <mtext>)</mtext></mrow>
+                  </mrow>
+                  <mspace width="3ex"/>
+                  <mrow><mo>&or;</mo><mi>I</mi></mrow>
+                </mrow>
+              </mrow>
+            </mtd>
+            <mtd>
+              <mrow>
+                <mfrac displaystyle="true">
+                  <mrow>
+                    <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo>
+                      <mrow><mi>&phi;</mi><mo>&or;</mo><mi>&psi;</mi></mrow>
+                    </mrow>
+                    <mspace width="8ex"/>
+                    <mrow>
+                      <mrow><mi mathvariant="normal">&Delta;</mi><mo>&af;</mo>
+                        <mrow><mo stretchy="false">(</mo><mi>&phi;</mi><mo stretchy="false">)</mo></mrow>
+                      </mrow>
+                      <mo>&vdash;</mo><mi>&chi;</mi></mrow>
+                    <mspace width="8ex"/>
+                    <mrow>
+                      <mrow><mi mathvariant="normal">&Delta;</mi><mo>&af;</mo>
+                        <mrow><mo stretchy="false">(</mo><mi>&psi;</mi><mo stretchy="false">)</mo></mrow>
+                      </mrow>
+                      <mo>&vdash;</mo><mi>&chi;</mi></mrow>
+                  </mrow>
+                  <mrow>
+                    <mrow><mi mathvariant="normal">&Delta;</mi><mo>&af;</mo>
+                      <mrow><mo stretchy="false">(</mo><mi mathvariant="normal">&Gamma;</mi><mo stretchy="false">)</mo></mrow>
+                    </mrow>
+                    <mo>&vdash;</mo><mi>&chi;</mi></mrow>
+                </mfrac>
+                <mrow><mo>&or;</mo><mi>E</mi></mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd><mtext></mtext></mtd>
+            <mtd>
+              <mrow>
+                <mfrac displaystyle="true">
+                  <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo><mi>&bottom;</mi></mrow>
+                  <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo><mi>&phi;</mi></mrow>
+                </mfrac>
+                <mrow><mi>&bottom;</mi><mi>E</mi></mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+    </p>
+    <p>我们没有在<b>BI</b>中加入乘性析取 (比如fission或par), 不是因为它很直接, 而是因为它并不直接. 这样的析取会自然地伴随一个具有成束的多重结论的演算出现.</p>
+    <p>注意, 加性与乘性的推出, 合取及其单位的引入与消去规则在形式上是相同的. 它们的区别在于所用的前件组合运算. 由于<q>;</q>容许弱化与收缩, 显式维护加性结构的规则是可容许的:
+      <math display="block">
+        <mrow>
+          <mfrac displaystyle="true">
+            <mrow>
+              <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo>
+                <mrow><mi>&phi;</mi><mo>&rarr;</mo><mi>&psi;</mi></mrow>
+              </mrow>
+              <mspace width="8ex"/>
+              <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo><mi>&phi;</mi></mrow>
+            </mrow>
+            <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo><mi>&psi;</mi></mrow>
+          </mfrac>
+          <mspace width="16ex"/>
+          <mfrac displaystyle="true">
+            <mrow>
+              <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo><mi>&phi;</mi></mrow>
+              <mspace width="8ex"/>
+              <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo><mi>&psi;</mi></mrow>
+            </mrow>
+            <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo>
+              <mrow><mi>&phi;</mi><mo>&and;</mo><mi>&psi;</mi></mrow>
+            </mrow>
+          </mfrac>
+        </mrow>
+        <mtext>.</mtext></math>
+      这些规则能否取代上面更显式的规则, 是一个微妙的问题 [28, 34].</p>
+    <div class="lemma" id="lem-cut"><b>引理1. </b><em>切规则是可容许的:</em>
+      <math display="block">
+        <mrow>
+          <mfrac displaystyle="true">
+            <mrow>
+              <mrow>
+                <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&af;</mo>
+                  <mrow><mo stretchy="false">(</mo><mi>&phi;</mi><mo stretchy="false">)</mo></mrow>
+                </mrow>
+                <mo>&vdash;</mo><mi>&psi;</mi></mrow>
+              <mspace width="8ex"/>
+              <mrow><mi mathvariant="normal">&Delta;</mi><mo>&vdash;</mo><mi>&phi;</mi></mrow>
+            </mrow>
+            <mrow>
+              <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&af;</mo>
+                <mrow><mo stretchy="false">(</mo><mi mathvariant="normal">&Delta;</mi><mo stretchy="false">)</mo></mrow>
+              </mrow>
+              <mo>&vdash;</mo><mi>&psi;</mi></mrow>
+          </mfrac>
+          <mi mathvariant="normal">Cut</mi></mrow>
+      </math>
+    </div>
+    <p>注意切的这种表述同时涵盖了束的构造中的<q>;</q>与<q>,</q>两种情形. <b>BI</b>作为相继式演算 (其中消去规则换成了左规则) 的表述可以在 [34, 33] 中找到, 其中详细给出了它与相继式自然演绎表述的联系, 包括它作为<math><mi>&alpha;</mi></math><math><mi>&lambda;</mi></math>演算的表述, 切消去以及正规化. 目前, 下面这个基本结果就足够了:</p>
+    <div class="proposition" id="prop-sn"><b>命题2. </b><em><b>BI</b>的自然演绎系统关于显然的归约与交换转换是强正规化的. 它还具有主体归约性质.</em></div>
+    <p><b>BI</b>以<b>MILL</b>与<b>IL</b>为子语言; 与它们的确切联系可以陈述如下:</p>
+    <div class="proposition" id="prop-conservative"><b>命题3. </b>
+      <ol>
+        <li><em><b>BI</b>是<b>IL</b>的保守扩张. 也就是说, <math><mrow><mrow><msub><mi>&phi;</mi><mn>1</mn></msub><mo>;</mo><mo>&hellip;</mo><mo>;</mo><msub><mi>&phi;</mi><mi>n</mi></msub></mrow><mo>&vdash;</mo><mi>&phi;</mi></mrow></math>在<b>BI</b>中可证当且仅当<math><mrow><mrow><msub><mi>&phi;</mi><mn>1</mn></msub><mo>,</mo><mo>&hellip;</mo><mo>,</mo><msub><mi>&phi;</mi><mi>n</mi></msub></mrow><mo>&vdash;</mo><mi>&phi;</mi></mrow></math>在<b>IL</b>中可证, 其中每个<math><msub><mi>&phi;</mi><mi>i</mi></msub></math>和<math><mi>&phi;</mi></math>都是只用加性联结词构造的公式.</em></li>
+        <li><em><b>BI</b>是<b>MILL</b>的保守扩张. 也就是说, <math><mrow><mrow><msub><mi>&phi;</mi><mn>1</mn></msub><mo>,</mo><mo>&hellip;</mo><mo>,</mo><msub><mi>&phi;</mi><mi>n</mi></msub></mrow><mo>&vdash;</mo><mi>&phi;</mi></mrow></math>在<b>BI</b>中可证当且仅当<math><mrow><mrow><msup><msub><mi>&phi;</mi><mn>1</mn></msub><mo>&#8270;</mo></msup><mo>,</mo><mo>&hellip;</mo><mo>,</mo><msup><msub><mi>&phi;</mi><mi>n</mi></msub><mo>&#8270;</mo></msup></mrow><mo>&vdash;</mo><msup><mi>&phi;</mi><mo>&#8270;</mo></msup></mrow></math>在<b>MILL</b>中可证, 其中每个<math><msub><mi>&phi;</mi><mi>i</mi></msub></math>和<math><mi>&phi;</mi></math>都是只用乘性联结词构造的公式, 而<math><msup><mrow><mo stretchy="false">(</mo><mo>&minus;</mo><mo stretchy="false">)</mo></mrow><mo>&#8270;</mo></msup></math>把<math><mo>&lowast;</mo></math>替换为<math><mo>&otimes;</mo></math>, 把<math><mo>&minus;&lowast;</mo></math>替换为<math><mo>&multimap;</mo></math>.</em></li>
+      </ol>
+    </div>
+    <p>重要的一点是, 保守性并不能延伸到<b>MAILL</b>, 即添加了加性合取与析取的<b>MILL</b>. 原因在于<b>BI</b>容许加性合取对析取的分配, 我们指的是<math><mrow><mrow><mi>&phi;</mi><mo>&and;</mo><mrow><mo stretchy="false">(</mo><mrow><mi>&psi;</mi><mo>&or;</mo><mi>&chi;</mi></mrow><mo stretchy="false">)</mo></mrow></mrow><mo>&vdash;</mo><mrow><mrow><mo stretchy="false">(</mo><mrow><mi>&phi;</mi><mo>&and;</mo><mi>&psi;</mi></mrow><mo stretchy="false">)</mo></mrow><mo>&or;</mo><mrow><mo stretchy="false">(</mo><mrow><mi>&phi;</mi><mo>&and;</mo><mi>&chi;</mi></mrow><mo stretchy="false">)</mo></mrow></mrow></mrow></math>及其逆. 要在<b>BI</b>中证明分配律, 只需使用通常的直觉主义证明即可, 它用到的是<q>;</q>而不是<q>,</q>. 另一方面, <b>MAILL</b>并不容许分配律. 我们将在第8章回到这一点.</p>
+    <p>从<b>BI</b>的证明论的一种语义中可以直接看出这个命题中的保守性质成立.</p>
+    <h2>第3章 双闭范畴</h2>
+    <p>为了解释一个证明论的结构, 给出它的范畴论描述通常是有益的, 其中联结词享有泛性质, 并满足自然性条件. 为了对<b>BI</b>做到这一点, 注意<b>IL</b>的证明的语义是用笛卡尔闭范畴给出的, 而<b>MILL</b>的则是用对称幺半闭范畴给出的 [24, 23, 42]. 在每种情况下, 推出的引入规则都对应于一个伴随, 其中内hom是一个右伴随: 对<b>IL</b>来说是笛卡尔积的右伴随, 对<b>MILL</b>来说是张量积的右伴随.</p>
+    <p>为了给<b>BI</b>建模, 我们只需要求一个范畴具有为<em>同时</em>建模<b>MILL</b>与<b>IL</b>所需的全部结构.</p>
+    <blockquote>
+      <p>一个<em>双闭范畴</em>, 简称DCC, 是一个配备了两个幺半闭结构的范畴. 如果其中一个闭结构是笛卡尔的, 另一个是对称幺半的, 那么这个DCC称为<em>笛卡尔的</em>; 如果它此外还有有限余积, 则称为<em>双笛卡尔的</em>.</p>
+    </blockquote>
+    <p>简言之, <b>BI</b>的证明的模型是用双笛卡尔DCC给出的.</p>
+    <p>为了看出DCC结构如何产生束, 考虑两个伴随
+      <math display="block">
+        <mrow>
+          <mrow>
+            <mrow><mo stretchy="false">[</mo>
+              <mrow>
+                <mrow><mi>H</mi><mo>&lowast;</mo><mi>E</mi></mrow>
+                <mo>,</mo><mi>F</mi></mrow>
+              <mo stretchy="false">]</mo></mrow>
+            <mo>&cong;</mo>
+            <mrow><mo stretchy="false">[</mo>
+              <mrow><mi>H</mi><mo>,</mo>
+                <mrow><mi>E</mi><mo>&minus;&lowast;</mo><mi>F</mi></mrow>
+              </mrow>
+              <mo stretchy="false">]</mo></mrow>
+          </mrow>
+          <mspace width="16ex"/>
+          <mrow>
+            <mrow><mo stretchy="false">[</mo>
+              <mrow>
+                <mrow><mi>H</mi><mo>&and;</mo><mi>E</mi></mrow>
+                <mo>,</mo><mi>F</mi></mrow>
+              <mo stretchy="false">]</mo></mrow>
+            <mo>&cong;</mo>
+            <mrow><mo stretchy="false">[</mo>
+              <mrow><mi>H</mi><mo>,</mo>
+                <mrow><mi>E</mi><mo>&rarr;</mo><mi>F</mi></mrow>
+              </mrow>
+              <mo stretchy="false">]</mo></mrow>
+          </mrow>
+        </mrow>
+      </math>
+      其中<math><mo>&lowast;</mo></math>是一个对称幺半积, <math><mo>&and;</mo></math>是一个笛卡尔 (或范畴论的) 积.</p>
+    <p>要在证明论中模仿这些伴随, 人们会希望有一种对应于<math><mo>&lowast;</mo></math>的上下文扩张, 以及另一种对应于<math><mo>&and;</mo></math>的上下文扩张. 这直接导致了规则
+      <math display="block">
+        <mrow>
+          <mfrac displaystyle="true">
+            <mrow>
+              <mrow><mi mathvariant="normal">&Gamma;</mi><mo>,</mo><mi>&phi;</mi></mrow>
+              <mo>&vdash;</mo><mi>&psi;</mi></mrow>
+            <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo>
+              <mrow><mi>&phi;</mi><mo>&minus;&lowast;</mo><mi>&psi;</mi></mrow>
+            </mrow>
+          </mfrac>
+          <mspace width="16ex"/>
+          <mfrac displaystyle="true">
+            <mrow>
+              <mrow><mi mathvariant="normal">&Gamma;</mi><mo>;</mo><mi>&phi;</mi></mrow>
+              <mo>&vdash;</mo><mi>&psi;</mi></mrow>
+            <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo>
+              <mrow><mi>&phi;</mi><mo>&rarr;</mo><mi>&psi;</mi></mrow>
+            </mrow>
+          </mfrac>
+        </mrow>
+      </math>
+      以及前件的树状结构.</p>
+    <p>假设对于给定的DCC, 我们给每个命题字母指派了一个对象<math><mrow><mo stretchy="false">&LeftDoubleBracket;</mo><mi mathvariant="normal">p</mi><mo stretchy="false">&RightDoubleBracket;</mo></mrow></math>. 我们称之为一个<em>解释</em>. 任何解释都以显然的方式扩展到每个公式<math><mrow><mo stretchy="false">&LeftDoubleBracket;</mo><mi>&phi;</mi><mo stretchy="false">&RightDoubleBracket;</mo></mrow></math>, 并且通过把<q>,</q>映射到<math><mo>&lowast;</mo></math>, 把<q>;</q>映射到DCC中的<math><mo>&and;</mo></math>, 我们可以给每个束指派一个对象<math><mrow><mo stretchy="false">&LeftDoubleBracket;</mo><mi mathvariant="normal">&Gamma;</mi><mo stretchy="false">&RightDoubleBracket;</mo></mrow></math>. (在我们的记号中, 我们用字母<math><mrow><mi>E</mi><mo>,</mo><mi>F</mi><mo>,</mo><mi>H</mi></mrow></math>直接指称DCC的对象, 而用<math><mrow><mo stretchy="false">&LeftDoubleBracket;</mo><mi>&phi;</mi><mo stretchy="false">&RightDoubleBracket;</mo></mrow></math>表示由公式决定的对象.)</p>
+    <p>这些解释的一种形式的可靠性与完全性可以陈述如下 [34, 33]:</p>
+    <div class="proposition" id="prop-dcc-complete"><b>命题4. </b><em><math><mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo><mi>&phi;</mi></mrow></math>在<b>BI</b>中可证, 当且仅当对于每个DCC<math><mi mathvariant="script">D</mi></math>以及<math><mi mathvariant="script">D</mi></math>中的每个解释<math><mrow><mo stretchy="false">&LeftDoubleBracket;</mo><mo>&minus;</mo><mo stretchy="false">&RightDoubleBracket;</mo></mrow></math>, hom集<math><mrow><mi mathvariant="script">D</mi><mrow><mo stretchy="false">[</mo><mrow><mrow><mo stretchy="false">&LeftDoubleBracket;</mo><mi mathvariant="normal">&Gamma;</mi><mo stretchy="false">&RightDoubleBracket;</mo></mrow><mo>,</mo><mrow><mo stretchy="false">&LeftDoubleBracket;</mo><mi>&phi;</mi><mo stretchy="false">&RightDoubleBracket;</mo></mrow></mrow><mo stretchy="false">]</mo></mrow></mrow></math>非空.</em></div>
+    <p>更强的可靠性与完全性概念也是可能的 [34, 33]. 给定命题字母的解释, 判断<math><mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo><mi>&phi;</mi></mrow></math>的任何<b>BI</b>证明都决定了DCC中的一个态射<math><mrow><mrow><mo stretchy="false">&LeftDoubleBracket;</mo><mi mathvariant="normal">&Gamma;</mi><mo stretchy="false">&RightDoubleBracket;</mo></mrow><mo>&rarr;</mo><mrow><mo stretchy="false">&LeftDoubleBracket;</mo><mi>&phi;</mi><mo stretchy="false">&RightDoubleBracket;</mo></mrow></mrow></math>. 更强的形式把这一DCC语义所诱导的相等关系与证明的一个等式理论联系起来.</p>
+    <p>(注: 给推导指派态射的方式应该是显然的, 只是在解释<math><mo>&or;</mo></math>的消去规则时, 我们需要用到<math><mo>&lowast;</mo></math>与<math><mo>&and;</mo></math>对<math><mo>&or;</mo></math>的分配性. 我们之所以有这一性质, 是因为<math><mrow><mi>E</mi><mo>&lowast;</mo><mrow><mo stretchy="false">(</mo><mo>&minus;</mo><mo stretchy="false">)</mo></mrow></mrow></math>与<math><mrow><mi>E</mi><mo>&and;</mo><mrow><mo stretchy="false">(</mo><mo>&minus;</mo><mo stretchy="false">)</mo></mrow></mrow></math>都是左伴随, 因此保持余积.)</p>
+    <p>现在, <b>BI</b>对<b>IL</b>的保守性可以立即从DCC的角度看出. 因为假设<math><mi mathvariant="script">C</mi></math>是<b>IL</b>的一个范畴模型, 即一个双笛卡尔闭范畴. 那么我们可以把它看作一个双笛卡尔DCC, 其中两个闭结构是相同的. 当我们限制到<b>BI</b>的加性片段时, 这表明<b>BI</b>证明的指称与<b>IL</b>的模型中的指称完全相同.</p>
+    <p>DCC语义暗示了一些乍看之下不寻常的性质. 特别地, 利用伴随, 从<math><mi>E</mi></math>到<math><mi>F</mi></math>的一个态射既可以看作映射<math><mrow><mi>I</mi><mo>&rarr;</mo><mrow><mi>E</mi><mo>&minus;&lowast;</mo><mi>F</mi></mrow></mrow></math>, 也可以看作映射<math><mrow><mn>1</mn><mo>&rarr;</mo><mi>E</mi><mo>&rarr;</mo><mi>F</mi></mrow></math>; 事实上, 我们有如下的hom集同构:
+      <math display="block">
+        <mrow>
+          <mrow><mo stretchy="false">[</mo>
+            <mrow><mn>1</mn><mo>,</mo>
+              <mrow><mi>E</mi><mo>&rarr;</mo><mi>F</mi></mrow>
+            </mrow>
+            <mo stretchy="false">]</mo></mrow>
+          <mo>&cong;</mo>
+          <mrow><mo stretchy="false">[</mo>
+            <mrow><mi>E</mi><mo>,</mo><mi>F</mi></mrow>
+            <mo stretchy="false">]</mo></mrow>
+          <mo>&cong;</mo>
+          <mrow><mo stretchy="false">[</mo>
+            <mrow><mi>I</mi><mo>,</mo>
+              <mrow><mi>E</mi><mo>&minus;&lowast;</mo><mi>F</mi></mrow>
+            </mrow>
+            <mo stretchy="false">]</mo></mrow>
+        </mrow>
+        <mtext>.</mtext></math>
+      在<b>BI</b>中, 这些同构由下面的推导实现:
+      <math display="block">
+        <mtable columnalign="center center" rowspacing="1.2em" columnspacing="3em">
+          <mtr>
+            <mtd>
+              <mfrac displaystyle="true">
+                <mfrac displaystyle="true">
+                  <mrow><mi>&phi;</mi><mo>&vdash;</mo><mi>&psi;</mi></mrow>
+                  <mrow>
+                    <mrow>
+                      <msub>
+                        <mrow><mo stretchy="false">{</mo><mo stretchy="false">}</mo></mrow>
+                        <mi>a</mi></msub>
+                      <mo>;</mo><mi>&phi;</mi></mrow>
+                    <mo>&vdash;</mo><mi>&psi;</mi></mrow>
+                </mfrac>
+                <mrow>
+                  <msub>
+                    <mrow><mo stretchy="false">{</mo><mo stretchy="false">}</mo></mrow>
+                    <mi>a</mi></msub>
+                  <mo>&vdash;</mo>
+                  <mrow><mi>&phi;</mi><mo>&rarr;</mo><mi>&psi;</mi></mrow>
+                </mrow>
+              </mfrac>
+            </mtd>
+            <mtd>
+              <mfrac displaystyle="true">
+                <mfrac displaystyle="true">
+                  <mrow><mi>&phi;</mi><mo>&vdash;</mo><mi>&psi;</mi></mrow>
+                  <mrow>
+                    <mrow>
+                      <msub>
+                        <mrow><mo stretchy="false">{</mo><mo stretchy="false">}</mo></mrow>
+                        <mi>m</mi></msub>
+                      <mo>,</mo><mi>&phi;</mi></mrow>
+                    <mo>&vdash;</mo><mi>&psi;</mi></mrow>
+                </mfrac>
+                <mrow>
+                  <msub>
+                    <mrow><mo stretchy="false">{</mo><mo stretchy="false">}</mo></mrow>
+                    <mi>m</mi></msub>
+                  <mo>&vdash;</mo>
+                  <mrow><mi>&phi;</mi><mo>&minus;&lowast;</mo><mi>&psi;</mi></mrow>
+                </mrow>
+              </mfrac>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mfrac displaystyle="true">
+                <mfrac displaystyle="true">
+                  <mrow>
+                    <mrow>
+                      <msub>
+                        <mrow><mo stretchy="false">{</mo><mo stretchy="false">}</mo></mrow>
+                        <mi>a</mi></msub>
+                      <mo>&vdash;</mo>
+                      <mrow><mi>&phi;</mi><mo>&rarr;</mo><mi>&psi;</mi></mrow>
+                    </mrow>
+                    <mspace width="8ex"/>
+                    <mrow><mi>&phi;</mi><mo>&vdash;</mo><mi>&phi;</mi></mrow>
+                  </mrow>
+                  <mrow>
+                    <mrow>
+                      <msub>
+                        <mrow><mo stretchy="false">{</mo><mo stretchy="false">}</mo></mrow>
+                        <mi>a</mi></msub>
+                      <mo>;</mo><mi>&phi;</mi></mrow>
+                    <mo>&vdash;</mo><mi>&psi;</mi></mrow>
+                </mfrac>
+                <mrow><mi>&phi;</mi><mo>&vdash;</mo><mi>&psi;</mi></mrow>
+              </mfrac>
+            </mtd>
+            <mtd>
+              <mrow>
+                <mfrac displaystyle="true">
+                  <mfrac displaystyle="true">
+                    <mrow>
+                      <mrow>
+                        <msub>
+                          <mrow><mo stretchy="false">{</mo><mo stretchy="false">}</mo></mrow>
+                          <mi>m</mi></msub>
+                        <mo>&vdash;</mo>
+                        <mrow><mi>&phi;</mi><mo>&minus;&lowast;</mo><mi>&psi;</mi></mrow>
+                      </mrow>
+                      <mspace width="8ex"/>
+                      <mrow><mi>&phi;</mi><mo>&vdash;</mo><mi>&phi;</mi></mrow>
+                    </mrow>
+                    <mrow>
+                      <mrow>
+                        <msub>
+                          <mrow><mo stretchy="false">{</mo><mo stretchy="false">}</mo></mrow>
+                          <mi>m</mi></msub>
+                        <mo>,</mo><mi>&phi;</mi></mrow>
+                      <mo>&vdash;</mo><mi>&psi;</mi></mrow>
+                  </mfrac>
+                  <mrow><mi>&phi;</mi><mo>&vdash;</mo><mi>&psi;</mi></mrow>
+                </mfrac>
+                <mo lspace="0">.</mo></mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+      尽管这些观察可能会让<math><mo>&minus;&lowast;</mo></math>与<math><mo>&rarr;</mo></math>之间的区别显得相当细微, 但这两种推出是不能互相转换的:
+      <math display="block">
+        <mrow>
+          <mrow>
+            <mrow><mi>&phi;</mi><mo>&minus;&lowast;</mo><mi>&psi;</mi></mrow>
+            <mo>&nvdash;</mo>
+            <mrow><mi>&phi;</mi><mo>&rarr;</mo><mi>&psi;</mi></mrow>
+          </mrow>
+          <mspace width="16ex"/><mtext>和</mtext><mspace width="16ex"/>
+          <mrow>
+            <mrow>
+              <mrow><mi>&phi;</mi><mo>&rarr;</mo><mi>&psi;</mi></mrow>
+              <mo>&nvdash;</mo>
+              <mrow><mi>&phi;</mi><mo>&minus;&lowast;</mo><mi>&psi;</mi></mrow>
+            </mrow>
+            <mo lspace="0">.</mo></mrow>
+        </mrow>
+      </math>
+    </p>
+    <p>一个模型的例子将有助于证实这些评论.</p>
+    <div class="example" id="ex-set-set"><b>例子5. </b><math><mrow><mi mathvariant="bold">Set</mi><mo>&times;</mo><mi mathvariant="bold">Set</mi></mrow></math>是双笛卡尔闭的, 其余积与笛卡尔闭结构由<math><mi mathvariant="bold">Set</mi></math>中相应的结构逐点定义. 一个对称幺半闭结构由下式给出:
+      <math display="block">
+        <mtable columnalign="right center left">
+          <mtr>
+            <mtd><mi>I</mi></mtd>
+            <mtd><mo>=</mo></mtd>
+            <mtd>
+              <mrow><mo stretchy="false">(</mo>
+                <mrow><mn>1</mn><mo>,</mo><mn>0</mn></mrow>
+                <mo stretchy="false">)</mo></mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow>
+                    <msub><mi>E</mi><mn>0</mn></msub>
+                    <mo>,</mo>
+                    <msub><mi>E</mi><mn>1</mn></msub>
+                  </mrow>
+                  <mo stretchy="false">)</mo></mrow>
+                <mo>&lowast;</mo>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow>
+                    <msub><mi>F</mi><mn>0</mn></msub>
+                    <mo>,</mo>
+                    <msub><mi>F</mi><mn>1</mn></msub>
+                  </mrow>
+                  <mo stretchy="false">)</mo></mrow>
+              </mrow>
+            </mtd>
+            <mtd><mo>=</mo></mtd>
+            <mtd>
+              <mrow><mo stretchy="false">(</mo>
+                <mrow>
+                  <mrow>
+                    <mrow><mo stretchy="false">(</mo>
+                      <mrow>
+                        <msub><mi>E</mi><mn>0</mn></msub>
+                        <mo>&times;</mo>
+                        <msub><mi>F</mi><mn>0</mn></msub>
+                      </mrow>
+                      <mo stretchy="false">)</mo></mrow>
+                    <mo>+</mo>
+                    <mrow><mo stretchy="false">(</mo>
+                      <mrow>
+                        <msub><mi>E</mi><mn>1</mn></msub>
+                        <mo>&times;</mo>
+                        <msub><mi>F</mi><mn>1</mn></msub>
+                      </mrow>
+                      <mo stretchy="false">)</mo></mrow>
+                  </mrow>
+                  <mo>,</mo>
+                  <mrow>
+                    <mrow><mo stretchy="false">(</mo>
+                      <mrow>
+                        <msub><mi>E</mi><mn>0</mn></msub>
+                        <mo>&times;</mo>
+                        <msub><mi>F</mi><mn>1</mn></msub>
+                      </mrow>
+                      <mo stretchy="false">)</mo></mrow>
+                    <mo>+</mo>
+                    <mrow><mo stretchy="false">(</mo>
+                      <mrow>
+                        <msub><mi>E</mi><mn>1</mn></msub>
+                        <mo>&times;</mo>
+                        <msub><mi>F</mi><mn>0</mn></msub>
+                      </mrow>
+                      <mo stretchy="false">)</mo></mrow>
+                  </mrow>
+                </mrow>
+                <mo stretchy="false">)</mo></mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow>
+                    <msub><mi>E</mi><mn>0</mn></msub>
+                    <mo>,</mo>
+                    <msub><mi>E</mi><mn>1</mn></msub>
+                  </mrow>
+                  <mo stretchy="false">)</mo></mrow>
+                <mo>&minus;&lowast;</mo>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow>
+                    <msub><mi>F</mi><mn>0</mn></msub>
+                    <mo>,</mo>
+                    <msub><mi>F</mi><mn>1</mn></msub>
+                  </mrow>
+                  <mo stretchy="false">)</mo></mrow>
+              </mrow>
+            </mtd>
+            <mtd><mo>=</mo></mtd>
+            <mtd>
+              <mrow>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow>
+                    <mrow>
+                      <mrow><mo stretchy="false">(</mo>
+                        <mrow>
+                          <msub><mi>E</mi><mn>0</mn></msub>
+                          <mo>&rarr;</mo>
+                          <msub><mi>F</mi><mn>0</mn></msub>
+                        </mrow>
+                        <mo stretchy="false">)</mo></mrow>
+                      <mo>&times;</mo>
+                      <mrow><mo stretchy="false">(</mo>
+                        <mrow>
+                          <msub><mi>E</mi><mn>1</mn></msub>
+                          <mo>&rarr;</mo>
+                          <msub><mi>F</mi><mn>1</mn></msub>
+                        </mrow>
+                        <mo stretchy="false">)</mo></mrow>
+                    </mrow>
+                    <mo>,</mo>
+                    <mrow>
+                      <mrow><mo stretchy="false">(</mo>
+                        <mrow>
+                          <msub><mi>E</mi><mn>0</mn></msub>
+                          <mo>&rarr;</mo>
+                          <msub><mi>F</mi><mn>1</mn></msub>
+                        </mrow>
+                        <mo stretchy="false">)</mo></mrow>
+                      <mo>&times;</mo>
+                      <mrow><mo stretchy="false">(</mo>
+                        <mrow>
+                          <msub><mi>E</mi><mn>1</mn></msub>
+                          <mo>&rarr;</mo>
+                          <msub><mi>F</mi><mn>0</mn></msub>
+                        </mrow>
+                        <mo stretchy="false">)</mo></mrow>
+                    </mrow>
+                  </mrow>
+                  <mo stretchy="false">)</mo></mrow>
+                <mo lspace="0">.</mo></mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+      更一般地, 如果<math><mi mathvariant="script">M</mi></math>是一个交换幺半群, 被看作一个离散的幺半范畴, 那么<math><msup><mi mathvariant="bold">Set</mi><mi mathvariant="script">M</mi></msup></math>是一个双笛卡尔DCC; 在这个例子中, <math><mi mathvariant="script">M</mi></math>是二元交换幺半群<math><mrow><mo stretchy="false">{</mo><mrow><mn>0</mn><mo>,</mo><mn>1</mn></mrow><mo stretchy="false">}</mo></mrow></math>, 运算为模二加法.</div>
+    <p><cite>例子<a href="#ex-set-set">5</a></cite>似乎没有传达任何特别有用的计算思想, 但我们可以用它来作一些评论.</p>
+    <p>1. 它是一个非退化的模型, 因为<math><mi>I</mi></math>不是终对象, <math><mo>&lowast;</mo></math>也不是笛卡尔积. 所以DCC的定义并不会以某种方式导致指定结构的坍缩.</p>
+    <p>2. 在这个模型中, 不存在从<math><mn>1</mn></math>到<math><mi>I</mi></math>的映射.</p>
+    <p>3. <math><mrow><mrow><mo stretchy="false">(</mo><mrow><mrow><mo stretchy="false">(</mo><mrow><mn>0</mn><mo>,</mo><mn>1</mn></mrow><mo stretchy="false">)</mo></mrow><mo>&rarr;</mo><mrow><mo stretchy="false">(</mo><mrow><mn>1</mn><mo>,</mo><mn>0</mn></mrow><mo stretchy="false">)</mo></mrow></mrow><mo stretchy="false">)</mo></mrow><mo>=</mo><mrow><mo stretchy="false">(</mo><mrow><mn>1</mn><mo>,</mo><mn>0</mn></mrow><mo stretchy="false">)</mo></mrow></mrow></math>而<math><mrow><mrow><mo stretchy="false">(</mo><mrow><mrow><mo stretchy="false">(</mo><mrow><mn>0</mn><mo>,</mo><mn>1</mn></mrow><mo stretchy="false">)</mo></mrow><mo>&minus;&lowast;</mo><mrow><mo stretchy="false">(</mo><mrow><mn>1</mn><mo>,</mo><mn>0</mn></mrow><mo stretchy="false">)</mo></mrow></mrow><mo stretchy="false">)</mo></mrow><mo>=</mo><mrow><mo stretchy="false">(</mo><mrow><mn>0</mn><mo>,</mo><mn>1</mn></mrow><mo stretchy="false">)</mo></mrow></mrow></math>. 结合<math><mrow><mo stretchy="false">(</mo><mrow><mn>0</mn><mo>,</mo><mn>1</mn></mrow><mo stretchy="false">)</mo></mrow></math>与<math><mrow><mo stretchy="false">(</mo><mrow><mn>1</mn><mo>,</mo><mn>0</mn></mrow><mo stretchy="false">)</mo></mrow></math>之间在两个方向上都没有映射这一事实, 这意味着不存在从<math><mrow><mo stretchy="false">(</mo><mrow><mrow><mo stretchy="false">(</mo><mrow><mn>0</mn><mo>,</mo><mn>1</mn></mrow><mo stretchy="false">)</mo></mrow><mo>&rarr;</mo><mrow><mo stretchy="false">(</mo><mrow><mn>1</mn><mo>,</mo><mn>0</mn></mrow><mo stretchy="false">)</mo></mrow></mrow><mo stretchy="false">)</mo></mrow></math>到<math><mrow><mo stretchy="false">(</mo><mrow><mrow><mo stretchy="false">(</mo><mrow><mn>0</mn><mo>,</mo><mn>1</mn></mrow><mo stretchy="false">)</mo></mrow><mo>&minus;&lowast;</mo><mrow><mo stretchy="false">(</mo><mrow><mn>1</mn><mo>,</mo><mn>0</mn></mrow><mo stretchy="false">)</mo></mrow></mrow><mo stretchy="false">)</mo></mrow></math>的映射, 反过来也没有, 这证实了上面的评论, 即在束语言的线性版本中, <math><mo>&rarr;</mo></math>与<math><mo>&minus;&lowast;</mo></math>不能互相转换.</p>
+    <p>4. 不存在函子<math><mrow><mo lspace="0" rspace="0">!</mo><mo>:</mo><mrow><mrow><mi mathvariant="bold">Set</mi><mo>&times;</mo><mi mathvariant="bold">Set</mi></mrow><mo>&rarr;</mo><mrow><mi mathvariant="bold">Set</mi><mo>&times;</mo><mi mathvariant="bold">Set</mi></mrow></mrow></mrow></math>容许同构<math><mrow><mrow><mrow><mo lspace="0" rspace="0">!</mo><mi>E</mi></mrow><mo>&minus;&lowast;</mo><mi>F</mi></mrow><mo>&cong;</mo><mrow><mi>E</mi><mo>&rarr;</mo><mi>F</mi></mrow></mrow></math>, 这表明DCC并不只是乔装打扮的线性逻辑的模型. 要看出这一点, 考虑<math><mrow><mrow><mrow><mo stretchy="false">(</mo><mrow><mn>1</mn><mo>,</mo><mn>0</mn></mrow><mo stretchy="false">)</mo></mrow><mo>&rarr;</mo><mrow><mo stretchy="false">(</mo><mrow><mn>2</mn><mo>,</mo><mn>2</mn></mrow><mo stretchy="false">)</mo></mrow></mrow><mo>=</mo><mrow><mo stretchy="false">(</mo><mrow><mn>2</mn><mo>,</mo><mn>1</mn></mrow><mo stretchy="false">)</mo></mrow></mrow></math>, 但对于任何<math><mi>C</mi></math>, <math><mrow><mrow><mi>C</mi><mo>&minus;&lowast;</mo><mrow><mo stretchy="false">(</mo><mrow><mn>2</mn><mo>,</mo><mn>2</mn></mrow><mo stretchy="false">)</mo></mrow></mrow><mo>=</mo><mrow><mo stretchy="false">(</mo><mrow><mi>X</mi><mo>,</mo><mi>Y</mi></mrow><mo stretchy="false">)</mo></mrow></mrow></math>, 其中<math><mi>X</mi></math>和<math><mi>Y</mi></math>是基数相同的集合. 因此, 无论我们试图选取什么样的<q>!</q>, <math><mrow><mrow><mo lspace="0" rspace="0">!</mo><mi>E</mi></mrow><mo>&minus;&lowast;</mo><mrow><mo stretchy="false">(</mo><mrow><mn>2</mn><mo>,</mo><mn>2</mn></mrow><mo stretchy="false">)</mo></mrow></mrow></math>都不可能是<math><mrow><mo stretchy="false">(</mo><mrow><mn>2</mn><mo>,</mo><mn>1</mn></mrow><mo stretchy="false">)</mo></mrow></math>.</p>
+    <h3 id="sec-day">第3.1节 Day构造</h3>
+    <p>利用Brian Day [10] 的一个一般构造, 我们可以生成一大类<b>BI</b>的模型. 他证明了任何幺半 (不一定是闭的) 范畴<math><mrow><mo stretchy="false">(</mo><mrow><mi mathvariant="script">C</mi><mo>,</mo><mo>&lowast;</mo><mo>,</mo><mi>I</mi></mrow><mo stretchy="false">)</mo></mrow></math>都在函子范畴<math><msup><mi mathvariant="bold">Set</mi><msup><mi mathvariant="script">C</mi><mi>op</mi></msup></msup></math>上诱导出一个幺半闭结构, 并且当<math><mrow><mo stretchy="false">(</mo><mrow><mi mathvariant="script">C</mi><mo>,</mo><mo>&lowast;</mo><mo>,</mo><mi>I</mi></mrow><mo stretchy="false">)</mo></mrow></math>是对称幺半的时候, <math><msup><mi mathvariant="bold">Set</mi><msup><mi mathvariant="script">C</mi><mi>op</mi></msup></msup></math>也是对称幺半的.</p>
+    <p>构造如下. 幺半结构的单位<math><mi>I</mi></math>是<math><mrow><mi mathvariant="script">C</mi><mrow><mo stretchy="false">[</mo><mrow><mo>&minus;</mo><mo>,</mo><mi>I</mi></mrow><mo stretchy="false">]</mo></mrow></mrow></math>. 给定函子<math><mi>E</mi></math>和<math><mi>F</mi></math>, 张量积的公式用余端写出:
+      <math display="block">
+        <mrow>
+          <mrow>
+            <mrow><mo stretchy="false">(</mo>
+              <mrow><mi>E</mi><mo>&lowast;</mo><mi>F</mi></mrow>
+              <mo stretchy="false">)</mo></mrow>
+            <mo>&af;</mo><mi>Z</mi></mrow>
+          <mo>=</mo>
+          <mrow>
+            <msup><mo>&int;</mo>
+              <mrow><mi>X</mi><mo>,</mo><mi>Y</mi></mrow>
+            </msup>
+            <mrow>
+              <mrow><mi>E</mi><mo>&af;</mo><mi>X</mi></mrow>
+              <mo>&times;</mo>
+              <mrow><mi>F</mi><mo>&af;</mo><mi>Y</mi></mrow>
+              <mo>&times;</mo>
+              <mrow><mi mathvariant="script">C</mi>
+                <mrow><mo stretchy="false">[</mo>
+                  <mrow><mi>Z</mi><mo>,</mo>
+                    <mrow><mi>X</mi><mo>&lowast;</mo><mi>Y</mi></mrow>
+                  </mrow>
+                  <mo stretchy="false">]</mo></mrow>
+              </mrow>
+            </mrow>
+          </mrow>
+        </mrow>
+        <mtext>.</mtext></math>
+      <math><mo>&minus;&lowast;</mo></math>的公式用到一个端:
+      <math display="block">
+        <mrow>
+          <mrow>
+            <mrow>
+              <mrow><mo stretchy="false">(</mo>
+                <mrow><mi>E</mi><mo>&minus;&lowast;</mo><mi>F</mi></mrow>
+                <mo stretchy="false">)</mo></mrow>
+              <mo>&af;</mo><mi>Z</mi></mrow>
+            <mo>=</mo>
+            <mrow>
+              <msub><mo>&int;</mo><mi>X</mi></msub>
+              <msup><mi mathvariant="bold">Set</mi>
+                <msup><mi mathvariant="script">C</mi><mi>op</mi></msup>
+              </msup>
+              <mrow><mo stretchy="false">[</mo>
+                <mrow>
+                  <mrow><mi>E</mi><mo>&af;</mo><mi>X</mi></mrow>
+                  <mo>,</mo>
+                  <mrow><mi>F</mi><mo>&af;</mo>
+                    <mrow><mo stretchy="false">(</mo>
+                      <mrow><mi>Z</mi><mo>&lowast;</mo><mi>X</mi></mrow>
+                      <mo stretchy="false">)</mo></mrow>
+                  </mrow>
+                </mrow>
+                <mo stretchy="false">]</mo></mrow>
+            </mrow>
+          </mrow>
+          <mo>&cong;</mo>
+          <mrow>
+            <msup><mi mathvariant="bold">Set</mi>
+              <msup><mi mathvariant="script">C</mi><mi>op</mi></msup>
+            </msup>
+            <mrow><mo stretchy="false">[</mo>
+              <mrow><mi>E</mi><mo>,</mo>
+                <mrow><mi>F</mi><mo>&af;</mo>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow><mi>Z</mi><mo>&lowast;</mo><mo>&minus;</mo></mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                </mrow>
+              </mrow>
+              <mo stretchy="false">]</mo></mrow>
+          </mrow>
+        </mrow>
+        <mtext>.</mtext></math>
+      <math><mrow><mrow><mo stretchy="false">(</mo><mrow><mi>E</mi><mo>&lowast;</mo><mi>F</mi></mrow><mo stretchy="false">)</mo></mrow><mo>&af;</mo><mi>Z</mi></mrow></math>和<math><mrow><mrow><mo stretchy="false">(</mo><mrow><mi>E</mi><mo>&minus;&lowast;</mo><mi>F</mi></mrow><mo stretchy="false">)</mo></mrow><mo>&af;</mo><mi>Z</mi></mrow></math>的公式对<math><mi>Z</mi></math>都是反变的, 它们给出了这些函子的态射部分. 通常可以完全不用余端而给出张量积的显式描述. 事实上, 我们在上面的<math><mrow><mi mathvariant="bold">Set</mi><mo>&times;</mo><mi mathvariant="bold">Set</mi></mrow></math>例子中已经这样做了.</p>
+    <p>对于运用张量积, 有两个观察是有用的. 第一个是我们有一种形式的配对运算: 给定<math><mrow><mi>a</mi><mo>&in;</mo><mrow><mi>E</mi><mo>&af;</mo><mi>X</mi></mrow></mrow></math>和<math><mrow><mi>b</mi><mo>&in;</mo><mrow><mi>F</mi><mo>&af;</mo><mi>Y</mi></mrow></mrow></math> {译注: 原文此处写作<math><mrow><mi>b</mi><mo>&in;</mo><mrow><mi>B</mi><mo>&af;</mo><mi>Y</mi></mrow></mrow></math>, 应为笔误.}, 我们可以构成一个元素<math><mrow><mrow><mo stretchy="false">[</mo><mrow><mi>a</mi><mo>,</mo><mi>b</mi></mrow><mo stretchy="false">]</mo></mrow><mo>&in;</mo><mrow><mrow><mo stretchy="false">(</mo><mrow><mi>E</mi><mo>&lowast;</mo><mi>F</mi></mrow><mo stretchy="false">)</mo></mrow><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mrow><mi>X</mi><mo>&lowast;</mo><mi>Y</mi></mrow><mo stretchy="false">)</mo></mrow></mrow></mrow></math>. 为了看出这个元素是如何定义的, 考虑余端<math><mrow><mrow><mi>E</mi><mo>&lowast;</mo><mi>F</mi></mrow><mrow><mo stretchy="false">(</mo><mi>Z</mi><mo stretchy="false">)</mo></mrow></mrow></math>可以描述为五元组<math><mrow><mo stretchy="false">(</mo><mrow><mi>X</mi><mo>,</mo><mi>Y</mi><mo>,</mo><mrow><mi>f</mi><mo>:</mo><mrow><mi>Z</mi><msub><mo>&rarr;</mo><mi mathvariant="script">C</mi></msub><mrow><mi>X</mi><mo>&lowast;</mo><mi>Y</mi></mrow></mrow></mrow><mo>,</mo><mrow><mi>a</mi><mo>&in;</mo><mrow><mi>E</mi><mo>&af;</mo><mi>X</mi></mrow></mrow><mo>,</mo><mrow><mi>b</mi><mo>&in;</mo><mrow><mi>F</mi><mo>&af;</mo><mi>Y</mi></mrow></mrow></mrow><mo stretchy="false">)</mo></mrow></math>的一个商. 于是序对<math><mrow><mo stretchy="false">[</mo><mrow><mi>a</mi><mo>,</mo><mi>b</mi></mrow><mo stretchy="false">]</mo></mrow></math>就是<math><mrow><mo stretchy="false">(</mo><mrow><mi>X</mi><mo>,</mo><mi>Y</mi><mo>,</mo><msub><mi mathvariant="normal">id</mi><mrow><mi>X</mi><mo>&lowast;</mo><mi>Y</mi></mrow></msub><mo>,</mo><mi>a</mi><mo>,</mo><mi>b</mi></mrow><mo stretchy="false">)</mo></mrow></math>的等价类.</p>
+    <p>第二个是一个表示结果, 它刻画了从张量积出发的映射: 自然变换<math><mrow><mrow><mi>E</mi><mo>&lowast;</mo><mi>F</mi></mrow><mo>&rarr;</mo><mi>H</mi></mrow></math>与对<math><mi>X</mi></math>和<math><mi>Y</mi></math>自然的函数族
+      <math display="block">
+        <mrow>
+          <mrow>
+            <mrow><mi>E</mi><mo>&af;</mo><mi>X</mi></mrow>
+            <mo>&times;</mo>
+            <mrow><mi>F</mi><mo>&af;</mo><mi>Y</mi></mrow>
+          </mrow>
+          <mo>&rarr;</mo>
+          <mrow><mi>H</mi><mo>&af;</mo>
+            <mrow><mo stretchy="false">(</mo>
+              <mrow><mi>X</mi><mo>&lowast;</mo><mi>Y</mi></mrow>
+              <mo stretchy="false">)</mo></mrow>
+          </mrow>
+        </mrow>
+      </math>
+      一一对应. 要看出为何如此, 考虑<math><mo>&minus;&lowast;</mo></math>的定义, 以及同构<math><mrow><mrow><mo stretchy="false">[</mo><mrow><mrow><mi>E</mi><mo>&lowast;</mo><mi>F</mi></mrow><mo>,</mo><mi>H</mi></mrow><mo stretchy="false">]</mo></mrow><mo>&cong;</mo><mrow><mo stretchy="false">[</mo><mrow><mi>E</mi><mo>,</mo><mrow><mi>F</mi><mo>&minus;&lowast;</mo><mi>H</mi></mrow></mrow><mo stretchy="false">]</mo></mrow></mrow></math>: 多重映射的刻画本质上是由<math><mo>&minus;&lowast;</mo></math>所迫使的.</p>
+    <p>为了得到<b>BI</b>的模型, 我们可以把乘性的这种结构与<math><msup><mi mathvariant="bold">Set</mi><msup><mi mathvariant="script">C</mi><mi>op</mi></msup></msup></math>是双笛卡尔闭的这一标准事实 [24] 结合起来. 有限积是逐点确定的, 来自<math><mi mathvariant="bold">Set</mi></math>中的有限积, 而加性的指数可以表示为
+      <math display="block">
+        <mrow>
+          <mrow>
+            <mrow><mo stretchy="false">(</mo>
+              <mrow><mi>A</mi><mo>&rarr;</mo><mi>B</mi></mrow>
+              <mo stretchy="false">)</mo></mrow>
+            <mo>&af;</mo><mi>Z</mi></mrow>
+          <mo>=</mo>
+          <mrow>
+            <msup><mi mathvariant="bold">Set</mi>
+              <msup><mi mathvariant="script">C</mi><mi>op</mi></msup>
+            </msup>
+            <mrow><mo stretchy="false">[</mo>
+              <mrow>
+                <mrow>
+                  <mrow><mi mathvariant="script">C</mi>
+                    <mrow><mo stretchy="false">[</mo>
+                      <mrow><mo>&minus;</mo><mo>,</mo><mi>Z</mi></mrow>
+                      <mo stretchy="false">]</mo></mrow>
+                  </mrow>
+                  <mo>&and;</mo><mi>A</mi></mrow>
+                <mo>,</mo><mi>B</mi></mrow>
+              <mo stretchy="false">]</mo></mrow>
+          </mrow>
+        </mrow>
+        <mtext>.</mtext></math>
+    </p>
+    <div class="proposition" id="prop-day"><b>命题6. </b>([10]) <em>如果<math><mi mathvariant="script">C</mi></math>是一个对称幺半范畴, 那么<math><msup><mi mathvariant="bold">Set</mi><msup><mi mathvariant="script">C</mi><mi>op</mi></msup></msup></math>是一个双笛卡尔DCC.</em></div>
+    <p>值得一提的是, Day是在充实范畴的背景下以更大的一般性描述他的结果的, 因此这给了我们比命题中提到的多得多的模型.</p>
+    <p>在另一篇论文 [11] 中, Day还证明了米田嵌入保持闭结构; 这类似于米田嵌入保持CCC结构这一标准事实. 由此我们可以得出结论, <b>BI</b>是<b>MILL</b>的保守扩张, 而且同样不仅在可证性的层面上, 也在证明的语义层面上.</p>
+    <h3 id="sec-non-interp">第3.2节 非解释</h3>
+    <p>我们已经看到DCC如何揭示<b>BI</b>的证明论的一些运作方式: 通过考虑一些不是模型的例子, 它们同样可以用来表明这一理论如何<em>不</em>运作.</p>
+    <p>首先, CPO (带底元的, <math><mi>&omega;</mi></math>完备偏序) 容许一些让人联想到<b>BI</b>的构造. 如果<math><mi>E</mi></math>和<math><mi>F</mi></math>是CPO, 那么严格函数空间<math><mrow><mi>E</mi><mo>&multimap;</mo><mi>F</mi></mrow></math>, 连续函数空间<math><mrow><mi>E</mi><mo>&rarr;</mo><mi>F</mi></mrow></math>, 压缩积<math><mrow><mi>E</mi><mo>&otimes;</mo><mi>F</mi></mrow></math>以及笛卡尔积<math><mrow><mi>E</mi><mo>&times;</mo><mi>F</mi></mrow></math>都是CPO. 然而, 这并没有给我们一个DCC, 因为<math><mrow><mo stretchy="false">(</mo><mrow><mo>&rarr;</mo><mo>,</mo><mo>&times;</mo><mo>,</mo><mn>1</mn></mrow><mo stretchy="false">)</mo></mrow></math>是连续函数范畴中的笛卡尔闭结构, 而<math><mrow><mo stretchy="false">(</mo><mrow><mo>&multimap;</mo><mo>,</mo><mo>&otimes;</mo><mo>,</mo><mi>I</mi></mrow><mo stretchy="false">)</mo></mrow></math>给出的是严格连续函数范畴中的幺半闭结构. DCC要求单个范畴同时容许两种闭结构.</p>
+    <p>CPO的情形涉及两个闭范畴, 这是线性逻辑的典型情形. 例如, 在相干空间模型 [15] 中, 我们有一个幺半的指数<math><mo>&multimap;</mo></math>和一个笛卡尔的指数<math><mo>&rarr;</mo></math>, 但前者对于线性映射范畴是闭的, 而后者对于稳定映射范畴是闭的.</p>
+    <p>例如, 相干空间模型对<b>BI</b>不适用, 这看起来可能只是一个技术上的奇事, 但其原因却相当深刻, 并且与联结词的<q>资源解释</q>有关 [28]. 例如, 判断
+      <math display="block">
+        <mrow>
+          <msub>
+            <mrow><mo stretchy="false">{</mo><mo stretchy="false">}</mo></mrow>
+            <mi>m</mi></msub>
+          <mo>&vdash;</mo>
+          <mrow><mi>&phi;</mi><mo>&minus;&lowast;</mo>
+            <mrow><mo stretchy="false">(</mo>
+              <mrow>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow><mi>&phi;</mi><mo>&rarr;</mo><mi>&phi;</mi><mo>&rarr;</mo><mi>&psi;</mi></mrow>
+                  <mo stretchy="false">)</mo></mrow>
+                <mo>&rarr;</mo><mi>&psi;</mi></mrow>
+              <mo stretchy="false">)</mo></mrow>
+          </mrow>
+        </mrow>
+      </math>
+      有一个两次使用前提<math><mi>&phi;</mi></math>的证明:
+      <math display="block">
+        <mrow>
+          <mfrac displaystyle="true">
+            <mrow>
+              <mfrac displaystyle="true">
+                <mrow>
+                  <mfrac displaystyle="true">
+                    <mrow>
+                      <mfrac displaystyle="true">
+                        <mrow>
+                          <mfrac displaystyle="true"><mo>&vellip;</mo>
+                            <mrow>
+                              <mrow>
+                                <mrow><mi>x</mi><mo lspace="0" rspace="0">:</mo><mi>&phi;</mi></mrow>
+                                <mo>;</mo>
+                                <mrow><mi>f</mi><mo lspace="0" rspace="0">:</mo>
+                                  <mrow><mi>&phi;</mi><mo>&rarr;</mo><mi>&phi;</mi><mo>&rarr;</mo><mi>&psi;</mi></mrow>
+                                </mrow>
+                              </mrow>
+                              <mo>&vdash;</mo>
+                              <mrow>
+                                <mrow><mi>f</mi><mspace width="1ex"/><mi>x</mi></mrow>
+                                <mo lspace="0" rspace="0">:</mo>
+                                <mrow><mi>&phi;</mi><mo>&rarr;</mo><mi>&psi;</mi></mrow>
+                              </mrow>
+                            </mrow>
+                          </mfrac>
+                          <mspace width="8ex"/>
+                          <mfrac displaystyle="true"><mo>&vellip;</mo>
+                            <mrow>
+                              <mrow>
+                                <mrow><mi>x</mi><mo lspace="0" rspace="0">:</mo><mi>&phi;</mi></mrow>
+                                <mo>;</mo>
+                                <mrow><mi>f</mi><mo lspace="0" rspace="0">:</mo>
+                                  <mrow><mi>&phi;</mi><mo>&rarr;</mo><mi>&phi;</mi><mo>&rarr;</mo><mi>&psi;</mi></mrow>
+                                </mrow>
+                              </mrow>
+                              <mo>&vdash;</mo>
+                              <mrow><mi>x</mi><mo lspace="0" rspace="0">:</mo><mi>&phi;</mi></mrow>
+                            </mrow>
+                          </mfrac>
+                        </mrow>
+                        <mrow>
+                          <mrow>
+                            <mrow><mi>x</mi><mo lspace="0" rspace="0">:</mo><mi>&phi;</mi></mrow>
+                            <mo>;</mo>
+                            <mrow><mi>f</mi><mo lspace="0" rspace="0">:</mo>
+                              <mrow><mi>&phi;</mi><mo>&rarr;</mo><mi>&phi;</mi><mo>&rarr;</mo><mi>&psi;</mi></mrow>
+                            </mrow>
+                          </mrow>
+                          <mo>&vdash;</mo>
+                          <mrow>
+                            <mrow>
+                              <mrow><mo stretchy="false">(</mo>
+                                <mrow><mi>f</mi><mspace width="1ex"/><mi>x</mi></mrow>
+                                <mo stretchy="false">)</mo></mrow>
+                              <mspace width="1ex"/><mi>x</mi></mrow>
+                            <mo lspace="0" rspace="0">:</mo><mi>&psi;</mi></mrow>
+                        </mrow>
+                      </mfrac>
+                      <mrow><mi>C</mi><mo>,</mo>
+                        <mrow><mo>&rarr;</mo><mi>E</mi></mrow>
+                      </mrow>
+                    </mrow>
+                    <mrow>
+                      <mrow><mi>x</mi><mo lspace="0" rspace="0">:</mo><mi>&phi;</mi></mrow>
+                      <mo>&vdash;</mo>
+                      <mrow>
+                        <mrow><mi>&alpha;</mi><mi>f</mi><mo lspace="0">.</mo>
+                          <mrow>
+                            <mrow><mo stretchy="false">(</mo>
+                              <mrow><mi>f</mi><mspace width="1ex"/><mi>x</mi></mrow>
+                              <mo stretchy="false">)</mo></mrow>
+                            <mspace width="1ex"/><mi>x</mi></mrow>
+                        </mrow>
+                        <mo lspace="0" rspace="0">:</mo>
+                        <mrow><mo stretchy="false">(</mo>
+                          <mrow>
+                            <mrow><mo stretchy="false">(</mo>
+                              <mrow><mi>&phi;</mi><mo>&rarr;</mo><mi>&phi;</mi><mo>&rarr;</mo><mi>&psi;</mi></mrow>
+                              <mo stretchy="false">)</mo></mrow>
+                            <mo>&rarr;</mo><mi>&psi;</mi></mrow>
+                          <mo stretchy="false">)</mo></mrow>
+                      </mrow>
+                    </mrow>
+                  </mfrac>
+                  <mrow><mo>&rarr;</mo><mi>I</mi></mrow>
+                </mrow>
+                <mrow>
+                  <mrow>
+                    <msub>
+                      <mrow><mo stretchy="false">{</mo><mo stretchy="false">}</mo></mrow>
+                      <mi>m</mi></msub>
+                    <mo>,</mo>
+                    <mrow><mi>x</mi><mo lspace="0" rspace="0">:</mo><mi>&phi;</mi></mrow>
+                  </mrow>
+                  <mo>&vdash;</mo>
+                  <mrow>
+                    <mrow><mi>&alpha;</mi><mi>f</mi><mo lspace="0">.</mo>
+                      <mrow>
+                        <mrow><mo stretchy="false">(</mo>
+                          <mrow><mi>f</mi><mspace width="1ex"/><mi>x</mi></mrow>
+                          <mo stretchy="false">)</mo></mrow>
+                        <mspace width="1ex"/><mi>x</mi></mrow>
+                    </mrow>
+                    <mo lspace="0" rspace="0">:</mo>
+                    <mrow><mo stretchy="false">(</mo>
+                      <mrow>
+                        <mrow><mo stretchy="false">(</mo>
+                          <mrow><mi>&phi;</mi><mo>&rarr;</mo><mi>&phi;</mi><mo>&rarr;</mo><mi>&psi;</mi></mrow>
+                          <mo stretchy="false">)</mo></mrow>
+                        <mo>&rarr;</mo><mi>&psi;</mi></mrow>
+                      <mo stretchy="false">)</mo></mrow>
+                  </mrow>
+                </mrow>
+              </mfrac>
+              <mo>&equiv;</mo></mrow>
+            <mrow>
+              <msub>
+                <mrow><mo stretchy="false">{</mo><mo stretchy="false">}</mo></mrow>
+                <mi>m</mi></msub>
+              <mo>&vdash;</mo>
+              <mrow>
+                <mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo>
+                  <mrow><mi>&alpha;</mi><mi>f</mi><mo lspace="0">.</mo>
+                    <mrow>
+                      <mrow><mo stretchy="false">(</mo>
+                        <mrow><mi>f</mi><mspace width="1ex"/><mi>x</mi></mrow>
+                        <mo stretchy="false">)</mo></mrow>
+                      <mspace width="1ex"/><mi>x</mi></mrow>
+                  </mrow>
+                </mrow>
+                <mo lspace="0" rspace="0">:</mo>
+                <mrow><mi>&phi;</mi><mo>&minus;&lowast;</mo>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow>
+                      <mrow><mo stretchy="false">(</mo>
+                        <mrow><mi>&phi;</mi><mo>&rarr;</mo><mi>&phi;</mi><mo>&rarr;</mo><mi>&psi;</mi></mrow>
+                        <mo stretchy="false">)</mo></mrow>
+                      <mo>&rarr;</mo><mi>&psi;</mi></mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                </mrow>
+              </mrow>
+            </mrow>
+          </mfrac>
+          <mrow><mo>&minus;&lowast;</mo><mi>I</mi></mrow>
+        </mrow>
+      </math>
+      这里我们对证明项使用了一种类似<math><mi>&lambda;</mi></math>演算的记号, 其中<math><mi>&alpha;</mi></math>表示加性抽象, 而<math><mi>&lambda;</mi></math>表示乘性 (或线性) 抽象. 在关键的, 位于最上方的那一步, 我们使用了<math><mo>&rarr;</mo></math>消去的可容许规则 (或者等价地, 我们使用<math><mrow><mo>&rarr;</mo><mi>E</mi></mrow></math>后接收缩). 正是在这一步, <math><mo>&rarr;</mo></math>容许在<math><mrow><mo stretchy="false">(</mo><mrow><mi>f</mi><mspace width="1ex"/><mi>x</mi></mrow><mo stretchy="false">)</mo></mrow></math>与它的参数<math><mi>x</mi></math>之间共享的方式显现了出来.</p>
+    <p>这个例子的要点在于, 参数<math><mi>x</mi></math>在一个<math><mo>&minus;&lowast;</mo></math>类型的函数的函数体<math><mrow><mrow><mo stretchy="false">(</mo><mrow><mi>f</mi><mspace width="1ex"/><mi>x</mi></mrow><mo stretchy="false">)</mo></mrow><mspace width="1ex"/><mi>x</mi></mrow></math>中出现了两次. 这用来说明, 乘性的或者说<q>线性的</q>函数恰好使用其参数一次的想法并不能直接搬到<b>BI</b>上. 出于这个原因, 我们选择不采用符号<math><mo>&multimap;</mo></math>及其往往附带的那些解读来表示<b>BI</b>的乘性推出.</p>
+    <p>如果使用次数解读 -- 它常被认为是线性逻辑这类限制收缩的逻辑的特征 -- 不能搬过来, 那么<b>BI</b>的联结词有什么意义呢? 这个判断的依据又是什么?</p>
+    <p>我们可以从两方面回答这些问题. 首先, 我们主张后面给出的Kripke资源语义为<b>BI</b>提供了一种自然的基于真值的语义. 我们不必诉诸<math><mi>&lambda;</mi></math>演算来理解它 (尽管我们当然可以这样做). 其次, 尽管<b>BI</b>可以用其真值语义来理解, 我们也可以给出一种基于资源的证明解释, 它确实为这些判断提供了依据. 我们称之为 (命题的) <em>共享解释</em>.</p>
+    <h2 id="sec-sharing">第4章 共享解释, 其一</h2>
+    <p>先交代一下背景: 背后的想法是函数式程序设计中的数据, 如序对, 函数等等, 但附加了一种内涵的资源概念, 资源可以在计算过程中被访问. 资源是分布式的, 意思是一个值可以访问其中的一部分, 一个也不访问, 或者访问全部.</p>
+    <p>我们专注于两种推出.
+      <ul>
+        <li><math><mrow><mi>&phi;</mi><mo>&minus;&lowast;</mo><mi>&psi;</mi></mrow></math>: 不能与其参数共享资源的函数.</li>
+        <li><math><mrow><mi>&phi;</mi><mo>&rarr;</mo><mi>&psi;</mi></mrow></math>: 可以与其参数共享资源的函数.</li>
+      </ul>
+    </p>
+    <p>为了说明联结词的这种非形式解读是如何运作的, 回想一下证明项<math><mrow><mi>&lambda;</mi><mi>x</mi><mo lspace="0">.</mo><mrow><mi>&alpha;</mi><mi>f</mi><mo lspace="0">.</mo><mrow><mrow><mo stretchy="false">(</mo><mrow><mi>f</mi><mspace width="1ex"/><mi>x</mi></mrow><mo stretchy="false">)</mo></mrow><mspace width="1ex"/><mi>x</mi></mrow></mrow></mrow></math>这个<q>不寻常的</q>例子, 其中一个乘性假设被使用了两次. 从共享解释的角度来看, 证明项中的子项<math><mrow><mo stretchy="false">(</mo><mrow><mi>f</mi><mspace width="1ex"/><mi>x</mi></mrow><mo stretchy="false">)</mo></mrow></math>被允许与它的参数<math><mi>x</mi></math>共享, 因为<math><mrow><mi>f</mi><mspace width="1ex"/><mi>x</mi></mrow></math>具有加性函数类型<math><mrow><mi>&phi;</mi><mo>&rarr;</mo><mi>&psi;</mi></mrow></math>. 这就是为什么<math><mrow><mrow><mo stretchy="false">(</mo><mrow><mi>f</mi><mspace width="1ex"/><mi>x</mi></mrow><mo stretchy="false">)</mo></mrow><mspace width="1ex"/><mi>x</mi></mrow></math>是合理的: 并没有要求<math><mo>&minus;&lowast;</mo></math>类型的函数的参数只被使用一次, 只要求它不与证明项中的其他变量共享. 共享解释所不允许的那类东西, 是这样一个应用<math><mrow><mrow><mo stretchy="false">(</mo><mrow><mi>f</mi><mspace width="1ex"/><mi>x</mi></mrow><mo stretchy="false">)</mo></mrow><mspace width="1ex"/><mi>x</mi></mrow></math>, 其中<math><mi>f</mi></math>的类型为<math><mrow><mi>&phi;</mi><mo>&minus;&lowast;</mo><mi>&phi;</mi><mo>&minus;&lowast;</mo><mi>&psi;</mi></mrow></math>.</p>
+    <p>这种解读可以直接地推广到其他联结词. 例如, <math><mrow><mi>&phi;</mi><mo>&lowast;</mo><mi>&psi;</mi></mrow></math>是不共享的序对的类型, 而<math><mrow><mi>&phi;</mi><mo>&and;</mo><mi>&psi;</mi></mrow></math>是可能共享的序对的类型.</p>
+    <p>共享解释的灵感来自John Reynolds关于干扰的句法控制与Idealized Algol的工作 ([37, 38], 另见相关的 [29]). 这些程序设计语言分别使用仿射的与直觉主义的<math><mi>&lambda;</mi></math>演算, 再加上诸如赋值语句<math><mrow><mi>x</mi><mo>&colone;</mo><mi>e</mi></mrow></math>之类的命令式特性. 演算给出了共享解释中的<q>函数式数据</q>, 而计算机的存储给出了<q>内涵的</q>成分; 见 [28].</p>
+    <p>对应于这种非形式解读的一个具体模型可以作为Day构造的一个实例得到. 令<math><mi mathvariant="script">I</mi></math>为有限集与单射函数的范畴. 我们把这里的对象<math><mi>X</mi></math>看作一个可能世界, 它标识了计算机内存中的一个有限的单元集合. 这些世界被用来刻画共享解释中内涵的部分, 也就是涉及资源而不仅仅是值的那一部分.</p>
+    <p>推出的函子 (的对象部分) 展示了这一语义的基本特征: 给定<math><mrow><mrow><mi>E</mi><mo>,</mo><mi>F</mi></mrow><mo>:</mo><mrow><mi mathvariant="script">I</mi><mo>&rarr;</mo><mi mathvariant="bold">Set</mi></mrow></mrow></math>,
+      <math display="block">
+        <mtable columnalign="right center left">
+          <mtr>
+            <mtd>
+              <mrow>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow><mi>E</mi><mo>&minus;&lowast;</mo><mi>F</mi></mrow>
+                  <mo stretchy="false">)</mo></mrow>
+                <mo>&af;</mo>
+                <mrow><mo stretchy="false">(</mo><mi>X</mi><mo stretchy="false">)</mo></mrow>
+              </mrow>
+            </mtd>
+            <mtd><mo>=</mo></mtd>
+            <mtd>
+              <mrow>
+                <msup><mi mathvariant="bold">Set</mi><mi mathvariant="script">I</mi></msup>
+                <mrow><mo stretchy="false">[</mo>
+                  <mrow>
+                    <mrow><mi>E</mi><mo>&af;</mo>
+                      <mrow><mo stretchy="false">(</mo><mo>&minus;</mo><mo stretchy="false">)</mo></mrow>
+                    </mrow>
+                    <mo>,</mo>
+                    <mrow><mi>F</mi><mo>&af;</mo>
+                      <mrow><mo stretchy="false">(</mo>
+                        <mrow><mi>X</mi><mo>+</mo><mo>&minus;</mo></mrow>
+                        <mo stretchy="false">)</mo></mrow>
+                    </mrow>
+                  </mrow>
+                  <mo stretchy="false">]</mo></mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow><mi>E</mi><mo>&rarr;</mo><mi>F</mi></mrow>
+                  <mo stretchy="false">)</mo></mrow>
+                <mo>&af;</mo>
+                <mrow><mo stretchy="false">(</mo><mi>X</mi><mo stretchy="false">)</mo></mrow>
+              </mrow>
+            </mtd>
+            <mtd><mo>=</mo></mtd>
+            <mtd>
+              <mrow>
+                <msup><mi mathvariant="bold">Set</mi><mi mathvariant="script">I</mi></msup>
+                <mrow><mo stretchy="false">[</mo>
+                  <mrow>
+                    <mrow><mi>E</mi><mo>&af;</mo>
+                      <mrow><mo stretchy="false">(</mo>
+                        <mrow><mi>X</mi><mo>+</mo><mo>&minus;</mo></mrow>
+                        <mo stretchy="false">)</mo></mrow>
+                    </mrow>
+                    <mo>,</mo>
+                    <mrow><mi>F</mi><mo>&af;</mo>
+                      <mrow><mo stretchy="false">(</mo>
+                        <mrow><mi>X</mi><mo>+</mo><mo>&minus;</mo></mrow>
+                        <mo stretchy="false">)</mo></mrow>
+                    </mrow>
+                  </mrow>
+                  <mo stretchy="false">]</mo></mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+      其中<math><mo>+</mo></math>是<math><mi mathvariant="script">I</mi></math>上由<math><mi mathvariant="bold">Set</mi></math>中的无交并给出的那个显然的函子. 注意这些子句是如何直接对应于共享解释的. 对于<math><mo>&minus;&lowast;</mo></math>, <math><mrow><mi>E</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mo>&minus;</mo><mo stretchy="false">)</mo></mrow></mrow></math>中没有<math><mi>X</mi></math>表明一个函数 (它生活在世界<math><mi>X</mi></math>中) 与它的参数必须访问不相交的资源. 对于<math><mo>&rarr;</mo></math>, <math><mrow><mi>E</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mrow><mi>X</mi><mo>+</mo><mo>&minus;</mo></mrow><mo stretchy="false">)</mo></mrow></mrow></math>中出现了<math><mi>X</mi></math>表明一个过程可以与它的参数共享存储. 其他联结词的定义与Day构造中一样.</p>
+    <p>通过定义一个扮演存储单元类型之角色的函子<math><mi mathvariant="bold">cell</mi></math>, 我们可以把这些定义与非形式解读进一步联系起来: 它是从<math><mi mathvariant="script">I</mi></math>到<math><mi mathvariant="bold">Set</mi></math>的包含函子. 在世界<math><mi>X</mi></math>处<math><mi mathvariant="bold">cell</mi></math>的值<math><mrow><mrow><mi mathvariant="bold">cell</mi><mspace width="1ex"/><mi>X</mi></mrow><mo>=</mo><mi>X</mi></mrow></math>被看作与那个世界相关联的单元集合.</p>
+    <p>现在, 考虑任意一个元素<math><mrow><mi>p</mi><mo>&in;</mo><mrow><mrow><mi mathvariant="bold">cell</mi><mo>&minus;&lowast;</mo><mrow><mo stretchy="false">(</mo><mrow><mi mathvariant="bold">cell</mi><mo>&minus;&lowast;</mo><mi>E</mi></mrow><mo stretchy="false">)</mo></mrow></mrow><mo>&af;</mo><mi>X</mi></mrow></mrow></math>. <math><mo>&minus;&lowast;</mo></math>的定义表明, 对于任意的<math><mi>Y</mi></math>和<math><mrow><mi>a</mi><mo>&in;</mo><mrow><mi mathvariant="bold">cell</mi><mspace width="1ex"/><mi>Y</mi></mrow></mrow></math>, <math><mrow><mi>p</mi><mrow><mo stretchy="false">[</mo><mi>Y</mi><mo stretchy="false">]</mo></mrow><mi>a</mi></mrow></math>是<math><mrow><mrow><mo stretchy="false">(</mo><mrow><mi mathvariant="bold">cell</mi><mo>&minus;&lowast;</mo><mi>E</mi></mrow><mo stretchy="false">)</mo></mrow><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mrow><mi>X</mi><mo>+</mo><mi>Y</mi></mrow><mo stretchy="false">)</mo></mrow></mrow></math>的一个元素. 进一步展开, 这表明对于任意的<math><mi>Z</mi></math>和<math><mrow><mi>b</mi><mo>&in;</mo><mrow><mi mathvariant="bold">cell</mi><mspace width="1ex"/><mi>Z</mi></mrow></mrow></math>, <math><mrow><mrow><mrow><mo stretchy="false">(</mo><mrow><mi>p</mi><mrow><mo stretchy="false">[</mo><mi>Y</mi><mo stretchy="false">]</mo></mrow><mi>a</mi></mrow><mo stretchy="false">)</mo></mrow><mrow><mo stretchy="false">[</mo><mi>Z</mi><mo stretchy="false">]</mo></mrow><mi>b</mi></mrow><mo>&in;</mo><mrow><mi>E</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mrow><mi>X</mi><mo>+</mo><mi>Y</mi><mo>+</mo><mi>Z</mi></mrow><mo stretchy="false">)</mo></mrow></mrow></mrow></math>. 关键之处在于<math><mi>a</mi></math>在<math><mi>Y</mi></math>分量中, 而<math><mi>b</mi></math>在<math><mi>Z</mi></math>分量中: 所以从合并起来的世界<math><mrow><mi>X</mi><mo>+</mo><mi>Y</mi><mo>+</mo><mi>Z</mi></mrow></math>的角度来看, 它们必定是不同的单元. {译注: 原文此处写作<q>a is in the X-component</q>, 但按上文<math><mrow><mi>a</mi><mo>&in;</mo><mrow><mi mathvariant="bold">cell</mi><mspace width="1ex"/><mi>Y</mi></mrow></mrow></math>, <math><mi>a</mi></math>应在<math><mi>Y</mi></math>分量中, 应为笔误.}</p>
+    <p>(题外话: 严格说来, 本章给出的共享解释同样适用于<b>BI</b>的仿射变体, 其中<q>,</q>容许弱化. 就模型而言, <math><msup><mi mathvariant="bold">Set</mi><mi mathvariant="script">I</mi></msup></math>是一个仿射DCC, 因为单位<math><mrow><mi>I</mi><mo>=</mo><mrow><mi mathvariant="script">I</mi><mrow><mo stretchy="false">[</mo><mrow><mrow><mo stretchy="false">{</mo><mo stretchy="false">}</mo></mrow><mo>,</mo><mo>&minus;</mo></mrow><mo stretchy="false">]</mo></mrow></mrow></mrow></math>是终对象. 把<math><mi mathvariant="script">I</mi></math>换成有限集与双射的范畴, 就可以得到这个模型的线性变体. 这时联结词的非形式解读要调整为: 加性函数访问与其参数相同的资源.)</p>
+    <p>我们在本章的意图是解释, <b>BI</b>的证明存在一种资源解释, 它与如下事实相容: 在<b>BI</b> (或其证明项演算) 中, <math><mo>&minus;&lowast;</mo></math>类型的函数可以多次使用其参数. 我们已经看到这样的解释是可能的, 并且给出了对应于它的一个具体模型. 我们也暗示了它与命令式程序设计的联系, 但对这种联系的全面研究会让我们离题太远; 更多信息请参考配套论文 [28].</p>
+    <h2 id="sec-kripke">第5章 Kripke资源语义</h2>
+    <p>到目前为止, 我们是从证明论或类型论的角度来考虑<b>BI</b>的, 语义上关注的是证明的解释. 然而, <b>BI</b>也可以从模型论的观点来理解, 在这种观点下我们考虑公式的真的概念, 于是公式被看作指称既定意义上的命题. 我们在这里寻找的并不是代数语义, 即 (比如说) 取一个带有足以为乘性联结词建模之结构的Heyting代数; 那只会是DCC语义的一个坍缩版本, 不会提供多少信息.</p>
+    <p>Urquhart [44] 给出了<b>MILL</b>的一种更有洞察力的语义. 这种语义使用排列成交换幺半群的可能世界, Urquhart以对<q>信息片段</q>这一概念的哲学分析来为之辩护. 也回想一下, Kripke给出了<b>IL</b>的一种可能世界语义, 它可以理解为使用函子范畴<math><msup><mi mathvariant="bold">Set</mi><mi mathvariant="script">P</mi></msup></math>, 其中<math><mi mathvariant="script">P</mi></math>是一个预序 [22]. 通过在范畴<math><msup><mi mathvariant="bold">Set</mi><msup><mi mathvariant="script">C</mi><mi>op</mi></msup></msup></math>中工作 (其中<math><mi mathvariant="script">C</mi></math>是一个对称幺半范畴), 我们可以得到<b>BI</b>的一种直接结合这两种语义的语义. 为简单起见, 我们针对<math><mrow><msup><mi mathvariant="script">C</mi><mi>op</mi></msup><mo>=</mo><mi mathvariant="script">M</mi></mrow></math>是一个偏序交换幺半群的特殊情形来描述它. (这意味着幺半群的乘法必须是单调的, 但注意它不必由交或并给出, 单位也不必是最小元或最大元.)</p>
+    <p>给定这样一个幺半群<math><mrow><mi mathvariant="script">M</mi><mo>=</mo><mrow><mo stretchy="false">(</mo><mrow><mi>M</mi><mo>,</mo><mo>&sdot;</mo><mo>,</mo><mi>e</mi><mo>,</mo><mo>&sqsube;</mo></mrow><mo stretchy="false">)</mo></mrow></mrow></math>, <b>BI</b>的语义通过一个力迫关系<math><mrow><mi>m</mi><mo>&models;</mo><mi>&phi;</mi></mrow></math>来定义, 其中<math><mrow><mi>m</mi><mo>&in;</mo><mi>M</mi></mrow></math>是一个世界, <math><mi>&phi;</mi></math>是一个公式. 所有的命题都满足直觉主义逻辑中熟悉的单调性质:
+      <blockquote>
+        <p>Kripke单调性: <em><math><mrow><mi>n</mi><mo>&models;</mo><mi>&phi;</mi></mrow></math>且<math><mrow><mi>m</mi><mo>&sqsube;</mo><mi>n</mi></mrow></math>蕴涵<math><mrow><mi>m</mi><mo>&models;</mo><mi>&phi;</mi></mrow></math>.</em></p>
+      </blockquote>
+    </p>
+    <p>更详细地说, 一个解释必须以与Kripke单调性相容的方式, 为命题变量<math><mi mathvariant="normal">p</mi></math>指定力迫关系<math><mrow><mi>m</mi><mo>&models;</mo><mi mathvariant="normal">p</mi></mrow></math>. 于是加性联结词的子句为
+      <math display="block">
+        <mtable columnalign="left left left" columnspacing="1em">
+          <mtr>
+            <mtd>
+              <mrow><mi>m</mi><mo>&models;</mo><mn>1</mn></mrow>
+            </mtd>
+            <mtd><mtext></mtext></mtd>
+            <mtd><mtext>总是</mtext></mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mi>m</mi><mo>&models;</mo>
+                <mrow><mi>&phi;</mi><mo>&and;</mo><mi>&psi;</mi></mrow>
+              </mrow>
+            </mtd>
+            <mtd><mtext>当且仅当</mtext></mtd>
+            <mtd>
+              <mrow>
+                <mrow><mi>m</mi><mo>&models;</mo><mi>&phi;</mi></mrow>
+                <mtext>&nbsp;且&nbsp;</mtext>
+                <mrow><mi>m</mi><mo>&models;</mo><mi>&psi;</mi></mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mi>m</mi><mo>&models;</mo><mi>&bottom;</mi></mrow>
+            </mtd>
+            <mtd><mtext></mtext></mtd>
+            <mtd><mtext>从不</mtext></mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mi>m</mi><mo>&models;</mo>
+                <mrow><mi>&phi;</mi><mo>&or;</mo><mi>&psi;</mi></mrow>
+              </mrow>
+            </mtd>
+            <mtd><mtext>当且仅当</mtext></mtd>
+            <mtd>
+              <mrow>
+                <mrow><mi>m</mi><mo>&models;</mo><mi>&phi;</mi></mrow>
+                <mtext>&nbsp;或&nbsp;</mtext>
+                <mrow><mi>m</mi><mo>&models;</mo><mi>&psi;</mi></mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mi>m</mi><mo>&models;</mo>
+                <mrow><mi>&phi;</mi><mo>&rarr;</mo><mi>&psi;</mi></mrow>
+              </mrow>
+            </mtd>
+            <mtd><mtext>当且仅当</mtext></mtd>
+            <mtd>
+              <mrow><mo>&forall;</mo>
+                <mrow><mi>n</mi><mo>&sqsube;</mo><mi>m</mi></mrow>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow>
+                    <mrow><mi>n</mi><mo>&models;</mo><mi>&phi;</mi></mrow>
+                    <mtext>&nbsp;蕴涵&nbsp;</mtext>
+                    <mrow><mi>n</mi><mo>&models;</mo><mi>&psi;</mi></mrow>
+                  </mrow>
+                  <mo stretchy="false">)</mo></mrow>
+                <mo lspace="0">.</mo></mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+      {译注: 原文第三行写作<math><mrow><mi>m</mi><mo>&models;</mo><mn>0</mn></mrow></math>, <b>BI</b>中没有联结词<math><mn>0</mn></math>, 按上文的联结词列表应为<math><mi>&bottom;</mi></math>, 应为笔误.}</p>
+    <p>乘性联结词遵循Urquhart对<b>MILL</b>的语义.
+      <math display="block">
+        <mtable columnalign="left left left" columnspacing="1em">
+          <mtr>
+            <mtd>
+              <mrow><mi>m</mi><mo>&models;</mo><mi>I</mi></mrow>
+            </mtd>
+            <mtd><mtext>当且仅当</mtext></mtd>
+            <mtd>
+              <mrow><mi>m</mi><mo>&sqsube;</mo><mi>e</mi></mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mi>m</mi><mo>&models;</mo>
+                <mrow><mi>&phi;</mi><mo>&lowast;</mo><mi>&psi;</mi></mrow>
+              </mrow>
+            </mtd>
+            <mtd><mtext>当且仅当</mtext></mtd>
+            <mtd>
+              <mrow><mo>&exist;</mo>
+                <mrow>
+                  <mrow><mi>n</mi><mo>,</mo>
+                    <msup><mi>n</mi><mo>&prime;</mo></msup>
+                  </mrow>
+                  <mo>&in;</mo><mi>M</mi></mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd><mtext></mtext></mtd>
+            <mtd><mtext></mtext></mtd>
+            <mtd>
+              <mrow><mo stretchy="false">(</mo>
+                <mrow>
+                  <mrow><mi>m</mi><mo>&sqsube;</mo>
+                    <mrow><mi>n</mi><mo>&sdot;</mo>
+                      <msup><mi>n</mi><mo>&prime;</mo></msup>
+                    </mrow>
+                  </mrow>
+                  <mtext>&nbsp;且&nbsp;</mtext>
+                  <mrow><mi>n</mi><mo>&models;</mo><mi>&phi;</mi></mrow>
+                  <mtext>&nbsp;且&nbsp;</mtext>
+                  <mrow>
+                    <msup><mi>n</mi><mo>&prime;</mo></msup>
+                    <mo>&models;</mo><mi>&psi;</mi></mrow>
+                </mrow>
+                <mo stretchy="false">)</mo></mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mi>m</mi><mo>&models;</mo>
+                <mrow><mi>&phi;</mi><mo>&minus;&lowast;</mo><mi>&psi;</mi></mrow>
+              </mrow>
+            </mtd>
+            <mtd><mtext>当且仅当</mtext></mtd>
+            <mtd>
+              <mrow><mo>&forall;</mo>
+                <mrow><mi>n</mi><mo>&in;</mo><mi>M</mi></mrow>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow>
+                    <mrow><mi>n</mi><mo>&models;</mo><mi>&phi;</mi></mrow>
+                    <mtext>&nbsp;蕴涵&nbsp;</mtext>
+                    <mrow>
+                      <mrow><mi>n</mi><mo>&sdot;</mo><mi>m</mi></mrow>
+                      <mo>&models;</mo><mi>&psi;</mi></mrow>
+                  </mrow>
+                  <mo stretchy="false">)</mo></mrow>
+                <mo lspace="0">.</mo></mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+    </p>
+    <p>如果幺半群<math><mi mathvariant="script">M</mi></math>上的序是离散的, 那么<math><mo>&lowast;</mo></math>和<math><mi>I</mi></math>的子句就归结为Urquhart对<b>MILL</b>的语义. <math><mo>&minus;&lowast;</mo></math>的子句恰恰就是他所使用的那个. 有了这个在范畴<math><msup><mi mathvariant="bold">Set</mi><mi mathvariant="script">M</mi></msup></math>中表述的定义, 我们就可以着手建立可靠性定理与完全性定理, 其中模型存在性结果是通过一个用正规自然演绎构造的项模型来建立的 [34, 33].</p>
+    <p>我们可以用资源来非形式地解读这些子句. 例如, <math><mo>&lowast;</mo></math>的公式大致是说, 一个世界力迫一个乘性合取, 当且仅当存在<em>那个世界的一种划分</em>, 把它分成分别力迫公式的各个组成部分的分量. 这种关于划分的叙述暗示了一种意义, 在这种意义上, 乘性的 (或者用相关逻辑的术语来说, 内涵的) 联结词依赖于世界的<em>内部结构</em>. 在此之上, 可以这样理解<math><mo>&minus;&lowast;</mo></math>的公式: 如果<math><mi>m</mi></math>是函数的代价, <math><mi>n</mi></math>是 (任何) 参数的代价, 那么得到把函数应用于参数之结果的代价就是<math><mrow><mi>m</mi><mo>&sdot;</mo><mi>n</mi></mrow></math>. 加性联结词的子句则应当从信息的守恒而非分割的角度来理解. 例如, 要确立一个加性合取, 在证明每个合取支时都可以使用相同的信息.</p>
+    <p>读者也许已经认出了这与Day构造在处理乘性联结词上的相似之处. 这可以精确地表述如下: 给定命题字母的一个解释, 我们可以在<math><msup><mi mathvariant="bold">Set</mi><mi mathvariant="script">M</mi></msup></math>中定义一个对象<math><mrow><mo stretchy="false">&LeftDoubleBracket;</mo><mi mathvariant="normal">p</mi><mo stretchy="false">&RightDoubleBracket;</mo></mrow></math>, 其中
+      <math display="block">
+        <mrow>
+          <mrow>
+            <mrow><mo stretchy="false">&LeftDoubleBracket;</mo><mi mathvariant="normal">p</mi><mo stretchy="false">&RightDoubleBracket;</mo></mrow>
+            <mo>&af;</mo><mi>m</mi></mrow>
+          <mo>=</mo>
+          <mrow><mo>{</mo>
+            <mtable displaystyle="true">
+              <mtr>
+                <mtd>
+                  <mrow><mo stretchy="false">{</mo><mo>&lowast;</mo><mo stretchy="false">}</mo></mrow>
+                </mtd>
+                <mtd columnalign="left">
+                  <mrow><mtext>若&nbsp;</mtext>
+                    <mrow><mi>m</mi><mo>&models;</mo><mi mathvariant="normal">p</mi></mrow>
+                  </mrow>
+                </mtd>
+              </mtr>
+              <mtr>
+                <mtd>
+                  <mrow><mo stretchy="false">{</mo><mo stretchy="false">}</mo></mrow>
+                </mtd>
+                <mtd columnalign="left">
+                  <mrow><mtext>若&nbsp;</mtext>
+                    <mrow><mi>m</mi><mo>&nvDash;</mo><mi mathvariant="normal">p</mi></mrow>
+                  </mrow>
+                </mtd>
+              </mtr>
+            </mtable>
+          </mrow>
+        </mrow>
+      </math>
+      态射部分是显然的. 利用<math><msup><mi mathvariant="bold">Set</mi><mi mathvariant="script">M</mi></msup></math>的DCC结构, <math><mrow><mo stretchy="false">&LeftDoubleBracket;</mo><mo>&minus;</mo><mo stretchy="false">&RightDoubleBracket;</mo></mrow></math>可以归纳地扩展到所有公式. 于是两种语义之间的联系可以陈述如下:</p>
+    <div class="proposition" id="prop-kripke-day"><b>命题7. </b><em>对于所有公式<math><mi>&phi;</mi></math>与世界<math><mi>m</mi></math>, <math><mrow><mrow><mo stretchy="false">&LeftDoubleBracket;</mo><mi>&phi;</mi><mo stretchy="false">&RightDoubleBracket;</mo></mrow><mo>&af;</mo><mi>m</mi></mrow></math>非空当且仅当<math><mrow><mi>m</mi><mo>&models;</mo><mi>&phi;</mi></mrow></math>.</em></div>
+    <p>重要的一点是, 如果<math><mi mathvariant="script">M</mi></math>不是连通的, 那么<math><mrow><mrow><mo stretchy="false">&LeftDoubleBracket;</mo><mrow><mi>&phi;</mi><mo>&lowast;</mo><mi>&psi;</mi></mrow><mo stretchy="false">&RightDoubleBracket;</mo></mrow><mo>&af;</mo><mi>m</mi></mrow></math>可以有不止一个元素; 并非每个<math><mrow><mo stretchy="false">&LeftDoubleBracket;</mo><mi>&phi;</mi><mo stretchy="false">&RightDoubleBracket;</mo></mrow></math>都是<math><mn>1</mn></math>的子对象. 因此, Urquhart形式的语义与Day的并不完全相同, 但与之密切相关, 并且可以从中恢复出来 [34, 33].</p>
+    <p>我们认为DCC语义与Kripke资源语义是互补的. DCC提供的是证明论的视角, 强调推出与合取之间的伴随关系. Kripke语义独立地存在, 它强调一种以世界为参数的真的概念. 世界结构可以理解为把关于资源的一些最低限度的假设公理化, 其方式类似于Urquhart的考虑, 但有几处关键的分歧 [34]. Day构造提供了这两种观点之间的联系.</p>
+    <p>最后再说一点. Urquhart在他的工作中旨在为容许收缩的相关逻辑建模, 为此他加入了一个方程<math><mrow><mrow><mi>m</mi><mo>&sdot;</mo><mi>m</mi></mrow><mo>=</mo><mi>m</mi></mrow></math>. 这导致了与相关逻辑<b>R</b>的不匹配: <math><mrow><mrow><mo stretchy="false">(</mo><mrow><mrow><mo stretchy="false">(</mo><mrow><mi>&phi;</mi><mo>&minus;&lowast;</mo><mrow><mi>&psi;</mi><mo>&or;</mo><mi>&chi;</mi></mrow></mrow><mo stretchy="false">)</mo></mrow><mo>&and;</mo><mrow><mo stretchy="false">(</mo><mrow><mi>&psi;</mi><mo>&minus;&lowast;</mo><mi>&chi;</mi></mrow><mo stretchy="false">)</mo></mrow></mrow><mo stretchy="false">)</mo></mrow><mo>&minus;&lowast;</mo><mrow><mo stretchy="false">(</mo><mrow><mi>&phi;</mi><mo>&minus;&lowast;</mo><mi>&chi;</mi></mrow><mo stretchy="false">)</mo></mrow></mrow></math>在Urquhart的语义中成立, 但在<b>R</b>中不可证. 我们这里没有这样的不匹配, 原因有二. 首先, 我们不接受这个方程, 因为<b>BI</b>对<q>,</q>不容许收缩. 其次, 即使我们要给<b>BI</b>加上收缩, 我们也不会坚持<math><mrow><mi>m</mi><mo>&sdot;</mo><mi>m</mi></mrow></math>等于<math><mi>m</mi></math>, 而只要求大于或等于. 在这方面, 我们的语义与Routley和Meyer的三元关系语义 [14, 36] 相关; 但鉴于Day构造, 沿着Urquhart的路线以交换幺半群为原始概念, 似乎是一个自然的选择.</p>
+    <h2 id="sec-quantifiers">第6章 量词</h2>
+    <p>谓词版本的<b>BI</b>具有熟悉的直觉主义量词<math><mo>&forall;</mo></math>和<math><mo>&exist;</mo></math>. 它还具有内涵量词, 这是通过在项的层面上 (而不仅是在命题的层面上) 施加结构上的限制而得到的. 这是用<em>变量束</em>的概念来表述的, 它与命题束是分开的. 我们在这里用谓词<b>BI</b>的一个单种类版本来描述这一点.</p>
+    <p><b>变量束. </b><math><mi>x</mi></math>用来遍历变量, 而<math><mi>X</mi></math>遍历变量束.
+      <math display="block">
+        <mrow>
+          <mrow><mi>X</mi><mo>&Colone;</mo>
+            <mrow><mi>x</mi><mo>|</mo>
+              <mrow><mi>X</mi><mo>;</mo><mi>X</mi></mrow>
+              <mo>|</mo>
+              <mrow><mi>X</mi><mo>,</mo><mi>X</mi></mrow>
+              <mo>|</mo>
+              <msub>
+                <mrow><mo stretchy="false">{</mo><mo stretchy="false">}</mo></mrow>
+                <mi>m</mi></msub>
+              <mo>|</mo>
+              <msub>
+                <mrow><mo stretchy="false">{</mo><mo stretchy="false">}</mo></mrow>
+                <mi>a</mi></msub>
+            </mrow>
+          </mrow>
+          <mo lspace="0">.</mo></mrow>
+      </math>
+      变量束受线性限制的约束: 任何变量在一个束中至多出现一次.</p>
+    <p><b>判断. </b>我们考虑上下文中的项与上下文中的命题, 其句法形式为
+      <math display="block">
+        <mrow>
+          <mrow><mi>X</mi><mo>&vdash;</mo>
+            <mrow><mi>t</mi><mo>:</mo><mi mathvariant="bold">Term</mi></mrow>
+          </mrow>
+          <mspace width="16ex"/><mtext>和</mtext><mspace width="16ex"/>
+          <mrow><mi>X</mi><mo>&vdash;</mo>
+            <mrow><mi>&phi;</mi><mo>:</mo><mi mathvariant="bold">Prop</mi></mrow>
+          </mrow>
+        </mrow>
+      </math>
+      它们断言一个项或命题在上下文<math><mi>X</mi></math>中是良构的 [25]. 常项与谓词字母由模式判断给出, 并且与在束逻辑本身中一样, 收缩与弱化对<q>;</q>是允许的, 而对<q>,</q>则不允许. 我们略去形式定义, 接下来考虑量词.</p>
+    <p>逻辑判断的形式为
+      <math display="block">
+        <mrow>
+          <mrow><mo stretchy="false">(</mo><mi>X</mi><mo stretchy="false">)</mo></mrow>
+          <mspace width="1ex"/>
+          <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo><mi>&phi;</mi></mrow>
+        </mrow>
+      </math>
+      它断言<math><mi>&phi;</mi></math>是<math><mi mathvariant="normal">&Gamma;</mi></math>的后承, 其中相继式中的项与原子谓词根据<math><mi>X</mi></math>是良构的.</p>
+    <p><b>乘性规则.</b>
+      <math display="block">
+        <mtable columnalign="center" rowspacing="1.2em">
+          <mtr>
+            <mtd>
+              <mrow>
+                <mfrac displaystyle="true">
+                  <mrow>
+                    <mrow><mo stretchy="false">(</mo>
+                      <mrow><mi>X</mi><mo>,</mo><mi>x</mi></mrow>
+                      <mo stretchy="false">)</mo></mrow>
+                    <mspace width="1ex"/>
+                    <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo><mi>&phi;</mi></mrow>
+                  </mrow>
+                  <mrow>
+                    <mrow><mo stretchy="false">(</mo><mi>X</mi><mo stretchy="false">)</mo></mrow>
+                    <mspace width="1ex"/>
+                    <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo>
+                      <mrow>
+                        <msub><mo>&forall;</mo><mi mathvariant="bold">new</mi></msub>
+                        <mi>x</mi><mo lspace="0">.</mo><mi>&phi;</mi></mrow>
+                    </mrow>
+                  </mrow>
+                </mfrac>
+                <mrow>
+                  <msub><mo>&forall;</mo><mi mathvariant="bold">new</mi></msub>
+                  <mi>I</mi></mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow>
+                <mfrac displaystyle="true">
+                  <mrow>
+                    <mrow>
+                      <mrow><mo stretchy="false">(</mo><mi>X</mi><mo stretchy="false">)</mo></mrow>
+                      <mspace width="1ex"/>
+                      <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo>
+                        <mrow>
+                          <msub><mo>&forall;</mo><mi mathvariant="bold">new</mi></msub>
+                          <mi>x</mi><mo lspace="0">.</mo><mi>&phi;</mi></mrow>
+                      </mrow>
+                    </mrow>
+                    <mspace width="8ex"/>
+                    <mrow><mi>Y</mi><mo>&vdash;</mo>
+                      <mrow><mi>t</mi><mo>:</mo><mi mathvariant="bold">Term</mi></mrow>
+                    </mrow>
+                  </mrow>
+                  <mrow>
+                    <mrow><mo stretchy="false">(</mo>
+                      <mrow><mi>X</mi><mo>,</mo><mi>Y</mi></mrow>
+                      <mo stretchy="false">)</mo></mrow>
+                    <mspace width="1ex"/>
+                    <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo>
+                      <mrow><mi>&phi;</mi>
+                        <mrow><mo stretchy="false">[</mo>
+                          <mrow><mi>t</mi><mo lspace="0" rspace="0">/</mo><mi>x</mi></mrow>
+                          <mo stretchy="false">]</mo></mrow>
+                      </mrow>
+                    </mrow>
+                  </mrow>
+                </mfrac>
+                <mrow>
+                  <msub><mo>&forall;</mo><mi mathvariant="bold">new</mi></msub>
+                  <mi>E</mi></mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow>
+                <mfrac displaystyle="true">
+                  <mrow>
+                    <mrow>
+                      <mrow><mo stretchy="false">(</mo>
+                        <mrow><mi>X</mi><mo>,</mo><mi>Y</mi></mrow>
+                        <mo stretchy="false">)</mo></mrow>
+                      <mspace width="1ex"/>
+                      <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo>
+                        <mrow><mi>&phi;</mi>
+                          <mrow><mo stretchy="false">[</mo>
+                            <mrow><mi>t</mi><mo lspace="0" rspace="0">/</mo><mi>x</mi></mrow>
+                            <mo stretchy="false">]</mo></mrow>
+                        </mrow>
+                      </mrow>
+                    </mrow>
+                    <mspace width="8ex"/>
+                    <mrow><mi>Y</mi><mo>&vdash;</mo>
+                      <mrow><mi>t</mi><mo>:</mo><mi mathvariant="bold">Term</mi></mrow>
+                    </mrow>
+                  </mrow>
+                  <mrow>
+                    <mrow><mo stretchy="false">(</mo><mi>X</mi><mo stretchy="false">)</mo></mrow>
+                    <mspace width="1ex"/>
+                    <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo>
+                      <mrow>
+                        <msub><mo>&exist;</mo><mi mathvariant="bold">new</mi></msub>
+                        <mi>x</mi><mo lspace="0">.</mo><mi>&phi;</mi></mrow>
+                    </mrow>
+                  </mrow>
+                </mfrac>
+                <mrow>
+                  <msub><mo>&exist;</mo><mi mathvariant="bold">new</mi></msub>
+                  <mi>I</mi></mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow>
+                <mfrac displaystyle="true">
+                  <mrow>
+                    <mrow>
+                      <mrow><mo stretchy="false">(</mo><mi>X</mi><mo stretchy="false">)</mo></mrow>
+                      <mspace width="1ex"/>
+                      <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo>
+                        <mrow>
+                          <msub><mo>&exist;</mo><mi mathvariant="bold">new</mi></msub>
+                          <mi>x</mi><mo lspace="0">.</mo><mi>&phi;</mi></mrow>
+                      </mrow>
+                    </mrow>
+                    <mspace width="8ex"/>
+                    <mrow>
+                      <mrow><mo stretchy="false">(</mo>
+                        <mrow><mi>Y</mi><mo>,</mo><mi>x</mi></mrow>
+                        <mo stretchy="false">)</mo></mrow>
+                      <mspace width="1ex"/>
+                      <mrow>
+                        <mrow><mi mathvariant="normal">&Delta;</mi><mo>,</mo><mi>&phi;</mi></mrow>
+                        <mo>&vdash;</mo><mi>&psi;</mi></mrow>
+                    </mrow>
+                  </mrow>
+                  <mrow>
+                    <mrow><mo stretchy="false">(</mo>
+                      <mrow><mi>X</mi><mo>,</mo><mi>Y</mi></mrow>
+                      <mo stretchy="false">)</mo></mrow>
+                    <mspace width="1ex"/>
+                    <mrow>
+                      <mrow><mi mathvariant="normal">&Gamma;</mi><mo>,</mo><mi mathvariant="normal">&Delta;</mi></mrow>
+                      <mo>&vdash;</mo><mi>&psi;</mi></mrow>
+                  </mrow>
+                </mfrac>
+                <mrow>
+                  <msub><mo>&exist;</mo><mi mathvariant="bold">new</mi></msub>
+                  <mi>E</mi></mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+    </p>
+    <p><b>加性规则.</b>
+      <math display="block">
+        <mtable columnalign="center" rowspacing="1.2em">
+          <mtr>
+            <mtd>
+              <mrow>
+                <mfrac displaystyle="true">
+                  <mrow>
+                    <mrow><mo stretchy="false">(</mo>
+                      <mrow><mi>X</mi><mo>;</mo><mi>x</mi></mrow>
+                      <mo stretchy="false">)</mo></mrow>
+                    <mspace width="1ex"/>
+                    <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo><mi>&phi;</mi></mrow>
+                  </mrow>
+                  <mrow>
+                    <mrow><mo stretchy="false">(</mo><mi>X</mi><mo stretchy="false">)</mo></mrow>
+                    <mspace width="1ex"/>
+                    <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo>
+                      <mrow><mo>&forall;</mo><mi>x</mi><mo lspace="0">.</mo><mi>&phi;</mi></mrow>
+                    </mrow>
+                  </mrow>
+                </mfrac>
+                <mrow><mo>&forall;</mo><mi>I</mi></mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow>
+                <mfrac displaystyle="true">
+                  <mrow>
+                    <mrow>
+                      <mrow><mo stretchy="false">(</mo><mi>X</mi><mo stretchy="false">)</mo></mrow>
+                      <mspace width="1ex"/>
+                      <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo>
+                        <mrow><mo>&forall;</mo><mi>x</mi><mo lspace="0">.</mo><mi>&phi;</mi></mrow>
+                      </mrow>
+                    </mrow>
+                    <mspace width="8ex"/>
+                    <mrow><mi>X</mi><mo>&vdash;</mo>
+                      <mrow><mi>t</mi><mo>:</mo><mi mathvariant="bold">Term</mi></mrow>
+                    </mrow>
+                  </mrow>
+                  <mrow>
+                    <mrow><mo stretchy="false">(</mo><mi>X</mi><mo stretchy="false">)</mo></mrow>
+                    <mspace width="1ex"/>
+                    <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo>
+                      <mrow><mi>&phi;</mi>
+                        <mrow><mo stretchy="false">[</mo>
+                          <mrow><mi>t</mi><mo lspace="0" rspace="0">/</mo><mi>x</mi></mrow>
+                          <mo stretchy="false">]</mo></mrow>
+                      </mrow>
+                    </mrow>
+                  </mrow>
+                </mfrac>
+                <mrow><mo>&forall;</mo><mi>E</mi></mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow>
+                <mfrac displaystyle="true">
+                  <mrow>
+                    <mrow>
+                      <mrow><mo stretchy="false">(</mo><mi>X</mi><mo stretchy="false">)</mo></mrow>
+                      <mspace width="1ex"/>
+                      <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo>
+                        <mrow><mi>&phi;</mi>
+                          <mrow><mo stretchy="false">[</mo>
+                            <mrow><mi>t</mi><mo lspace="0" rspace="0">/</mo><mi>x</mi></mrow>
+                            <mo stretchy="false">]</mo></mrow>
+                        </mrow>
+                      </mrow>
+                    </mrow>
+                    <mspace width="8ex"/>
+                    <mrow><mi>X</mi><mo>&vdash;</mo>
+                      <mrow><mi>t</mi><mo>:</mo><mi mathvariant="bold">Term</mi></mrow>
+                    </mrow>
+                  </mrow>
+                  <mrow>
+                    <mrow><mo stretchy="false">(</mo><mi>X</mi><mo stretchy="false">)</mo></mrow>
+                    <mspace width="1ex"/>
+                    <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo>
+                      <mrow><mo>&exist;</mo><mi>x</mi><mo lspace="0">.</mo><mi>&phi;</mi></mrow>
+                    </mrow>
+                  </mrow>
+                </mfrac>
+                <mrow><mo>&exist;</mo><mi>I</mi></mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow>
+                <mfrac displaystyle="true">
+                  <mrow>
+                    <mrow>
+                      <mrow><mo stretchy="false">(</mo><mi>X</mi><mo stretchy="false">)</mo></mrow>
+                      <mspace width="1ex"/>
+                      <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo>
+                        <mrow><mo>&exist;</mo><mi>x</mi><mo lspace="0">.</mo><mi>&phi;</mi></mrow>
+                      </mrow>
+                    </mrow>
+                    <mspace width="8ex"/>
+                    <mrow>
+                      <mrow><mo stretchy="false">(</mo>
+                        <mrow><mi>X</mi><mo>;</mo><mi>x</mi></mrow>
+                        <mo stretchy="false">)</mo></mrow>
+                      <mspace width="1ex"/>
+                      <mrow>
+                        <mrow><mi mathvariant="normal">&Delta;</mi><mo>;</mo><mi>&phi;</mi></mrow>
+                        <mo>&vdash;</mo><mi>&psi;</mi></mrow>
+                    </mrow>
+                  </mrow>
+                  <mrow>
+                    <mrow><mo stretchy="false">(</mo><mi>X</mi><mo stretchy="false">)</mo></mrow>
+                    <mspace width="1ex"/>
+                    <mrow>
+                      <mrow><mi mathvariant="normal">&Gamma;</mi><mo>;</mo><mi mathvariant="normal">&Delta;</mi></mrow>
+                      <mo>&vdash;</mo><mi>&psi;</mi></mrow>
+                  </mrow>
+                </mfrac>
+                <mrow><mo>&exist;</mo><mi>E</mi></mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+    </p>
+    <p><math><msub><mo>&forall;</mo><mi mathvariant="bold">new</mi></msub></math>的引入规则的想法是, 我们可以按通常推出全称量化的方式推出<math><mrow><msub><mo>&forall;</mo><mi mathvariant="bold">new</mi></msub><mi>x</mi><mo lspace="0">.</mo><mi>&phi;</mi></mrow></math>, 只是变量<math><mi>x</mi></math>必须与所有其他变量处于乘性组合之中. 在消去规则中, 我们必须小心, 不能把任意的项代换为<math><mi>x</mi></math>, 而只能代换那些尊重<math><mi>x</mi></math>与<math><mi>X</mi></math>中其他变量之间的乘性关系的项. 特别地, <math><mi>t</mi></math>不能包含任何出现在<math><mi>X</mi></math>中的这些其他变量; 这一要求由线性限制来实现. 全称引入规则有通常的限制, 即<math><mi>x</mi></math>不能出现在<math><mi mathvariant="normal">&Gamma;</mi></math>中; 类似地, 存在消去规则有<math><mi>x</mi></math>不能出现在<math><mi mathvariant="normal">&Delta;</mi></math>或<math><mi>&psi;</mi></math>中的限制.</p>
+    <p>这些观察的一个推论是, 把<math><msub><mo>&forall;</mo><mi mathvariant="bold">new</mi></msub></math>字面上读作<q>对所有</q>并不完全合理. 我们必须考虑到, 在<math><mrow><msub><mo>&forall;</mo><mi mathvariant="bold">new</mi></msub><mi>x</mi><mo lspace="0">.</mo><mi>&phi;</mi></mrow></math>中, <math><mi>x</mi></math>与其他变量之间的乘性关系必须得到遵守. 就共享解释而言, 我们会把它读作<q>对所有不与<math><mi>&phi;</mi></math>中其他变量共享资源的<math><mi>x</mi></math></q>, 或者更简短地说, 对所有<em>新的</em> (new) <math><mi>x</mi></math>. <math><msub><mo>&forall;</mo><mi mathvariant="bold">new</mi></msub></math>这一名称可以认为来自它与Idealized Algol中新的存储变量之间的关系. 类似的考虑也适用于<math><msub><mo>&exist;</mo><mi mathvariant="bold">new</mi></msub></math>.</p>
+    <p>重要的是要避免把<math><msub><mo>&forall;</mo><mi mathvariant="bold">new</mi></msub></math>看作无穷乘性合取的陷阱; 这种想法有时会被提到, 类比于把加性量化看作无穷加性合取的观点. 相反, <math><msub><mo>&forall;</mo><mi mathvariant="bold">new</mi></msub></math>与乘性推出<math><mo>&minus;&lowast;</mo></math>紧密相关, 尽管在受限的情况下也可能有一个与乘性合取相关的版本. 按照 [20] 的思路表述一个同时推广这两者的依赖函数类型, 会是很有趣的.</p>
+    <p>对于加性全称量词, 人们在这里也许会预期消去规则被表述为
+      <math display="block">
+        <mrow>
+          <mfrac displaystyle="true">
+            <mrow>
+              <mrow>
+                <mrow><mo stretchy="false">(</mo><mi>X</mi><mo stretchy="false">)</mo></mrow>
+                <mspace width="1ex"/>
+                <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo>
+                  <mrow><mo>&forall;</mo><mi>x</mi><mo lspace="0">.</mo><mi>&phi;</mi></mrow>
+                </mrow>
+              </mrow>
+              <mspace width="8ex"/>
+              <mrow><mi>X</mi><mo>&vdash;</mo>
+                <mrow><mi>t</mi><mo>:</mo><mi mathvariant="bold">Term</mi></mrow>
+              </mrow>
+            </mrow>
+            <mrow>
+              <mrow><mo stretchy="false">(</mo><mi>X</mi><mo stretchy="false">)</mo></mrow>
+              <mspace width="1ex"/>
+              <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo>
+                <mrow><mi>&phi;</mi>
+                  <mrow><mo stretchy="false">[</mo>
+                    <mrow><mi>t</mi><mo lspace="0" rspace="0">/</mo><mi>x</mi></mrow>
+                    <mo stretchy="false">]</mo></mrow>
+                </mrow>
+              </mrow>
+            </mrow>
+          </mfrac>
+          <mrow><mo>&forall;</mo><mi>E</mi></mrow>
+        </mrow>
+      </math>
+      {译注: 原文中这条规则与上面加性规则中的<math><mrow><mo>&forall;</mo><mi>E</mi></mrow></math>印得完全相同; 译文保留原样.} 如果在项的层面上对<q>;</q>有收缩, 这样的规则就是可容许的. 类似的考虑也适用于加性存在量词.</p>
+    <p>现在我们把Kripke资源语义扩展到量词上. 为此, 我们必须先定义<em>环境</em>的概念, 它指定变量到个体的绑定. 为此, 我们假设给定了<math><msup><mi mathvariant="bold">Set</mi><mi mathvariant="script">M</mi></msup></math>中的一个函子<math><mi>D</mi></math>; 这个函子就是<q>个体域</q>. 与直觉主义逻辑的可能世界语义中一样, 使用函子而不是常集合, 使得在不同的世界中可以存在不同的个体集合.</p>
+    <div class="example" id="ex-nat"><b>例子8. </b>考虑自然数在加法下的幺半群<math><mrow><mi mathvariant="script">M</mi><mo>=</mo><mrow><mo stretchy="false">(</mo><mrow><mi>N</mi><mo>,</mo><mn>0</mn><mo>,</mo><mo>+</mo><mo>,</mo><mo>&le;</mo></mrow><mo stretchy="false">)</mo></mrow></mrow></math>. 那么可以把<math><mi>D</mi></math>取为把<math><mi>n</mi></math>送到集合<math><mrow><mo stretchy="false">{</mo><mrow><mn>0</mn><mo>,</mo><mo>&hellip;</mo><mo>,</mo><mrow><mi>n</mi><mo>&minus;</mo><mn>1</mn></mrow></mrow><mo stretchy="false">}</mo></mrow></math>的函子, 其态射部分为包含映射. 在这里, 借用共享解释中关于命令式程序设计的说法, 我们可以把集合<math><mrow><mi>D</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>n</mi><mo stretchy="false">)</mo></mrow></mrow></math>看作指定了在世界<math><mi>n</mi></math>处活跃的内存位置的集合.</div>
+    <p>继续定义. 给定这样一个函子<math><mi>D</mi></math>, 对于变量束<math><mi>X</mi></math>, 我们可以如下定义<em>环境函子</em><math><mrow><mo stretchy="false">&LeftDoubleBracket;</mo><mi>X</mi><mo stretchy="false">&RightDoubleBracket;</mo></mrow></math>:
+      <math display="block">
+        <mtable columnalign="left left" columnspacing="3em">
+          <mtr>
+            <mtd>
+              <mrow>
+                <mrow><mo stretchy="false">&LeftDoubleBracket;</mo><mi>x</mi><mo stretchy="false">&RightDoubleBracket;</mo></mrow>
+                <mo>=</mo><mi>D</mi></mrow>
+            </mtd>
+            <mtd><mtext></mtext></mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow>
+                <mrow><mo stretchy="false">&LeftDoubleBracket;</mo>
+                  <msub>
+                    <mrow><mo stretchy="false">{</mo><mo stretchy="false">}</mo></mrow>
+                    <mi>m</mi></msub>
+                  <mo stretchy="false">&RightDoubleBracket;</mo></mrow>
+                <mo>=</mo><mi>I</mi></mrow>
+            </mtd>
+            <mtd>
+              <mrow>
+                <mrow><mo stretchy="false">&LeftDoubleBracket;</mo>
+                  <mrow><mi>X</mi><mo>,</mo><mi>Y</mi></mrow>
+                  <mo stretchy="false">&RightDoubleBracket;</mo></mrow>
+                <mo>=</mo>
+                <mrow>
+                  <mrow><mo stretchy="false">&LeftDoubleBracket;</mo><mi>X</mi><mo stretchy="false">&RightDoubleBracket;</mo></mrow>
+                  <mo>&lowast;</mo>
+                  <mrow><mo stretchy="false">&LeftDoubleBracket;</mo><mi>Y</mi><mo stretchy="false">&RightDoubleBracket;</mo></mrow>
+                </mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow>
+                <mrow><mo stretchy="false">&LeftDoubleBracket;</mo>
+                  <msub>
+                    <mrow><mo stretchy="false">{</mo><mo stretchy="false">}</mo></mrow>
+                    <mi>a</mi></msub>
+                  <mo stretchy="false">&RightDoubleBracket;</mo></mrow>
+                <mo>=</mo><mn>1</mn></mrow>
+            </mtd>
+            <mtd>
+              <mrow>
+                <mrow>
+                  <mrow><mo stretchy="false">&LeftDoubleBracket;</mo>
+                    <mrow><mi>X</mi><mo>;</mo><mi>Y</mi></mrow>
+                    <mo stretchy="false">&RightDoubleBracket;</mo></mrow>
+                  <mo>=</mo>
+                  <mrow>
+                    <mrow><mo stretchy="false">&LeftDoubleBracket;</mo><mi>X</mi><mo stretchy="false">&RightDoubleBracket;</mo></mrow>
+                    <mo>&and;</mo>
+                    <mrow><mo stretchy="false">&LeftDoubleBracket;</mo><mi>Y</mi><mo stretchy="false">&RightDoubleBracket;</mo></mrow>
+                  </mrow>
+                </mrow>
+                <mo lspace="0">.</mo></mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+      这里右边的<math><mo>&lowast;</mo></math>是Day的张量积, 而<math><mo>&and;</mo></math>是函子的笛卡尔积. 因此, 每个<math><mrow><mo stretchy="false">&LeftDoubleBracket;</mo><mi>X</mi><mo stretchy="false">&RightDoubleBracket;</mo></mrow></math>都是一个函子, 所以当<math><mrow><mi>n</mi><mo>&sqsube;</mo><mi>m</mi></mrow></math>且<math><mrow><mi>a</mi><mo>&in;</mo><mrow><mrow><mo stretchy="false">&LeftDoubleBracket;</mo><mi>X</mi><mo stretchy="false">&RightDoubleBracket;</mo></mrow><mo>&af;</mo><mi>m</mi></mrow></mrow></math>时, 我们得到一个元素<math><mrow><mrow><mrow><mrow><mo stretchy="false">&LeftDoubleBracket;</mo><mi>X</mi><mo stretchy="false">&RightDoubleBracket;</mo></mrow><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mrow><mi>n</mi><mo>&sqsube;</mo><mi>m</mi></mrow><mo stretchy="false">)</mo></mrow></mrow><mo>&af;</mo><mi>a</mi></mrow><mo>&in;</mo><mrow><mrow><mo stretchy="false">&LeftDoubleBracket;</mo><mi>X</mi><mo stretchy="false">&RightDoubleBracket;</mo></mrow><mo>&af;</mo><mi>n</mi></mrow></mrow></math>.</p>
+    <p>谓词<b>BI</b>的力迫关系的形式为
+      <math display="block">
+        <mrow>
+          <mrow><mo stretchy="false">(</mo><mi>X</mi><mo stretchy="false">)</mo></mrow>
+          <mspace width="1ex"/>
+          <mrow><mi>u</mi><mo>|</mo>
+            <mrow><mi>m</mi><mo>&models;</mo><mi>&phi;</mi></mrow>
+          </mrow>
+        </mrow>
+      </math>
+      其中<math><mrow><mi>m</mi><mo>&in;</mo><mi>M</mi></mrow></math>与前面一样是一个世界, <math><mi>&phi;</mi></math>是一个公式, 可能涉及量词与谓词字母, 而<math><mrow><mi>u</mi><mo>&in;</mo><mrow><mrow><mo stretchy="false">&LeftDoubleBracket;</mo><mi>X</mi><mo stretchy="false">&RightDoubleBracket;</mo></mrow><mo>&af;</mo><mi>m</mi></mrow></mrow></math>是在世界<math><mi>m</mi></math>处适合于变量束<math><mi>X</mi></math>的一个<em>环境</em>. (我们在这里强调, 环境是一个集合的元素, 而不是<math><msup><mi mathvariant="bold">Set</mi><mi mathvariant="script">M</mi></msup></math>中的一个映射.)</p>
+    <p>环境的函子作用使我们可以表述Kripke单调性的一个扩展:
+      <math display="block">
+        <mrow>
+          <mrow>
+            <mrow><mo stretchy="false">(</mo><mi>X</mi><mo stretchy="false">)</mo></mrow>
+            <mspace width="1ex"/>
+            <mrow><mi>u</mi><mo>|</mo>
+              <mrow><mi>n</mi><mo>&models;</mo><mi>&phi;</mi></mrow>
+            </mrow>
+          </mrow>
+          <mtext>&nbsp;且&nbsp;</mtext>
+          <mrow><mi>m</mi><mo>&sqsube;</mo><mi>n</mi></mrow>
+          <mtext>&nbsp;蕴涵&nbsp;</mtext>
+          <mrow>
+            <mrow><mo stretchy="false">(</mo><mi>X</mi><mo stretchy="false">)</mo></mrow>
+            <mspace width="1ex"/>
+            <mrow>
+              <mrow><mo stretchy="false">(</mo>
+                <mrow>
+                  <mrow>
+                    <mrow><mo stretchy="false">&LeftDoubleBracket;</mo><mi>X</mi><mo stretchy="false">&RightDoubleBracket;</mo></mrow>
+                    <mo>&af;</mo>
+                    <mrow><mo stretchy="false">(</mo>
+                      <mrow><mi>m</mi><mo>&sqsube;</mo><mi>n</mi></mrow>
+                      <mo stretchy="false">)</mo></mrow>
+                  </mrow>
+                  <mo>&af;</mo><mi>u</mi></mrow>
+                <mo stretchy="false">)</mo></mrow>
+              <mo>|</mo>
+              <mrow><mi>m</mi><mo>&models;</mo><mi>&phi;</mi></mrow>
+            </mrow>
+          </mrow>
+          <mo lspace="0">.</mo></mrow>
+      </math>
+    </p>
+    <p>现在我们来给出量词的语义. 加性量词的语义是标准的, 而乘性量词使用幺半群结构, 如下:
+      <math display="block">
+        <mtable columnalign="left left left" columnspacing="1em">
+          <mtr>
+            <mtd>
+              <mrow>
+                <mrow><mo stretchy="false">(</mo><mi>X</mi><mo stretchy="false">)</mo></mrow>
+                <mspace width="1ex"/>
+                <mrow><mi>u</mi><mo>|</mo>
+                  <mrow><mi>m</mi><mo>&models;</mo>
+                    <mrow><mo>&forall;</mo><mi>x</mi><mo lspace="0">.</mo><mi>&phi;</mi></mrow>
+                  </mrow>
+                </mrow>
+              </mrow>
+            </mtd>
+            <mtd><mtext>当且仅当</mtext></mtd>
+            <mtd>
+              <mrow><mo>&forall;</mo>
+                <mrow><mi>n</mi><mo>&sqsube;</mo><mi>m</mi></mrow>
+                <mo lspace="0">.</mo><mo>&forall;</mo>
+                <mrow><mi>d</mi><mo>&in;</mo>
+                  <mrow><mi>D</mi><mo>&af;</mo><mi>n</mi></mrow>
+                </mrow>
+                <mo lspace="0">.</mo></mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd><mtext></mtext></mtd>
+            <mtd><mtext></mtext></mtd>
+            <mtd>
+              <mrow>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow><mi>X</mi><mo>;</mo><mi>x</mi></mrow>
+                  <mo stretchy="false">)</mo></mrow>
+                <mspace width="1ex"/>
+                <mrow>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow>
+                      <mrow>
+                        <mrow>
+                          <mrow><mo stretchy="false">&LeftDoubleBracket;</mo><mi>X</mi><mo stretchy="false">&RightDoubleBracket;</mo></mrow>
+                          <mo>&af;</mo>
+                          <mrow><mo stretchy="false">(</mo>
+                            <mrow><mi>n</mi><mo>&sqsube;</mo><mi>m</mi></mrow>
+                            <mo stretchy="false">)</mo></mrow>
+                        </mrow>
+                        <mo>&af;</mo><mi>u</mi></mrow>
+                      <mo>,</mo><mi>d</mi></mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                  <mo>|</mo>
+                  <mrow><mi>n</mi><mo>&models;</mo><mi>&phi;</mi></mrow>
+                </mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow>
+                <mrow><mo stretchy="false">(</mo><mi>X</mi><mo stretchy="false">)</mo></mrow>
+                <mspace width="1ex"/>
+                <mrow><mi>u</mi><mo>|</mo>
+                  <mrow><mi>m</mi><mo>&models;</mo>
+                    <mrow><mo>&exist;</mo><mi>x</mi><mo lspace="0">.</mo><mi>&phi;</mi></mrow>
+                  </mrow>
+                </mrow>
+              </mrow>
+            </mtd>
+            <mtd><mtext>当且仅当</mtext></mtd>
+            <mtd>
+              <mrow><mo>&exist;</mo>
+                <mrow><mi>d</mi><mo>&in;</mo>
+                  <mrow><mi>D</mi><mo>&af;</mo><mi>m</mi></mrow>
+                </mrow>
+                <mo lspace="0">.</mo>
+                <mrow>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow><mi>X</mi><mo>;</mo><mi>x</mi></mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                  <mspace width="1ex"/>
+                  <mrow>
+                    <mrow><mo stretchy="false">(</mo>
+                      <mrow><mi>u</mi><mo>,</mo><mi>d</mi></mrow>
+                      <mo stretchy="false">)</mo></mrow>
+                    <mo>|</mo>
+                    <mrow><mi>m</mi><mo>&models;</mo><mi>&phi;</mi></mrow>
+                  </mrow>
+                </mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow>
+                <mrow><mo stretchy="false">(</mo><mi>X</mi><mo stretchy="false">)</mo></mrow>
+                <mspace width="1ex"/>
+                <mrow><mi>u</mi><mo>|</mo>
+                  <mrow><mi>m</mi><mo>&models;</mo>
+                    <mrow>
+                      <msub><mo>&forall;</mo><mi mathvariant="bold">new</mi></msub>
+                      <mi>x</mi><mo lspace="0">.</mo><mi>&phi;</mi></mrow>
+                  </mrow>
+                </mrow>
+              </mrow>
+            </mtd>
+            <mtd><mtext>当且仅当</mtext></mtd>
+            <mtd>
+              <mrow><mo>&forall;</mo><mi>n</mi><mo lspace="0">.</mo><mo>&forall;</mo>
+                <mrow><mi>d</mi><mo>&in;</mo>
+                  <mrow><mi>D</mi><mo>&af;</mo><mi>n</mi></mrow>
+                </mrow>
+                <mo lspace="0">.</mo></mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd><mtext></mtext></mtd>
+            <mtd><mtext></mtext></mtd>
+            <mtd>
+              <mrow>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow><mi>X</mi><mo>,</mo><mi>x</mi></mrow>
+                  <mo stretchy="false">)</mo></mrow>
+                <mspace width="1ex"/>
+                <mrow>
+                  <mrow><mo stretchy="false">[</mo>
+                    <mrow><mi>u</mi><mo>,</mo><mi>d</mi></mrow>
+                    <mo stretchy="false">]</mo></mrow>
+                  <mo>|</mo>
+                  <mrow>
+                    <mrow><mi>n</mi><mo>&sdot;</mo><mi>m</mi></mrow>
+                    <mo>&models;</mo><mi>&phi;</mi></mrow>
+                </mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow>
+                <mrow><mo stretchy="false">(</mo><mi>X</mi><mo stretchy="false">)</mo></mrow>
+                <mspace width="1ex"/>
+                <mrow><mi>u</mi><mo>|</mo>
+                  <mrow><mi>m</mi><mo>&models;</mo>
+                    <mrow>
+                      <msub><mo>&exist;</mo><mi mathvariant="bold">new</mi></msub>
+                      <mi>x</mi><mo lspace="0">.</mo><mi>&phi;</mi></mrow>
+                  </mrow>
+                </mrow>
+              </mrow>
+            </mtd>
+            <mtd><mtext>当且仅当</mtext></mtd>
+            <mtd>
+              <mrow><mo>&exist;</mo><mi>n</mi><mo lspace="0">.</mo><mo>&exist;</mo>
+                <mrow><mi>d</mi><mo>&in;</mo>
+                  <mrow><mi>D</mi><mo>&af;</mo><mi>n</mi></mrow>
+                </mrow>
+                <mo lspace="0">.</mo></mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd><mtext></mtext></mtd>
+            <mtd><mtext></mtext></mtd>
+            <mtd>
+              <mrow>
+                <mrow>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow><mi>X</mi><mo>,</mo><mi>x</mi></mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                  <mspace width="1ex"/>
+                  <mrow>
+                    <mrow><mo stretchy="false">[</mo>
+                      <mrow><mi>u</mi><mo>,</mo><mi>d</mi></mrow>
+                      <mo stretchy="false">]</mo></mrow>
+                    <mo>|</mo>
+                    <mrow>
+                      <mrow><mi>n</mi><mo>&sdot;</mo><mi>m</mi></mrow>
+                      <mo>&models;</mo><mi>&phi;</mi></mrow>
+                  </mrow>
+                </mrow>
+                <mo lspace="0">.</mo></mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+    </p>
+    <p>在乘性的情形中, 我们使用了Day张量积的配对运算<math><mrow><mo stretchy="false">[</mo><mrow><mi>u</mi><mo>,</mo><mi>d</mi></mrow><mo stretchy="false">]</mo></mrow></math> (第<cite>第<a href="#sec-day">3.1</a>节</cite>节). 在每种情形中, 它都取一个环境<math><mrow><mi>u</mi><mo>&in;</mo><mrow><mrow><mo stretchy="false">&LeftDoubleBracket;</mo><mi>X</mi><mo stretchy="false">&RightDoubleBracket;</mo></mrow><mo>&af;</mo><mi>m</mi></mrow></mrow></math>和一个元素<math><mrow><mi>d</mi><mo>&in;</mo><mrow><mi>D</mi><mo>&af;</mo><mi>n</mi></mrow></mrow></math>, 构成元素<math><mrow><mrow><mo stretchy="false">[</mo><mrow><mi>u</mi><mo>,</mo><mi>d</mi></mrow><mo stretchy="false">]</mo></mrow><mo>&in;</mo><mrow><mrow><mo stretchy="false">(</mo><mrow><mrow><mo stretchy="false">&LeftDoubleBracket;</mo><mi>X</mi><mo stretchy="false">&RightDoubleBracket;</mo></mrow><mo>&lowast;</mo><mi>D</mi></mrow><mo stretchy="false">)</mo></mrow><mo>&af;</mo><mrow><mi>m</mi><mo>&sdot;</mo><mi>n</mi></mrow></mrow></mrow></math>. (从环境函子的定义可以注意到, 这个函子<math><mrow><mrow><mo stretchy="false">&LeftDoubleBracket;</mo><mi>X</mi><mo stretchy="false">&RightDoubleBracket;</mo></mrow><mo>&lowast;</mo><mi>D</mi></mrow></math>事实上等于<math><mrow><mo stretchy="false">&LeftDoubleBracket;</mo><mrow><mi>X</mi><mo>,</mo><mi>x</mi></mrow><mo stretchy="false">&RightDoubleBracket;</mo></mrow></math>, 所以这些定义是类型正确的.)</p>
+    <p><math><mo>&forall;</mo></math>与<math><msub><mo>&forall;</mo><mi mathvariant="bold">new</mi></msub></math>的区别在于, 前者只在满足<math><mrow><mi>n</mi><mo>&sqsube;</mo><mi>m</mi></mrow></math>的可达世界中考虑元素<math><mrow><mi>d</mi><mo>&in;</mo><mrow><mi>D</mi><mo>&af;</mo><mi>n</mi></mrow></mrow></math>, 而对于后者, 我们看向一个完全分离的世界<math><mi>n</mi></math>, 然后用幺半群运算<math><mo>&sdot;</mo></math>把它与<math><mi>m</mi></math>组合起来.</p>
+    <p>乘性存在量词在另一方面也与其加性对应物不同. 来自直觉主义逻辑的加性<math><mo>&exist;</mo></math>常被描述为<q>局部的</q>, 因为其定义停留在同一个世界, 而对于<math><mo>&forall;</mo></math>, 你要前往可达的世界去寻找元素. 乘性的<math><msub><mo>&exist;</mo><mi mathvariant="bold">new</mi></msub></math>在寻找一个存在的元素时并不停留在同一个世界, 但也不沿着可达的路线前行; 它跳到一个任意的世界 (无论可达与否) 去寻找一个元素, 然后在由乘性组合形成的环境中考虑所得的公式.</p>
+    <p>如果回到第<cite>第<a href="#sec-sharing">4</a>章</cite>章以及共享解释, 乘性量词与<q>新性</q>的联系就很清楚了. 在共享模型中, 跳到一个与当前世界乘性分离的世界, 保证了所得到的元素不会干扰在当前世界求值的任何标识符. 这种不干扰性质是命令式语言中局部状态的特征性质之一.</p>
+    <p>我们以引论中首次提到的另一点来结束本章. 在个体的层面上引入束结构, 提出了这样一个问题: 这些信息将如何被纳入命题联结词的规则之中. 对于每个联结词, 我们都必须选择在个体的层面上遵循乘性的还是加性的维护方式. 乘性联结词最常见的情形实际上是交叉的情形, 即乘性联结词允许同一个变量在其组成部分之间共享 (例如, 线性逻辑的谓词版本就采取了这种做法). 在<b>BI</b>中, 我们还有更彻底的乘性维护的可能性. 对谓词<b>BI</b>的全面讨论超出了本文的范围: 谓词<b>BI</b>的细节, 包括它的证明论, 以及在预层与纤维化 (索引) 范畴中的Kripke语义与范畴语义, 可以在 [33] 中找到. 不过, 我们会在下一章以逻辑程序设计为题说明其中的一些要点.</p>
+    <h2 id="sec-sharing-2">第7章 共享解释, 其二</h2>
+    <p>现在的背景想法是逻辑程序设计, 以证明搜索为原始概念. 同样, 我们有一种内涵的资源概念. 这里的资源是出现在答案代换中的变量. 它们是分布式的, 意思是对变量的访问在证明搜索的过程中会被局限在特定的分支上. 在公式本身的层面上, 这产生了逻辑程序中一种新形式的模块性.</p>
+    <p>逻辑程序设计的证明论解释简单而优雅. 一个<em>程序</em>被表达为相继式的前件 (或上下文) <math><mi mathvariant="script">P</mi></math>, 而一个<em>目标</em>被表达为后件, 通常是存在量化的. 目标<math><mrow><mo>&exist;</mo><mi>x</mi><mo lspace="0">.</mo><mi>G</mi></mrow></math>常以Prolog的风格写作<math><mrow><mi>G</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>X</mi><mo stretchy="false">)</mo></mrow></mrow></math>, 其中<math><mi>X</mi></math>被称为<q>逻辑变量</q>. 整个相继式<math><mrow><mi mathvariant="script">P</mi><mo>?-</mo><mrow><mo>&exist;</mo><mi>x</mi><mo lspace="0">.</mo><mi>G</mi></mrow></mrow></math>被解释为一个请求, 要求计算一个序对<math><mrow><mo stretchy="false">(</mo><mrow><mi>&Phi;</mi><mo>,</mo><mi>&sigma;</mi></mrow><mo stretchy="false">)</mo></mrow></math>, 其中<math><mi>&sigma;</mi></math>是<math><mi>X</mi></math>的<em>答案代换</em>, 而<math><mi>&Phi;</mi></math>是相继式<math><mrow><mi mathvariant="script">P</mi><mo>&vdash;</mo><mrow><mi>G</mi><mo>&af;</mo><mi>&sigma;</mi></mrow></mrow></math>的一个<em>证明</em>.</p>
+    <p>在操作上, 我们必须描述当给定一个目标时如何执行程序. 首先回想一下, 推理规则可以读作从结论到前提的<em>归约算子</em>. (Kleene [21] 针对经典谓词演算的情形解释了这一点.) 这样的算子是证明搜索 (或者说反向链接) 的基本单位, 正如推理规则是演绎 (或者说正向链接) 的基本单位.</p>
+    <p>基于<em>目标导向的证明搜索</em>的语义在计算上很有吸引力. 固定一个程序<math><mi mathvariant="script">P</mi></math>, 然后非形式地如下进行:
+      <ul>
+        <li>给定一个复合目标<math><mi>G</mi></math>, 我们首先把对应于<math><mi>G</mi></math>最外层联结词的引入规则作为归约算子来应用, 以此归约<math><mi>G</mi></math>. 这一归约过程不断重复, 直到所有剩下的目标公式都是<em>原子的</em>. 例如, 给定目标<math><mrow><msub><mi>G</mi><mn>1</mn></msub><mo>&and;</mo><mrow><mo stretchy="false">(</mo><mrow><msub><mi>G</mi><mn>2</mn></msub><mo>&rarr;</mo><msub><mi>G</mi><mn>3</mn></msub></mrow><mo stretchy="false">)</mo></mrow></mrow></math>, 我们构造树
+          <math display="block">
+            <mrow>
+              <mfrac displaystyle="true">
+                <mrow>
+                  <mfrac displaystyle="true"><mo>&vellip;</mo>
+                    <mrow><mi mathvariant="script">P</mi><mo>?-</mo>
+                      <msub><mi>G</mi><mn>1</mn></msub>
+                    </mrow>
+                  </mfrac>
+                  <mspace width="8ex"/>
+                  <mrow>
+                    <mfrac displaystyle="true">
+                      <mfrac displaystyle="true"><mo>&vellip;</mo>
+                        <mrow>
+                          <mrow><mi mathvariant="script">P</mi><mo>;</mo>
+                            <msub><mi>G</mi><mn>2</mn></msub>
+                          </mrow>
+                          <mo>?-</mo>
+                          <msub><mi>G</mi><mn>3</mn></msub>
+                        </mrow>
+                      </mfrac>
+                      <mrow><mi mathvariant="script">P</mi><mo>?-</mo>
+                        <mrow>
+                          <msub><mi>G</mi><mn>2</mn></msub>
+                          <mo>&rarr;</mo>
+                          <msub><mi>G</mi><mn>3</mn></msub>
+                        </mrow>
+                      </mrow>
+                    </mfrac>
+                    <mrow><mo>&rarr;</mo><mi>I</mi></mrow>
+                  </mrow>
+                </mrow>
+                <mrow><mi mathvariant="script">P</mi><mo>?-</mo>
+                  <mrow>
+                    <msub><mi>G</mi><mn>1</mn></msub>
+                    <mo>&and;</mo>
+                    <mrow><mo stretchy="false">(</mo>
+                      <mrow>
+                        <msub><mi>G</mi><mn>2</mn></msub>
+                        <mo>&rarr;</mo>
+                        <msub><mi>G</mi><mn>3</mn></msub>
+                      </mrow>
+                      <mo stretchy="false">)</mo></mrow>
+                  </mrow>
+                </mrow>
+              </mfrac>
+              <mrow>
+                <mrow><mo>&and;</mo><mi>I</mi></mrow>
+                <mo lspace="0">.</mo></mrow>
+            </mrow>
+          </math>
+          注意右上方的那一步把<math><msub><mi>G</mi><mn>2</mn></msub></math>加入了程序;</li>
+        <li>给定一个原子目标<math><mi>A</mi></math>, 我们通过一个<em>归结</em>步骤调用程序. 假设程序包含一个形如<math><mrow><mo>&forall;</mo><mi>x</mi><mo lspace="0">.</mo><mrow><mi>G</mi><mo>&rarr;</mo><mi>B</mi></mrow></mrow></math>的命题, 其中<math><mi>B</mi></math>是原子的, 并且存在一个对<math><mi>x</mi></math>的代换<math><mi>&sigma;</mi></math>使得<math><mrow><mrow><mi>B</mi><mo>&af;</mo><mi>&sigma;</mi></mrow><mo>=</mo><mi>A</mi></mrow></math>. 那么我们可以立即着手处理<em>子目标</em><math><mrow><mi>G</mi><mo>&af;</mo><mi>&sigma;</mi></mrow></math>:
+          <math display="block">
+            <mrow>
+              <mfrac displaystyle="true">
+                <mrow><mi mathvariant="script">P</mi><mo>?-</mo>
+                  <mrow><mi>G</mi><mo>&af;</mo><mi>&sigma;</mi></mrow>
+                </mrow>
+                <mrow><mi mathvariant="script">P</mi><mo>?-</mo><mi>A</mi></mrow>
+              </mfrac>
+              <mrow><mspace width="1em"/>
+                <mrow><mtext>(</mtext>
+                  <mrow><mo>&forall;</mo><mi>x</mi><mo lspace="0">.</mo>
+                    <mrow><mi>G</mi><mo>&rarr;</mo><mi>B</mi></mrow>
+                  </mrow>
+                  <mtext>在</mtext><mi mathvariant="script">P</mi><mtext>中, </mtext>
+                  <mrow>
+                    <mrow><mi>B</mi><mo>&af;</mo><mi>&sigma;</mi></mrow>
+                    <mo>=</mo><mi>A</mi></mrow>
+                  <mtext>)</mtext></mrow>
+              </mrow>
+              <mo lspace="0">.</mo></mrow>
+          </math>
+        </li>
+      </ul>
+    </p>
+    <p>这种操作语义有几个令人满意的特点. 最重要的是, 它<em>不是非常非确定性的</em>, 从而把对回溯的需要减少到可以接受的程度. 关于这一计算模型的更多细节可以在 [27, 35, 26, 17] 中找到.</p>
+    <p>按照这种目标导向策略构造的证明称为<em>一致证明</em> [27, 35]. 一致证明对整个<b>BI</b> (实际上对整个直觉主义逻辑也是如此) 并不是完全的. 例如, 考虑下面这个平凡可证的相继式:
+      <math display="block">
+        <mrow>
+          <mrow>
+            <mrow><mi>G</mi><mo>&or;</mo><mi>H</mi></mrow>
+            <mo>&vdash;</mo>
+            <mrow><mi>G</mi><mo>&or;</mo><mi>H</mi></mrow>
+          </mrow>
+          <mo lspace="0">.</mo></mrow>
+      </math>
+      为了看出这个相继式没有一致证明, 考虑<math><mrow><mo>&or;</mo><mi>I</mi></mrow></math>规则:
+      <math display="block">
+        <mrow>
+          <mfrac displaystyle="true">
+            <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo><mi>G</mi></mrow>
+            <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo>
+              <mrow><mi>G</mi><mo>&or;</mo><mi>H</mi></mrow>
+            </mrow>
+          </mfrac>
+          <mspace width="16ex"/>
+          <mrow>
+            <mfrac displaystyle="true">
+              <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo><mi>H</mi></mrow>
+              <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo>
+                <mrow><mi>G</mi><mo>&or;</mo><mi>H</mi></mrow>
+              </mrow>
+            </mfrac>
+            <mo lspace="0">.</mo></mrow>
+        </mrow>
+      </math>
+      任何归约<math><mrow><mrow><mi>G</mi><mo>&or;</mo><mi>H</mi></mrow><mo>&vdash;</mo><mrow><mi>G</mi><mo>&or;</mo><mi>H</mi></mrow></mrow></math>右边的尝试都会首先迫使在<math><mi>G</mi></math>与<math><mi>H</mi></math>之间作出过早的选择, 例如导致
+      <math display="block">
+        <mrow>
+          <mrow><mi>G</mi><mo>&or;</mo><mi>H</mi></mrow>
+          <mo>&vdash;</mo><mi>G</mi></mrow>
+      </math>
+      而这显然是不可证的.</p>
+    <p>然而, 一致证明对于<b>BI</b>的<em>子句式遗传Harrop</em>片段是完全的. 基本的想法是限制允许出现在相继式两边的命题类别, 左边是<em>程序子句</em><math><mi>P</mi></math>, 右边是<em>目标</em><math><mi>G</mi></math>. 这两个类别 (在这里为简单起见, 我们采用一种简化的形式, 并忽略一些操作上的问题) 通过互归纳定义如下, 其中<math><mi>A</mi></math>遍历原子命题:
+      <math display="block">
+        <mtable columnalign="right left left" columnspacing="0.5em">
+          <mtr>
+            <mtd>
+              <mrow><mtext>程序子句&nbsp;</mtext><mi>P</mi></mrow>
+            </mtd>
+            <mtd><mo>&Colone;</mo></mtd>
+            <mtd>
+              <mrow><mi>A</mi><mo>|</mo>
+                <mrow><mo>&forall;</mo><mi>x</mi><mo lspace="0">.</mo>
+                  <mrow><mi>G</mi><mo>&rarr;</mo><mi>A</mi></mrow>
+                </mrow>
+                <mo>|</mo>
+                <mrow>
+                  <msub><mo>&forall;</mo><mi mathvariant="bold">new</mi></msub>
+                  <mi>x</mi><mo lspace="0">.</mo>
+                  <mrow><mi>G</mi><mo>&minus;&lowast;</mo><mi>A</mi></mrow>
+                </mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mtext>目标&nbsp;</mtext><mi>G</mi></mrow>
+            </mtd>
+            <mtd><mo>&Colone;</mo></mtd>
+            <mtd>
+              <mrow><mi>A</mi><mo>|</mo>
+                <mrow><mi>G</mi><mo>&and;</mo><mi>G</mi></mrow>
+                <mo>|</mo>
+                <mrow><mi>G</mi><mo>&lowast;</mo><mi>G</mi></mrow>
+                <mo>|</mo>
+                <mrow><mi>G</mi><mo>&or;</mo><mi>G</mi></mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd><mtext></mtext></mtd>
+            <mtd><mtext></mtext></mtd>
+            <mtd>
+              <mrow><mo>|</mo>
+                <mrow>
+                  <mrow><mi>P</mi><mo>&rarr;</mo><mi>G</mi></mrow>
+                  <mo>|</mo>
+                  <mrow><mi>P</mi><mo>&minus;&lowast;</mo><mi>G</mi></mrow>
+                </mrow>
+                <mo>|</mo></mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd><mtext></mtext></mtd>
+            <mtd><mtext></mtext></mtd>
+            <mtd>
+              <mrow><mo>|</mo>
+                <mrow>
+                  <mrow><mo>&exist;</mo><mi>x</mi><mo lspace="0">.</mo><mi>G</mi></mrow>
+                  <mo>|</mo>
+                  <mrow>
+                    <msub><mo>&exist;</mo><mi mathvariant="bold">new</mi></msub>
+                    <mi>x</mi><mo lspace="0">.</mo><mi>G</mi></mrow>
+                </mrow>
+                <mo lspace="0">.</mo></mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+    </p>
+    <p>一个相继式如果具有<math><mrow><mi mathvariant="script">P</mi><mo>&vdash;</mo><mi>G</mi></mrow></math>的形式, 其中<math><mi mathvariant="script">P</mi></math>是程序子句的束, <math><mi>G</mi></math>是一个目标, 就称它为遗传Harrop相继式. 对于<math><mrow><mo>&forall;</mo><mi>x</mi><mo lspace="0">.</mo><mrow><mi>G</mi><mo>&rarr;</mo><mi>A</mi></mrow></mrow></math>和<math><mrow><msub><mo>&forall;</mo><mi mathvariant="bold">new</mi></msub><mi>x</mi><mo lspace="0">.</mo><mrow><mi>G</mi><mo>&minus;&lowast;</mo><mi>A</mi></mrow></mrow></math>中的每一个, 我们都得到归结步骤的一个版本. 事实上, 也有交叉的情形, 一种是<math><msub><mo>&forall;</mo><mi mathvariant="bold">new</mi></msub></math>与<math><mo>&rarr;</mo></math>配对, 另一种是<math><mo>&forall;</mo></math>与<math><mo>&minus;&lowast;</mo></math>配对. 后一种情形就是线性逻辑所采取的, 因而也是Lolli [18] 与Lygon [17, 35] 所采取的.</p>
+    <p>一致证明对遗传Harrop相继式是完全的, 这一证明最自然地依赖于<b>BI</b>作为相继式演算的表述 [34], 其中消去规则被换成了<q>左规则</q>, 它们把联结词引入到相继式的左边. 只要我们把注意力限制在正规证明上, 这样的表述就与自然演绎的表述等价. 这些论证的细节超出了我们目前的范围. 不过, 稍微更详细地考虑归结规则本身会有所帮助. 回想一下, 我们对量词的处理要求向相继式引入一集变量, <math><mrow><mrow><mo stretchy="false">(</mo><mi>X</mi><mo stretchy="false">)</mo></mrow><mspace width="1ex"/><mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo><mi>G</mi></mrow></mrow></math>表示<math><mi>X</mi></math>是出现在<math><mi mathvariant="normal">&Gamma;</mi></math>和<math><mi>G</mi></math>中的一阶变量的集合. 归结显式地使用了这些变量.</p>
+    <p>在谓词<b>BI</b>中, <math><mo>&minus;&lowast;</mo></math>的消去规则 [33] 可以换成左规则
+      <math display="block">
+        <mrow>
+          <mrow>
+            <mfrac displaystyle="true">
+              <mrow>
+                <mrow>
+                  <mrow><mo stretchy="false">(</mo><mi>X</mi><mo stretchy="false">)</mo></mrow>
+                  <mspace width="1ex"/>
+                  <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo><mi>E</mi></mrow>
+                </mrow>
+                <mspace width="8ex"/>
+                <mrow>
+                  <mrow><mo stretchy="false">(</mo><mi>Y</mi><mo stretchy="false">)</mo></mrow>
+                  <mspace width="1ex"/>
+                  <mrow>
+                    <mrow><mi mathvariant="normal">&Delta;</mi><mo>,</mo><mi>F</mi></mrow>
+                    <mo>&vdash;</mo><mi>G</mi></mrow>
+                </mrow>
+              </mrow>
+              <mrow>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow><mi>X</mi><mo>,</mo><mi>Y</mi></mrow>
+                  <mo stretchy="false">)</mo></mrow>
+                <mspace width="1ex"/>
+                <mrow>
+                  <mrow><mi mathvariant="normal">&Gamma;</mi><mo>,</mo>
+                    <mrow><mi>E</mi><mo>&minus;&lowast;</mo><mi>F</mi></mrow>
+                  </mrow>
+                  <mo>&vdash;</mo><mi>G</mi></mrow>
+              </mrow>
+            </mfrac>
+            <mrow><mo>&minus;&lowast;</mo><mi>L</mi></mrow>
+          </mrow>
+          <mo lspace="0">.</mo></mrow>
+      </math>
+      类似地, <math><mrow><msub><mo>&forall;</mo><mi mathvariant="bold">new</mi></msub><mi>E</mi></mrow></math>规则可以换成左规则
+      <math display="block">
+        <mrow>
+          <mrow>
+            <mfrac displaystyle="true">
+              <mrow>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow><mi>X</mi><mo>,</mo><mi>x</mi></mrow>
+                  <mo stretchy="false">)</mo></mrow>
+                <mspace width="1ex"/>
+                <mrow>
+                  <mrow><mi mathvariant="normal">&Gamma;</mi><mo>,</mo>
+                    <mrow><mi>E</mi><mo>&af;</mo>
+                      <mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow>
+                    </mrow>
+                  </mrow>
+                  <mo>&vdash;</mo><mi>F</mi></mrow>
+              </mrow>
+              <mrow>
+                <mrow><mo stretchy="false">(</mo><mi>X</mi><mo stretchy="false">)</mo></mrow>
+                <mspace width="1ex"/>
+                <mrow>
+                  <mrow><mi mathvariant="normal">&Gamma;</mi><mo>,</mo>
+                    <mrow>
+                      <msub><mo>&forall;</mo><mi mathvariant="bold">new</mi></msub>
+                      <mi>x</mi><mo lspace="0">.</mo><mi>E</mi></mrow>
+                  </mrow>
+                  <mo>&vdash;</mo><mi>F</mi></mrow>
+              </mrow>
+            </mfrac>
+            <mrow>
+              <msub><mo>&forall;</mo><mi mathvariant="bold">new</mi></msub>
+              <mi>L</mi></mrow>
+          </mrow>
+          <mo lspace="0">.</mo></mrow>
+      </math>
+      把这两者合在一起, 再加上一个代换, 乘性子句<math><mrow><msub><mo>&forall;</mo><mi mathvariant="bold">new</mi></msub><mi>x</mi><mo lspace="0">.</mo><mrow><mi>G</mi><mo>&minus;&lowast;</mo><mi>A</mi></mrow></mrow></math>的归结规则就可以表达为如下的可推导规则:
+      <math display="block">
+        <mtable columnalign="left center right" displaystyle="true" width="100%">
+          <mtr>
+            <mtd>
+              <mphantom><mtext>(1)</mtext></mphantom>
+            </mtd>
+            <mtd>
+              <mrow>
+                <mfrac displaystyle="true">
+                  <mrow>
+                    <mrow>
+                      <mrow><mo stretchy="false">(</mo><mi>X</mi><mo stretchy="false">)</mo></mrow>
+                      <mspace width="1ex"/>
+                      <mrow><mi mathvariant="normal">&Gamma;</mi><mo>&vdash;</mo><mi>G</mi></mrow>
+                    </mrow>
+                    <mspace width="8ex"/>
+                    <mrow>
+                      <mfrac displaystyle="true">
+                        <mrow/>
+                        <mrow>
+                          <mrow><mo stretchy="false">(</mo><mi>Y</mi><mo stretchy="false">)</mo></mrow>
+                          <mspace width="1ex"/>
+                          <mrow>
+                            <mrow><mi>A</mi><mo>&af;</mo><mi>&sigma;</mi></mrow>
+                            <mo>&vdash;</mo>
+                            <mrow><mi>B</mi><mo>&af;</mo><mi>&sigma;</mi></mrow>
+                          </mrow>
+                        </mrow>
+                      </mfrac>
+                      <mrow><mi mathvariant="italic">Id</mi>
+                        <mrow><mspace width="1em"/>
+                          <mrow><mtext>(</mtext>
+                            <mrow>
+                              <mrow><mi>A</mi><mo>&af;</mo><mi>&sigma;</mi></mrow>
+                              <mo>=</mo>
+                              <mrow><mi>B</mi><mo>&af;</mo><mi>&sigma;</mi></mrow>
+                            </mrow>
+                            <mtext>)</mtext></mrow>
+                        </mrow>
+                      </mrow>
+                    </mrow>
+                  </mrow>
+                  <mrow>
+                    <mrow><mo stretchy="false">(</mo>
+                      <mrow><mi>X</mi><mo>,</mo><mi>Y</mi></mrow>
+                      <mo stretchy="false">)</mo></mrow>
+                    <mspace width="1ex"/>
+                    <mrow>
+                      <mrow><mi mathvariant="normal">&Gamma;</mi><mo>,</mo>
+                        <mrow>
+                          <msub><mo>&forall;</mo><mi mathvariant="bold">new</mi></msub>
+                          <mi>y</mi><mo lspace="0">.</mo>
+                          <mrow><mi>G</mi><mo>&minus;&lowast;</mo><mi>A</mi></mrow>
+                        </mrow>
+                      </mrow>
+                      <mo>&vdash;</mo><mi>B</mi></mrow>
+                  </mrow>
+                </mfrac>
+                <mi mathvariant="italic">Resolution</mi></mrow>
+            </mtd>
+            <mtd><mtext>(1)</mtext></mtd>
+          </mtr>
+        </mtable>
+      </math>
+    </p>
+    <p>类似的论证描述了加性子句的情形.</p>
+    <p>加性子句的行为在类Prolog语言中是我们熟悉的, 而<b>BI</b>提供的乘性子句则有一种不同的解释, 它解释了逻辑程序设计中的<em>局部变量</em>与<em>干扰</em>. 一个例子将说明这些想法.</p>
+    <p>考虑著名的<q>积木世界</q> [40] 的一个简单版本, 其中一只机械臂要操纵积木, 积木在这里标记为<math><mi>x</mi></math>, <math><mi>y</mi></math>和<math><mi>z</mi></math>. 进一步假设我们希望从计算中移除&mdash;&mdash;设想它也许是一个建造过程&mdash;&mdash;任何可能有缺陷的部件. 一个可能的程序<math><mi mathvariant="script">P</mi></math>的草图跟在图后:
+      <div style="text-align: center"><svg width="320" height="180" viewBox="0 0 320 180"><foreignObject x="95" y="0" width="60" height="24"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: center"><math><mi mathvariant="monospace">robot</mi></math></div></foreignObject><path d="M 125 24 L 125 40 M 80 40 L 170 40 M 80 40 L 80 120 L 95 120 M 170 40 L 170 120 L 155 120" fill="none" stroke="black" stroke-width="1"/><rect x="105" y="90" width="40" height="35" fill="white" stroke="black"/><foreignObject x="105" y="95" width="40" height="24"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: center"><math><mi mathvariant="monospace">x</mi></math></div></foreignObject><rect x="105" y="125" width="40" height="35" fill="white" stroke="black"/><foreignObject x="105" y="130" width="40" height="24"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: center"><math><mi mathvariant="monospace">y</mi></math></div></foreignObject><rect x="200" y="125" width="40" height="35" fill="white" stroke="black"/><foreignObject x="200" y="130" width="40" height="24"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: center"><math><mi mathvariant="monospace">z</mi></math></div></foreignObject><path d="M 20 160 L 300 160" fill="none" stroke="black" stroke-width="1"/></svg></div>
+      <pre><code>empty.         % the robot's arm is empty
+clear(X).      % X supports nothing else
+support(X).    % X is supported by the ground
+on(Y,X).       % Y is on top of X
+
+defect(X).     % X is defective
+
+...
+
+ready *- ...   % the robot's arm is in position and
+               % other conditions hold
+
+defect(X) &lt;- remove(X) &amp; clear(X).   % we write &amp; for
+                                      % additive conjunction
+remove(X) *- empty * ready.
+
+...</code></pre></p>
+    <p>这里我们打算让<q>remove</q>的程序子句中的逻辑变量<math><mi>X</mi></math>不像在类Prolog语言中那样由<math><mo>&forall;</mo></math>量化, 而是由<math><msub><mo>&forall;</mo><mi mathvariant="bold">new</mi></msub></math>量化. 假设<q>defect</q>的子句中的量化是通常的, 类Prolog的<math><mo>&forall;</mo></math>.</p>
+    <p>假设积木<math><mi>x</mi></math>可能有缺陷, 即我们已经到达了子目标<math><mrow><mi mathvariant="italic">defect</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></mrow></math>. 通过以类Prolog的方式调用子句<q>defect</q>, 我们得到子目标<math><mrow><mi mathvariant="italic">remove</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></mrow></math>. 现在我们准备按照 (1) 中的归结规则所描述的那样调用<q>remove</q>的子句. 代换<math><mi>&sigma;</mi></math>是这个计算的最终答案代换的一个片段, 它把约束变量<math><mi>X</mi></math>替换为<math><mi>x</mi></math>, 从而与子目标<math><mrow><mi mathvariant="italic">remove</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></mrow></math>相匹配. 由于不需要其他变量, 束<math><mi>Y</mi></math>是空的. 于是我们得到归结的如下实例:
+      <math display="block">
+        <mrow>
+          <mfrac displaystyle="true">
+            <mrow>
+              <mrow>
+                <mrow><mo stretchy="false">(</mo><mi>W</mi><mo stretchy="false">)</mo></mrow>
+                <mspace width="1ex"/>
+                <mrow><mi mathvariant="script">P</mi><mo>&vdash;</mo><mi>G</mi></mrow>
+              </mrow>
+              <mspace width="8ex"/>
+              <mrow>
+                <mfrac displaystyle="true">
+                  <mrow/>
+                  <mrow>
+                    <mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow>
+                    <mspace width="1ex"/>
+                    <mrow>
+                      <mrow><mi mathvariant="italic">remove</mi><mo>&af;</mo>
+                        <mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow>
+                      </mrow>
+                      <mo>&vdash;</mo>
+                      <mrow><mi mathvariant="italic">remove</mi><mo>&af;</mo>
+                        <mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow>
+                      </mrow>
+                    </mrow>
+                  </mrow>
+                </mfrac>
+                <mi mathvariant="italic">Id</mi></mrow>
+            </mrow>
+            <mrow>
+              <mrow><mo stretchy="false">(</mo>
+                <mrow><mi>W</mi><mo>,</mo><mi>x</mi></mrow>
+                <mo stretchy="false">)</mo></mrow>
+              <mspace width="1ex"/>
+              <mrow>
+                <mrow><mi mathvariant="script">P</mi><mo>,</mo>
+                  <mrow>
+                    <msub><mo>&forall;</mo><mi mathvariant="bold">new</mi></msub>
+                    <mi>X</mi><mo lspace="0">.</mo>
+                    <mrow><mi>G</mi><mo>&minus;&lowast;</mo>
+                      <mrow><mi mathvariant="italic">remove</mi><mo>&af;</mo>
+                        <mrow><mo stretchy="false">(</mo><mi>X</mi><mo stretchy="false">)</mo></mrow>
+                      </mrow>
+                    </mrow>
+                  </mrow>
+                </mrow>
+                <mo>&vdash;</mo>
+                <mrow><mi mathvariant="italic">remove</mi><mo>&af;</mo>
+                  <mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow>
+                </mrow>
+              </mrow>
+            </mrow>
+          </mfrac>
+          <mi mathvariant="italic">Resolution</mi></mrow>
+      </math>
+      其中<math><mrow><mi>G</mi><mo>=</mo><mrow><mi mathvariant="italic">empty</mi><mo>&lowast;</mo><mi mathvariant="italic">ready</mi></mrow></mrow></math>.</p>
+    <p>由此立即可知, <math><mi>x</mi></math>这块可能有缺陷的积木不能再参与计算, 计算沿着左边的分支向上进行. 如果我们采用的是类Prolog风格的<q>remove</q>, <math><mi>x</mi></math>就可能在左边的分支上留存下来, 从而需要额外的代码来保证它不出现在后续的建造中.</p>
+    <p>因此, 在这种设定下, <math><mi>x</mi></math>的使用对于<q>remove</q>子句的调用是<em>局部的</em>, 并且<math><mi>x</mi></math>不能被<q>remove</q>与其他子句共享. 这与加性归结所产生的情形形成对比, 在后者中, (片段的) 答案代换中所用的变量是全局的, 可以共享. 更一般地, 给定两个子句
+      <math display="block">
+        <mrow>
+          <mrow>
+            <msub><mo>&forall;</mo><mi mathvariant="bold">new</mi></msub>
+            <mi>x</mi><mo lspace="0">.</mo>
+            <mrow><mi>G</mi><mo>&minus;&lowast;</mo>
+              <mrow><mi>A</mi><mo>&af;</mo>
+                <mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow>
+              </mrow>
+            </mrow>
+          </mrow>
+          <mspace width="16ex"/><mtext>和</mtext><mspace width="16ex"/>
+          <mrow>
+            <msub><mo>&forall;</mo><mi mathvariant="bold">new</mi></msub>
+            <mi>x</mi><mo lspace="0">.</mo>
+            <mrow>
+              <msup><mi>G</mi><mo>&prime;</mo></msup>
+              <mo>&minus;&lowast;</mo>
+              <mrow>
+                <msup><mi>A</mi><mo>&prime;</mo></msup>
+                <mo>&af;</mo>
+                <mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow>
+              </mrow>
+            </mrow>
+          </mrow>
+        </mrow>
+      </math>
+      <math><msub><mo>&forall;</mo><mi mathvariant="bold">new</mi></msub></math>的使用可以解释为强制它们互不干扰, 即由它们的调用所生成的答案代换片段是不相交的. 这种行为部分来自<math><mrow><mo>&minus;&lowast;</mo><mi>L</mi></mrow></math>的形式, 其中变量束<math><mrow><mo stretchy="false">(</mo><mrow><mi>X</mi><mo>,</mo><mi>Y</mi></mrow><mo stretchy="false">)</mo></mrow></math>被分配到证明搜索的左右两个分支上. 在语义上, 对于<math><msup><mi mathvariant="bold">Set</mi><mi mathvariant="script">M</mi></msup></math>中的模型, 这种行为可以在谓词<b>BI</b>中推出的力迫关系 (的一种情形) 中看到:
+      <math display="block">
+        <mtable columnalign="left left" columnspacing="1em">
+          <mtr>
+            <mtd>
+              <mrow>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow><mi>X</mi><mo>,</mo><mi>Y</mi></mrow>
+                  <mo stretchy="false">)</mo></mrow>
+                <mspace width="1ex"/>
+                <mrow>
+                  <mrow><mo stretchy="false">[</mo>
+                    <mrow>
+                      <msub><mi>u</mi><mi>X</mi></msub>
+                      <mo>,</mo>
+                      <msub><mi>u</mi><mi>Y</mi></msub>
+                    </mrow>
+                    <mo stretchy="false">]</mo></mrow>
+                  <mo>|</mo>
+                  <mrow>
+                    <mrow>
+                      <msub><mi>m</mi><mi>X</mi></msub>
+                      <mo>&sdot;</mo>
+                      <msub><mi>m</mi><mi>Y</mi></msub>
+                    </mrow>
+                    <mo>&models;</mo>
+                    <mrow><mi>G</mi><mo>&minus;&lowast;</mo><mi>A</mi></mrow>
+                  </mrow>
+                </mrow>
+              </mrow>
+            </mtd>
+            <mtd><mtext>当且仅当</mtext></mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mspace width="2em"/>
+                <mrow>
+                  <mrow><mo>&forall;</mo><mi>n</mi></mrow>
+                  <mspace width="1ex"/>
+                  <mrow><mo>&forall;</mo><mi>Z</mi></mrow>
+                  <mspace width="1ex"/>
+                  <mrow><mo>&forall;</mo>
+                    <mrow><mi>v</mi><mo>&in;</mo>
+                      <mrow>
+                        <mrow><mo stretchy="false">&LeftDoubleBracket;</mo><mi>Z</mi><mo stretchy="false">&RightDoubleBracket;</mo></mrow>
+                        <mo>&af;</mo><mi>n</mi></mrow>
+                    </mrow>
+                  </mrow>
+                </mrow>
+                <mrow>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow><mi>Z</mi><mo>,</mo><mi>Y</mi></mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                  <mspace width="1ex"/>
+                  <mrow>
+                    <mrow><mo stretchy="false">[</mo>
+                      <mrow><mi>v</mi><mo>,</mo>
+                        <msub><mi>u</mi><mi>Y</mi></msub>
+                      </mrow>
+                      <mo stretchy="false">]</mo></mrow>
+                    <mo>|</mo>
+                    <mrow>
+                      <mrow><mi>n</mi><mo>&sdot;</mo>
+                        <msub><mi>m</mi><mi>Y</mi></msub>
+                      </mrow>
+                      <mo>&models;</mo><mi>G</mi></mrow>
+                  </mrow>
+                </mrow>
+              </mrow>
+            </mtd>
+            <mtd><mtext></mtext></mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mspace width="6em"/><mtext>蕴涵&nbsp;</mtext>
+                <mrow>
+                  <mrow>
+                    <mrow><mo stretchy="false">(</mo>
+                      <mrow><mi>X</mi><mo>,</mo><mi>Z</mi></mrow>
+                      <mo stretchy="false">)</mo></mrow>
+                    <mspace width="1ex"/>
+                    <mrow>
+                      <mrow><mo stretchy="false">[</mo>
+                        <mrow>
+                          <msub><mi>u</mi><mi>X</mi></msub>
+                          <mo>,</mo><mi>v</mi></mrow>
+                        <mo stretchy="false">]</mo></mrow>
+                      <mo>|</mo>
+                      <mrow>
+                        <mrow>
+                          <msub><mi>m</mi><mi>X</mi></msub>
+                          <mo>&sdot;</mo><mi>n</mi></mrow>
+                        <mo>&models;</mo><mi>A</mi></mrow>
+                    </mrow>
+                  </mrow>
+                  <mo lspace="0">.</mo></mrow>
+              </mrow>
+            </mtd>
+            <mtd><mtext></mtext></mtd>
+          </mtr>
+        </mtable>
+      </math>
+    </p>
+    <p>这里我们要求<math><mrow><mi>Y</mi><mo>&vdash;</mo><mrow><mi>G</mi><mo>:</mo><mi mathvariant="bold">Prop</mi></mrow></mrow></math>且<math><mrow><mi>X</mi><mo>&vdash;</mo><mrow><mi>A</mi><mo>:</mo><mi mathvariant="bold">Prop</mi></mrow></mrow></math>, 并且使用的是Day张量积的配对运算. 在<math><mi>G</mi></math>的子句中使用的环境<math><mrow><mi>v</mi><mo>&in;</mo><mrow><mrow><mo stretchy="false">&LeftDoubleBracket;</mo><mi>Z</mi><mo stretchy="false">&RightDoubleBracket;</mo></mrow><mo>&af;</mo><mi>n</mi></mrow></mrow></math>的任意性, 反映了<math><mi>G</mi></math>那一分支的计算上的答案代换仍有待计算这一事实. 因此, 量词的作用是调节变量的作用域. 这同样反映在量词的语义子句中:
+      <math display="block">
+        <mtable columnalign="left left" columnspacing="1em">
+          <mtr>
+            <mtd>
+              <mrow>
+                <mrow><mo stretchy="false">(</mo><mi>X</mi><mo stretchy="false">)</mo></mrow>
+                <mspace width="1ex"/>
+                <mrow><mi>u</mi><mo>|</mo>
+                  <mrow><mi>m</mi><mo>&models;</mo>
+                    <mrow>
+                      <msub><mo>&forall;</mo><mi mathvariant="bold">new</mi></msub>
+                      <mi>x</mi><mo lspace="0">.</mo><mi>A</mi></mrow>
+                  </mrow>
+                </mrow>
+              </mrow>
+            </mtd>
+            <mtd><mtext>当且仅当</mtext></mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mspace width="4em"/><mo>&forall;</mo><mi>n</mi><mo lspace="0">.</mo><mo>&forall;</mo>
+                <mrow><mi>d</mi><mo>&in;</mo>
+                  <mrow><mi>F</mi><mo>&af;</mo><mi>n</mi></mrow>
+                </mrow>
+                <mo lspace="0">.</mo>
+                <mrow>
+                  <mrow>
+                    <mrow><mo stretchy="false">(</mo>
+                      <mrow><mi>X</mi><mo>,</mo><mi>x</mi></mrow>
+                      <mo stretchy="false">)</mo></mrow>
+                    <mspace width="1ex"/>
+                    <mrow>
+                      <mrow><mo stretchy="false">[</mo>
+                        <mrow><mi>u</mi><mo>,</mo><mi>d</mi></mrow>
+                        <mo stretchy="false">]</mo></mrow>
+                      <mo>|</mo>
+                      <mrow>
+                        <mrow><mi>n</mi><mo>&sdot;</mo><mi>m</mi></mrow>
+                        <mo>&models;</mo><mi>A</mi></mrow>
+                    </mrow>
+                  </mrow>
+                  <mo lspace="0">.</mo></mrow>
+              </mrow>
+            </mtd>
+            <mtd><mtext></mtext></mtd>
+          </mtr>
+        </mtable>
+      </math>
+    </p>
+    <p>这里, 实例化后的子句的环境是取整个子句的环境与由归结步骤所确定的代换的解释的Day积而形成的. 这些主题将在 [32] 中进一步展开.</p>
+    <h2 id="sec-context">第8章 背景中的BI</h2>
+    <p><b>与相关逻辑的关系. </b><b>BI</b>应当被看作一种相关逻辑, 在这里我们遵循Stephen Read [36], 广义地把<q>相关逻辑</q>理解为指称各种控制结构规则使用的逻辑, 而不一定是那些具有收缩的逻辑. 在这一背景下, 最初催生了束的问题并不涉及推出本身, 而是加性合取对析取的分配 (见 [14]); 也就是说,
+      <math display="block">
+        <mrow>
+          <mrow><mi>&phi;</mi><mo>&and;</mo>
+            <mrow><mo stretchy="false">(</mo>
+              <mrow><mi>&psi;</mi><mo>&or;</mo><mi>&chi;</mi></mrow>
+              <mo stretchy="false">)</mo></mrow>
+          </mrow>
+          <mo>&vdash;</mo>
+          <mrow>
+            <mrow><mo stretchy="false">(</mo>
+              <mrow><mi>&phi;</mi><mo>&and;</mo><mi>&psi;</mi></mrow>
+              <mo stretchy="false">)</mo></mrow>
+            <mo>&or;</mo>
+            <mrow><mo stretchy="false">(</mo>
+              <mrow><mi>&phi;</mi><mo>&and;</mo><mi>&chi;</mi></mrow>
+              <mo stretchy="false">)</mo></mrow>
+          </mrow>
+        </mrow>
+      </math>
+      及其逆. 困难在于, 在省略了结构规则的逻辑的标准相继式演算中, 分配律不成立, 而它在主要的相关逻辑<b>R</b>中是存在的. 束被用来对结构规则作更细致的处理, 这对于解释分配律是至关重要的.</p>
+    <p><math><mo>&and;</mo></math>对<math><mo>&or;</mo></math>的分配律在相关逻辑圈内外一直是争论的来源 (生动的叙述见 [7]). 但就我们的目的而言, 这场争论并不是一个严重的问题. 简单地说, 分配律在Kripke资源语义中是有效的, 我们把这种语义看作一种自然的语义, 并且在由这种语义所辩护的情境中工作时, 我们必须接受分配律. 类似地, 利用<math><mrow><mi>E</mi><mo>&and;</mo><mrow><mo stretchy="false">(</mo><mo>&minus;</mo><mo stretchy="false">)</mo></mrow></mrow></math>是左伴随这一事实, 分配律在证明的语义中也立即成立. 这并不是说人们在所有情况下都想要分配律; 用线性定型为domain理论提供类型结构 [31] 就是一个不想要分配律的极好例子.</p>
+    <p>从这一历史视角来看, (命题) <b>BI</b>与<b>R</b>的关系可以陈述如下: 要从Dunn针对正<b>R</b>的相继式演算<math><msup><mi mathvariant="bold">NR</mi><mo>+</mo></msup></math>得到<b>BI</b>, 首先去掉乘性收缩, 然后加入乘性合取 (fusion) 的单位<math><mi>I</mi></math>, 最后加入直觉主义的假<math><mi>&bottom;</mi></math>与推出<math><mo>&rarr;</mo></math>. 我们相信, <b>BI</b>也与Belnap的显示逻辑方案密切相关, 后者给出了一种把几种逻辑混合在一起的方法 [6, 4].</p>
+    <p>虽然我们承认对相关逻辑的这份历史上的亏欠, 但<b>BI</b>本可以通过这种方式得到这一<em>事实</em>, 并不能说明它的<em>意义</em>. 也就是说, 人们究竟为什么会考虑以这种方式修改<b>R</b>的表述呢? 因此, 我们对<b>BI</b>的叙述多少带有一点修正主义的色彩. 在某种意义上, 我们的目的是表明<b>BI</b>以及束本身<em>本可以</em>从何而来.</p>
+    <p>扼要重述一下, 我们从注意到一种奇怪的不对称性开始. 把合取 (甚至析取, 借助相关逻辑学者的fission或线性逻辑的par) 分解为乘性与加性两个成分, 已经有几十年的历史了, 但对推出的类似的直接分解却一直没有受到重视. 于是, 问一问能否给出这样的分解似乎是很自然的; 毕竟, 推出位于逻辑的最核心. 接着我们论证了, 这个问题连同关于推出的证明论考虑, 如何导致使用两种形式的上下文扩张. 然后, 语义提供了证据, 表明最初的问题是值得问的, 特别是用双闭范畴表述的语义, 它把<b>BI</b>展示为一个自然出现的逻辑.</p>
+    <p>相比之下, 似乎可以公平地说, (除了一些例外 [36, 41]) 束主要是作为相关逻辑学者工作中的一种技术手段出现的. 而从外部看来, 观点往往不那么宽厚. 例如, Došen在他的亚结构逻辑史 [12] 中提到了<q>非标准Gentzen系统的复杂之处</q>和<q>技术上不健全的性质</q>, 这些评论直接针对成束的形式系统, 或者针对使它们成为必要的那些特点 (比如分配律). 当为了解释某个特定的逻辑而向Gentzen形式系统中加入额外的常项或联结词时, 在 [4] 中甚至可以看到某种遗憾.</p>
+    <p>然而, 我们要论证的是, 束确实具有良好的概念地位. 人们可以从对合取与推出之间证明论关系的考虑出发得到它们. 另一条也许更有说服力的途径来自双闭范畴, 在那里合取与推出之间的伴随关系不可避免地导向束结构. 从这一观点来看, 束并不是纯技术性的, 也不是特别不健全的; 相反, 在某些情况下, 束结构在语义上是不可避免的.</p>
+    <p>我们还概述了<b>BI</b>如何容许基于共享的<q>资源解释</q>. 我们在这方面的结果更具尝试性, 需要时间来评估其后果. 但我们确实相信应用上有很好的可能性, 其中一些在配套论文以及其他正在撰写的论文中有更详细的描述. 撇开<b>BI</b>的具体内容不谈, 基于束的控制结构规则的方法, 为在程序与规约中控制信息依赖的作用域与动态范围开启了更多的可能性.</p>
+    <p>我们以关于相关逻辑与束的两点一般看法来结束这一部分. 首先, 我们建议, 通过关注范畴论的证明论, 特别是关注前件与逻辑联结词之间的结构关系, 也许可以得到对现有相关逻辑的有用分析, 或者找出有趣的变体. 其次, 其他相关逻辑也许会受益于令人信服的证明 (而不仅仅是公式) 的资源解释. 这样的解释不容易找到, 但有理由相信它们应当不同于那些不基于束的亚结构逻辑的资源解释 (因为语义性质不同, 分配律就是一个例子).</p>
+    <p><b>与线性逻辑的关系. </b>我们已经在引论中承认了线性逻辑的主导性影响; 这里我们想详细讨论几点不同之处. 目的是通过与一个众所周知的系统作比较来帮助理解, 特别是要越过它们之间表面上的相似性 (两种逻辑都结合了乘性推出与加性推出). 比较的对象是带<q>!</q>的直觉主义线性逻辑, 而不是更小的片段.</p>
+    <p>第一, 赋予联结词的非形式解读是不同的. 线性推出<math><mrow><mi>&phi;</mi><mo>&multimap;</mo><mi>&psi;</mi></mrow></math>常被认为是关于只使用参数一次的, 而乘性推出<math><mrow><mi>&phi;</mi><mo>&minus;&lowast;</mo><mi>&psi;</mi></mrow></math>并不容易接受这样的解读. 不过, 共享解释提供了一种联结词的解读, 它与多次使用其参数的<math><mo>&minus;&lowast;</mo></math>类型函数的存在是相容的.</p>
+    <p>第二, 束与线性逻辑的某些表述 (例如 [16, 5]) 中所用的分区上下文<em>并不</em>相似. 特别地, <q>;</q>与<q>,</q>可以在束中嵌套, 并且<q>;</q> (正如<q>,</q>) 在逻辑中被内化为一个联结词, 而分区标记<q>;</q>并不以这种方式内化. (线性逻辑中对束的使用, 比如 [39], 似乎并不旨在提供对推出的任何分析. 此外, 这类使用与相关逻辑中先前工作的关系也不清楚.)</p>
+    <p>第三, 线性逻辑容许把<math><mo>&rarr;</mo></math>分解为<math><mrow><mrow><mo lspace="0" rspace="0">!</mo><mi>&phi;</mi></mrow><mo>&multimap;</mo><mi>&psi;</mi></mrow></math>, 而<b>BI</b>不容许用<math><mo>&minus;&lowast;</mo></math>对<math><mo>&rarr;</mo></math>作类似的分解.</p>
+    <p>第四, 与<b>R</b>一样, <b>BI</b>是一个分配的逻辑, 其中加性合取对加性析取分配. 线性逻辑不容许分配律.</p>
+    <p>第五, 线性逻辑的范畴模型基于两个闭范畴, 而对于<b>BI</b>, 我们使用的证明语义基于带有两个闭结构的单个范畴. 事实上, 从范畴论的观点来看, <b>BI</b>表现为一种自然的发展 (这并不是说它是唯一的). 线性逻辑的模型最初是用单个闭范畴加上一个余单子<q>!</q>来描述的 [42]. 后来, 直觉主义结构与线性结构被赋予了同等的地位, 形式是两个分开的闭范畴, 一个是对称幺半的, 另一个是笛卡尔的, 它们之间有函子相连 [8, 5]. <b>BI</b>也把线性方面与直觉主义方面置于平等的地位, 但更进一步, 要求这两个闭结构位于同一个范畴中.</p>
+    <p>第六, <b>BI</b>的Tarski式模型以真的概念来解释公式, 它是通过结合直觉主义逻辑与相关逻辑的现有语义而得到的. 我们不知道线性逻辑有什么类似的语义, 能把乘性联结词与加性联结词的标准语义结合起来.</p>
+    <p>第七, 线性逻辑有许多生动的计算解读, 包括: 基于最初的相干空间模型的使用次数解读; 基于严格函数模型的及早求值与惰性求值解读; 证明的并发解读 [1]; 以及逻辑程序设计解释 [35, 18]. 在<b>BI</b>相对早期的这些日子里, 我们只有两种相关的计算解读: 一种基于命令式程序设计, 另一种基于逻辑程序设计.</p>
+    <p>第八, <b>BI</b>除了通常的加性量词之外, 还有乘性量词<math><msub><mo>&forall;</mo><mi mathvariant="bold">new</mi></msub></math>和<math><msub><mo>&exist;</mo><mi mathvariant="bold">new</mi></msub></math>. 尽管多年来关于这一话题有不少议论, 我们却一直未能找到一个具有乘性量词的, 已经完整建立起来的谓词逻辑. 也就是说, 除了Ambler只针对存在量词的系统 [2] (其表述比我们的要复杂一些) 之外, 我们没有找到这样的逻辑. 同样相关的还有 [20] 中的乘性依赖函数类型理论, 以及它的纤维化语义 [19]; 顺便一提, 它可以被看作依赖于一种适合依赖类型论的束.</p>
+    <p><b>致谢. </b>我们感谢Pablo Armelin, Guy McCusker, Peter Schroeder-Heister和Edmund Robinson关于这项工作的有益讨论. 感谢英国EPSRC的部分资助.</p>
+    <h2>参考文献</h2>
+    <ul>
+      <li>[1] S. Abramsky, <i>Computational interpretations of linear logic</i>, Theoretical Computer Science, vol. 111 (1993), no. 1–2, pp. 3–57.</li>
+      <li>[2] S. Ambler, <i>First order linear logic in symmetric monoidal closed categories</i>, Ph.D. thesis, University of Edinburgh, 1992.</li>
+      <li>[3] A. R. Anderson and N. D. Belnap, <i>Entailment: the logic of relevance and necessity, volume I</i>, Princeton University Press, 1975.</li>
+      <li>[4] A. R. Anderson, J. M. Dunn, and N. D. Belnap, <i>Entailment: the logic of relevance and necessity</i>, vol. II, Princeton University Press, 1992.</li>
+      <li>[5] A. Barber and G. D. Plotkin, <i>Dual intuitionistic linear logic</i>, submitted, October 1997.</li>
+      <li>[6] N. D. Belnap, <i>Display logic</i>, Journal of Philosophical Logic, vol. 11 (1982), pp. 375–414.</li>
+      <li>[7] ———, <i>Life in the undistributed middle</i>, Substructural logics (K. Došen and P. Schroeder-Heister, editors), Oxford University Press, 1993, pp. 31–42.</li>
+      <li>[8] P. N. Benton, <i>A mixed linear and non-linear logic: proofs, terms and models</i>, Proceedings of computer science logic '94, Kazimierz, Poland, Lecture Notes in Computer Science, no. 933, Springer-Verlag, Berlin, 1995.</li>
+      <li>[9] S. Brookes, M. Main, A. Melton, and M. Mislove (editors), <i>Mathematical foundations of programming semantics, eleventh annual conference</i>, Electronic Notes in Theoretical Computer Science, vol. 1, Elsevier Science, 1995, Tulane University, New Orleans, Louisiana.</li>
+      <li>[10] B. J. Day, <i>On closed categories of functors</i>, Reports of the midwest category seminar (S. Mac Lane, editor), Lecture Notes in Mathematics, vol. 137, Springer-Verlag, Berlin-New York, 1970, pp. 1–38.</li>
+      <li>[11] ———, <i>An embedding theorem for closed categories</i>, Category seminar, Sydney (G. M. Kelly, editor), Lecture Notes in Mathematics, no. 420, Springer-Verlag, Berlin-New York, 1974, pp. 55–64.</li>
+      <li>[12] K. Došen, <i>A historical introduction to substructural logics</i>, Substructural logics (K. Došen and P. Schroeder-Heister, editors), Oxford University Press, 1993, pp. 1–30.</li>
+      <li>[13] J. M. Dunn, <i>Consecution formulation of positive R with co-tenability and t</i>, in [3].</li>
+      <li>[14] ———, <i>Relevant logic and entailment</i>, Handbook of philosophical logic (D. Gabbay and F. Guenthner, editors), vol. III: Alternatives in Classical Logic, Synthese Library, no. 166, D. Reidel, Dordrecht, Holland, 1986, pp. 117–224.</li>
+      <li>[15] J.-Y. Girard, <i>Linear logic</i>, Theoretical Computer Science, vol. ? (1987), pp. 1–102.</li>
+      <li>[16] ———, <i>On the unity of logic</i>, Annals of Pure and Applied Logic, vol. 59 (1993), pp. 201–217.</li>
+      <li>[17] J. A. Harland, D. J. Pym, and M. Winikoff, <i>Programming in Lygon: an overview</i>, Proceedings of AMAST '96 (Berlin) (M. Wirsing and M. Nivat, editors), Lecture Notes in Computer Science, no. 1101, Springer-Verlag, 1996, pp. 391–405.</li>
+      <li>[18] J. S. Hodas and D. Miller, <i>Logic programming in a fragment of intuitionistic linear logic</i>, Information and Computation, vol. 110 (1994), no. 2, pp. 327–365.</li>
+      <li>[19] S. S. Ishtiaq and D. J. Pym, <i>Kripke resource models of a dependently-typed, bunched <math><mi>&lambda;</mi></math>-calculus</i>, in preparation, available at <code>http://www.dcs.qmw.ac.uk/~pym</code>.</li>
+      <li>[20] ———, <i>A relevant analysis of natural deduction</i>, Journal of Logic and Computation, vol. 8 (1998), no. 6, pp. 809–838.</li>
+      <li>[21] S. C. Kleene, <i>Mathematical logic</i>, Wiley and Sons, 1968.</li>
+      <li>[22] S. A. Kripke, <i>Semantical analysis of intuitionistic logic I</i>, Formal systems and recursive functions (J. N. Crossley and M. A. E. Dummett, editors), North-Holland, Amsterdam, 1965, pp. 92–130.</li>
+      <li>[23] Y. Lafont, <i>The linear abstract machine</i>, Theoretical Computer Science, vol. 59 (1988), pp. 157–180.</li>
+      <li>[24] J. Lambek and P. J. Scott, <i>Introduction to higher-order categorical logic</i>, Cambridge University Press, Cambridge, England, 1986.</li>
+      <li>[25] P. Martin-Löf, <i>On the meanings of the logical constants and the justifications of the logical laws</i>, Technical Report 2, Scuola di Specializziazione in Logica Matematica, Università di Siena, 1982.</li>
+      <li>[26] D. Miller, <i>A logical analysis of modules in logic programming</i>, Journal of Logic Programming, vol. 6 (1989), no. 1 and 2, pp. 79–108.</li>
+      <li>[27] D. Miller, G. Nadathur, F. Pfenning, and A. Ščedrov, <i>Uniform proofs as a foundation for logic programming</i>, Annals of Pure and Applied Logic, vol. 51 (1991), pp. 125–157.</li>
+      <li>[28] P. W. O'Hearn, <i>Resource interpretations, bunched implications and the <math><mi>&alpha;</mi></math><math><mi>&lambda;</mi></math>-calculus</i>, in preparation, preliminary version to appear in Typed <math><mi>&lambda;</mi></math>-calculus and applications, Lecture Notes in Computer Science, 1999.</li>
+      <li>[29] P. W. O'Hearn, A. J. Power, M. Takeyama, and R. D. Tennent, <i>Syntactic control of interference revisited</i>, to appear in Theoretical Computer Science, preliminary version in [9] and in [30].</li>
+      <li>[30] P. W. O'Hearn and R. D. Tennent (editors), <i>Algol-like languages</i>, Birkhäuser, Boston, 1997, two volumes.</li>
+      <li>[31] G. D. Plotkin, <i>Type theory and recursion</i>, slides for Scottfest talk, 1993.</li>
+      <li>[32] D. J. Pym, <i>Logic programming with bunched implications</i>, Electronic Notes in Theoretical Computer Science, vol. 17 (1998), extended abstract. 24 pp.</li>
+      <li>[33] ———, <i>The semantics and proof theory of the logic of bunched implications, II: predicate BI</i>, available on the web at <code>http://www.dcs.qmw.ac.uk/~pym</code>, 1998.</li>
+      <li>[34] ———, <i>The semantics and proof theory of the logic of bunched implications, I: Propositional BI</i>, available on the web at <code>http://www.dcs.qmw.ac.uk/~pym</code>, 1998.</li>
+      <li>[35] D. J. Pym and J. A. Harland, <i>A uniform proof-theoretic investigation of linear logic programming</i>, Journal of Logic and Computation, vol. 4 (1994), pp. 175–207.</li>
+      <li>[36] S. Read, <i>Relevant logic: a philosophical examination of inference</i>, Basil Blackwell, 1987.</li>
+      <li>[37] J. C. Reynolds, <i>Syntactic control of interference</i>, Conference record of the fifth annual acm symposium on principles of programming languages (New York), ACM, January 1978, also in [30], pp. 39–46.</li>
+      <li>[38] ———, <i>The essence of Algol</i>, Algorithmic languages: Proceedings of the international symposium on algorithmic languages (Amsterdam) (J. W. de Bakker and J. C. van Vliet, editors), North-Holland, October 1981, also in [30], pp. 345–372.</li>
+      <li>[39] P. Ruet and F. Fages, <i>Concurrent constraint programming and mixed non-commutative linear logic</i>, Proceedings of CSL '97 (Berlin), Lecture Notes in Computer Science, no. 1414, Springer-Verlag, 1997.</li>
+      <li>[40] E. D. Sacerdoti, <i>A structure for plans and behaviour</i>, Elsevier North Holland, 1977.</li>
+      <li>[41] P. Schroeder-Heister, <i>Structural frameworks, substructural logics and the role of elimination inferences</i>, Logical frameworks (G. Huet and G. Plotkin, editors), Cambridge University Press, 1991, pp. 385–403.</li>
+      <li>[42] R. A. G. Seely, <i>Linear logic, *-autonomous categories and cofree coalgebras</i>, Categories in computer science and logic (Providence, Rhode Island) (J. W. Gray and A. Scedrov, editors), Contemporary Mathematics, no. 92, American Mathematical Society, 1989, pp. 371–382.</li>
+      <li>[43] A. S. Troelstra, <i>Tutorial on linear logic</i>, Substructural logics (K. Došen and P. Schroeder-Heister, editors), Oxford University Press, 1993, pp. 327–355.</li>
+      <li>[44] A. Urquhart, <i>Semantics for relevant logics</i>, this Journal, vol. 49 (1972), pp. 1059–1073.</li>
+    </ul>
+  </body>
+</html>

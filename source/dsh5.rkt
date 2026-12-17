@@ -64,8 +64,21 @@
         (Li "一个线程的操作, 之后是不碰它的栈, 并且与它撤销独立的别的步, 再之后是它的撤销, 这样的轨迹可以改写成只有别的步. "
             "所以终点与从未执行这个操作的执行等价.")))
    (P "第3条就是笔记0中服务层的省略引理, 也是恢复精确性的形状, 在这里成为因果一致的一个实例: "
-      "影子存储算的, 正是去掉" $n "的步之后那条因果等价的轨迹的终点. "
-      "还没有做的是把演算的" $L-Step "与" $L-Undo "投影到这个迁移系统上, 由此给出恢复精确性的第二个证明.")
+      "影子存储算的, 正是去掉" $n "的步之后那条因果等价的轨迹的终点. 下面把演算投影到这个迁移系统上, 从因果一致的角度重新读恢复精确性.")
+   ((Theorem #:id "thm-lpu")
+    (Ol (Li "每个绑定带着一条轨迹: fiber在这个绑定上跑通一个操作是一个前进步, 撤销它是对应线程的倒退步, 别的规则不碰这条轨迹; 绑定被撤回时轨迹清空. "
+            "沿任意执行, 轨迹的终点等于绑定的状态 (相等, 不只是等价), 各线程的撤销栈逐项等于对应fiber的累加器在这个绑定上的待撤项.")
+        (Li "一条轨迹若从好的配置出发, 线程" $n "的栈起止都为空, 并且每个别的步遇到" $n "的待撤项时与它撤销独立, "
+            "就可以用交换与相消改写成删去" $n "的全部步骤的轨迹, 终点等价.")
+        (Li "所以对从初始状态出发的执行, " $n "不再安装时, 每个绑定的状态等价于删去它的步骤以后那条因果等价轨迹的终点. "
+            "前提与笔记0中从初始状态出发的恢复精确性相同, 没有加强.")))
+   (P "第2条的证法是反复取" $n "的第一个倒退步和它之前" $n "的最后一个前进步, 把倒退步挪过中间的别的步, 再与前进步相消. "
+      "所需的撤销独立在投影时由笔记0的(H)收集, 撤销栈上记着操作本身, 所以改写之后条件照样成立. "
+      "与笔记0的证明对照: 那里不变式中" (Q "把待撤销的逆挪过别的fiber的操作或撤销") "的两处, 就是Square Property的两种情形; "
+      (Q "把待撤销的逆作用上去") "就是Loop Lemma的相消; 不变式里尚未抵消的逆, 就是轨迹中还没改写的部分. "
+      "两个证明的影子也对得上: 笔记0的影子沿用实际执行算出的逆, 这里删去" $n "之后的轨迹在自己的状态上重新算逆, 两者等价. "
+      "不过这一点的证明用到了笔记0的恢复精确性, 所以对影子存储的陈述而言, 这不是独立的第二个证明; 独立的是第3条本身, 它讲的是轨迹的终点. "
+      "只证了从初始状态出发的版本: 中途状态里已有的待撤项不记录操作本身, 造不出带操作的初始栈.")
    (P "第3条只让一个线程的操作与它的撤销相消. 在演算一侧, 一组fiber的版本已经证明 ("
       (Code "RecoveryGroup.v") "): 可判定的一组fiber都不再安装时, 真实存储在" (Q "≃")
       "下等于跳过这组fiber的全部操作与撤销, 其余照做的影子存储. 组里的fiber可以按任意次序卸载, 与组外的步任意交错, "
@@ -74,7 +87,9 @@
       "按因果一致的读法, 这是让若干线程的操作各自与撤销相消. 它不能由单个fiber的定理对组的大小归纳得到: "
       "那里的影子执行只是存储上的函数, 不是演算的执行, 不能再对它用一次定理. "
       "所以不变式改为: 每个键上, 组内各fiber待撤销的逆按某种保持各自后进先出的交错作用于真实值, 得到影子值; "
-      "组内的fiber撤销时, 它最近的逆要越过别的fiber的逆移到最前, 用的正是第2条中的Square Property (同一键上不同fiber的逆可交换).")
+      "组内的fiber撤销时, 它最近的逆要越过别的fiber的逆移到最前, 用的正是第2条中的Square Property (同一键上不同fiber的逆可交换). "
+      "这条定理也有只在操作发生之后要求撤销独立的版本 (" (Code "RecoveryAfterGroup.v") "), 与" (Note0 "笔记0")
+      "中单个fiber的那条对应: 服务一侧换成合流一档的条件 (逆与状态无关, 只在操作之后的状态上撤销独立), 组件表一侧仍只要求被覆盖.")
 
    (H2. "一致性的几档" #:id "sec-consistency")
    (P (Note0 "笔记0") "的无毛刺定理对应FRP的glitch freedom: 已安装的fiber的上游从不混用同一个键的两个版本 (提供编号); "
@@ -122,12 +137,12 @@
    (P "最后是当前性. 称视图" $omega (B "新鲜") ", 若它的上游中每个键都在记下的编号下可见, 并且沿途每个提供者都是Active, 目标等于视图. "
       "笔记0只对稳定状态和激活的那一刻说到一层; 新鲜要求整个上游都是当前的.")
    ((Theorem #:id "thm-fresh")
-    (Ol (Li "设组件表有界, 有秩, 并且没有spawn. 从稳定状态施加一个输入之后, 在随后的生命周期执行中, "
+    (Ol (Li "设组件表有秩 (不要上界), 并且没有spawn. 从稳定状态施加一个输入之后, 在随后的生命周期执行中, "
             "fiber开始加载时依据的视图, 以及fiber激活时的视图, 都是新鲜的.")
-        (Li "设组件表有界, 有秩 (可以spawn), 调度是" (B "耐心") "的: 只在没有别的生命周期步可走时才走" $L-Begin
-            ". 从可达状态出发, 不论有多少输入在途, fiber开始加载时依据的视图是新鲜的; "
-            "执行中开始过的fiber激活时, 它的视图是新鲜的.")
-        (Li "设组件表有界, 有秩 (可以spawn). 从稳定状态施加一个输入 (或一次反应) 之后, 在随后" (B "安全")
+        (Li "设组件表有秩, 秩有上界 (可以spawn), 不要求程序有界. 从可达状态出发, 不论有多少输入在途, 之前怎样调度, "
+            "一个fiber只要在没有别的生命周期步可走的状态上走" $L-Begin ", 它开始加载时依据的视图就是新鲜的. "
+            "若调度是" (B "耐心") "的, 即只在没有别的生命周期步可走时才走" $L-Begin ", 执行中开始过的fiber激活时, 它的视图也是新鲜的.")
+        (Li "设组件表有秩 (不要上界, 可以spawn). 从稳定状态施加一个输入 (或一次反应) 之后, 在随后" (B "安全")
             "的生命周期执行中 (加载失败的fiber不持有spawn项; 没有加载失败的执行都安全), 不论怎样调度, "
             "fiber开始加载时依据的视图, 以及fiber激活时的视图, 都是新鲜的.")))
    (P "三条都是" (Note0 "笔记0") "中至多重新开始一次的定理的对应: 证明沿用那里的不变式, 在fiber开始时它们给出" (Q "每个Active的fiber目标等于视图")
@@ -143,12 +158,14 @@
    (Tab (HRow "本文" "Rocq" "文件")
         (Row (Ref "thm-twophase") (Code "rstep_sim, rrun_reachable, rt_wf, rt_live, rt_recovery, abort_is_divert") (Code "TwoPhase.v"))
         (Row (Ref "thm-reversible") (Code "rews_cofinal, store_loop, store_square, store_cofinal, omission_lpu") (Code "Reversible.v"))
-        (Row (Span (Ref "sec-reversible") "中一组fiber的恢复") (Code "recoveryN_exact, summary_recovery_group") (Code "RecoveryGroup.v"))
+        (Row (Ref "thm-lpu") (Code "Track, Track_step, erase_rews, erase_cofinal, recovery_lpu, shadows_agree") (Code "RecoveryLPU.v"))
+        (Row (Span (Ref "sec-reversible") "中一组fiber的恢复") (Code "recoveryN_exact, summary_recovery_group, summary_recovery_group_after")
+             (Span (Code "RecoveryGroup.v") ", " (Code "RecoveryAfterGroup.v")))
         (Row (Ref "thm-tvc") (Code "tvc_step, tvc_reachable, single_version, tvc_bound") (Code "GlitchTVC.v"))
         (Row (Ref "thm-serial") (Code "episode_serial, view_const") (Code "GlitchSerial.v"))
         (Row (Ref "thm-cut") (Code "restart_cut, fresh_cut, restart_uniform, restart_settled") (Code "GlitchCut.v"))
         (Row (Span (Ref "thm-fresh") "第1条") (Code "fresh_of, fresh_begin, fresh_done") (Code "GlitchFresh.v"))
-        (Row (Span (Ref "thm-fresh") "第2条") (Code "fresh_begin_patient, fresh_done_patient") (Code "GlitchPatient.v"))
+        (Row (Span (Ref "thm-fresh") "第2条") (Code "fresh_begin_stuck, fresh_begin_patient, fresh_done_patient") (Code "GlitchPatient.v"))
         (Row (Span (Ref "thm-fresh") "第3条")
              (Code "fresh_begin_safe, fresh_done_safe, fresh_begin_react_safe, fresh_done_react_safe, fresh_begin_nofail, fresh_done_nofail")
              (Code "GlitchSafe.v"))

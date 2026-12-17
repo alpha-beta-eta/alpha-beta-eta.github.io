@@ -24,7 +24,6 @@
     (TITLE "Proofs and Types第一章翻译" "notes/prot-ch1.pdf")
     (TITLE "EoPL3笔记" "eopl.html")
     (TITLE "一些没用的笔记" "useless.html")
-    (TITLE "AI翻译" "ai_translations.html")
     (TITLE "书籍推荐" "books.html")
     (TITLE "有趣的链接" "ilinks.html")
     (TITLE "胡言乱语" "huyan.html")
@@ -41,5 +40,6 @@
     (TITLE "构造性逻辑笔记" "constructive_logic_notes.html")
     (TITLE "格论笔记" "lattice_theory.html")
     (TITLE "Hoare逻辑笔记" "hoare.html")
+    (TITLE "AI翻译" "ai_translations.html")
     
     )))

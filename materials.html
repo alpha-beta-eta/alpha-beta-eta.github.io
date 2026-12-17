@@ -1,0 +1,791 @@
+<html>
+  <head>
+    <meta charset="utf-8"/>
+    <title>资料整理</title>
+    <link href="styles.css" rel="stylesheet"/>
+  </head>
+  <body>
+    <h1>资料整理</h1>
+    <p>这一页按主题搜集整理材料. 有链接的就加链接, 没有找到链接的只记名字. 说明文字只是为了便于检索, 未必准确, 以原文为准.</p>
+    <h2>成功/失败双延续</h2>
+    <p>回溯 (非确定性) 计算的一种经典实现是传递两个延续: 成功延续接收一个结果和一个失败延续, 失败延续不接收参数 (或者只接收单位值), 调用它就回到最近的选择点去尝试下一个选择. 这一表示最早用于在Lisp和函数式语言里实现Prolog, 后来又用于Prolog和Icon的指称语义, 以及Haskell中的回溯单子 (变换子). 它也可以看成列表单子的Church编码.</p>
+    <h3>在Lisp和函数式语言中实现Prolog</h3>
+    <ul>
+      <li><span>Mats Carlsson, <a href="https://www.softwarepreservation.org/projects/prolog/uppsala/doc/Carlsson-UPMAIL-TR-5.pdf">On implementing Prolog in functional programming</a></span> (UPMAIL TR 5, 1983; New Generation Computing 2, 1984): 以函数式编程的构造解释Prolog的过程语义, 成功延续技术常归功于这篇</li>
+      <li><span>Chris Mellish, Steve Hardy, <a href="https://ijcai.org/proceedings/1983/127">Integrating Prolog in the POPLOG environment</a></span> (IJCAI 1983; Implementations of Prolog, 1984): POPLOG Prolog的延续传递实现, 成功时调用延续, 失败时直接返回</li>
+      <li><span>Ken Kahn, Mats Carlsson, <q>How to implement Prolog on a LISP machine</q></span> (Implementations of Prolog, 1984)</li>
+      <li><span>Christopher T. Haynes, <a href="https://scholarworks.iu.edu/dspace/items/03faa26f-ef61-4710-97c5-b7073e05d9cc/full">Logic continuations</a></span> (ICLP 1986; Journal of Logic Programming 4(2), 1987): 把逻辑编程嵌入Scheme, 成功和失败延续都用Scheme的一等延续表示</li>
+      <li><span>Matthias Felleisen, <q>Transliterating Prolog into Scheme</q></span> (Indiana University TR 182, 1985)</li>
+      <li><span>Dorai Sitaram, <a href="https://ds26gte.github.io/schelog/">Programming in Schelog</a></span>: 沿用Felleisen和Haynes的做法, 用call/cc处理回溯</li>
+      <li><span>Conal Elliott, Frank Pfenning, <a href="https://cflmark.nms.kcl.ac.uk/hg/regexp/raw-file/tip/Literature/pfenning.pdf">A semi-functional implementation of a higher-order logic programming language</a></span> (1990草稿, 收于Topics in Advanced Language Implementation, 1991): 用SML写的<math><mi>&lambda;</mi></math>Prolog解释器, 从命题Horn逻辑的成功延续解释器讲起</li>
+      <li><span>Paul Tarau, Michel Boyer, <q>Elementary logic programs</q></span> (PLILP 1990): 把子句二元化, 即在谓词上加延续参数, 是BinProlog的基础</li>
+      <li><span>Paul Tarau, <a href="https://arxiv.org/abs/1102.1178">The BinProlog experience: architecture and implementation choices for continuation passing Prolog and first-class logic engines</a></span> (TPLP 2012)</li>
+      <li><span>Harold Abelson, Gerald Jay Sussman, <a href="https://mitp-content-server.mit.edu/books/content/sectbyfn/books_pres_0/6515/sicp.zip/full-text/book/book-Z-H-28.html">Structure and Interpretation of Computer Programs, 4.3节</a></span>: amb求值器, 每个执行过程接收环境, 成功延续和失败延续; 赋值通过让失败延续撤销副作用来处理. 代码见<a href="https://mitp-content-server.mit.edu/books/content/sectbyfn/books_pres_0/6515/sicp.zip/code/ch4-ambeval.scm.html">ch4-ambeval.scm</a></li>
+    </ul>
+    <h3>Prolog的延续语义</h3>
+    <ul>
+      <li><span>Neil D. Jones, Alan Mycroft, <a href="https://dblp.org/rec/conf/slp/JonesM84">Stepwise development of operational and denotational semantics for Prolog</a></span> (SLP 1984): 直接风格的指称语义, 作为对照</li>
+      <li><span>Saumya K. Debray, Prateek Mishra, <a href="https://smsf.cs.arizona.edu/~debray/Publications/prolsem.pdf">Denotational and operational semantics for Prolog</a></span> (Journal of Logic Programming 5(1), 1988): 以替换的序列为语义域, 含cut</li>
+      <li><span>Tim Nicholson, Norman Foo, <a href="https://doi.org/10.1145/69558.69564">A denotational semantics for Prolog</a></span> (TOPLAS 11(4), 1989): 延续风格的语义</li>
+      <li><span>Finlay, Allison, <a href="https://allisons.org/ll/Publications/1993TOPLAS/">A correction to the denotational semantics for Prolog of Nicholson and Foo</a></span> (TOPLAS 1993): 用SML实现时由类型检查发现的错误</li>
+      <li><span>Arie de Bruin, Erik de Vink, <a href="https://repub.eur.nl/pub/1507/eur-few-cs-89-03.pdf">Continuation semantics for Prolog with cut</a></span> (TAPSOFT 1989): 不必用cut标记编码状态; 与转移系统的操作语义等价</li>
+      <li><span>Arie de Bruin, Erik de Vink, <a href="https://repub.eur.nl/pub/1505/eur-few-cs-89-06.pdf">Retractions in comparing Prolog semantics</a></span> (1989): 有cut时需要三个延续</li>
+      <li><span>Dariusz Biernacki, Olivier Danvy, <a href="https://www.brics.dk/RS/04/5/">From interpreter to logic engine by defunctionalization</a></span> (LOPSTR 2003; BRICS RS-04-5): 带cut的命题Prolog的延续解释器, 去函数化成功和失败延续得到抽象机; 并与de Bruin和de Vink的工作比较, 还给出了用定界控制算子写的直接风格解释器</li>
+      <li><span>Frank Pfenning (Iliano Cervesato讲), <a href="https://www.cs.cmu.edu/~fp/courses/97-comp-ded/lectures/lecture23.html">Failure continuations</a></span> (CMU 15-851 Computation and Deduction, 1997第23讲提纲)</li>
+      <li><span>Frank Pfenning, <a href="https://www.cs.cmu.edu/afs/cs.cmu.edu/Web/People/fp/courses/lp/lectures/05-backtrack.html">15-819K Logic Programming, Lecture 5: Backtracking</a></span> (2006)</li>
+    </ul>
+    <h3>Icon与目标导向求值</h3>
+    <ul>
+      <li><span>David A. Gudeman, <q>Denotational semantics of a goal-directed language</q></span> (TOPLAS 14(1), 1992): Icon的延续语义</li>
+      <li><span>Todd A. Proebsting, <a href="https://www.microsoft.com/en-us/research/?p=150896">Simple translation of goal-directed evaluation</a></span> (PLDI 1997): 推广Byrd盒模型, 给出Icon的翻译</li>
+      <li><span>Olivier Danvy, Bernd Grobauer, Morten Rhiger, <a href="https://brics.dk/RS/01/29">A unifying approach to goal-directed evaluation</a></span> (SAIG 2001; New Generation Computing 20(1), 2002): 先用列表单子给出语义, 其Church编码就是延续单子, 与Gudeman的语义一致; 再用类型导向的部分求值编译, 结果与Proebsting的编译器一致</li>
+    </ul>
+    <h3>回溯单子与单子变换子</h3>
+    <ul>
+      <li><span>Philip Wadler, <a href="https://doi.org/10.1007/3-540-15975-4_33">How to replace failure by a list of successes</a></span> (FPCA 1985): 列表风格, 是双延续表示的出发点</li>
+      <li><span>Ralf Hinze, <q>Prological features in a functional setting: axioms and implementations</q></span> (FLOPS 1998)</li>
+      <li><span>Ralf Hinze, <a href="https://www.cs.ox.ac.uk/publications/publication4828-abstract.html">Deriving backtracking monad transformers</a></span> (ICFP 2000): 从自由项代数出发, 用Hughes的上下文传递技术推导出双延续的回溯单子变换子</li>
+      <li><span>Ralf Hinze, <a href="https://www.cs.ox.ac.uk/publications/publication1149-abstract.html">Prolog's control constructs in a functional setting: axioms and implementation</a></span> (IJFCS 12(2), 2001): 在Haskell中嵌入cut, 异常处理等Prolog控制结构, 并给出公理</li>
+      <li><span>Mitchell Wand, Dale Vaillancourt, <q>Relating models of backtracking</q></span> (ICFP 2004): 用逻辑关系联系流模型和双延续模型, 允许高阶值与无穷计算</li>
+      <li><span>Oleg Kiselyov, Chung-chieh Shan, Daniel P. Friedman, Amr Sabry, <a href="https://doi.org/10.1145/1086365.1086390">Backtracking, interleaving, and terminating monad transformers</a></span> (ICFP 2005): LogicT, 用msplit实现公平析取, 公平合取, 条件与剪枝; 给出双延续和定界控制两种实现. 代码见<a href="https://hackage.haskell.org/package/logict">Hackage logict</a>, <a href="https://github.com/Kakadu/LogicT-demos">LogicT-demos</a></li>
+      <li><a href="https://wiki.haskell.org/Nondeterminism,_monadically">Nondeterminism, monadically</a>: HaskellWiki上用现代语法重写的Hinze的延续单子</li>
+      <li><span>Maciej Piróg, <a href="https://arxiv.org/abs/1604.01184">Eilenberg–Moore monoids and backtracking monad transformers</a></span> (MSFP 2016): 列表单子变换子的代数, 经余密度单子得到Hinze式的延续实现</li>
+      <li><span>Maciej Piróg, Sam Staton, <a href="https://www.cs.ox.ac.uk/people/samuel.staton/papers/jfp17.pdf">Backtracking with cut via a distributive law and left-zero monoids</a></span> (JFP 27, 2017)</li>
+      <li><span>J. Michael Spivey, <a href="https://www.cambridge.org/core/journals/journal-of-functional-programming/article/algebras-for-combinatorial-search/AB57FF99CEA76C1C31A336B560D6FD3C">Algebras for combinatorial search</a></span> (JFP 19, 2009): 深度优先, 广度优先等搜索策略作为同一代数规范的不同实现</li>
+    </ul>
+    <h3>双管CPS (异常)</h3>
+    <p>同样传递两个延续, 但第二个延续用于异常而非回溯.</p>
+    <ul>
+      <li><span>Jung-taek Kim, Kwangkeun Yi, Olivier Danvy, <a href="https://www.brics.dk/RS/98/15/">Assessing the overhead of ML exceptions by selective CPS transformation</a></span> (ML Workshop 1998)</li>
+      <li><span>Hayo Thielecke, <a href="https://doi.org/10.1023/A:1020887011500">Comparing control constructs by double-barrelled CPS</a></span> (HOSC 15(2-3), 2002): 改变<math><mi>&lambda;</mi></math>翻译中的一个变量就得到不同的控制算子</li>
+      <li><span>Andrew Kennedy, <a href="https://www.microsoft.com/en-us/research/publication/compiling-with-continuations-continued/">Compiling with continuations, continued</a></span> (ICFP 2007)</li>
+    </ul>
+    <h2>非确定计算</h2>
+    <p>这一节收集非确定计算本身的文献: 起源, 指称语义, 函数式语言中的非确定选择, 以及用单子和代数效应描述非确定性. 回溯的双延续实现见上一节.</p>
+    <h3>起源</h3>
+    <ul>
+      <li><span>Michael O. Rabin, Dana Scott, <a href="https://doi.org/10.1147/rd.32.0114">Finite automata and their decision problems</a></span> (IBM J. Res. Dev. 3(2), 1959): 非确定有限自动机</li>
+      <li><span>John McCarthy, <a href="https://cs.cornell.edu/courses/cs6110/2015sp/docs/McCarthy-Basis-for-Math-Theory-of-Computation.pdf">A basis for a mathematical theory of computation</a></span> (1961/1963): 提出amb. MIT版本见<a href="https://dspace.mit.edu/handle/1721.1/6099">AIM-031</a></li>
+      <li><span>Robert W. Floyd, <a href="https://kilthub.cmu.edu/articles/journal_contribution/Non-deterministic_algorithms/6607739">Nondeterministic algorithms</a></span> (JACM 14(4), 1967): 用多值的选择函数写组合搜索程序, 终止点标记为成功或失败, 例子是八皇后和网络中的所有简单回路</li>
+      <li><span>Carl Hewitt, <q>Planner</q></span> (1969): 带自动回溯的语言, 后有Sussman, Winograd, Charniak的Micro-Planner (1971)</li>
+      <li><span>Edsger W. Dijkstra, <a href="https://www.cs.utexas.edu/~EWD/transcriptions/EWD04xx/EWD472.html">Guarded commands, nondeterminacy and formal derivation of programs</a></span> (EWD472; CACM 18(8), 1975): 卫式命令与最弱前条件, 非确定选择. 草稿见<a href="https://www.cs.utexas.edu/~EWD/transcriptions/EWD04xx/EWD418.html">EWD418</a></li>
+      <li><span>Ramin Zabih, David McAllester, David Chapman, <a href="https://cdn.aaai.org/AAAI/1987/AAAI87-011.pdf">Non-deterministic Lisp with dependency-directed backtracking</a></span> (AAAI 1987): 带amb的Scheme方言SCHEMER, 用依赖导向回溯解释它. 扩展版见<a href="https://dspace.mit.edu/handle/1721.1/46712">AITR-956</a></li>
+    </ul>
+    <h3>幂域与指称语义</h3>
+    <ul>
+      <li><span>Gordon Plotkin, <a href="https://homepages.inf.ed.ac.uk/gdp/publications/Powerdomain_Construction.pdf">A powerdomain construction</a></span> (SIAM J. Comput. 5(3), 1976): 幂集构造在论域上的类比, 动机是非确定和并行语言</li>
+      <li><span>Michael B. Smyth, <a href="https://doi.org/10.1016/0022-0000(78)90048-X">Power domains</a></span> (JCSS 16, 1978): 上幂域</li>
+      <li><span>Matthew Hennessy, Gordon Plotkin, <a href="https://researchr.org/publication/HennessyP79">Full abstraction for a simple parallel programming language</a></span> (MFCS 1979): 基于恢复 (resumption) 的模型</li>
+      <li><span>C.-H. Luke Ong, <a href="https://lics.siglog.org/archive/1993/Ong-Nondeterminisminafu.html">Non-determinism in a functional setting</a></span> (LICS 1993): 加了选择算子的无类型<math><mi>&lambda;</mi></math>演算, may/must收敛, 用Plotkin幂域求解论域方程</li>
+      <li><span>Michal Walicki, Sigurd Meldal, <q>Algebraic approaches to nondeterminism: an overview</q></span> (ACM Computing Surveys 29(1), 1997): 综述, 涵盖幂域, 谓词变换器, 进程代数, 事件结构等</li>
+      <li><span>Heinrich Hussmann, <a href="https://doi.org/10.1007/978-1-4684-6834-2">Nondeterminism in Algebraic Specifications and Algebraic Programs</a></span> (Birkhäuser, 1993): 以有向重写规则代替等式公理的代数规范</li>
+      <li><span>Ralph-Johan Back, Joakim von Wright, <q>Refinement Calculus: A Systematic Introduction</q></span> (Springer, 1998): 天使选择和恶魔选择分别是谓词变换器格的上确界和下确界</li>
+    </ul>
+    <h3>函数式语言中的非确定选择</h3>
+    <ul>
+      <li><span>William D. Clinger, <a href="https://dblp.uni-trier.de/rec/conf/lfp/Clinger82.html">Nondeterministic call by need is neither lazy nor by name</a></span> (LFP 1982)</li>
+      <li><span>John Hughes, John O'Donnell, <q>Expressing and reasoning about non-deterministic functional programs</q></span> (Glasgow Workshop on Functional Programming 1989): 以集合为语义的committed choice, 仍可做等式推理; Wadler的单子论文把它纳入单子框架</li>
+      <li><span>Harald Søndergaard, Peter Sestoft, <a href="https://www.cs.tufts.edu/~nr/cs257/archive/peter-sestoft/ref-trans.pdf">Referential transparency, definiteness and unfoldability</a></span> (Acta Informatica 27, 1990): 有非确定性时, 确定性 (definiteness) 和可展开性不可兼得</li>
+      <li><span>Harald Søndergaard, Peter Sestoft, <a href="https://doi.org/10.1093/comjnl/35.5.514">Non-determinism in functional languages</a></span> (Computer Journal 35(5), 1992): 引入有界非确定性后可以区分出许多种参数传递机制</li>
+      <li><span>J. C. González-Moreno, M. T. Hortalá-González, F. J. López-Fraguas, M. Rodríguez-Artalejo, <q>An approach to declarative programming based on a rewriting logic</q></span> (Journal of Logic Programming 40(1), 1999): CRWL, 调用时选择 (call-time choice) 语义</li>
+      <li><span>Sergio Antoy, Michael Hanus, <a href="https://www.informatik.uni-kiel.de/~mh/publications/papers/CACM10.pdf">Functional logic programming</a></span> (CACM 53(4), 2010): 函数式逻辑编程与Curry语言综述</li>
+      <li><span>Sebastian Fischer, Oleg Kiselyov, Chung-chieh Shan, <a href="https://homes.sice.indiana.edu/ccshan/rational/lazy-nondet.pdf">Purely functional lazy non-deterministic programming</a></span> (ICFP 2009; JFP 21(4-5), 2011): 在Haskell中实现惰性的调用时选择, 显式共享</li>
+      <li><span>Jan Christiansen, Nikita Danilenko, Sandra Dylus, <a href="https://doi.org/10.1145/2951913.2951949">All sorts of permutations</a></span> (ICFP 2016, functional pearl): 给排序函数传入非确定的比较谓词得到全排列</li>
+      <li><span>Oleg Kiselyov, <a href="nondet_paper.html">没有单子的效应: 非确定性</a></span>: 本站译文</li>
+    </ul>
+    <h3>单子与代数效应</h3>
+    <ul>
+      <li><span>Gordon Plotkin, John Power, <a href="https://homepages.inf.ed.ac.uk/gdp/publications/Comp_Eff_Monads.pdf">Notions of computation determine monads</a></span> (FoSSaCS 2002): 由运算和等式生成单子, 非确定性对应半格</li>
+      <li><span>Martin Hyland, Gordon Plotkin, John Power, <a href="https://www.dpmms.cam.ac.uk/~jmeh1/Research/Publications/2006/hpp06.pdf">Combining effects: sum and tensor</a></span> (TCS 2006): 效应的和与张量, 例子包括状态与非确定性的组合</li>
+      <li><span>Daniele Varacca, Glynn Winskel, <a href="https://www.cl.cam.ac.uk/~gw104/distprobnd_journal.pdf">Distributing probability over non-determinism</a></span> (MSCS 16(1), 2006): 概率单子与非确定单子不能直接组合, 引入索引赋值</li>
+      <li><span>Jeremy Gibbons, Ralf Hinze, <a href="https://www.cs.ox.ac.uk/people/Ralf.Hinze/publications/ICFP11b.pdf">Just do it: simple monadic equational reasoning</a></span> (ICFP 2011): 公理化的单子等式推理, 含非确定性与概率的结合</li>
+      <li><span>Koen Pauwels, Tom Schrijvers, Shin-Cheng Mu, <a href="https://doi.org/10.1007/978-3-030-33636-3_2">Handling local state with global state</a></span> (MPC 2019): 非确定性与状态, 回溯时撤销修改以用全局状态模拟局部状态. 后续见<a href="https://arxiv.org/abs/2312.02054">From high to low: simulating nondeterminism and state with state</a> (Tang, Schrijvers, JFP)</li>
+    </ul>
+    <h2>定界延续</h2>
+    <p>定界延续 (delimited continuation, 又称部分延续, 可组合延续) 只捕获到某个界限 (prompt, reset) 为止的那一段延续, 被捕获的延续像函数一样可以组合. 本站相关的译文有<a href="delimited_control.html">延续和定界控制</a>, <a href="shift_reset_tutorial.html">shift与reset编程入门</a>, <a href="abstract_continuation.html">抽象延续</a>, <a href="generic_zipper.html">泛型Zipper</a>, <a href="continuation.html">延续和自然语言</a>. Kiselyov的<a href="https://okmij.org/ftp/continuations/">Continuations and Delimited Control</a>是一个很好的总入口.</p>
+    <h3>起源: prompt, shift/reset及其同类</h3>
+    <ul>
+      <li><span>Matthias Felleisen, Daniel P. Friedman, Bruce Duba, John Merrill, <q>Beyond continuations</q></span> (Indiana University TR 216, 1987): 最早出现F算子和prompt</li>
+      <li><span>Matthias Felleisen, <a href="https://doi.org/10.1145/73560.73576">The theory and practice of first-class prompts</a></span> (POPL 1988): 通常认为是定界控制的开端</li>
+      <li><span>Matthias Felleisen, Mitchell Wand, Daniel P. Friedman, Bruce Duba, <q>Abstract continuations: a mathematical semantics for handling full functional jumps</q></span> (LFP 1988): 本站有<a href="abstract_continuation.html">译文</a></li>
+      <li><span>Gregory F. Johnson, Dominic Duggan, <q>Stores and partial continuations as first-class objects in a language and its environment</q></span> (POPL 1988)</li>
+      <li><span>Olivier Danvy, Andrzej Filinski, <a href="https://plv.mpi-sws.org/plerg/papers/danvy-filinski-89-2up.pdf">A functional abstraction of typed contexts</a></span> (DIKU TR 89/12, 1989): 带答案类型修改的shift/reset类型系统</li>
+      <li><span>Olivier Danvy, Andrzej Filinski, <a href="https://dblp.org/rec/conf/lfp/DanvyF90.html">Abstracting control</a></span> (LFP 1990): shift和reset, 由CPS翻译定义, 以及CPS层级</li>
+      <li><span>Olivier Danvy, Andrzej Filinski, <a href="https://doi.org/10.1017/S0960129500001535">Representing control: a study of the CPS transformation</a></span> (MSCS 2(4), 1992): 一遍的CPS变换, 控制算子在其中的位置</li>
+      <li><span>Dorai Sitaram, Matthias Felleisen, <a href="https://doi.org/10.1007/BF01806126">Control delimiters and their hierarchies</a></span> (LASC 3, 1990): 控制界符及其层级</li>
+      <li><span>Christian Queinnec, Bernard Serpette, <q>A dynamic extent control operator for partial continuations</q></span> (POPL 1991)</li>
+      <li><span>Dorai Sitaram, <q>Handling control</q></span> (PLDI 1993): fcontrol/run</li>
+      <li><span>Robert Hieb, R. Kent Dybvig, Claude W. Anderson, <a href="https://legacy.cs.indiana.edu/~dyb/pubs/LaSC-7-1-pp83-110.pdf">Subcontinuations</a></span> (LASC 7, 1994; 初版PPoPP 1990): 面向并行的子延续</li>
+      <li><span>Luc Moreau, Christian Queinnec, <a href="https://eprints.soton.ac.uk/252764/1/Partial_Continuations_as_the_Difference_of_Continuations.pdf">Partial continuations as the difference of continuations: a duumvirate of control operators</a></span> (PLILP 1994)</li>
+      <li><span>Carl A. Gunter, Didier Rémy, Jon G. Riecke, <a href="https://seclab.illinois.edu/a-generalization-of-exceptions-and-control-in-ml-like-languages">A generalization of exceptions and control in ML-like languages</a></span> (FPCA 1995): 在ML式类型系统中加入函数式延续和带类型的prompt (cupto)</li>
+    </ul>
+    <h3>单子与表达能力</h3>
+    <ul>
+      <li><span>Philip Wadler, <a href="https://doi.org/10.1007/BF01019944">Monads and composable continuations</a></span> (LASC 7(1), 1994): 用单子建模可组合延续, 需要的结构几乎是但不完全是单子</li>
+      <li><span>Andrzej Filinski, <a href="https://www.dcs.ed.ac.uk/home/aof/papers/">Representing monads</a></span> (POPL 1994): 任何可定义的单子都能用shift/reset和一个状态单元在直接风格中表示 (单子反射)</li>
+      <li><span>Andrzej Filinski, <q>Representing layered monads</q></span> (POPL 1999)</li>
+      <li><span>Chung-chieh Shan, <a href="https://legacy.cs.indiana.edu/ftp/techreports/TR600.pdf">Shift to control</a></span> (Scheme Workshop 2004, 收于Indiana TR 600): 用shift/reset表达control/prompt等动态算子</li>
+      <li><span>Oleg Kiselyov, <a href="https://scholarworks.iu.edu/dspace/items/e038a7b3-1110-4471-8520-1a8584ac5a84">How to remove a dynamic prompt: static and dynamic delimited continuation operators are equally expressible</a></span> (Indiana TR 611, 2005)</li>
+      <li><span>Dariusz Biernacki, Olivier Danvy, Chung-chieh Shan, <a href="https://ii.uni.wroc.pl/~dabi/publications/SCP06/biernacki-al-scp06.pdf">On the static and dynamic extents of delimited continuations</a></span> (SCP 2006; BRICS RS-05-13题为On the dynamic extent of delimited continuations): shift与control的区别, 以广度优先遍历为例</li>
+      <li><span>Dariusz Biernacki, Olivier Danvy, <a href="https://doi.org/10.1017/S0956796805005782">A simple proof of a folklore theorem about delimited control</a></span> (JFP theoretical pearl, 2006): 用动态定界延续模拟静态的</li>
+      <li><span>R. Kent Dybvig, Simon Peyton Jones, Amr Sabry, <a href="https://legacy.cs.indiana.edu/~dyb/pubs/monadicDC.pdf">A monadic framework for delimited continuations</a></span> (JFP 17(6), 2007; Indiana TR 615, 2005): Haskell中带类型的多prompt定界延续库, runCC</li>
+      <li><span>Yannick Forster, Ohad Kammar, Sam Lindley, Matija Pretnar, <a href="https://arxiv.org/abs/1610.09161">On the expressive power of user-defined effects: effect handlers, monadic reflection, delimited control</a></span> (ICFP 2017; JFP 29, 2019): 三者可以互相宏表达, 但处理器到单子反射没有保持可类型性的宏翻译</li>
+      <li><span>Maciej Piróg, Piotr Polesiuk, Filip Sieczkowski, <q>Typed equivalence of effect handlers and delimited control</q></span> (FSCD 2019)</li>
+    </ul>
+    <h3>类型, 公理与操作语义</h3>
+    <ul>
+      <li><span>Yukiyoshi Kameyama, Masahito Hasegawa, <a href="https://www.kurims.kyoto-u.ac.jp/~hassei/papers/icfp03.pdf">A sound and complete axiomatization of delimited continuations</a></span> (ICFP 2003): shift/reset的直接风格等式理论, 相对于CPS翻译可靠且完备</li>
+      <li><span>Zena M. Ariola, Hugo Herbelin, Amr Sabry, <a href="https://hal.archives-ouvertes.fr/inria-00177326">A type-theoretic foundation of delimited continuations</a></span> (HOSC 22(3), 2009; ICFP 2004版题为A type-theoretic foundation of continuations and prompts): 界符对应一个动态作用域的变量, 类型对应带减法的经典逻辑</li>
+      <li><span>Małgorzata Biernacka, Dariusz Biernacki, Olivier Danvy, <a href="https://arxiv.org/abs/cs/0508048">An operational foundation for delimited continuations in the CPS hierarchy</a></span> (LMCS 1(2), 2005): 从CPS求值器推导出CPS层级的抽象机和归约语义</li>
+      <li><span>Kenichi Asai, Yukiyoshi Kameyama, <a href="https://www.cs.tsukuba.ac.jp/~kam/paper/aplas07.pdf">Polymorphic delimited continuations</a></span> (APLAS 2007): 带答案类型修改的多态类型系统</li>
+      <li><span>Oleg Kiselyov, Chung-chieh Shan, <q>A substructural type system for delimited continuations</q></span> (TLCA 2007): 本站<a href="delimited_control.html#delimcc-type">译文</a>中有介绍</li>
+      <li><span>Hugo Herbelin, Silvia Ghilezan, <q>An approach to call-by-name delimited continuations</q></span> (POPL 2008)</li>
+      <li><span>Marek Materzok, Dariusz Biernacki, <a href="https://doi.org/10.1145/2034773.2034786">Subtyping delimited continuations</a></span> (ICFP 2011): shift0/reset0的类型系统与效应子类型</li>
+    </ul>
+    <h3>实现</h3>
+    <ul>
+      <li><span>Martin Gasbichler, Michael Sperber, <a href="https://www.cs.tufts.edu/~nr/cs257/archive/mike-sperber/shift-reset-direct.pdf">Final shift for call/cc: direct implementation of shift and reset</a></span> (ICFP 2002): 在Scheme 48中直接实现, 不经call/cc模拟</li>
+      <li><span>Matthew Flatt, Gang Yu, Robert Bruce Findler, Matthias Felleisen, <a href="https://users.cs.utah.edu/plt/publications/icfp07-fyff.pdf">Adding delimited and composable control to a production programming environment</a></span> (ICFP 2007): Racket (当时的PLT Scheme) 中定界控制与dynamic-wind, 异常, 参数等的交互</li>
+      <li><span>Tiark Rompf, Ingo Maier, Martin Odersky, <a href="https://infoscience.epfl.ch/record/149136">Implementing first-class polymorphic delimited continuations by a type-directed selective CPS-transform</a></span> (ICFP 2009): Scala的定界延续, 只对用到控制效应的部分做CPS变换</li>
+      <li><span>Oleg Kiselyov, <q>Delimited control in OCaml, abstractly and concretely</q></span> (FLOPS 2010系统描述; TCS 435, 2012): delimcc库, 见<a href="https://okmij.org/ftp/continuations/implementations.html">实现汇总</a></li>
+      <li><span>Alexis King, <a href="https://github.com/lexi-lambda/ghc-proposals/blob/delimited-continuation-primops/proposals/0000-delimited-continuation-primops.md">Delimited continuation primops</a></span> (GHC proposal #313): prompt#与control0#, GHC 9.6起可用</li>
+      <li><span>K. C. Sivaramakrishnan et al., <q>Retrofitting effect handlers onto OCaml</q></span> (PLDI 2021): OCaml 5的效应处理器, 底层是一次性的定界延续</li>
+    </ul>
+    <h3>应用</h3>
+    <ul>
+      <li><span>Olivier Danvy, <a href="https://www.brics.dk/RS/98/12/">Functional unparsing</a></span> (JFP 8(6), 1998): 用延续写出类型安全的printf</li>
+      <li><span>Julia L. Lawall, Olivier Danvy, <q>Continuation-based partial evaluation</q></span> (LFP 1994)</li>
+      <li><span>Oleg Kiselyov, Chung-chieh Shan, Amr Sabry, <a href="https://legacy.cs.indiana.edu/~sabry/papers/delim-dyn-bind.pdf">Delimited dynamic binding</a></span> (ICFP 2006): 动态绑定与定界控制的交互</li>
+      <li><span>Oleg Kiselyov, Chung-chieh Shan, <q>Delimited continuations in operating systems</q></span> (CONTEXT 2007)</li>
+      <li><span>Chris Barker, <a href="https://cb125.github.io/Papers/barker-continuations.pdf">Continuations and the nature of quantification</a></span> (Natural Language Semantics 10, 2002): 用延续分析自然语言中的量化</li>
+      <li><span>Chung-chieh Shan, <a href="https://arxiv.org/abs/cs/0404006">Delimited continuations in natural language</a></span> (CW 2004)</li>
+      <li><span>Chung-chieh Shan, <a href="https://homes.luddy.indiana.edu/ccshan/dissertation/book.pdf">Linguistic side effects</a></span> (Harvard博士论文, 2005): 把自然语言中看似不可组合的现象当作计算副作用, 量化是一种定界控制</li>
+      <li><span>Kenichi Asai, Oleg Kiselyov, <a href="http://logic.cs.tsukuba.ac.jp/cw2011/tutorial.html">Introduction to programming with shift and reset</a></span> (CW 2011教程): 本站有<a href="shift_reset_tutorial.html">译文</a></li>
+    </ul>
+    <h2>代数效应与效应处理器</h2>
+    <p>代数效应把计算效应看成由一组运算和等式给出的代数理论, 单子是由它生成的; 效应处理器则是对这些运算的自定义解释, 可以看成异常处理器的推广, 也和定界延续 (见上一节) 能够互相表达. 本站相关的有<a href="having_an_effect.html">Having an Effect</a>, <a href="extensible_spec.html">可扩展指称性语言描述</a>, <a href="extensible_modern.html">可扩展指称语义, 现代重述</a>. Jeremy Yallop等人维护的<a href="https://github.com/yallop/effects-bibliography">effects-bibliography</a>是这个领域最全的文献目录.</p>
+    <h3>入门</h3>
+    <ul>
+      <li><span>Matija Pretnar, <q>An introduction to algebraic effects and handlers</q></span> (MFPS 2015特邀教程)</li>
+      <li><span>Andrej Bauer, <a href="https://arxiv.org/abs/1807.05923">What is algebraic about algebraic effects and handlers?</a></span> (OPLSS 2018讲义): 从泛代数讲起, 再过渡到计算效应. 另见<a href="https://www.cs.uoregon.edu/research/summerschool/summer18/lectures/bauer_notes.pdf">OPLSS讲义</a></li>
+      <li><span>Andrej Bauer, Matija Pretnar, <a href="https://arxiv.org/abs/1203.1539">Programming with algebraic effects and handlers</a></span> (JLAMP 84(1), 2015): Eff语言, 大量例子</li>
+      <li><span>Ohad Kammar, Sam Lindley, Nicolas Oury, <a href="https://www.cs.ox.ac.uk/people/ohad.kammar/publications/kammar-lindley-oury-handlers-in-action.pdf">Handlers in action</a></span> (ICFP 2013): 用一系列小例子介绍处理器, 并给出Haskell等语言中的实现</li>
+    </ul>
+    <h3>基础</h3>
+    <ul>
+      <li><span>Robert Cartwright, Matthias Felleisen, <q>Extensible denotational language specifications</q></span> (TACS 1994): 先驱工作, 本站有<a href="extensible_spec.html">译文</a></li>
+      <li><span>Gordon Plotkin, John Power, <a href="https://doi.org/10.1007/3-540-45315-6_1">Adequacy for algebraic effects</a></span> (FoSSaCS 2001): 带代数运算的按值调用PCF的操作语义与充分性</li>
+      <li><span>Gordon Plotkin, John Power, <a href="https://homepages.inf.ed.ac.uk/gdp/publications/Comp_Eff_Monads.pdf">Notions of computation determine monads</a></span> (FoSSaCS 2002): 由运算和等式生成单子, 延续单子是显著的例外</li>
+      <li><span>Gordon Plotkin, John Power, <a href="https://homepages.inf.ed.ac.uk/gdp/publications/alg_ops_gen_effects.pdf">Algebraic operations and generic effects</a></span> (Applied Categorical Structures 11(1), 2003): 泛型效应与代数运算等价</li>
+      <li><span>Martin Hyland, Gordon Plotkin, John Power, <a href="https://www.dpmms.cam.ac.uk/~jmeh1/Research/Publications/2006/hpp06.pdf">Combining effects: sum and tensor</a></span> (TCS 2006)</li>
+      <li><span>Gordon Plotkin, Matija Pretnar, <q>A logic for algebraic effects</q></span> (LICS 2008)</li>
+      <li><span>Gordon Plotkin, Matija Pretnar, <q>Handlers of algebraic effects</q></span> (ESOP 2009): 效应处理器的提出</li>
+      <li><span>Gordon Plotkin, Matija Pretnar, <a href="https://arxiv.org/abs/1312.1399">Handling algebraic effects</a></span> (LMCS 9(4), 2013): 上一篇的期刊版, 处理器是自由模型出发的同态</li>
+      <li><span>Ohad Kammar, Gordon Plotkin, <q>Algebraic foundations for effect-dependent optimisations</q></span> (POPL 2012)</li>
+    </ul>
+    <h3>类型与推理</h3>
+    <ul>
+      <li><span>Andrej Bauer, Matija Pretnar, <a href="https://arxiv.org/abs/1306.6316">An effect system for algebraic effects and handlers</a></span> (CALCO 2013; LMCS 2014)</li>
+      <li><span>Ohad Kammar, Matija Pretnar, <a href="https://arxiv.org/abs/1605.06938">No value restriction is needed for algebraic effects and handlers</a></span> (JFP 27, 2017)</li>
+      <li><span>Daniel Hillerström, Sam Lindley, <a href="https://homepages.inf.ed.ac.uk/slindley/papers/links-effect.pdf">Liberating effects with rows and handlers</a></span> (TyDe 2016): Links中基于Rémy式行多态的处理器</li>
+      <li><span>Dariusz Biernacki, Maciej Piróg, Piotr Polesiuk, Filip Sieczkowski, <a href="https://ii.uni.wroc.pl/~ppolesiuk/papers/popl18.pdf">Handle with care: relational interpretation of algebraic effects and handlers</a></span> (POPL 2018): 步进索引的逻辑关系, 在Coq中形式化</li>
+      <li><span>Dariusz Biernacki, Maciej Piróg, Piotr Polesiuk, Filip Sieczkowski, <a href="https://ii.uni.wroc.pl/~ppolesiuk/papers/popl19.pdf">Abstracting algebraic effects</a></span> (POPL 2019): 存在效应与局部效应, Helium语言</li>
+      <li><span>Yizhou Zhang, Andrew C. Myers, <a href="https://www.cs.cornell.edu/andru/papers/tunnel-eff">Abstraction-safe effect handlers via tunneling</a></span> (POPL 2019): 效应只能被静态知道它的处理器处理, 否则穿过 (tunnel)</li>
+      <li><span>Danel Ahman, Andrej Bauer, <a href="https://arxiv.org/abs/1910.11629">Runners in action</a></span> (ESOP 2020): runner是只在尾位置调用一次延续的处理器, 用于管理资源</li>
+      <li><span>Maciej Piróg, Tom Schrijvers, Nicolas Wu, Mauro Jaskelioff, <q>Syntax and semantics for operations with scopes</q></span> (LICS 2018): 作用域效应 (scoped effects) 的语义</li>
+      <li><span>Nicolas Wu, Tom Schrijvers, Ralf Hinze, <a href="https://doi.org/10.1145/2633357.2633358">Effect handlers in scope</a></span> (Haskell Symposium 2014): 处理器难以表达catch, once这类带作用域的运算</li>
+    </ul>
+    <h3>语言与库</h3>
+    <ul>
+      <li><span>Edwin Brady, <a href="https://doi.org/10.1145/2500365.2500581">Programming and reasoning with algebraic effects and dependent types</a></span> (ICFP 2013): Idris的Effects库</li>
+      <li><span>Oleg Kiselyov, Amr Sabry, Cameron Swords, <q>Extensible effects: an alternative to monad transformers</q></span> (Haskell Symposium 2013)</li>
+      <li><span>Oleg Kiselyov, Hiromi Ishii, <q>Freer monads, more extensible effects</q></span> (Haskell Symposium 2015): 不需要Functor约束的freer单子</li>
+      <li><span>Wouter Swierstra, <q>Data types à la carte</q></span> (JFP 18(4), 2008): 可扩展的和类型, 是Haskell效应库的常用技巧</li>
+      <li><span>Daan Leijen, <q>Koka: programming with row polymorphic effect types</q></span> (MSFP 2014)</li>
+      <li><span>Daan Leijen, <a href="https://www.microsoft.com/en-us/research/wp-content/uploads/2016/08/algeff-tr-2016-1.pdf">Type directed compilation of row-typed algebraic effects</a></span> (POPL 2017): Koka中的类型推导与选择性CPS编译</li>
+      <li><span>Sam Lindley, Conor McBride, Craig McLaughlin, <a href="https://arxiv.org/abs/1611.09259">Do be do be do</a></span> (POPL 2017): Frank语言, 把处理器作为函数抽象的推广. 期刊版为Convent等的<q>Doo bee doo bee doo</q> (JFP 2020)</li>
+      <li><span>Jonathan Immanuel Brachthäuser, Philipp Schuster, Klaus Ostermann, <a href="https://ps.informatik.uni-tuebingen.de/publications/brachthaeuser20effects/">Effects as capabilities: effect handlers and lightweight effect polymorphism</a></span> (OOPSLA 2020): Effekt语言, 效应类型读作所需的能力</li>
+      <li><span>Tom Schrijvers, Maciej Piróg, Nicolas Wu, Mauro Jaskelioff, <q>Monad transformers and modular algebraic effects: what binds them together</q></span> (Haskell Symposium 2019)</li>
+    </ul>
+    <h3>编译与实现</h3>
+    <ul>
+      <li><span>Daniel Hillerström, Sam Lindley, Robert Atkey, K. C. Sivaramakrishnan, <a href="https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.FSCD.2017.18">Continuation passing style for effect handlers</a></span> (FSCD 2017): 处理器的CPS翻译; 期刊版为<q>Effect handlers via generalised continuations</q> (JFP 2020)</li>
+      <li><span>Ningning Xie, Jonathan Immanuel Brachthäuser, Daniel Hillerström, Philipp Schuster, Daan Leijen, <a href="https://www.microsoft.com/en-us/research/uploads/prod/2020/07/evidently.pdf">Effect handlers, evidently</a></span> (ICFP 2020): 限于作用域内恢复, 把处理器作为证据直接传给运算</li>
+      <li><span>Ningning Xie, Daan Leijen, <a href="https://www.microsoft.com/en-us/research/uploads/prod/2021/08/genev-icfp21.pdf">Generalized evidence passing for effect handlers</a></span> (ICFP 2021): Koka的C后端</li>
+      <li><span>K. C. Sivaramakrishnan, Stephen Dolan, Leo White, Tom Kelly, Sadiq Jaffer, Anil Madhavapeddy, <a href="https://arxiv.org/abs/2104.00250">Retrofitting effect handlers onto OCaml</a></span> (PLDI 2021): OCaml 5的效应处理器</li>
+      <li><span>Daniel Hillerström, Sam Lindley, John Longley, <a href="https://arxiv.org/abs/2007.00605">Effects for efficiency: asymptotic speedup with first-class control</a></span> (ICFP 2020; JFP 2024版题为Asymptotic speedup via effect handlers): 有处理器时某些问题的渐近复杂度严格更低</li>
+      <li><span>Luna Phipps-Costin, Andreas Rossberg, Arjun Guha, Daan Leijen, Daniel Hillerström, K. C. Sivaramakrishnan, Matija Pretnar, Sam Lindley, <a href="https://arxiv.org/abs/2308.08347">Continuing WebAssembly with effect handlers</a></span> (OOPSLA 2023): WasmFX, 给Wasm加上基于处理器的栈切换</li>
+    </ul>
+    <h2>单子</h2>
+    <p>单子 (monad, 早期称为triple或standard construction) 起源于范畴论中的伴随与代数, Moggi把它用于编程语言的指称语义, Wadler等人把它带进函数式编程. 单子的组合问题引出了单子变换子, 而代数效应 (见上一节) 是另一种回答. 本站相关的有<a href="notions_of_computation.html">计算的概念与单子</a>, <a href="monadic.html">模块化单子语义和编译</a>, <a href="monad.html">monad的Schemer之见</a>, <a href="cbpv.html">CBPV</a>. Wadler的<a href="https://homepages.inf.ed.ac.uk/wadler/topics/monads.html">Monads, Arrows, and Idioms</a>页面收有他这方面的全部论文.</p>
+    <h3>范畴论中的起源</h3>
+    <ul>
+      <li><span>Roger Godement, <q>Topologie algébrique et théorie des faisceaux</q></span> (Hermann, 1958): 附录中的standard construction, 即后来的单子</li>
+      <li><span>Samuel Eilenberg, John C. Moore, <a href="https://projecteuclid.org/euclid.ijm/1256068141">Adjoint functors and triples</a></span> (Illinois J. Math. 9, 1965): 每个伴随给出一个单子, 反之可由代数范畴实现</li>
+      <li><span>Heinrich Kleisli, <q>Every standard construction is induced by a pair of adjoint functors</q></span> (Proc. AMS 16, 1965): Kleisli范畴</li>
+      <li><span>Jon Beck, <a href="https://doi.org/10.1007/BFb0083084">Distributive laws</a></span> (LNM 80, 1969): 单子之间的分配律, 是组合单子的基本工具</li>
+      <li><span>Jon Beck, <a href="https://emis.univie.ac.at/journals/TAC/reprints/articles/2/tr2.pdf">Triples, algebras and cohomology</a></span> (博士论文, 1967; TAC Reprints 2, 2003): Beck单子性定理</li>
+      <li><span>Anders Kock, <q>Strong functors and monoidal monads</q></span> (Archiv der Mathematik 23, 1972): 强单子, 即Moggi所需的strength</li>
+      <li><span>Ross Street, <a href="https://doi.org/10.1016/0022-4049(72)90019-9">The formal theory of monads</a></span> (JPAA 2, 1972): 任意2-范畴中的单子</li>
+      <li><span>Saunders Mac Lane, <q>Categories for the Working Mathematician, 第VI章</q></span> (Springer, 1971)</li>
+      <li><span>Ernest G. Manes, <q>Algebraic Theories</q></span> (Springer GTM 26, 1976)</li>
+    </ul>
+    <h3>单子与编程语言语义</h3>
+    <ul>
+      <li><span>Eugenio Moggi, <a href="https://www.lfcs.inf.ed.ac.uk/reports/88/ECS-LFCS-88-66">Computational lambda-calculus and monads</a></span> (LFCS报告ECS-LFCS-88-66; LICS 1989): 计算<math><mi>&lambda;</mi></math>演算</li>
+      <li><span>Eugenio Moggi, <a href="https://ncatlab.org/nlab/files/Moggi-AbstractView.pdf">An abstract view of programming languages</a></span> (ECS-LFCS-90-113讲义): 单子变换子的雏形</li>
+      <li><span>Eugenio Moggi, <a href="https://courses.cs.cornell.edu/cs6110/2010sp/Handouts/MoggiMonads.pdf">Notions of computation and monads</a></span> (Information and Computation 93(1), 1991): 本站有<a href="notions_of_computation.html">译文</a></li>
+      <li><span>Philip Wadler, <a href="https://www.pure.ed.ac.uk/ws/files/7944776/Comprehending_monads.pdf">Comprehending monads</a></span> (LFP 1990; MSCS 2(4), 1992): 推广列表推导式, 把单子带进函数式编程</li>
+      <li><span>Philip Wadler, <a href="https://www.st.cs.uni-saarland.de/edu/seminare/2005/advanced-fp/docs/wadler-essence-fp.pdf">The essence of functional programming</a></span> (POPL 1992特邀报告): 用单子组织解释器, 只改单子就能加入新特性</li>
+      <li><span>Simon Peyton Jones, Philip Wadler, <a href="https://www.microsoft.com/en-us/research/wp-content/uploads/1993/01/imperative.pdf">Imperative functional programming</a></span> (POPL 1993): Haskell的IO单子</li>
+      <li><span>John Launchbury, Simon Peyton Jones, <a href="https://www.microsoft.com/en-us/research/wp-content/uploads/1994/06/lazy-functional-state-threads.pdf">Lazy functional state threads</a></span> (PLDI 1994): ST单子与runST的秩2类型</li>
+      <li><span>Philip Wadler, <a href="https://www.cse.sc.edu/~mgv/csce590f20/wadler_monadsForFP_95.pdf">Monads for functional programming</a></span> (Advanced Functional Programming, LNCS 925, 1995): 经典入门, 求值器, 原地更新的数组, 语法分析器</li>
+      <li><span>Philip Wadler, Peter Thiemann, <a href="https://www.cs.tufts.edu/~nr/cs257/archive/phil-wadler/effectstocl.pdf">The marriage of effects and monads</a></span> (ICFP 1998; TOCL 4(1), 2003): 效应系统与单子类型的结合</li>
+      <li><span>Nick Benton, John Hughes, Eugenio Moggi, <a href="https://person.dibris.unige.it/moggi-eugenio/APPSEM00/BHM-revised.pdf">Monads and effects</a></span> (APPSEM 2000讲义): 范畴论, 元语言, Haskell与MLj编译, 较全面的综述</li>
+      <li><span>Simon Peyton Jones, <a href="https://www.cis.upenn.edu/~bcpierce/courses/552-2008/resources/awkward.pdf">Tackling the awkward squad: monadic input/output, concurrency, exceptions, and foreign-language calls in Haskell</a></span> (2001): IO单子的操作语义</li>
+      <li><span>Graham Hutton, Erik Meijer, <a href="https://www.cs.tufts.edu/~nr/cs257/archive/graham-hutton/monadic-parsing-jfp.pdf">Monadic parsing in Haskell</a></span> (JFP 8(4), 1998, functional pearl)</li>
+    </ul>
+    <h3>组合单子与单子变换子</h3>
+    <ul>
+      <li><span>David J. King, Philip Wadler, <q>Combining monads</q></span> (Glasgow Workshop on Functional Programming 1992)</li>
+      <li><span>Mark P. Jones, Luc Duponcheel, <a href="https://www.cs.tufts.edu/~nr/cs257/archive/mark-jones/composing-monads.pdf">Composing monads</a></span> (Yale RR-1004, 1993): 借助辅助函数 (如分配律) 复合单子的三种构造</li>
+      <li><span>Guy L. Steele Jr., <q>Building interpreters by composing monads</q></span> (POPL 1994): 伪单子 (pseudomonad)</li>
+      <li><span>David A. Espinosa, <a href="https://ncatlab.org/nlab/files/Espinosa-SemanticLego.pdf">Semantic Lego</a></span> (Columbia博士论文, 1995): 用Scheme写的模块化语言构造工具. 另见<a href="https://ncatlab.org/nlab/files/Espinosa-StratifiedMonads.pdf">Building interpreters by transforming stratified monads</a> (1994)</li>
+      <li><span>Sheng Liang, Paul Hudak, Mark P. Jones, <a href="https://web.engr.oregonstate.edu/~walkiner/teaching/cs583-sp21/files/Liang-MonadTransformers.pdf">Monad transformers and modular interpreters</a></span> (POPL 1995): 单子变换子与操作的提升</li>
+      <li><span>Christoph Lüth, Neil Ghani, <a href="https://user.informatik.uni-bremen.de/clueth/papers/icfp02.pdf">Composing monads using coproducts</a></span> (ICFP 2002)</li>
+      <li><span>Mauro Jaskelioff, <q>Modular monad transformers</q></span> (ESOP 2009): 操作沿变换子提升的一般理论</li>
+    </ul>
+    <h3>推广与变体</h3>
+    <ul>
+      <li><span>John Power, Edmund Robinson, <q>Premonoidal categories and notions of computation</q></span> (MSCS 7(5), 1997): Freyd范畴</li>
+      <li><span>John Hughes, <a href="https://www.cs.tufts.edu/~nr/cs257/archive/john-hughes/arrows.pdf">Generalising monads to arrows</a></span> (SCP 37, 2000; 链接为1998年草稿): arrow</li>
+      <li><span>Conor McBride, Ross Paterson, <a href="https://www.staff.city.ac.uk/~ross/papers/Applicative.pdf">Applicative programming with effects</a></span> (JFP 18(1), 2008): 应用函子 (applicative functor), 介于函子和单子之间</li>
+      <li><span>Tarmo Uustalu, Varmo Vene, <q>Comonadic notions of computation</q></span> (ENTCS 203, 2008): 余单子与依赖上下文的计算, 如数据流</li>
+      <li><span>Robert Atkey, <a href="https://strathprints.strath.ac.uk/id/eprint/34572">Parameterised notions of computation</a></span> (JFP 19(3-4), 2009): 参数化单子, 前后状态作为指标</li>
+      <li><span>Shin-ya Katsumata, <a href="https://doi.org/10.1145/2535838.2535846">Parametric effect monads and semantics of effect systems</a></span> (POPL 2014): 以效应的幺半群为指标的分级单子 (graded monad)</li>
+      <li><span>Dominic Orchard, Tomas Petricek, Alan Mycroft, <a href="https://arxiv.org/abs/1401.5391">The semantic marriage of monads and effects</a></span> (2014): 回答Wadler–Thiemann关于效应系统语义的猜想</li>
+      <li><span>Exequiel Rivas, Mauro Jaskelioff, <a href="https://arxiv.org/abs/1406.4823">Notions of computation as monoids</a></span> (JFP 27, 2017): 单子, 应用函子, arrow都是不同幺半范畴中的幺半群</li>
+    </ul>
+    <h2>CPS变换</h2>
+    <p>CPS变换把直接风格的程序改写成延续传递风格 (continuation-passing style), 使求值顺序和控制流变得显式. 它既是语义工具 (延续语义, 求值顺序无关性, 经典逻辑的计算内容), 也是编译器的中间表示. 本站相关的有<a href="definitional_interpreters.html">高阶编程语言的定义性解释器</a>, <a href="reynolds_discoveries.html">延续的多次发现</a>, <a href="cps.html">延续传递风格的范畴结构</a>, <a href="evaluators_abstract_machines.html">求值器与抽象机之间的函数式对应</a>, <a href="formulae_as_types_control.html">一种公式即类型的控制概念</a>. Danvy–Filinski的<i>Representing control</i> (一遍CPS变换) 已列在<q>定界延续</q>一节, Kennedy的<i>Compiling with continuations, continued</i>已列在<q>成功/失败双延续</q>一节, 这里不再重复.</p>
+    <h3>起源</h3>
+    <ul>
+      <li><span>Adriaan van Wijngaarden, <q>Recursive definition of syntax and semantics</q></span> (Formal Language Description Languages, 1966): 为消去跳转而把程序改写成过程永不返回的形式, 通常被视为CPS变换的最早出现</li>
+      <li><span>Christopher Strachey, Christopher P. Wadsworth, <a href="https://doi.org/10.1023/A:1010026413531">Continuations: a mathematical semantics for handling full jumps</a></span> (Oxford PRG-11, 1974; 重印于HOSC 13, 2000): 延续语义, 处理从valof块跳到外部标签这样的一般跳转</li>
+      <li><span>Michael J. Fischer, <a href="https://www.cs.yale.edu/homes/fischer/pubs/lambda.pdf">Lambda calculus schemata</a></span> (ACM Conference on Proving Assertions about Programs, 1972; 链接为LASC 6(3-4), 1993的扩充版): 与Reynolds同时独立给出传值<math><mi>&lambda;</mi></math>演算的CPS翻译</li>
+      <li><span>John C. Reynolds, <a href="definitional_interpreters.html">Definitional interpreters for higher-order programming languages</a></span> (ACM Annual Conference, 1972; 站内译文): 用CPS使定义性解释器与被定义语言的求值顺序无关, 以及去函数化</li>
+      <li><span>Gordon D. Plotkin, <a href="cbn_cbv.html"><span>Call-by-name, call-by-value and the <math><mi>&lambda;</mi></math>-calculus</span></a></span> (TCS 1(2), 1975; 站内译文): 传名与传值的CPS翻译之间的模拟, 以及CPS项的求值顺序无关性</li>
+      <li><span>Guy L. Steele Jr., <a href="https://hdl.handle.net/1721.1/6913">RABBIT: a compiler for SCHEME</a></span> (MIT AI-TR-474, 1978): 第一个以CPS为中间表示的编译器, 函数调用即带参数的GOTO</li>
+      <li><span>Mitchell Wand, <a href="https://doi.org/10.1145/322169.322183">Continuation-based program transformation strategies</a></span> (JACM 27(1), 1980): 先CPS化再化简延续的表示, 把非尾递归程序变成尾递归</li>
+      <li><span>John C. Reynolds, <a href="reynolds_discoveries.html">The discoveries of continuations</a></span> (LASC 6(3-4), 1993; 站内译文): 延续的多次独立发现的历史</li>
+    </ul>
+    <h3>管理性归约, 一遍变换与逆变换</h3>
+    <p>朴素的CPS变换会产生大量管理性 (administrative) 归约式, 下面这些工作研究如何在变换时消去它们, 如何从CPS变回直接风格, 以及CPS程序的等式理论.</p>
+    <ul>
+      <li><span>Amr Sabry, Matthias Felleisen, <a href="https://doi.org/10.1007/BF01019462">Reasoning about programs in continuation-passing style</a></span> (LFP 1992; LASC 6(3-4), 1993): 找出与CPS程序上的<math><mi>&lambda;</mi></math>归约相对应的传值公理, 即后来的A-归约</li>
+      <li><span>Olivier Danvy, <q>Three steps for the CPS transformation</q></span> (Kansas State University CIS-92-2, 1992)</li>
+      <li><span>Olivier Danvy, <a href="https://doi.org/10.1016/0167-6423(94)00003-4">Back to direct style</a></span> (ESOP 1992; SCP 22(3), 1994): CPS变换的逆, 把CPS项变回直接风格</li>
+      <li><span>John Hatcliff, Olivier Danvy, <a href="https://doi.org/10.1145/174675.178053">A generic account of continuation-passing styles</a></span> (POPL 1994): 以Moggi的计算元语言为基础统一各种CPS变换</li>
+      <li><span>Amr Sabry, Philip Wadler, <a href="https://homepages.inf.ed.ac.uk/wadler/papers/reflection-journal/reflection-journal.pdf">A reflection on call-by-value</a></span> (ICFP 1996; TOPLAS 19(6), 1997): CPS翻译, 单子翻译和Girard到线性逻辑的翻译都是计算<math><mi>&lambda;</mi></math>演算的反射 (reflection)</li>
+      <li><span>Olivier Danvy, Lasse R. Nielsen, <a href="https://www.cs.cornell.edu/courses/cs6110/2012sp/Defunctionalization-at-work-Danvy.pdf">Defunctionalization at work</a></span> (PPDP 2001): CPS变换与去函数化配合, 从直接风格的程序得到一阶的程序和抽象机</li>
+      <li><span>Olivier Danvy, Lasse R. Nielsen, <a href="https://brics.dk/RS/01/49">A first-order one-pass CPS transformation</a></span> (FoSSaCS 2002; TCS 308, 2003): 一阶, 合成, 一遍的CPS变换, 正确性用Plotkin式的模拟证明</li>
+      <li><span>Olivier Danvy, Kevin Millikin, Lasse R. Nielsen, <a href="https://www.cambridge.org/core/product/FA023612B1FAB59194D6AD8884135FDC">On one-pass CPS transformations</a></span> (JFP 17(6), 2007): 连接高阶与一阶两种一遍CPS变换; 也适用于单子范式</li>
+    </ul>
+    <h3>类型与逻辑</h3>
+    <ul>
+      <li><span>Albert R. Meyer, Mitchell Wand, <a href="https://doi.org/10.1007/3-540-15648-8_17">Continuation semantics in typed lambda-calculi</a></span> (Logics of Programs, LNCS 193, 1985): 简单类型项的CPS变换的类型, 即对类型做双重否定式的翻译</li>
+      <li><span>Timothy G. Griffin, <a href="formulae_as_types_control.html">A formulae-as-types notion of control</a></span> (POPL 1990; 站内译文): call/cc可以赋予经典逻辑的类型, CPS翻译对应于双重否定翻译</li>
+      <li><span>Chetan R. Murthy, <a href="https://ecommons.cornell.edu/entities/publication/2f12c8d8-71fd-4dbc-80ae-7b5948faaae8">Extracting constructive content from classical proofs</a></span> (博士论文, Cornell TR 90-1151, 1990): 用CPS翻译与Friedman翻译从经典证明中抽取程序</li>
+      <li><span>Robert Harper, Mark Lillibridge, <a href="https://www.cs.cmu.edu/~rwh/papers/cps-ml/lasc93.pdf">Polymorphic type assignment and CPS conversion</a></span> (LASC 6(3-4), 1993): Meyer–Wand的结果推广到Damas–Milner多态, 传值与传名都讨论; HOSC 16(4), 2003有勘误</li>
+      <li><span>Martin Hofmann, Thomas Streicher, <a href="https://lics.siglog.org/1997/HofmannStreicher-Continuationmodelsa.html">Continuation models are universal for lambda-mu-calculus</a></span> (LICS 1997): 传名<math><mi>&lambda;</mi></math><math><mi>&mu;</mi></math>演算的延续语义是完备的</li>
+      <li><span>Hayo Thielecke, <a href="cps.html">Categorical structure of continuation passing style</a></span> (博士论文, Edinburgh ECS-LFCS-97-376, 1997; 站内译文): CPS把<math><mi>&lambda;</mi></math>演算翻译到一个不以函数为原语的演算, 以及其中的范畴结构</li>
+      <li><span>Gilles Barthe, John Hatcliff, Morten Heine Sørensen, <a href="https://doi.org/10.1023/A:1010000206149">CPS translations and applications: the cube and beyond</a></span> (HOSC 12(2), 1999): 域无关的<math><mi>&lambda;</mi></math>立方中所有系统的CPS翻译及其逆</li>
+      <li><span>Peter Selinger, <a href="https://www.mscs.dal.ca/~selinger/papers/control.pdf">Control categories and duality: on the categorical semantics of the lambda-mu calculus</a></span> (MSCS 11(2), 2001): 控制范畴, 传名与传值<math><mi>&lambda;</mi></math><math><mi>&mu;</mi></math>演算之间的对偶</li>
+      <li><span>Amal Ahmed, Matthias Blume, <a href="https://doi.org/10.1145/2034773.2034830">An equivalence-preserving CPS translation via multi-language semantics</a></span> (ICFP 2011): 从STLC到System F的CPS翻译保持观察等价, 即完全抽象</li>
+      <li><span>William J. Bowman, Youyou Cong, Nick Rioux, Amal Ahmed, <a href="https://williamjbowman.com/resources/cps-sigma.pdf"><span>Type-preserving CPS translation of <math><mi mathvariant="normal">&Sigma;</mi></math> and <math><mi mathvariant="normal">&Pi;</mi></math> types is not not possible</span></a></span> (POPL 2018): 借助答案类型多态, 对依赖类型做保持类型的CPS翻译</li>
+    </ul>
+    <h3>编译器中的CPS</h3>
+    <ul>
+      <li><span>David Kranz, Richard Kelsey, Jonathan Rees, Paul Hudak, James Philbin, Norman Adams, <q>ORBIT: an optimizing compiler for Scheme</q></span> (SIGPLAN Symposium on Compiler Construction, 1986): 继承Rabbit的CPS编译器</li>
+      <li><span>Andrew W. Appel, Trevor Jim, <a href="https://www.cs.princeton.edu/~appel/papers/cpcps.pdf">Continuation-passing, closure-passing style</a></span> (POPL 1989): SML/NJ的CPS中间语言, 闭包转换也在CPS中表达</li>
+      <li><span>Olin Shivers, <a href="https://khoury.northeastern.edu/~shivers/papers/diss.pdf">Control-flow analysis of higher-order languages, or taming lambda</a></span> (博士论文, CMU-CS-91-145, 1991): 在CPS上做控制流分析, k-CFA的出处</li>
+      <li><span>Andrew W. Appel, <a href="https://www.cs.princeton.edu/~appel/papers/cwc.html">Compiling with continuations</a></span> (Cambridge University Press, 1992): 以CPS为中间表示的ML编译器</li>
+      <li><span>Cormac Flanagan, Amr Sabry, Bruce F. Duba, Matthias Felleisen, <a href="https://doi.org/10.1145/155090.155113">The essence of compiling with continuations</a></span> (PLDI 1993): CPS编译器的效果可以用一个源到源的变换 (A范式, ANF) 达到; 作者另有<a href="https://legacy.cs.indiana.edu/~sabry/papers/essence-retro.pdf">回顾</a></li>
+      <li><span>Richard A. Kelsey, <q>A correspondence between continuation passing style and static single assignment form</q></span> (IR'95, 1995): CPS与SSA之间的互相转换; 另见Appel的<q>SSA is functional programming</q> (1998)</li>
+      <li><span>Greg Morrisett, David Walker, Karl Crary, Neal Glew, <a href="https://www.cs.princeton.edu/~dpw/papers/tal-toplas.pdf">From System F to typed assembly language</a></span> (POPL 1998; TOPLAS 21(3), 1999): 保持类型的编译管线, 第一步是带类型的CPS变换</li>
+      <li><span>Zaynah Dargaye, Xavier Leroy, <a href="https://xavierleroy.org/bibrefs/Dargaye-Leroy-CPS.html">Mechanized verification of CPS transformations</a></span> (LPAR 2007): 在Coq中验证Plotkin式与Danvy–Nielsen式两种CPS变换</li>
+      <li><span>Luke Maurer, Paul Downen, Zena M. Ariola, Simon Peyton Jones, <a href="https://www.microsoft.com/en-us/research/publication/compiling-without-continuations/">Compiling without continuations</a></span> (PLDI 2017): 在直接风格的中间语言 (GHC Core) 中加入汇合点 (join point), 获得CPS的主要好处</li>
+      <li><span>Youyou Cong, Leo Osvald, Grégory Essertel, Tiark Rompf, <a href="https://www.cs.purdue.edu/~rompf/papers/cong-icfp19.pdf">Compiling with continuations, or without? Whatever.</a></span> (ICFP 2019): 带控制算子的中间表示与选择性CPS翻译, 需要多少CPS就用多少</li>
+    </ul>
+    <h2>宏</h2>
+    <p>Lisp的宏在展开时把句法变换为句法. 围绕它的主要问题是卫生 (hygiene, 即避免意外的变量捕获), 宏与模块和分别编译的配合, 宏的语义与理论, 以及如何把宏推广到非括号语法的语言. 本站相关的有<a href="macro_notes.html">关于宏的笔记</a> (汇集了<a href="macro.html">卫生宏技术</a>, <a href="synclo.html">句法闭包</a>, <a href="macro_dsl.html">从宏到DSL: Racket的演化</a>), <a href="fear-of-macros.html">对于宏的恐惧</a>, <a href="tspl4.html">Scheme编程语言</a>.</p>
+    <h3>历史与综述</h3>
+    <ul>
+      <li><span>Timothy P. Hart, <a href="https://dspace.mit.edu/handle/1721.1/6111">MACRO definitions for LISP</a></span> (MIT AI Memo 57, 1963): 在LISP 1.5中引入宏, 通常被视为Lisp宏的起点</li>
+      <li><span>Kent M. Pitman, <a href="https://nhplace.com/kent/Papers/Special-Forms.html">Special forms in Lisp</a></span> (Lisp Conference 1980): 比较FEXPR, NLAMBDA与MACRO, 主张只保留宏; 影响了Common Lisp的设计</li>
+      <li><span>Guy L. Steele Jr., Richard P. Gabriel, <a href="https://dreamsongs.com/Files/HOPL2-Uncut.pdf">The evolution of Lisp</a></span> (HOPL II, 1993; 链接为未删节版): 其中有Lisp宏发展的历史</li>
+      <li><span>William D. Clinger, Mitchell Wand, <a href="macro.html">Hygienic macro technology</a></span> (HOPL IV, PACMPL 4, 2020; 站内译文; <a href="https://doi.org/10.1145/3386330">原文</a>): 卫生宏的历史, 在Scheme中的发展与标准化, 在非括号语言中的推广, 以及形式化的尝试</li>
+      <li><span>Ryan Culpepper, Matthias Felleisen, Matthew Flatt, Shriram Krishnamurthi, <a href="macro_dsl.html">From macros to DSLs: the evolution of Racket</a></span> (SNAPL 2019; 站内译文; <a href="https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.SNAPL.2019.5">原文</a>): Racket宏系统的演化, 包括一次早期的失误</li>
+    </ul>
+    <h3>卫生宏</h3>
+    <ul>
+      <li><span>Eugene E. Kohlbecker, <q>Syntactic extensions in the programming language Lisp</q></span> (博士论文, Indiana University, 1986)</li>
+      <li><span>Eugene E. Kohlbecker, Daniel P. Friedman, Matthias Felleisen, Bruce F. Duba, <a href="https://doi.org/10.1145/319838.319859">Hygienic macro expansion</a></span> (LFP 1986): 提出卫生条件和满足它的展开算法 (KFFD), <q>卫生</q>一词即出于此</li>
+      <li><span>Eugene E. Kohlbecker, Mitchell Wand, <a href="https://doi.org/10.1145/41625.41632">Macro-by-example: deriving syntactic transformations from their specifications</a></span> (POPL 1987): 用模式和模板 (带省略号) 描述宏, 即syntax-rules的前身</li>
+      <li><span>Alan Bawden, Jonathan Rees, <a href="synclo.html">Syntactic closures</a></span> (LFP 1988; 站内译文; <a href="https://dspace.mit.edu/handle/1721.1/6036">MIT AI Memo 1049</a>): 把句法片段和它的环境一起封装起来, MIT Scheme的宏系统即基于此</li>
+      <li><span>William Clinger, Jonathan Rees, <a href="https://scholarsbank.uoregon.edu/xmlui/handle/1794/28888">Macros that work</a></span> (POPL 1991): 线性时间的卫生展开算法, 局部宏可以引用词法变量; R4RS宏附录的基础</li>
+      <li><span>William Clinger, <q>Hygienic macros through explicit renaming</q></span> (Lisp Pointers 4(4), 1991): 低层的显式重命名接口</li>
+      <li><span>R. Kent Dybvig, Robert Hieb, Carl Bruggeman, <a href="https://legacy.cs.indiana.edu/~dyb/pubs/LaSC-5-4-pp295-326.pdf">Syntactic abstraction in Scheme</a></span> (LASC 5(4), 1993): syntax-case, 句法对象与源位置的对应</li>
+      <li><span>Oscar Waddell, R. Kent Dybvig, <a href="https://legacy.cs.indiana.edu/~dyb/pubs/popl99.pdf">Extending the scope of syntactic abstraction</a></span> (POPL 1999): 带模块和局部导入的syntax-case</li>
+      <li><span>Matthew Flatt, <a href="https://users.cs.utah.edu/plt/publications/popl16-f.pdf">Binding as sets of scopes</a></span> (POPL 2016): 用作用域集合代替重命名来表示绑定, 现在Racket展开器的模型</li>
+    </ul>
+    <h3>语义与理论</h3>
+    <ul>
+      <li><span>Alan Bawden, <a href="https://www.brics.dk/NS/99/1/BRICS-NS-99-1.pdf">Quasiquotation in Lisp</a></span> (PEPM 1999特邀报告; 链接为会议论文集): 准引用的历史与原理, 附展开算法</li>
+      <li><span>Mitchell Wand, <q>The theory of fexprs is trivial</q></span> (LASC 10(3), 1998): 加入fexpr后, 等式理论退化为平凡的</li>
+      <li><span>John N. Shutt, <a href="https://digital.wpi.edu/show/ht24wj541">Fexprs as the basis of Lisp function application; or, $vau: the ultimate abstraction</a></span> (博士论文, WPI, 2010): Kernel语言与vau演算, 以运行时的fexpr代替宏</li>
+      <li><span>Oleg Kiselyov, <q>Macros that compose: systematic macro programming</q></span> (GPCE 2002, LNCS 2487): 用CPS风格写可组合的syntax-rules宏</li>
+      <li><span>Erik Hilsdale, Daniel P. Friedman, <q>Writing macros in continuation-passing style</q></span> (Scheme Workshop 2000)</li>
+      <li><span>Steven E. Ganz, Amr Sabry, Walid Taha, <q>Macros as multi-stage computations</q></span> (ICFP 2001): 把宏翻译为多阶段计算, 得到带类型的宏</li>
+      <li><span>David Herman, Mitchell Wand, <a href="https://khoury.northeastern.edu/home/wand/papers/herman-wand-07.pdf">A theory of hygienic macros</a></span> (ESOP 2008): 不依赖展开结果的<math><mi>&alpha;</mi></math>等价, 证明展开保持<math><mi>&alpha;</mi></math>等价</li>
+      <li><span>Michael D. Adams, <a href="https://michaeldadams.org/papers/hygiene">Towards the essence of hygiene</a></span> (POPL 2015): 基于nominal逻辑的卫生定义, 并由此导出展开算法</li>
+    </ul>
+    <h3>Racket</h3>
+    <ul>
+      <li><span>Matthew Flatt, <a href="https://users.cs.utah.edu/plt/publications/macromod.pdf">Composable and compilable macros: you want it when?</a></span> (ICFP 2002): 阶段 (phase) 与模块, 使宏能与分别编译配合</li>
+      <li><span>Ryan Culpepper, Matthias Felleisen, <a href="https://www2.ccs.neu.edu/racket/pubs/gpce07-cf.pdf">Debugging macros</a></span> (GPCE 2007): 宏步进器 (macro stepper)</li>
+      <li><span>Ryan Culpepper, Matthias Felleisen, <a href="https://doi.org/10.1145/1863543.1863577">Fortifying macros</a></span> (ICFP 2010; JFP 22(4-5), 2012由Culpepper单独扩充): syntax-parse, 用带约束的句法类描述宏的语法并自动报错</li>
+      <li><span>Matthew Flatt, Ryan Culpepper, David Darais, Robert Bruce Findler, <a href="https://www.cs.northwestern.edu/~robby/pubs/papers/jfp2012-fcdf.pdf">Macros that work together: compile-time bindings, partial expansion, and definition contexts</a></span> (JFP 22(2), 2012): Racket宏系统核心的模型</li>
+      <li><span>Sam Tobin-Hochstadt, Vincent St-Amour, Ryan Culpepper, Matthew Flatt, Matthias Felleisen, <a href="https://khoury.northeastern.edu/~stamourv/papers/lang-lib.pdf">Languages as libraries</a></span> (PLDI 2011): 以Typed Racket为例, 用宏和模块把整个语言实现为库</li>
+      <li><span>Stephen Chang, Alex Knauth, Ben Greenman, <a href="https://www.cs.umb.edu/~stchang/pubs/ckg-popl2017.pdf">Type systems as macros</a></span> (POPL 2017): Turnstile, 在展开的同时做类型检查</li>
+      <li><span>Matthias Felleisen, Robert Bruce Findler, Matthew Flatt, Shriram Krishnamurthi, Eli Barzilay, Jay McCarthy, Sam Tobin-Hochstadt, <a href="https://cs.brown.edu/people/sk/Publications/Papers/Published/fffkbmt-programmable-prog-lang/paper.pdf">A programmable programming language</a></span> (CACM 61(3), 2018): 面向语言编程的综述</li>
+    </ul>
+    <h3>其他语言</h3>
+    <ul>
+      <li><span>Daniel Weise, Roger Crew, <a href="https://doi.org/10.1145/155090.155105">Programmable syntax macros</a></span> (PLDI 1993): 在C上做作用于抽象语法树的可编程宏</li>
+      <li><span>Jonathan Bachrach, Keith Playford, <a href="https://people.csail.mit.edu/jrb/Projects/dexprs.htm">D-expressions: Lisp power, Dylan style</a></span> (1999): 为有常规语法的Dylan提供Lisp式的宏</li>
+      <li><span>Jonathan Bachrach, Keith Playford, <q>The Java syntactic extender (JSE)</q></span> (OOPSLA 2001): 把Dylan的做法移植到Java</li>
+      <li><span>Tim Sheard, Simon Peyton Jones, <a href="https://www.microsoft.com/en-us/research/publication/template-meta-programming-for-haskell/">Template meta-programming for Haskell</a></span> (Haskell Workshop 2002): Template Haskell</li>
+      <li><span>Eugene Burmako, <a href="https://infoscience.epfl.ch/record/186844/files/2013-04-22-LetOurPowersCombine.pdf?version=1">Scala macros: let our powers combine!</a></span> (Scala Workshop 2013): Scala 2.10的宏, 丰富的语法和静态类型如何与元编程配合</li>
+      <li><span>Jon Rafkind, Matthew Flatt, <a href="https://users.cs.utah.edu/plt/publications/gpce12-rf.pdf">Honu: syntactic extension for algebraic notation through enforestation</a></span> (GPCE 2012): 先把记号流<q>森林化</q>成树再展开, 使中缀语法也能有Scheme式的宏</li>
+      <li><span>Sebastian Ullrich, Leonardo de Moura, <a href="https://arxiv.org/abs/2001.10490">Beyond notations: hygienic macro expansion for theorem proving languages</a></span> (IJCAR 2020; LMCS 18(2), 2022): Lean 4的卫生宏, 策略语言也是卫生的</li>
+      <li><span>Matthew Flatt et al., <a href="https://doi.org/10.1145/3622818">Rhombus: a new spin on macros without all the parentheses</a></span> (OOPSLA 2023): 建立在Racket之上的中缀语言, 用多个绑定空间支持各种子语言</li>
+    </ul>
+    <h3>书与教程</h3>
+    <ul>
+      <li><span>Paul Graham, <q>On Lisp</q></span> (Prentice Hall, 1993): Common Lisp的非卫生宏技巧</li>
+      <li><span>Doug Hoyte, <q>Let over Lambda</q></span> (2008)</li>
+      <li><span>R. Kent Dybvig, <a href="tspl4.html">The Scheme Programming Language</a></span> (第4版, 2009; 站内页面): 第8章讲syntax-rules和syntax-case</li>
+      <li><span>Greg Hendershott, <a href="https://www.greghendershott.com/fear-of-macros/index.html">Fear of Macros</a></span>: Racket宏的入门教程; 站内有<a href="fear-of-macros.html">阅读笔记</a></li>
+    </ul>
+    <h2>部分求值</h2>
+    <p>部分求值 (partial evaluation, 也称程序特化) 在已知部分输入时预先完成能做的计算, 得到一个剩余程序. 把它用于解释器和部分求值器自身, 就得到二村 (Futamura) 投影: 编译, 生成编译器, 生成编译器生成器. 本站相关的有<a href="pe_jones.html">部分求值</a> (Jones–Gomard–Sestoft的书), <a href="twolevel.html">两层函数式语言</a>, <a href="modal_analysis.html">分阶段计算的模态分析</a>, <a href="metaocaml.html">协调抽象和高性能: MetaOCaml方法</a>, <a href="jones.html">可计算性和计算复杂度</a>. 基于延续的特化与<q>CPS变换</q>, <q>定界延续</q>两节相关.</p>
+    <h3>起源</h3>
+    <ul>
+      <li><span>Stephen C. Kleene, <q>Introduction to metamathematics</q></span> (1952): s-m-n定理, 即部分求值在递归论中的原型</li>
+      <li><span>Lionello A. Lombardi, <q>Incremental computation</q></span> (Advances in Computers 8, 1967): 不完全信息下的计算</li>
+      <li><span>Yoshihiko Futamura (二村良彦), <a href="https://doi.org/10.1023/A:1010095604496">Partial evaluation of computation process—an approach to a compiler-compiler</a></span> (1971; 重印于HOSC 12(4), 1999): 二村投影的出处; 同期有作者的回顾<q>Partial evaluation of computation process, revisited</q></li>
+      <li><span>Lennart Beckman, Anders Haraldson, Östen Oskarsson, Erik Sandewall, <q>A partial evaluator and its use as a programming tool</q></span> (Artificial Intelligence 7(4), 1976): Lisp的部分求值器REDFUN</li>
+      <li><span>Andrei P. Ershov, <a href="https://doi.org/10.1016/0304-3975(82)90111-6">Mixed computation: potential applications and problems for study</a></span> (TCS 18(1), 1982): 混合计算, 以编译为主要应用</li>
+    </ul>
+    <h3>自应用与二村投影</h3>
+    <ul>
+      <li><span>Neil D. Jones, Peter Sestoft, Harald Søndergaard, <a href="https://doi.org/10.1007/BF01806312">Mix: a self-applicable partial evaluator for experiments in compiler generation</a></span> (RTA 1985; LASC 2(1), 1989): 第一个成功的自应用部分求值器, 引入绑定时间分析; 作者有<a href="https://www.itu.dk/~sestoft/papers/sestoft-sondergaard-pepm2024-final.pdf">2024年的回顾</a></li>
+      <li><span>Anders Bondorf, Olivier Danvy, <a href="https://doi.org/10.1016/0167-6423(91)90002-F">Automatic autoprojection of recursive equations with global variables and abstract data types</a></span> (SCP 16(2), 1991): Similix, Scheme子集的自应用部分求值器</li>
+      <li><span>Carsten K. Gomard, Neil D. Jones, <a href="https://doi.org/10.1017/S0956796800000058">A partial evaluator for the untyped lambda-calculus</a></span> (JFP 1(1), 1991): 高阶语言的自应用部分求值器, 显式绑定时间标注与良标注条件</li>
+      <li><span>Neil D. Jones, Carsten K. Gomard, Peter Sestoft, <a href="https://raspi.itu.dk/people/sestoft/pebook/pebook.html">Partial evaluation and automatic program generation</a></span> (Prentice Hall, 1993; 作者主页可下载全书): 标准教材; 站内有<a href="pe_jones.html">笔记</a></li>
+      <li><span>Charles Consel, Olivier Danvy, <a href="https://doi.org/10.1145/158511.158707">Tutorial notes on partial evaluation</a></span> (POPL 1993): 当时领域的综述</li>
+      <li><span>Lars Ole Andersen, <a href="https://www.cmi.ac.in/~madhavan/courses/program-analysis-2014/papers/andersen-thesis94.pdf">Program analysis and specialization for the C programming language</a></span> (博士论文, DIKU, 1994): C-Mix, 以及为此做的指针分析 (即Andersen分析)</li>
+      <li><span>Neil D. Jones, <a href="https://doi.org/10.1145/243439.243447">An introduction to partial evaluation</a></span> (ACM Computing Surveys 28(3), 1996): 综述</li>
+      <li><span>Robert Glück, <a href="https://doi.org/10.1145/1480945.1480954">Is there a fourth Futamura projection?</a></span> (PEPM 2009): 自生成的编译器生成器与第三投影的产物是同一类</li>
+    </ul>
+    <h3>绑定时间分析与特化技术</h3>
+    <ul>
+      <li><span>Flemming Nielson, Hanne Riis Nielson, <a href="twolevel.html">Two-level functional languages</a></span> (Cambridge University Press, 1992; 站内页面): 用两层<math><mi>&lambda;</mi></math>演算区分编译时与运行时</li>
+      <li><span>Fritz Henglein, <a href="https://doi.org/10.1007/3540543961_22">Efficient type inference for higher-order binding-time analysis</a></span> (FPCA 1991): 近线性时间的绑定时间分析</li>
+      <li><span>Julia L. Lawall, Olivier Danvy, <a href="https://doi.org/10.1145/182409.182483">Continuation-based partial evaluation</a></span> (LFP 1994): 用控制算子在直接风格中实现基于延续的特化, 自动得到Bondorf的绑定时间改进</li>
+      <li><span>Olivier Danvy, <a href="https://doi.org/10.1145/237721.237784">Type-directed partial evaluation</a></span> (POPL 1996): 由类型引导的规范化 (与NbE是同一回事) 用作部分求值</li>
+      <li><span>Rowan Davies, <a href="https://www.brics.dk/RS/95/51/">A temporal-logic approach to binding-time analysis</a></span> (LICS 1996): 线性时序逻辑的<q>next</q>算子经Curry–Howard对应于多层绑定时间分析</li>
+      <li><span>Rowan Davies, Frank Pfenning, <a href="modal_analysis.html">A modal analysis of staged computation</a></span> (POPL 1996; JACM 48(3), 2001; 站内译文): 模态逻辑S4与分阶段计算</li>
+      <li><span>Peter Thiemann, <a href="https://doi.org/10.1145/232627.232647">Cogen in six lines</a></span> (ICFP 1996): 手写的程序生成器生成器, 多层离线特化</li>
+    </ul>
+    <h3>超编译与相关变换</h3>
+    <ul>
+      <li><span>Valentin F. Turchin, <a href="https://doi.org/10.1145/5956.5957">The concept of a supercompiler</a></span> (TOPLAS 8(3), 1986): 超编译, 驱动 (driving) 与推广, Refal</li>
+      <li><span>Philip Wadler, <a href="https://homepages.inf.ed.ac.uk/wadler/topics/deforestation.html">Deforestation: transforming programs to eliminate trees</a></span> (ESOP 1988; TCS 73(2), 1990): 消除中间数据结构</li>
+      <li><span>Morten Heine Sørensen, Robert Glück, Neil D. Jones, <a href="https://doi.org/10.1017/S0956796800002008">A positive supercompiler</a></span> (JFP 6(6), 1996): 只传播正信息的简化超编译器, 并与部分求值, 去森林化, 部分演绎比较</li>
+    </ul>
+    <h3>多阶段编程与实践</h3>
+    <ul>
+      <li><span>Walid Taha, Tim Sheard, <a href="https://doi.org/10.1016/S0304-3975(00)00053-0">MetaML and multi-stage programming with explicit annotations</a></span> (PEPM 1997; TCS 248, 2000): 用显式标注代替绑定时间分析, 跨阶段持久性与安全性</li>
+      <li><span>Oleg Kiselyov, <a href="metaocaml.html">Reconciling abstraction with high performance: a MetaOCaml approach</a></span> (站内译文): MetaOCaml的分阶段编程</li>
+      <li><span>Carl Friedrich Bolz, Antonio Cuni, Maciej Fijalkowski, Armin Rigo, <a href="https://doi.org/10.1145/1565824.1565827">Tracing the meta-level: PyPy's tracing JIT compiler</a></span> (ICOOOLPS 2009): 对解释器而非用户程序做追踪JIT</li>
+      <li><span>Tiark Rompf, Martin Odersky, <a href="https://infoscience.epfl.ch/record/149131/files/paper.pdf?version=1">Lightweight modular staging: a pragmatic approach to runtime code generation and compiled DSLs</a></span> (GPCE 2010): 只用类型区分绑定时间的库式分阶段 (LMS)</li>
+      <li><span>Thomas Würthinger et al., <a href="https://doi.org/10.1145/3062341.3062381">Practical partial evaluation for high-performance dynamic language runtimes</a></span> (PLDI 2017): Truffle/Graal, 第一二村投影的工业实现</li>
+      <li><span>Nada Amin, Tiark Rompf, <a href="https://www.cs.purdue.edu/~rompf/papers/amin-popl18.pdf">Collapsing towers of interpreters</a></span> (POPL 2018): 阶段多态的求值器, 把多层解释器塔压缩成一遍编译器</li>
+    </ul>
+    <h2>抽象机</h2>
+    <p>抽象机介于语义与实现之间: 它用一组显式的寄存器 (项, 环境, 栈, 延续, 堆等) 和转移规则描述求值. 这里收集几类文献: 经典的抽象机, 语言实现中使用的抽象机, 从求值器或归约语义系统地推导抽象机的工作, 以及抽象机在程序分析中的应用. 本站相关的有<a href="evaluators_abstract_machines.html">求值器与抽象机之间的函数式对应</a>, <a href="3imp.html">Scheme的三种实现模型</a>, <a href="cbn_cbv.html"><span>按名调用, 按值调用与<math><mi>&lambda;</mi></math>演算</span></a>, <a href="next_700.html">接下来的700种编程语言</a>, <a href="definitional_interpreters.html">高阶编程语言的定义性解释器</a>, <a href="sewpr.html">语义工程和PLT Redex</a>. 推导抽象机所用的CPS变换与去函数化另见<q>CPS变换</q>一节.</p>
+    <h3>经典抽象机</h3>
+    <ul>
+      <li><span>Peter J. Landin, <a href="https://doi.org/10.1093/comjnl/6.4.308">The mechanical evaluation of expressions</a></span> (Computer Journal 6(4), 1964): SECD机, 第一个为<math><mi>&lambda;</mi></math>表达式求值设计的抽象机</li>
+      <li><span>Peter J. Landin, <a href="next_700.html">The next 700 programming languages</a></span> (CACM 9(3), 1966; 站内译文): ISWIM, 其实现以SECD机为基础</li>
+      <li><span>John C. Reynolds, <a href="definitional_interpreters.html">Definitional interpreters for higher-order programming languages</a></span> (1972; 站内译文): 一阶的, CPS形式的定义性解释器, 实际上就是一台抽象机 (后来的CEK机即源于此)</li>
+      <li><span>Gordon D. Plotkin, <a href="cbn_cbv.html"><span>Call-by-name, call-by-value and the <math><mi>&lambda;</mi></math>-calculus</span></a></span> (TCS 1(2), 1975; 站内译文): 证明SECD机与传值<math><mi>&lambda;</mi></math>演算的对应</li>
+      <li><span>Matthias Felleisen, Daniel P. Friedman, <q><span>Control operators, the SECD-machine, and the <math><mi>&lambda;</mi></math>-calculus</span></q></span> (Formal Description of Programming Concepts III, 1986): CEK机, 用延续代替SECD的dump</li>
+      <li><span>Jean-Louis Krivine, <a href="https://doi.org/10.1007/s10990-007-9018-9">A call-by-name lambda-calculus machine</a></span> (HOSC 20(3), 2007): Krivine机, 传名的弱头归约; 1980年代初即已流传, 直到2007年才正式发表</li>
+    </ul>
+    <h3>语言实现中的抽象机</h3>
+    <ul>
+      <li><span>David H. D. Warren, <q>An abstract Prolog instruction set</q></span> (SRI Technical Note 309, 1983): WAM</li>
+      <li><span>Hassan Aït-Kaci, <a href="https://lara.epfl.ch/w/_media/cc09/wambook.pdf">Warren's abstract machine: a tutorial reconstruction</a></span> (MIT Press, 1991; 已绝版, 作者允许免费传播): 逐步重构WAM</li>
+      <li><span>Thomas Johnsson, <q>Efficient compilation of lazy evaluation</q></span> (SIGPLAN Symposium on Compiler Construction, 1984): G机</li>
+      <li><span>Guy Cousineau, Pierre-Louis Curien, Michel Mauny, <a href="https://doi.org/10.1016/0167-6423(87)90020-7">The categorical abstract machine</a></span> (FPCA 1985; SCP 8(2), 1987): 以范畴组合子为指令的CAM, 最初的Caml即基于此</li>
+      <li><span>Simon L. Peyton Jones, <a href="https://www.microsoft.com/en-us/research/publication/the-implementation-of-functional-programming-languages/">The implementation of functional programming languages</a></span> (Prentice Hall, 1987; 现可免费下载): 图归约与G机</li>
+      <li><span>Jon Fairbairn, Stuart Wray, <q>Tim: a simple, lazy abstract machine to execute supercombinators</q></span> (FPCA 1987): TIM</li>
+      <li><span>R. Kent Dybvig, <a href="3imp.html">Three implementation models for Scheme</a></span> (博士论文, UNC, 1987; 站内译文): 基于堆, 基于栈, 基于字符串的三种Scheme实现模型</li>
+      <li><span>Xavier Leroy, <a href="https://xavierleroy.org/publi/ZINC.pdf">The ZINC experiment: an economical implementation of the ML language</a></span> (INRIA技术报告117, 1990): ZINC机, Caml Light与OCaml字节码解释器的基础</li>
+      <li><span>Simon L. Peyton Jones, <a href="https://doi.org/10.1017/S0956796800000319">Implementing lazy functional languages on stock hardware: the Spineless Tagless G-machine</a></span> (JFP 2(2), 1992): STG机, GHC的执行模型</li>
+      <li><span>Stephan Diehl, Pieter Hartel, Peter Sestoft, <a href="https://www.st.uni-trier.de/diehl/pubs/articleDiehlHartelSestoft.pdf">Abstract machines for programming language implementation</a></span> (FGCS 16, 2000): 综述</li>
+    </ul>
+    <h3>从语义推导抽象机</h3>
+    <ul>
+      <li><span>John Hannan, Dale Miller, <a href="https://www.lix.polytechnique.fr/~dale/papers/mscs92.pdf">From operational semantics to abstract machines</a></span> (LFP 1990; MSCS 2(4), 1992): 对大步语义做保持正确性的变换, 得到Krivine机和简化的SECD机</li>
+      <li><span>John Launchbury, <a href="https://doi.org/10.1145/158511.158618">A natural semantics for lazy evaluation</a></span> (POPL 1993): 带堆的惰性求值大步语义</li>
+      <li><span>Peter Sestoft, <a href="https://doi.org/10.1017/S0956796897002712">Deriving a lazy abstract machine</a></span> (JFP 7(3), 1997): 从Launchbury的语义推导出Krivine机的惰性变体</li>
+      <li><span>Mads Sig Ager, Dariusz Biernacki, Olivier Danvy, Jan Midtgaard, <a href="evaluators_abstract_machines.html">A functional correspondence between evaluators and abstract machines</a></span> (PPDP 2003; 站内译文): 闭包转换, CPS变换, 去函数化把求值器变成抽象机; 由此重新得到Krivine机, CEK机等</li>
+      <li><span>Mads Sig Ager, Olivier Danvy, Jan Midtgaard, <a href="https://www.brics.dk/RS/04/28/">A functional correspondence between monadic evaluators and abstract machines for languages with computational effects</a></span> (TCS 342(1), 2005): 把上面的方法推广到单子求值器和计算效应</li>
+      <li><span>Olivier Danvy, <a href="https://www.brics.dk/RS/03/33/">A rational deconstruction of Landin's SECD machine</a></span> (IFL 2004): 把SECD机拆解回求值函数, 解释其结构; 后有Danvy–Millikin关于J算子的续篇 (LMCS 2008)</li>
+      <li><span>Olivier Danvy, Lasse R. Nielsen, <a href="https://www.brics.dk/RS/04/26/">Refocusing in reduction semantics</a></span> (BRICS RS-04-26, 2004): 重聚焦, 从归约语义推导出CK机和Krivine机</li>
+      <li><span>Małgorzata Biernacka, Olivier Danvy, <a href="https://ii.uni.wroc.pl/~mabi/papers/biernacka-danvy-tocl06.pdf">A concrete framework for environment machines</a></span> (TOCL 9(1), 2007): 基于Curien的闭包演算推导Krivine机, CEK机, ZINC机等环境机</li>
+      <li><span>Olivier Danvy, <q>Defunctionalized interpreters for programming languages</q></span> (ICFP 2008): 上面这一系列工作的综述</li>
+      <li><span>Beniamino Accattoli, Pablo Barenbaum, Damiano Mazza, <a href="https://arxiv.org/abs/1406.2370">Distilling abstract machines</a></span> (ICFP 2014): 用线性替换演算<q>蒸馏</q>抽象机, 它们实现的都是弱线性头归约, 且复杂度得以保持</li>
+    </ul>
+    <h3>抽象机与程序分析</h3>
+    <ul>
+      <li><span>David Van Horn, Matthew Might, <a href="https://arxiv.org/abs/1007.4446">Abstracting abstract machines</a></span> (ICFP 2010; JFP 2012扩充为<q>Systematic abstraction of abstract machines</q>): 把延续分配到存储中, 再对抽象机做结构化抽象, 系统地得到高阶语言的静态分析</li>
+    </ul>
+    <h2>去函数化</h2>
+    <p>去函数化 (defunctionalization) 把程序中的一等函数替换为一个数据类型的构造子, 再用一个一阶的apply函数解释它们, 从而把高阶程序变成一阶程序. 它的逆变换称为重函数化 (refunctionalization). 与CPS变换配合, 它把求值器变成抽象机. 本站相关的有<a href="definitional_interpreters.html">高阶编程语言的定义性解释器</a>, <a href="evaluators_abstract_machines.html">求值器与抽象机之间的函数式对应</a>. 已列在别处而这里不再重复的有: Danvy–Nielsen的<i>Defunctionalization at work</i> (<q>CPS变换</q>一节), Biernacki–Danvy的<i>From interpreter to logic engine by defunctionalization</i> (<q>成功/失败双延续</q>一节), Ager等人的函数式对应与Danvy的<i>Defunctionalized interpreters for programming languages</i> (<q>抽象机</q>一节).</p>
+    <h3>起源与基础</h3>
+    <ul>
+      <li><span>John C. Reynolds, <a href="definitional_interpreters.html">Definitional interpreters for higher-order programming languages</a></span> (1972; 站内译文): 去函数化的出处, 用来消除定义性解释器中的高阶函数</li>
+      <li><span>John C. Reynolds, <a href="https://doi.org/10.1023/A:1010075320153">Definitional interpreters revisited</a></span> (HOSC 11(4), 1998): 原文重印时的回顾, 澄清与更正</li>
+      <li><span>Mitchell Wand, <a href="https://doi.org/10.1145/322169.322183">Continuation-based program transformation strategies</a></span> (JACM 27(1), 1980; 亦列于<q>CPS变换</q>一节): 先CPS化, 再为延续找数据结构表示 (实际上就是去函数化, 但未用此名), 常可进一步化简为累积参数; Danvy–Nielsen的<i>Defunctionalization at work</i>第3.2节从去函数化的角度重新解释了这一做法</li>
+      <li><span>Lasse R. Nielsen, <a href="https://www.brics.dk/RS/00/47/">A denotational investigation of defunctionalization</a></span> (BRICS RS-00-47, 2000): 用逻辑关系证明去函数化保持终止程序的指称</li>
+      <li><span>Olivier Danvy, Kevin Millikin, <a href="https://www.brics.dk/RS/08/4/">Refunctionalization at work</a></span> (MPC 2006; SCP, 2009): 去函数化的逆, 以Dyck词识别和调度场算法为例</li>
+      <li><span>Jeremy Gibbons, <a href="https://programming-journal.org/2022/6/7/">Continuation-passing style, defunctionalization, accumulations, and associativity</a></span> (Programming 6(2), 2022): CPS加去函数化得到累积参数式程序, 而其中起关键作用的是结合律</li>
+    </ul>
+    <h3>类型与编译</h3>
+    <ul>
+      <li><span>Thomas Johnsson, <q>Lambda lifting: transforming programs to recursive equations</q></span> (FPCA 1985): <math><mi>&lambda;</mi></math>提升, 另一种消除局部函数的变换</li>
+      <li><span>Yasuhiko Minamide, Greg Morrisett, Robert Harper, <a href="https://www.cs.cmu.edu/~rwh/papers/closures/popl96.pdf">Typed closure conversion</a></span> (POPL 1996): 用存在类型表示闭包, 是与去函数化并列的另一种消除高阶函数的方法</li>
+      <li><span>Jeffrey M. Bell, Françoise Bellegarde, James Hook, <a href="https://doi.org/10.1145/258948.258953">Type-driven defunctionalization</a></span> (ICFP 1997): 按类型分组, 使用多个apply函数</li>
+      <li><span>Andrew P. Tolmach, Dino P. Oliva, <a href="https://doi.org/10.1017/S0956796898003086">From ML to Ada: strongly-typed language interoperability via source translation</a></span> (JFP 8(4), 1998): 用去函数化把ML类语言翻译成类型正确的Ada和C</li>
+      <li><span>Henry Cejtin, Suresh Jagannathan, Stephen Weeks, <a href="https://doi.org/10.1007/3-540-46425-5_4">Flow-directed closure conversion for typed languages</a></span> (ESOP 2000): MLton中由流分析引导的去函数化式闭包转换</li>
+      <li><span>Anindya Banerjee, Nevin Heintze, Jon G. Riecke, <q>Design and correctness of program transformations based on control-flow analysis</q></span> (TACS 2001): 由控制流分析引导的去函数化及其正确性</li>
+      <li><span>François Pottier, Nadji Gauthier, <a href="https://doi.org/10.1145/964001.964009">Polymorphic typed defunctionalization</a></span> (POPL 2004; HOSC 19(1), 2006扩充为<q>Polymorphic typed defunctionalization and concretization</q>): 多态语言的去函数化需要带守卫的代数数据类型 (即GADT) 才能保持类型</li>
+      <li><span>Yulong Huang, Jeremy Yallop, <a href="https://arxiv.org/abs/2304.04574">Defunctionalization with dependent types</a></span> (PLDI 2023): 依赖类型语言的去函数化</li>
+    </ul>
+    <h3>对偶与教程</h3>
+    <ul>
+      <li><span>Tillmann Rendel, Julia Trieflinger, Klaus Ostermann, <a href="https://ps.cs.uni-tuebingen.de/publications/rendel15automatic">Automatic refunctionalization to a language with copattern matching: with applications to the expression problem</a></span> (ICFP 2015): 推广到余数据和余模式匹配后, 去函数化与重函数化完全对称, 相当于程序矩阵的转置</li>
+      <li><span>Klaus Ostermann, Julian Jabs, <q>Dualizing generalized algebraic data types by matrix transposition</q></span> (ESOP 2018): 把上面的对偶推广到GADT</li>
+      <li><span>James Koppel, <q>The best refactoring you've never heard of</q></span> (Compose Conference 2019的报告, 有文字稿): 面向实践的介绍</li>
+      <li><span>Li-yao Xia, <a href="https://www.cis.upenn.edu/~plclub/blog/2020-05-15-Defunctionalize-the-Continuation/">Defunctionalize the continuation</a></span> (PLClub博客, 2020): 去函数化延续的入门</li>
+    </ul>
+    <h2>闭包转换</h2>
+    <p>闭包转换 (closure conversion) 把函数的自由变量显式地放进一个环境数据结构, 使每个函数的代码都是封闭的, 可以提升到顶层. 它与<q>去函数化</q>是消除高阶函数的两种主要方法, 与<math><mi>&lambda;</mi></math>提升 (lambda lifting) 也密切相关. 本站相关的有<a href="hot.html">HOT编译</a> (讲义目录中有闭包转换一讲), <a href="evaluators_abstract_machines.html">求值器与抽象机之间的函数式对应</a>. 已列在别处而这里不再重复的有: Landin的SECD机与Dybvig的3imp (<q>抽象机</q>一节), Steele的Rabbit, Appel的<i>Compiling with continuations</i>与Morrisett等人的TAL (<q>CPS变换</q>一节), Johnsson的<math><mi>&lambda;</mi></math>提升与MLton的流导向闭包转换 (<q>去函数化</q>一节).</p>
+    <h3>闭包表示与空间安全</h3>
+    <ul>
+      <li><span>Luca Cardelli, <a href="https://www.cs.tufts.edu/~nr/cs257/archive/luca-cardelli/CompilingML.pdf">Compiling a functional language</a></span> (LFP 1984): ML编译器的实现经验, 平坦闭包 (flat closure) 常被追溯到Cardelli</li>
+      <li><span>Andrew W. Appel, Trevor Jim, <a href="https://www.cs.princeton.edu/~appel/papers/cpcps.pdf">Continuation-passing, closure-passing style</a></span> (POPL 1989; 亦列于<q>CPS变换</q>一节): 在CPS中间语言内做闭包转换</li>
+      <li><span>Mitchell Wand, Paul Steckler, <a href="https://doi.org/10.1145/239912.239915">Selective and lightweight closure conversion</a></span> (POPL 1994; 链接为TOPLAS 19(1), 1997的期刊版<q>Lightweight closure conversion</q>): 用流分析让闭包省去部分自由变量的绑定</li>
+      <li><span>Zhong Shao, Andrew W. Appel, <a href="https://flint.cs.yale.edu/flint/publications/escc.html">Efficient and safe-for-space closure conversion</a></span> (LFP 1994 <q>Space-efficient closure representations</q>; TOPLAS 22(1), 2000): SML/NJ中共享闭包的表示, 满足空间安全规则</li>
+      <li><span>William D. Clinger, <q>Proper tail recursion and space efficiency</q></span> (PLDI 1998): 尾递归与空间安全的形式定义</li>
+      <li><span>Andrew W. Keep, Alex Hearn, R. Kent Dybvig, <a href="https://www.schemeworkshop.org/2012/papers/keep-hearn-dybvig-paper-sfp12.pdf">Optimizing closures in O(0) time</a></span> (Scheme Workshop 2012): Chez Scheme中平坦闭包的优化, 消去或缩小闭包而不增加开销</li>
+      <li><span>Zoe Paraskevopoulou, Andrew W. Appel, <a href="https://www.cs.princeton.edu/~appel/papers/safe-closure.pdf">Closure conversion is safe for space</a></span> (ICFP 2019): 在Coq中证明CPS演算上的平坦闭包转换不增加时间和空间, CertiCoq的一部分</li>
+    </ul>
+    <h3><span><math><mi>&lambda;</mi></math>提升与<math><mi>&lambda;</mi></math>下降</span></h3>
+    <ul>
+      <li><span>Olivier Danvy, Ulrik P. Schultz, <a href="https://brics.dk/RS/99/27">Lambda-dropping: transforming recursive equations into programs with block structure</a></span> (PEPM 1997; TCS 248, 2000): <math><mi>&lambda;</mi></math>提升的逆, 恢复块结构与词法作用域, 用于部分求值的剩余程序</li>
+    </ul>
+    <h3>带类型的闭包转换</h3>
+    <ul>
+      <li><span>Yasuhiko Minamide, Greg Morrisett, Robert Harper, <a href="https://www.cs.cmu.edu/~rwh/papers/closures/popl96.pdf">Typed closure conversion</a></span> (POPL 1996; 亦列于<q>去函数化</q>一节): 用存在类型表示闭包的环境, 简单类型与多态<math><mi>&lambda;</mi></math>演算都保持类型</li>
+      <li><span>Greg Morrisett, Robert Harper, <a href="https://doi.org/10.1016/S1571-0661(05)80702-9">Typed closure conversion for recursively-defined functions</a></span> (HOOTS 1997, ENTCS 10): 递归函数的带类型闭包转换</li>
+      <li><span>Adam Chlipala, <a href="https://adam.chlipala.net/papers/CtpcPLDI07/">A certified type-preserving compiler from lambda calculus to assembly language</a></span> (PLDI 2007): 在Coq中验证的编译器, CPS变换之后做闭包转换</li>
+      <li><span>Louis-Julien Guillemette, Stefan Monnier, <q>A type-preserving closure conversion in Haskell</q></span> (Haskell Workshop 2007): 用GADT在Haskell中实现保持类型的闭包转换</li>
+      <li><span>Amal Ahmed, Matthias Blume, <a href="https://www.icfpconference.org/icfp2008/accepted/75.html">Typed closure conversion preserves observational equivalence</a></span> (ICFP 2008): 带存在类型和递归类型的多态<math><mi>&lambda;</mi></math>演算上, 带类型的闭包转换是完全抽象的</li>
+      <li><span>William J. Bowman, Amal Ahmed, <a href="https://arxiv.org/abs/1808.04006">Typed closure conversion for the calculus of constructions</a></span> (PLDI 2018): 依赖类型 (构造演算) 的保持类型的闭包转换</li>
+      <li><span>Beniamino Accattoli, Cláudio Belo Lourenço, Dan R. Ghica, Giulio Guerrieri, Claudio Sacerdoti Coen, <a href="https://arxiv.org/abs/2507.15843">Closure conversion, flat environments, and the complexity of abstract machines</a></span> (PPDP 2025): 受抽象机启发的正确性证明, 以及闭包转换对抽象机复杂度的影响</li>
+    </ul>
+    <h2>R. Kent Dybvig</h2>
+    <p>Dybvig是Chez Scheme的主要作者, 长期在Indiana大学任教. 这里以<a href="https://www.scheme.com/pubs/">Chez Scheme相关出版物</a>一页所列为主, 另补了几篇不在该页上的合作论文. 链接一律指向Dybvig在Indiana的主页. 其中有些条目也列在本页其他各节. 本站相关的有<a href="tspl4.html">Scheme编程语言</a>, <a href="3imp.html">Scheme的三种实现模型</a>.</p>
+    <h3>书, 手册与回顾</h3>
+    <ul>
+      <li><span>R. Kent Dybvig, Bruce T. Smith, <q>Chez Scheme Reference Manual, Version 1.0</q></span> (Cadence Research Systems, 1985)</li>
+      <li><span>R. Kent Dybvig, <q>The Scheme Programming Language</q></span> (Prentice-Hall, 1987; 第2版 <a href="https://www.scheme.com/tspl2/">1996</a>, 第3版 <a href="https://www.scheme.com/tspl3/">2003</a>)</li>
+      <li><span>R. Kent Dybvig, <a href="https://www.scheme.com/tspl4/">The Scheme Programming Language, fourth edition</a></span> (MIT Press, 2009): 站内有<a href="tspl4.html">笔记</a></li>
+      <li><span>R. Kent Dybvig, <a href="https://www.scheme.com/csug8/">Chez Scheme Version 8 User's Guide</a></span> (Cadence Research Systems, 2010; 更早的有<a href="https://www.scheme.com/csug/">1998版</a>和<a href="https://www.scheme.com/csug7/">第7版</a>)</li>
+      <li><span>R. Kent Dybvig, <a href="https://legacy.cs.indiana.edu/~dyb/pubs/hocs.pdf">The development of Chez Scheme</a></span> (ICFP 2006): Chez Scheme的发展史</li>
+    </ul>
+    <h3>宏与库</h3>
+    <ul>
+      <li><span>R. Kent Dybvig, Daniel P. Friedman, Christopher T. Haynes, <a href="https://legacy.cs.indiana.edu/~dyb/pubs/LaSC-1-1-pp53-75.pdf">Expansion-passing style: a general macro mechanism</a></span> (LFP 1986 <q>Expansion-passing style: beyond conventional macros</q>; LASC 1(1), 1988): 展开器把自身作为参数传给宏</li>
+      <li><span>R. Kent Dybvig, <a href="https://legacy.cs.indiana.edu/~dyb/pubs/tr356.pdf">Writing hygienic macros in Scheme with syntax-case</a></span> (Indiana TR 356, 1992): syntax-case的教程</li>
+      <li><span>R. Kent Dybvig, Robert Hieb, Carl Bruggeman, <a href="https://legacy.cs.indiana.edu/~dyb/pubs/LaSC-5-4-pp295-326.pdf">Syntactic abstraction in Scheme</a></span> (LASC 5(4), 1993): syntax-case</li>
+      <li><span>Oscar Waddell, R. Kent Dybvig, <a href="https://legacy.cs.indiana.edu/~dyb/pubs/popl99.pdf">Extending the scope of syntactic abstraction</a></span> (POPL 1999): 带模块和局部导入的syntax-case</li>
+      <li><span>R. Kent Dybvig, <a href="https://legacy.cs.indiana.edu/~dyb/pubs/bc-syntax-case.pdf">Syntactic abstraction: the syntax-case expander</a></span> (Beautiful Code第25章, O'Reilly, 2007): syntax-case展开器的实现</li>
+      <li><span>Abdulaziz Ghuloum, R. Kent Dybvig, <a href="https://legacy.cs.indiana.edu/~dyb/pubs/implicit-phasing.pdf">Implicit phasing for R6RS libraries</a></span> (ICFP 2007): 不需显式标注阶段的R6RS库系统</li>
+      <li><span>Andrew W. Keep, R. Kent Dybvig, <a href="https://legacy.cs.indiana.edu/~dyb/pubs/library-groups.pdf">Enabling cross-library optimization and compile-time error checking in the presence of procedural macros</a></span> (Scheme Workshop 2010): 库组</li>
+      <li><span>Andrew W. Keep, R. Kent Dybvig, <a href="https://legacy.cs.indiana.edu/~dyb/pubs/auto-xlib-opt.pdf">Automatic cross-library optimization</a></span> (Scheme Workshop 2013)</li>
+    </ul>
+    <h3>控制与延续</h3>
+    <p>另有Hieb–Dybvig–Anderson的<i>Subcontinuations</i>与Dybvig–Peyton Jones–Sabry的<i>A monadic framework for delimited continuations</i>, 见<q>定界延续</q>一节.</p>
+    <ul>
+      <li><span>R. Kent Dybvig, Robert Hieb, <a href="https://legacy.cs.indiana.edu/~dyb/pubs/engines.pdf">Engines from continuations</a></span> (Computer Languages 14(2), 1989): 用延续和定时器实现引擎 (可抢占的计算)</li>
+      <li><span>Robert Hieb, R. Kent Dybvig, Carl Bruggeman, <a href="https://legacy.cs.indiana.edu/~dyb/pubs/stack.pdf">Representing control in the presence of first-class continuations</a></span> (PLDI 1990): 分段栈, 在栈上高效实现一等延续</li>
+      <li><span>Carl Bruggeman, Oscar Waddell, R. Kent Dybvig, <a href="https://legacy.cs.indiana.edu/~dyb/pubs/call1cc.pdf">Representing control in the presence of one-shot continuations</a></span> (PLDI 1996): 一次性延续call/1cc</li>
+    </ul>
+    <h3>编译与运行时</h3>
+    <ul>
+      <li><span>R. Kent Dybvig, <a href="https://legacy.cs.indiana.edu/~dyb/pubs/3imp.pdf">Three implementation models for Scheme</a></span> (博士论文, UNC TR 87-011, 1987): 基于堆, 基于栈, 基于字符串的三种模型; 站内有<a href="3imp.html">译文</a></li>
+      <li><span>R. Kent Dybvig, Robert Hieb, <a href="https://legacy.cs.indiana.edu/~dyb/pubs/LaSC-3-3-pp229-244.pdf">A new approach to procedures with variable arity</a></span> (LFP 1988 <q>A variable-arity procedural interface</q>; LASC 3(3), 1990): case-lambda</li>
+      <li><span>R. Kent Dybvig, Robert Hieb, Tom Butler, <a href="https://legacy.cs.indiana.edu/~dyb/pubs/ddcg.pdf">Destination-driven code generation</a></span> (Indiana TR 302, 1990)</li>
+      <li><span>R. Kent Dybvig, Carl Bruggeman, David Eby, <a href="https://legacy.cs.indiana.edu/~dyb/pubs/guardians-pldi93.pdf">Guardians in a generation-based garbage collector</a></span> (PLDI 1993): 守护者, 分代垃圾回收中的终结机制</li>
+      <li><span>R. Kent Dybvig, David Eby, Carl Bruggeman, <a href="https://legacy.cs.indiana.edu/~dyb/pubs/bibop.pdf">Don't stop the BiBOP: flexible and efficient storage management for dynamically-typed languages</a></span> (Indiana TR 400, 1994)</li>
+      <li><span>J. Michael Ashley, R. Kent Dybvig, <a href="https://legacy.cs.indiana.edu/~dyb/pubs/mrvs.pdf">An efficient implementation of multiple return values in Scheme</a></span> (LFP 1994)</li>
+      <li><span>Robert G. Burger, Oscar Waddell, R. Kent Dybvig, <a href="https://legacy.cs.indiana.edu/~dyb/pubs/Reg-Alloc-PLDI95.pdf">Register allocation using lazy saves, eager restores, and greedy shuffling</a></span> (PLDI 1995)</li>
+      <li><span>Robert G. Burger, R. Kent Dybvig, <a href="https://legacy.cs.indiana.edu/~dyb/pubs/FP-Printing-PLDI96.pdf">Printing floating-point numbers quickly and accurately</a></span> (PLDI 1996): 浮点数的最短输出</li>
+      <li><span>Oscar Waddell, R. Kent Dybvig, <a href="https://legacy.cs.indiana.edu/~dyb/pubs/inlining.pdf">Fast and effective procedure inlining</a></span> (SAS 1997, LNCS 1302): Chez Scheme的内联器</li>
+      <li><span>Robert G. Burger, R. Kent Dybvig, <a href="https://legacy.cs.indiana.edu/~dyb/pubs/pdrtc.pdf">An infrastructure for profile-driven dynamic recompilation</a></span> (ICCL 1998)</li>
+      <li><span>Oscar Waddell, Dipanwita Sarkar, R. Kent Dybvig, <a href="https://legacy.cs.indiana.edu/~dyb/pubs/fixing-letrec.pdf">Fixing letrec: a faithful yet efficient implementation of Scheme's recursive binding construct</a></span> (Scheme Workshop 2002; HOSC 18(3-4), 2005)</li>
+      <li><span>Michael D. Adams, R. Kent Dybvig, <a href="https://legacy.cs.indiana.edu/~dyb/pubs/equal.pdf">Efficient nondestructive equality checking for trees and graphs</a></span> (ICFP 2008): 能处理环的equal?</li>
+      <li><span>Abdulaziz Ghuloum, R. Kent Dybvig, <a href="https://legacy.cs.indiana.edu/~dyb/pubs/letrec-reloaded.pdf">Fixing letrec (reloaded)</a></span> (Scheme Workshop 2009): R6RS的letrec与letrec*, 用强连通分量划分绑定</li>
+      <li><span>Andrew W. Keep, R. Kent Dybvig, <a href="https://legacy.cs.indiana.edu/~dyb/pubs/ftypes.pdf">Ftypes: structured foreign types</a></span> (Scheme Workshop 2010): 外部函数接口中的结构化类型</li>
+      <li><span>Andrew W. Keep, R. Kent Dybvig, <a href="https://legacy.cs.indiana.edu/~dyb/pubs/records.pdf">A sufficiently smart compiler for procedural records</a></span> (Scheme Workshop 2012)</li>
+      <li><span>Andrew W. Keep, Alex Hearn, R. Kent Dybvig, <a href="https://legacy.cs.indiana.edu/~dyb/pubs/closureopt.pdf">Optimizing closures in O(0) time</a></span> (Scheme Workshop 2012; 亦列于<q>闭包转换</q>一节)</li>
+      <li><span>Dipanwita Sarkar, Oscar Waddell, R. Kent Dybvig, <a href="https://www.cambridge.org/core/services/aop-cambridge-core/content/view/1E378B9B451270AF6A155FA0C21C04A3/S0956796805005605a.pdf/educational-pearl-a-nanopass-framework-for-compiler-education.pdf">A nanopass infrastructure for compiler education</a></span> (ICFP 2004; 链接为JFP 15(5), 2005的期刊版<q>A nanopass framework for compiler education</q>): 由许多很小的遍组成的编译器</li>
+      <li><span>Andrew W. Keep, R. Kent Dybvig, <a href="https://legacy.cs.indiana.edu/~dyb/pubs/commercial-nanopass.pdf">A nanopass framework for commercial compiler development</a></span> (ICFP 2013): 用nanopass框架重写Chez Scheme的编译器</li>
+    </ul>
+    <h3>教学</h3>
+    <ul>
+      <li><span>Eric Hilsdale, J. Michael Ashley, R. Kent Dybvig, Daniel P. Friedman, <a href="https://legacy.cs.indiana.edu/~dyb/pubs/fple95.pdf">Compiler construction using Scheme</a></span> (FPLE 1995, LNCS 1022): Indiana的编译器课程</li>
+    </ul>
+    <h2>Scheme与Racket</h2>
+    <p>Scheme由Sussman和Steele于1975年在MIT设计, 是采用词法作用域, 一等延续和真正尾调用的Lisp方言. Racket起初是Rice大学PLT小组的PLT Scheme, 2010年改名, 以<q>面向语言编程</q>为核心. 这一节收录Scheme的历史文献与各版标准, 语义, 实现, PLT/Racket的研究, 以及以Scheme/Racket为载体的书. 已列在别处而这里不再重复的有: 宏 (包括Racket的宏系统, 见<q>宏</q>一节), Dybvig与Chez Scheme (见<q>R. Kent Dybvig</q>一节), Steele的Rabbit, Orbit与Shivers的k-CFA (<q>CPS变换</q>一节), Felleisen–Friedman的CEK机 (<q>抽象机</q>一节), Clinger的尾递归与空间效率 (<q>闭包转换</q>一节), Racket的定界控制 (<q>定界延续</q>一节). 本站相关的有<a href="tspl4.html">Scheme编程语言</a>, <a href="csug.html">Chez Scheme用户指南</a>, <a href="3imp.html">Scheme的三种实现模型</a>, <a href="eopl.html">EoPL3笔记</a>, <a href="little_typer.html">The Little Typer</a>, <a href="sewpr.html">语义工程和PLT Redex</a>, <a href="macro_dsl.html">从宏到DSL: Racket的演化</a>, <a href="definitional_interpreters.html">高阶编程语言的定义性解释器</a>, <a href="picture.html">摆弄SICP图形语言</a>, <a href="monad.html">monad的Schemer之见</a>, <a href="scheme_cg.html">实时CG内容生产中的Scheme</a>.</p>
+    <h3>历史与Lambda论文</h3>
+    <ul>
+      <li><span>Gerald Jay Sussman, Guy L. Steele Jr., <a href="https://dspace.mit.edu/handle/1721.1/5794">Scheme: an interpreter for extended lambda calculus</a></span> (MIT AI Memo 349, 1975; HOSC 11(4), 1998重印): Scheme的第一份报告, 常称R0RS; 起因是理解Hewitt的actor模型</li>
+      <li><span>Guy L. Steele Jr., Gerald Jay Sussman, <a href="https://dspace.mit.edu/handle/1721.1/5790">Lambda: the ultimate imperative</a></span> (AI Memo 353, 1976): 用<math><mi>&lambda;</mi></math>表达式模拟各种命令式构造</li>
+      <li><span>Guy L. Steele Jr., <a href="https://dspace.mit.edu/handle/1721.1/6091">Lambda: the ultimate declarative</a></span> (AI Memo 379, 1976): 过程调用与环境, 以及把CPS用于编译</li>
+      <li><span>Guy L. Steele Jr., <a href="https://dspace.mit.edu/handle/1721.1/5753">Debunking the "expensive procedure call" myth, or, procedure call implementations considered harmful, or, Lambda: the ultimate GOTO</a></span> (AI Memo 443, 1977): 尾调用可以编译为跳转, 过程调用并不昂贵</li>
+      <li><span>Guy L. Steele Jr., Gerald Jay Sussman, <a href="https://dspace.mit.edu/handle/1721.1/6283">The revised report on SCHEME: a dialect of LISP</a></span> (AI Memo 452, 1978): R1RS</li>
+      <li><span>Guy L. Steele Jr., Gerald Jay Sussman, <a href="https://dspace.mit.edu/handle/1721.1/6094">The art of the interpreter, or, the modularity complex (parts zero, one, and two)</a></span> (AI Memo 453, 1978): 通过一系列解释器讨论作用域, 状态与模块性</li>
+      <li><span>Guy L. Steele Jr., Gerald Jay Sussman, <a href="https://dspace.mit.edu/handle/1721.1/5731">Design of LISP-based processors, or SCHEME: a dielectric LISP, or finite memories considered harmful, or LAMBDA: the ultimate opcode</a></span> (AI Memo 514, 1979): 直接执行Scheme的VLSI处理器</li>
+      <li><span>Gerald Jay Sussman, Guy L. Steele Jr., <a href="https://doi.org/10.1023/A:1010079421970">The first report on Scheme revisited</a></span> (HOSC 11(4), 1998): 二十多年后作者对第一份报告的回顾</li>
+      <li><span>Matthias Felleisen, Robert Bruce Findler, Matthew Flatt, Shriram Krishnamurthi, Eli Barzilay, Jay McCarthy, Sam Tobin-Hochstadt, <a href="https://doi.org/10.4230/LIPIcs.SNAPL.2015.113">The Racket manifesto</a></span> (SNAPL 2015): Racket的设计理念, 即用语言来解决问题</li>
+      <li><span>Matthew Flatt, <a href="https://doi.org/10.1145/2063176.2063195">Creating languages in Racket</a></span> (CACM 55(1), 2012; 先刊于ACM Queue 9(11), 2011): 以一个文字冒险游戏为例, 逐步把库变成语言</li>
+    </ul>
+    <h3>标准</h3>
+    <p>各版报告的PDF也收集在<a href="https://standards.scheme.org/">standards.scheme.org</a>.</p>
+    <ul>
+      <li><span>William Clinger (ed.), <a href="https://dspace.mit.edu/handle/1721.1/5600">The revised revised report on Scheme, or an uncommon Lisp</a></span> (AI Memo 848, 1985): R2RS</li>
+      <li><span>Jonathan Rees, William Clinger (eds.), <a href="https://doi.org/10.1145/15042.15043"><span>Revised<sup>3</sup> report on the algorithmic language Scheme</span></a></span> (SIGPLAN Notices 21(12), 1986)</li>
+      <li><span>William Clinger, Jonathan Rees (eds.), <a href="https://doi.org/10.1145/382130.382133"><span>Revised<sup>4</sup> report on the algorithmic language Scheme</span></a></span> (Lisp Pointers 4(3), 1991): 附录中有卫生宏</li>
+      <li><a href="https://standards.ieee.org/ieee/1178/1787/">IEEE Std 1178-1990: IEEE standard for the Scheme programming language</a> (1991; 2019年失效): 大体对应R4RS</li>
+      <li><span>Richard Kelsey, William Clinger, Jonathan Rees (eds.), <a href="https://standards.scheme.org/official/r5rs.pdf"><span>Revised<sup>5</sup> report on the algorithmic language Scheme</span></a></span> (HOSC 11(1), 1998): 加入syntax-rules, dynamic-wind, eval和多值; 附形式语义</li>
+      <li><span>Michael Sperber, R. Kent Dybvig, Matthew Flatt, Anton van Straaten (eds.), <a href="https://www.r6rs.org/"><span>Revised<sup>6</sup> report on the algorithmic language Scheme</span></a></span> (2007; JFP 19(S1), 2009): 库系统, syntax-case, 异常, Unicode, 标准库; 附Matthews–Findler的操作语义</li>
+      <li><span>Alex Shinn, John Cowan, Arthur A. Gleckler (eds.), <a href="https://small.r7rs.org/attachment/r7rs.pdf"><span>Revised<sup>7</sup> report on the algorithmic language Scheme</span></a></span> (2013; 主页<a href="https://r7rs.org/">r7rs.org</a>): R7RS small, 回到较小的核心</li>
+      <li><a href="https://srfi.schemers.org/">SRFI: Scheme Requests for Implementation</a>: 社区提案的库与语言扩展</li>
+    </ul>
+    <h3>语义</h3>
+    <ul>
+      <li><span>William Clinger, <a href="https://doi.org/10.1145/800055.802052">The Scheme 311 compiler: an exercise in denotational semantics</a></span> (LFP 1984): 从指称语义推导编译器</li>
+      <li><span>Matthias Felleisen, Robert Hieb, <a href="https://doi.org/10.1016/0304-3975(92)90014-7">The revised report on the syntactic theories of sequential control and state</a></span> (TCS 103(2), 1992): 带call/cc和赋值的<math><mi>&lambda;</mi></math>演算的归约语义与等式理论</li>
+      <li><span>Jacob Matthews, Robert Bruce Findler, <a href="https://doi.org/10.1017/S0956796807006478">An operational semantics for Scheme</a></span> (JFP 18(1), 2008): 用PLT Redex写的R6RS操作语义, 收入R6RS报告</li>
+      <li><span>Casey Klein, John Clements, Christos Dimoulas, Carl Eastlund, Matthias Felleisen, Matthew Flatt, Jay A. McCarthy, Jon Rafkind, Sam Tobin-Hochstadt, Robert Bruce Findler, <a href="https://doi.org/10.1145/2103656.2103691">Run your research: on the effectiveness of lightweight mechanization</a></span> (POPL 2012): 用Redex随机测试检查已发表的语义, 包括R6RS的形式语义</li>
+      <li><span>Matthias Felleisen, Robert Bruce Findler, Matthew Flatt, <a href="sewpr.html">Semantics Engineering with PLT Redex</a></span> (MIT Press, 2009; 站内笔记)</li>
+    </ul>
+    <h3>实现</h3>
+    <ul>
+      <li><span>William D. Clinger, Anne H. Hartheimer, Eric M. Ost, <a href="https://doi.org/10.1023/A:1010016816429">Implementation strategies for first-class continuations</a></span> (LFP 1988; HOSC 12(1), 1999): 比较实现call/cc的各种策略 (栈复制, 分段栈, 堆分配帧等)</li>
+      <li><span>Richard A. Kelsey, Jonathan A. Rees, <a href="https://doi.org/10.1007/BF01018614">A tractable Scheme implementation</a></span> (LASC 7(4), 1994): Scheme 48, 虚拟机用Scheme的一个子集PreScheme写成</li>
+      <li><span>Marc Feeley, James S. Miller, <a href="http://www.iro.umontreal.ca/~feeley/papers/FeeleyMillerLFP90.pdf">A parallel virtual machine for efficient Scheme compilation</a></span> (LFP 1990): Gambit编译器的中间表示PVM</li>
+      <li><span>Manuel Serrano, Pierre Weis, <a href="https://doi.org/10.1007/3-540-60360-3_50">Bigloo: a portable and optimizing compiler for strict functional languages</a></span> (SAS 1995, LNCS 983): 编译到C的Bigloo</li>
+      <li><span>Henry G. Baker, <a href="http://home.pipeline.com/~hbaker1/CheneyMTA.html">CONS should not CONS its arguments, part II: Cheney on the M.T.A.</a></span> (SIGPLAN Notices 30(9), 1995): 编译到C时把CPS函数调用全放在C栈上, 栈满时做一次Cheney式回收; Chicken Scheme的做法</li>
+      <li><span>Abdulaziz Ghuloum, <a href="http://scheme2006.cs.uchicago.edu/11-ghuloum.pdf">An incremental approach to compiler construction</a></span> (Scheme Workshop 2006): 从只编译整数开始, 一步步扩充为编译到x86的Scheme编译器</li>
+      <li><span>Matthew Flatt, Caner Derici, R. Kent Dybvig, Andrew W. Keep, Gustavo E. Massaccesi, Sarah Spall, Sam Tobin-Hochstadt, Jon Zeppieri, <a href="https://users.cs.utah.edu/plt/publications/icfp19-fddkmstz.pdf">Rebuilding Racket on Chez Scheme (experience report)</a></span> (ICFP 2019): Racket CS, 把Racket的运行时从C换到Chez Scheme之上</li>
+      <li><span>James Swaine, Kevin Tew, Peter Dinda, Robert Bruce Findler, Matthew Flatt, <a href="https://users.cs.utah.edu/plt/publications/oopsla10-stdff.pdf">Back to the futures: incremental parallelization of existing sequential runtime systems</a></span> (OOPSLA 2010): Racket的future</li>
+    </ul>
+    <h3>PLT与Racket的研究</h3>
+    <ul>
+      <li><span>Matthew Flatt, Shriram Krishnamurthi, Matthias Felleisen, <a href="https://doi.org/10.1145/268946.268961">Classes and mixins</a></span> (POPL 1998): MzScheme类系统的模型</li>
+      <li><span>Matthew Flatt, Matthias Felleisen, <a href="https://doi.org/10.1145/277650.277730">Units: cool modules for HOT languages</a></span> (PLDI 1998): 可链接, 可递归连接的一等模块</li>
+      <li><span>Matthew Flatt, Robert Bruce Findler, Shriram Krishnamurthi, Matthias Felleisen, <a href="https://www2.ccs.neu.edu/racket/pubs/icfp99-ffkf.pdf">Programming languages as operating systems (or revenge of the son of the Lisp machine)</a></span> (ICFP 1999): 线程, 保管者 (custodian), 参数等使DrScheme能在同一进程中运行并管理用户程序</li>
+      <li><span>Robert Bruce Findler, John Clements, Cormac Flanagan, Matthew Flatt, Shriram Krishnamurthi, Paul Steckler, Matthias Felleisen, <a href="https://www2.ccs.neu.edu/racket/pubs/jfp01-fcffksf.pdf">DrScheme: a programming environment for Scheme</a></span> (JFP 12(2), 2002): 面向教学的编程环境, 语言级别, 代数步进器</li>
+      <li><span>Robert Bruce Findler, Matthias Felleisen, <a href="https://www2.ccs.neu.edu/racket/pubs/icfp2002-ff.pdf">Contracts for higher-order functions</a></span> (ICFP 2002): 高阶契约与责任 (blame) 的归属</li>
+      <li><span>Robert Bruce Findler, Matthew Flatt, <a href="https://users.cs.utah.edu/plt/publications/icfp04-ff.pdf">Slideshow: functional presentations</a></span> (ICFP 2004; JFP 16(4-5), 2006): 用函数式程序做幻灯片</li>
+      <li><span>Greg Pettyjohn, John Clements, Joe Marshall, Shriram Krishnamurthi, Matthias Felleisen, <a href="https://www2.ccs.neu.edu/racket/pubs/icfp05-pcmkf.pdf">Continuations from generalized stack inspection</a></span> (ICFP 2005): 在只有异常和栈检查的平台 (如JVM, .NET) 上用延续标记实现call/cc</li>
+      <li><span>Gregory H. Cooper, Shriram Krishnamurthi, <a href="https://cs.brown.edu/~sk/Publications/Papers/Published/ck-frtime/">Embedding dynamic dataflow in a call-by-value language</a></span> (ESOP 2006): FrTime, 嵌入Scheme的函数式反应式编程</li>
+      <li><span>Matthew Flatt, Robert Bruce Findler, Matthias Felleisen, <a href="https://users.cs.utah.edu/plt/publications/aplas06-fff.pdf">Scheme with classes, mixins, and traits</a></span> (APLAS 2006): 用宏在Scheme之上实现的类系统</li>
+      <li><span>Sam Tobin-Hochstadt, Matthias Felleisen, <a href="https://www2.ccs.neu.edu/racket/pubs/dls06-tf.pdf">Interlanguage migration: from scripts to programs</a></span> (DLS 2006): 把无类型模块逐个迁移为有类型模块, 渐进类型的一个源头</li>
+      <li><span>Shriram Krishnamurthi, Peter Walton Hopkins, Jay McCarthy, Paul T. Graunke, Greg Pettyjohn, Matthias Felleisen, <a href="https://www2.ccs.neu.edu/racket/pubs/hosc07-sk-mf.pdf">Implementation and use of the PLT Scheme web server</a></span> (HOSC 20(4), 2007): 用延续编写Web交互</li>
+      <li><span>Sam Tobin-Hochstadt, Matthias Felleisen, <a href="https://www2.ccs.neu.edu/racket/pubs/popl08-thf.pdf">The design and implementation of Typed Scheme</a></span> (POPL 2008): 出现类型 (occurrence typing)</li>
+      <li><span>Matthew Flatt, Eli Barzilay, Robert Bruce Findler, <a href="https://users.cs.utah.edu/plt/publications/icfp09-fbf.pdf">Scribble: closing the book on ad hoc documentation tools</a></span> (ICFP 2009): Racket的文档语言</li>
+      <li><span>Sam Tobin-Hochstadt, Matthias Felleisen, <a href="https://www2.ccs.neu.edu/racket/pubs/icfp10-thf.pdf">Logical types for untyped languages</a></span> (ICFP 2010): 用命题推广出现类型</li>
+      <li><span>T. Stephen Strickland, Sam Tobin-Hochstadt, Robert Bruce Findler, Matthew Flatt, <a href="https://users.cs.utah.edu/plt/publications/oopsla12-stff.pdf">Chaperones and impersonators: run-time support for reasonable interposition</a></span> (OOPSLA 2012): 契约所需的值代理</li>
+      <li><span>Asumu Takikawa, Daniel Feltey, Ben Greenman, Max S. New, Jan Vitek, Matthias Felleisen, <a href="https://www2.ccs.neu.edu/racket/pubs/popl16-tfgnvf.pdf">Is sound gradual typing dead?</a></span> (POPL 2016): 系统地测量Typed Racket中有类型与无类型代码混合时的性能开销</li>
+    </ul>
+    <h3>教学</h3>
+    <ul>
+      <li><span>Philip Wadler, <a href="https://doi.org/10.1145/24697.24706">A critique of Abelson and Sussman, or why calculating is better than scheming</a></span> (SIGPLAN Notices 22(3), 1987): 比较以Scheme和以Miranda式语言讲授SICP</li>
+      <li><span>Matthias Felleisen, Robert Bruce Findler, Matthew Flatt, Shriram Krishnamurthi, <a href="https://cs.brown.edu/people/sk/Publications/Papers/Published/fffk-htdp-vs-sicp-journal/paper.pdf">The structure and interpretation of the computer science curriculum</a></span> (JFP 14(4), 2004): 比较HtDP与SICP作为入门课程</li>
+      <li><span>Matthias Felleisen, Robert Bruce Findler, Matthew Flatt, Shriram Krishnamurthi, <a href="https://cs.brown.edu/people/sk/Publications/Papers/Published/fffk-ts-project-journal/paper.pdf">The TeachScheme! project: computing and programming for every student</a></span> (Computer Science Education 14(1), 2004)</li>
+      <li><span>Matthias Felleisen, Robert Bruce Findler, Matthew Flatt, Shriram Krishnamurthi, <a href="https://cs.brown.edu/people/sk/Publications/Papers/Published/fffk-functional-io/paper.pdf">A functional I/O system, or, fun for freshman kids</a></span> (ICFP 2009): 2htdp/universe中用纯函数写交互程序</li>
+    </ul>
+    <h3>书</h3>
+    <ul>
+      <li><span>Harold Abelson, Gerald Jay Sussman, Julie Sussman, <a href="https://mitp-content-server.mit.edu/books/content/sectbyfn/books_pres_0/6515/sicp.zip/full-text/book/book.html">Structure and Interpretation of Computer Programs</a></span> (第2版, MIT Press, 1996; 第1版1985)</li>
+      <li><span>Matthias Felleisen, Robert Bruce Findler, Matthew Flatt, Shriram Krishnamurthi, <a href="https://htdp.org/">How to Design Programs</a></span> (第2版, MIT Press, 2018; <a href="https://htdp.org/2003-09-26/Book/">第1版</a>, 2001): 设计秘诀 (design recipe)</li>
+      <li><span>Daniel P. Friedman, Matthias Felleisen, <a href="https://mitpressbookstore.mit.edu/book/9780262560993">The Little Schemer</a></span> (第4版, MIT Press, 1995; 前身是Friedman的<i>The Little LISPer</i>, 1974)</li>
+      <li><span>Daniel P. Friedman, Matthias Felleisen, <a href="https://mitpressbookstore.mit.edu/book/9780262561006">The Seasoned Schemer</a></span> (MIT Press, 1995): 续篇, 讲letrec, 赋值与letcc</li>
+      <li><span>Daniel P. Friedman, William E. Byrd, Oleg Kiselyov, Jason Hemann, <a href="https://mitpressbookstore.mit.edu/book/9780262535519">The Reasoned Schemer</a></span> (第2版, MIT Press, 2018): miniKanren</li>
+      <li><span>Daniel P. Friedman, Carl Eastlund, <a href="https://mitpressbookstore.mit.edu/book/9780262527958">The Little Prover</a></span> (MIT Press, 2015)</li>
+      <li><span>Daniel P. Friedman, David Thrane Christiansen, <a href="https://mitpressbookstore.mit.edu/book/9780262536431">The Little Typer</a></span> (MIT Press, 2018; 站内有<a href="little_typer.html">笔记</a>): 依赖类型</li>
+      <li><span>Daniel P. Friedman, Mitchell Wand, <a href="https://mitpressbookstore.mit.edu/book/9780262062794">Essentials of Programming Languages</a></span> (第3版, MIT Press, 2008; 前两版另有Christopher T. Haynes, 1992与2001; 站内有<a href="eopl.html">笔记</a>): 用解释器讲编程语言</li>
+      <li><span>George Springer, Daniel P. Friedman, <q>Scheme and the Art of Programming</q></span> (MIT Press/McGraw-Hill, 1989)</li>
+      <li><span>Brian Harvey, Matthew Wright, <a href="https://people.eecs.berkeley.edu/~bh/ss-toc2.html">Simply Scheme: Introducing Computer Science</a></span> (第2版, MIT Press, 1999): SICP的预备读物</li>
+      <li><span>Christian Queinnec, <a href="https://www.cambridge.org/core/books/lisp-in-small-pieces/66FD2BE3EDDDC68CA87D652C82CF849E">Lisp in Small Pieces</a></span> (Cambridge University Press, 1996; 法文原版<i>Les langages Lisp</i>, 1994): Lisp/Scheme的解释器与编译器, 从简单到完整</li>
+      <li><span>Shriram Krishnamurthi, <a href="https://www.plai.org/">Programming Languages: Application and Interpretation</a></span> (第1版2007, 第2版2012, 第3版2022): 用Racket写解释器来讲编程语言</li>
+      <li><span>Dorai Sitaram, <a href="https://docs.scheme.org/tyscheme/">Teach Yourself Scheme in Fixnum Days</a></span>: 简短的Scheme入门</li>
+      <li><span>Matthias Felleisen, Conrad Barski, David Van Horn, et al., <a href="https://nostarch.com/realmofracket">Realm of Racket</a></span> (No Starch Press, 2013): 通过写游戏学Racket, 合著者另有Northeastern的八名学生</li>
+      <li><span>Matthew Butterick, <a href="https://beautifulracket.com/">Beautiful Racket</a></span>: 用Racket实现语言的教程</li>
+      <li><span>Gerald Jay Sussman, Jack Wisdom, <a href="https://mitp-content-server.mit.edu/books/content/sectbyfn/books_pres_0/9579/sicm_edition_2.zip/toc.html">Structure and Interpretation of Classical Mechanics</a></span> (第2版, MIT Press, 2015): 用Scheme表达经典力学</li>
+      <li><span>Gerald Jay Sussman, Jack Wisdom, <a href="https://library.oapen.org/handle/20.500.12657/26057">Functional Differential Geometry</a></span> (MIT Press, 2013, 开放获取)</li>
+      <li><span>Chris Hanson, Gerald Jay Sussman, <a href="https://mitpressbookstore.mit.edu/book/9780262045490">Software Design for Flexibility: How to Avoid Programming Yourself into a Corner</a></span> (MIT Press, 2021): 组合子, 泛型分派, 模式匹配, 传播子等增量扩展系统的技术</li>
+      <li><span>Matthew Flatt, Robert Bruce Findler, PLT, <a href="https://docs.racket-lang.org/guide/">The Racket Guide</a></span>; 另有<a href="https://docs.racket-lang.org/reference/">The Racket Reference</a></li>
+    </ul>
+    <h2>并行与并发</h2>
+    <p>并行 (parallelism) 关心的是利用多个处理器让计算更快, 结果通常是确定的; 并发 (concurrency) 关心的是组织多个同时进行, 彼此交互的控制线程, 结果往往依赖于调度. 这一节收录两方面的经典文献, 并行算法与代价模型, 调度, 函数式语言中的并行与并发, 事务内存与无锁数据结构, 内存模型, 并发程序逻辑, 以及课程与书. 已列在别处而这里不再重复的有: Hennessy–Plotkin的并行语言的完全抽象 (<q>非确定计算</q>一节), Peyton Jones的<i>Tackling the awkward squad</i> (<q>单子</q>一节), Racket的future (<q>Scheme与Racket</q>一节). 本站相关的有<a href="cml.html">ML中的并发编程</a> (Reppy的书), <a href="cmu15210.html">并行和顺序算法</a> (CMU 15-210的教材), <a href="map_monoid_reduce.html">幺半群的并行乐趣</a>, <a href="seplogic.html">分离逻辑</a>, <a href="iris-lecture-notes.html">Iris讲义: 高阶并发分离逻辑</a>, <a href="iris_gu.html">从头构建Iris</a>.</p>
+    <h3>经典</h3>
+    <ul>
+      <li><span>Edsger W. Dijkstra, <a href="https://www.cs.utexas.edu/users/EWD/transcriptions/EWD01xx/EWD123.html">Cooperating sequential processes</a></span> (EWD123, 1965; <a href="https://www.cs.utexas.edu/users/EWD/ewd01xx/EWD123.PDF">扫描件</a>): 临界区, 信号量 (P/V操作), 死锁</li>
+      <li><span>Edsger W. Dijkstra, <a href="https://doi.org/10.1145/365559.365617">Solution of a problem in concurrent programming control</a></span> (CACM 8(9), 1965): N个进程的互斥问题的第一个解</li>
+      <li><span>Carl Hewitt, Peter Bishop, Richard Steiger, <a href="https://www.ijcai.org/Proceedings/73/Papers/027B.pdf">A universal modular ACTOR formalism for artificial intelligence</a></span> (IJCAI 1973): actor模型</li>
+      <li><span>C. A. R. Hoare, <a href="https://doi.org/10.1145/355620.361161">Monitors: an operating system structuring concept</a></span> (CACM 17(10), 1974): 管程与条件变量</li>
+      <li><span>Gilles Kahn, <q>The semantics of a simple language for parallel programming</q></span> (IFIP Congress 1974): Kahn进程网络, 通过FIFO通道通信的确定性进程网络的不动点语义</li>
+      <li><span>C. A. R. Hoare, <a href="https://doi.org/10.1145/359576.359585">Communicating sequential processes</a></span> (CACM 21(8), 1978): 以同步消息传递和卫式命令为基础的并发语言; 后来的同名书 (Prentice Hall, 1985) 有<a href="http://www.usingcsp.com/cspbook.pdf">免费电子版</a></li>
+      <li><span>Leslie Lamport, <a href="https://lamport.azurewebsites.net/pubs/time-clocks.pdf">Time, clocks, and the ordering of events in a distributed system</a></span> (CACM 21(7), 1978): <q>先发生于</q>关系与逻辑时钟</li>
+      <li><span>Leslie Lamport, <a href="https://lamport.azurewebsites.net/pubs/multi.pdf">How to make a multiprocessor computer that correctly executes multiprocess programs</a></span> (IEEE Trans. Computers C-28(9), 1979): 顺序一致性的定义</li>
+      <li><span>Robin Milner, <a href="https://doi.org/10.1007/3-540-10235-3">A Calculus of Communicating Systems</a></span> (LNCS 92, 1980): CCS与互模拟</li>
+      <li><span>Gul Agha, <a href="https://doi.org/10.7551/mitpress/1086.001.0001">Actors: a model of concurrent computation in distributed systems</a></span> (MIT Press, 1986; <a href="https://dspace.mit.edu/handle/1721.1/6952">MIT AI-TR-844</a>, 1985)</li>
+      <li><span>Maurice Herlihy, Jeannette Wing, <a href="https://cs.brown.edu/~mph/HerlihyW90/p463-herlihy.pdf">Linearizability: a correctness condition for concurrent objects</a></span> (TOPLAS 12(3), 1990): 可线性化性</li>
+      <li><span>Maurice Herlihy, <a href="https://cs.brown.edu/~mph/Herlihy91/p124-herlihy.pdf">Wait-free synchronization</a></span> (TOPLAS 13(1), 1991): 共识数, 同步原语的层次</li>
+      <li><span>Robin Milner, Joachim Parrow, David Walker, <a href="https://doi.org/10.1016/0890-5401(92)90008-4">A calculus of mobile processes, I</a></span> (Information and Computation 100(1), 1992; <a href="https://doi.org/10.1016/0890-5401(92)90009-5">第II部分</a>): <math><mi>&pi;</mi></math>演算</li>
+    </ul>
+    <h3>并行算法与代价模型</h3>
+    <ul>
+      <li><span>Gene M. Amdahl, <a href="https://doi.org/10.1145/1465482.1465560">Validity of the single processor approach to achieving large scale computing capabilities</a></span> (AFIPS 1967): Amdahl定律; 另见Gustafson的<a href="https://doi.org/10.1145/42411.42415">Reevaluating Amdahl's law</a> (CACM 31(5), 1988)</li>
+      <li><span>Richard P. Brent, <a href="https://maths-people.anu.edu.au/~brent/pub/pub022.html">The parallel evaluation of general arithmetic expressions</a></span> (JACM 21(2), 1974): Brent定理, 由功 (work) 和深度 (span) 界定p个处理器上的运行时间</li>
+      <li><span>Steven Fortune, James Wyllie, <a href="https://doi.org/10.1145/800133.804339">Parallelism in random access machines</a></span> (STOC 1978): PRAM模型</li>
+      <li><span>Guy E. Blelloch, <q>Vector models for data-parallel computing</q></span> (MIT Press, 1990; 出自作者1988年的博士论文): scan原语与扁平化</li>
+      <li><span>Guy E. Blelloch, <a href="https://www.cs.cmu.edu/~scandal/papers/CMU-CS-90-190.html">Prefix sums and their applications</a></span> (CMU-CS-90-190, 1990): 前缀和 (scan) 及其各种应用</li>
+      <li><span>Leslie G. Valiant, <a href="https://doi.org/10.1145/79173.79181">A bridging model for parallel computation</a></span> (CACM 33(8), 1990): BSP模型</li>
+      <li><span>Joseph JáJá, <q>An Introduction to Parallel Algorithms</q></span> (Addison-Wesley, 1992): PRAM算法的教材</li>
+      <li><span>Guy E. Blelloch, <a href="https://www.cs.cmu.edu/~scandal/cacm/cacm2.html">Programming parallel algorithms</a></span> (CACM 39(3), 1996): NESL, 嵌套数据并行与基于功和深度的语言代价模型</li>
+      <li><span>Guy E. Blelloch, John Greiner, <a href="https://doi.org/10.1145/232627.232650">A provable time and space efficient implementation of NESL</a></span> (ICFP 1996): 语言代价语义到机器时间与空间的界</li>
+      <li><span>Jeffrey Dean, Sanjay Ghemawat, <a href="https://www.usenix.org/legacy/event/osdi04/tech/full_papers/dean/dean.pdf">MapReduce: simplified data processing on large clusters</a></span> (OSDI 2004)</li>
+      <li><span>Thomas H. Cormen, Charles E. Leiserson, Ronald L. Rivest, Clifford Stein, <q>Introduction to Algorithms</q></span> (第3版第27章<q>Multithreaded algorithms</q>, 2009; 第4版第26章<q>Parallel algorithms</q>, 2022): fork-join模型下的功, 深度与并行度</li>
+      <li><span>Guy E. Blelloch, Jeremy T. Fineman, Phillip B. Gibbons, Julian Shun, <a href="https://jshun.csail.mit.edu/determ.pdf">Internally deterministic parallel algorithms can be fast</a></span> (PPoPP 2012): 不仅结果而且中间过程都确定的并行算法</li>
+      <li><span>Charles E. Leiserson, Neil C. Thompson, Joel S. Emer, Bradley C. Kuszmaul, Butler W. Lampson, Daniel Sanchez, Tao B. Schardl, <a href="https://dspace.mit.edu/handle/1721.1/159445">There's plenty of room at the Top: what will drive computer performance after Moore's law?</a></span> (Science 368, 2020; 链接为作者稿): 摩尔定律之后的性能来自软件, 算法与硬件体系结构, 包括并行</li>
+    </ul>
+    <h3>调度与运行时</h3>
+    <ul>
+      <li><span>Robert H. Halstead Jr., <a href="https://doi.org/10.1145/4472.4478">Multilisp: a language for concurrent symbolic computation</a></span> (TOPLAS 7(4), 1985): future</li>
+      <li><span>Robert D. Blumofe, Charles E. Leiserson, <a href="https://doi.org/10.1145/324133.324234">Scheduling multithreaded computations by work stealing</a></span> (FOCS 1994; JACM 46(5), 1999): 工作窃取调度的时间和空间界</li>
+      <li><span>Matteo Frigo, Charles E. Leiserson, Keith H. Randall, <a href="https://doi.org/10.1145/277650.277725">The implementation of the Cilk-5 multithreaded language</a></span> (PLDI 1998): <q>功优先</q>原则, THE协议</li>
+      <li><span>Nimar S. Arora, Robert D. Blumofe, C. Greg Plaxton, <a href="https://doi.org/10.1145/277651.277678">Thread scheduling for multiprogrammed multiprocessors</a></span> (SPAA 1998): 非阻塞的工作窃取双端队列 (ABP队列)</li>
+      <li><span>David Chase, Yossi Lev, <q>Dynamic circular work-stealing deque</q></span> (SPAA 2005): 可增长的循环数组实现的工作窃取队列</li>
+      <li><span>Nhat Minh Lê, Antoniu Pop, Albert Cohen, Francesco Zappa Nardelli, <a href="https://fzn.fr/readings/ppopp13.pdf">Correct and efficient work-stealing for weak memory models</a></span> (PPoPP 2013): Chase–Lev队列在C11和ARM弱内存模型下的正确实现</li>
+      <li><span>Ram Raghunathan, Stefan K. Muller, Umut A. Acar, Guy E. Blelloch, <a href="https://hal.archives-ouvertes.fr/hal-01416237">Hierarchical memory management for parallel programs</a></span> (ICFP 2016): 随任务树组织的分层堆, MPL (MaPLe) 的前身</li>
+      <li><span>Umut A. Acar, Arthur Charguéraud, Adrien Guatto, Mike Rainey, Filip Sieczkowski, <a href="https://www.andrew.cmu.edu/user/mrainey/heartbeat/heartbeat.html">Heartbeat scheduling: provable efficiency for nested parallelism</a></span> (PLDI 2018): 定期把潜在的并行性提升为真正的任务, 以控制创建任务的开销</li>
+      <li><span>Sam Westrick, Rohan Yadav, Matthew Fluet, Umut A. Acar, <a href="https://doi.org/10.1145/3371115">Disentanglement in nested-parallel programs</a></span> (POPL 2020): 解缠结性质及其对内存管理的意义</li>
+      <li><span>KC Sivaramakrishnan, Stephen Dolan, Leo White, Sadiq Jaffer, Tom Kelly, Anmol Sahoo, Sudha Parimala, Atul Dhiman, Anil Madhavapeddy, <a href="https://arxiv.org/abs/2004.11663">Retrofitting parallelism onto OCaml</a></span> (ICFP 2020): OCaml 5的多核运行时与并行垃圾回收</li>
+    </ul>
+    <h3>函数式语言中的并行与并发</h3>
+    <ul>
+      <li><span>John H. Reppy, <a href="https://doi.org/10.1145/113445.113470">CML: a higher-order concurrent language</a></span> (PLDI 1991): 一等同步事件</li>
+      <li><span>Simon Peyton Jones, Andrew Gordon, Sigbjorn Finne, <a href="https://www.microsoft.com/en-us/research/publication/concurrent-haskell/">Concurrent Haskell</a></span> (POPL 1996): forkIO与MVar</li>
+      <li><span>Philip W. Trinder, Kevin Hammond, Hans-Wolfgang Loidl, Simon L. Peyton Jones, <a href="https://www.cambridge.org/core/product/24CE696A9E76AEA63C2D6132BE25FC09">Algorithm + strategy = parallelism</a></span> (JFP 8(1), 1998): 求值策略, 把算法与并行化方式分开</li>
+      <li><span>John H. Reppy, <a href="https://doi.org/10.1017/CBO9780511574962">Concurrent Programming in ML</a></span> (Cambridge University Press, 1999; 站内有<a href="cml.html">译文</a>)</li>
+      <li><span>Joe Armstrong, <a href="http://erlang.org/download/armstrong_thesis_2003.pdf">Making reliable distributed systems in the presence of software errors</a></span> (博士论文, KTH, 2003): Erlang/OTP, <q>任其崩溃</q>与监督树</li>
+      <li><span>Joe Armstrong, <a href="https://doi.org/10.1145/1238844.1238850">A history of Erlang</a></span> (HOPL III, 2007)</li>
+      <li><span>Simon Peyton Jones, Roman Leshchinskiy, Gabriele Keller, Manuel M. T. Chakravarty, <a href="https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.FSTTCS.2008.1769">Harnessing the multicores: nested data parallelism in Haskell</a></span> (FSTTCS 2008): Data Parallel Haskell, 嵌套数据并行的向量化</li>
+      <li><span>Robert L. Bocchino Jr., Vikram S. Adve, Danny Dig, Sarita V. Adve, Stephen Heumann, Rakesh Komuravelli, Jeffrey Overbey, Patrick Simmons, Hyojin Sung, Mohsen Vakilian, <a href="https://doi.org/10.1145/1640089.1640097">A type and effect system for deterministic parallel Java</a></span> (OOPSLA 2009): 用区域与效应保证并行程序的确定性</li>
+      <li><span>Simon Marlow, Patrick Maier, Hans-Wolfgang Loidl, Mustafa K. Aswad, Phil Trinder, <a href="http://simonmar.github.io/bib/papers/strategies.pdf">Seq no more: better strategies for parallel Haskell</a></span> (Haskell Symposium 2010): 重新设计的求值策略</li>
+      <li><span>Gabriele Keller, Manuel M. T. Chakravarty, Roman Leshchinskiy, Simon Peyton Jones, Ben Lippmeier, <a href="https://www.cs.tufts.edu/~nr/cs257/archive/simon-peyton-jones/RArrays.pdf">Regular, shape-polymorphic, parallel arrays in Haskell</a></span> (ICFP 2010): Repa</li>
+      <li><span>Matthew Fluet, Mike Rainey, John Reppy, Adam Shaw, <a href="https://doi.org/10.1017/S0956796810000201">Implicitly threaded parallelism in Manticore</a></span> (ICFP 2008; JFP 20(5-6), 2010): 在ML方言中结合隐式并行与CML式的显式并发</li>
+      <li><span>Manuel M. T. Chakravarty, Gabriele Keller, Sean Lee, Trevor L. McDonell, Vinod Grover, <a href="https://doi.org/10.1145/1926354.1926358">Accelerating Haskell array codes with multicore GPUs</a></span> (DAMP 2011): Accelerate, 嵌入Haskell的GPU数组语言</li>
+      <li><span>Simon Marlow, Ryan Newton, Simon Peyton Jones, <a href="http://simonmar.github.io/bib/papers/monad-par.pdf">A monad for deterministic parallelism</a></span> (Haskell Symposium 2011): Par单子</li>
+      <li><span>Lindsey Kuper, Ryan R. Newton, <a href="https://doi.org/10.1145/2502323.2502326">LVars: lattice-based data structures for deterministic parallelism</a></span> (FHPC 2013): 只能沿格单调增长的共享变量</li>
+      <li><span>Lindsey Kuper, Aaron Turon, Neelakantan R. Krishnaswami, Ryan R. Newton, <a href="https://www.cl.cam.ac.uk/~nk480/lvish-popl.pdf">Freeze after writing: quasi-deterministic parallel programming with LVars</a></span> (POPL 2014): LVish</li>
+      <li><span>Troels Henriksen, Niels G. W. Serup, Martin Elsman, Fritz Henglein, Cosmin E. Oancea, <a href="https://futhark-lang.org/publications/pldi17.pdf">Futhark: purely functional GPU-programming with nested parallelism and in-place array updates</a></span> (PLDI 2017)</li>
+      <li><span>Rob Pike, <a href="https://go.dev/blog/waza-talk">Concurrency is not parallelism</a></span> (Heroku Waza大会的演讲, 2012): 从Go的角度区分并发与并行</li>
+    </ul>
+    <h3>事务内存与无锁数据结构</h3>
+    <ul>
+      <li><span>R. Kent Treiber, <a href="https://dominoweb.draco.res.ibm.com/reports/rj5118.pdf">Systems programming: coping with parallelism</a></span> (IBM Research Report RJ 5118, 1986): Treiber栈, 用CAS实现的无锁栈</li>
+      <li><span>Maurice Herlihy, J. Eliot B. Moss, <a href="https://doi.org/10.1145/165123.165164">Transactional memory: architectural support for lock-free data structures</a></span> (ISCA 1993): 硬件事务内存</li>
+      <li><span>Nir Shavit, Dan Touitou, <a href="https://doi.org/10.1145/224964.224987">Software transactional memory</a></span> (PODC 1995; Distributed Computing 10, 1997)</li>
+      <li><span>Maged M. Michael, Michael L. Scott, <a href="https://www.cs.rochester.edu/u/scott/papers/1996_PODC_queues.pdf">Simple, fast, and practical non-blocking and blocking concurrent queue algorithms</a></span> (PODC 1996): Michael–Scott队列</li>
+      <li><span>Tim Harris, Simon Marlow, Simon Peyton Jones, Maurice Herlihy, <a href="http://simonmar.github.io/bib/papers/stm.pdf">Composable memory transactions</a></span> (PPoPP 2005): Haskell的STM, retry与orElse使事务可以组合</li>
+      <li><span>Tim Harris, James Larus, Ravi Rajwar, <a href="https://doi.org/10.2200/S00272ED1V01Y201006CAC011">Transactional Memory</a></span> (第2版, Morgan & Claypool, 2010): 综述</li>
+      <li><span>Aaron Turon, <a href="https://www.ccs.neu.edu/home/turon/reagents.pdf">Reagents: expressing and composing fine-grained concurrency</a></span> (PLDI 2012): 可组合的细粒度并发原语</li>
+    </ul>
+    <h3>内存模型</h3>
+    <ul>
+      <li><span>Sarita V. Adve, Kourosh Gharachorloo, <a href="https://doi.org/10.1109/2.546611">Shared memory consistency models: a tutorial</a></span> (IEEE Computer 29(12), 1996)</li>
+      <li><span>Hans-J. Boehm, <a href="https://doi.org/10.1145/1065010.1065042">Threads cannot be implemented as a library</a></span> (PLDI 2005): 不在语言层面规定内存模型, 编译器优化就可能破坏多线程程序</li>
+      <li><span>Jeremy Manson, William Pugh, Sarita V. Adve, <a href="https://rsim.cs.illinois.edu/Pubs/popl05.pdf">The Java memory model</a></span> (POPL 2005)</li>
+      <li><span>Hans-J. Boehm, Sarita V. Adve, <a href="https://doi.org/10.1145/1375581.1375591">Foundations of the C++ concurrency memory model</a></span> (PLDI 2008): 无数据竞争的程序有顺序一致的语义</li>
+      <li><span>Peter Sewell, Susmit Sarkar, Scott Owens, Francesco Zappa Nardelli, Magnus O. Myreen, <a href="https://www.cl.cam.ac.uk/~pes20/weakmemory/cacm.pdf">x86-TSO: a rigorous and usable programmer's model for x86 multiprocessors</a></span> (CACM 53(7), 2010)</li>
+      <li><span>Mark Batty, Scott Owens, Susmit Sarkar, Peter Sewell, Tjark Weber, <a href="https://www.cl.cam.ac.uk/~pes20/cpp/popl085ap-sewell.pdf">Mathematizing C++ concurrency</a></span> (POPL 2011): C++11内存模型的形式化</li>
+      <li><span>Jade Alglave, Luc Maranget, Michael Tautschnig, <a href="https://arxiv.org/abs/1308.6810">Herding cats: modelling, simulation, testing, and data-mining for weak memory</a></span> (TOPLAS 36(2), 2014): 用统一框架描述各种硬件内存模型, cat语言与herd工具</li>
+      <li><span>Jeehoon Kang, Chung-Kil Hur, Ori Lahav, Viktor Vafeiadis, Derek Dreyer, <a href="https://sf.snu.ac.kr/publications/promising.pdf">A promising semantics for relaxed-memory concurrency</a></span> (POPL 2017): 用<q>承诺</q>解决凭空产生值 (out-of-thin-air) 的问题</li>
+      <li><span>Ori Lahav, Viktor Vafeiadis, Jeehoon Kang, Chung-Kil Hur, Derek Dreyer, <a href="https://plv.mpi-sws.org/scfix/paper.pdf">Repairing sequential consistency in C/C++11</a></span> (PLDI 2017)</li>
+      <li><span>Stephen Dolan, KC Sivaramakrishnan, Anil Madhavapeddy, <a href="https://kcsrk.info/papers/pldi18-memory.pdf">Bounding data races in space and time</a></span> (PLDI 2018): OCaml 5的内存模型, 数据竞争的影响在空间和时间上都是局部的</li>
+    </ul>
+    <h3>并发程序逻辑</h3>
+    <ul>
+      <li><span>Susan Owicki, David Gries, <a href="https://doi.org/10.1007/BF00268134">An axiomatic proof technique for parallel programs I</a></span> (Acta Informatica 6(4), 1976): 并行程序的Hoare逻辑, 无干扰条件</li>
+      <li><span>Cliff B. Jones, <a href="https://doi.org/10.1145/69575.69577">Tentative steps toward a development method for interfering programs</a></span> (TOPLAS 5(4), 1983): 依赖/保证 (rely/guarantee)</li>
+      <li><span>Peter W. O'Hearn, <a href="https://doi.org/10.1016/j.tcs.2006.12.035">Resources, concurrency, and local reasoning</a></span> (TCS 375(1-3), 2007): 并发分离逻辑</li>
+      <li><span>Stephen Brookes, <a href="https://doi.org/10.1016/j.tcs.2006.12.034">A semantics for concurrent separation logic</a></span> (TCS 375(1-3), 2007): 并发分离逻辑的可靠性</li>
+      <li><span>Viktor Vafeiadis, Matthew Parkinson, <a href="https://www.cl.cam.ac.uk/techreports/UCAM-CL-TR-687.pdf">A marriage of rely/guarantee and separation logic</a></span> (CONCUR 2007; 链接为技术报告版): RGSep</li>
+      <li><span>Stephen Brookes, Peter W. O'Hearn, <a href="https://doi.org/10.1145/2984450.2984457">Concurrent separation logic</a></span> (ACM SIGLOG News 3(3), 2016): 回顾</li>
+      <li><span>Ralf Jung, Jacques-Henri Jourdan, Robbert Krebbers, Derek Dreyer, <a href="https://people.mpi-sws.org/~dreyer/papers/rustbelt/paper.pdf">RustBelt: securing the foundations of the Rust programming language</a></span> (POPL 2018): 在Iris中证明Rust类型系统及其含unsafe代码的并发库的可靠性</li>
+    </ul>
+    <h3>课程</h3>
+    <ul>
+      <li><a href="https://www.cs.cmu.edu/~15210/">CMU 15-210: Parallel and Sequential Data Structures and Algorithms</a>: 以功和深度为代价模型, 用函数式风格讲并行算法; 教材是Acar和Blelloch的<a href="https://sites.google.com/site/umutacar/algorithms-book">Algorithms: Parallel and Sequential</a>, 站内有<a href="cmu15210.html">译文</a></li>
+      <li><a href="https://www.cs.cmu.edu/~15150/">CMU 15-150: Functional Programming</a>: 用SML讲函数式编程, 也讲功与深度的分析, 是15-210的先修课</li>
+      <li><a href="https://www.cs.cmu.edu/~418/">CMU 15-418/618: Parallel Computer Architecture and Programming</a></li>
+      <li><a href="https://ocw.mit.edu/courses/6-172-performance-engineering-of-software-systems-fall-2018/">MIT 6.172: Performance Engineering of Software Systems</a> (OCW, 2018): 包括Cilk与多线程算法</li>
+      <li><a href="https://sites.google.com/lbl.gov/cs267-spr2025">Berkeley CS267: Applications of Parallel Computers</a> (2025): 科学计算中的并行</li>
+    </ul>
+    <h3>书</h3>
+    <ul>
+      <li><span>Simon Marlow, <a href="https://simonmar.github.io/pages/pcph.html">Parallel and Concurrent Programming in Haskell</a></span> (O'Reilly, 2013): 前半讲确定性并行 (策略, Par单子, Repa, Accelerate), 后半讲并发 (MVar, STM, 异步异常, 分布式编程)</li>
+      <li><span>Gregory R. Andrews, <a href="https://www2.cs.arizona.edu/~greg/mpdbook/">Foundations of Multithreaded, Parallel, and Distributed Programming</a></span> (Addison-Wesley, 2000)</li>
+      <li><span>Allen B. Downey, <a href="https://greenteapress.com/wp/semaphores/">The Little Book of Semaphores</a></span>: 用信号量解各种同步问题</li>
+      <li><span>Brian Goetz, Tim Peierls, Joshua Bloch, Joseph Bowbeer, David Holmes, Doug Lea, <a href="https://jcip.net/">Java Concurrency in Practice</a></span> (Addison-Wesley, 2006)</li>
+      <li><span>Anthony Williams, <a href="https://www.manning.com/books/c-plus-plus-concurrency-in-action-second-edition">C++ Concurrency in Action</a></span> (第2版, Manning, 2019)</li>
+      <li><span>Maurice Herlihy, Nir Shavit, Victor Luchangco, Michael Spear, <a href="https://shop.elsevier.com/books/the-art-of-multiprocessor-programming/herlihy/978-0-12-415950-1">The Art of Multiprocessor Programming</a></span> (第2版, Morgan Kaufmann, 2020; 第1版2008只有前两位作者): 并发数据结构与同步的理论和实践</li>
+      <li><span>Paul E. McKenney, <a href="https://www.kernel.org/pub/linux/kernel/people/paulmck/perfbook/perfbook.html">Is Parallel Programming Hard, And, If So, What Can You Do About It?</a></span>: 免费, 持续更新; 作者是Linux内核RCU的维护者</li>
+      <li><span>Mara Bos, <a href="https://mara.nl/atomics/">Rust Atomics and Locks</a></span> (O'Reilly, 2023; 可在线免费阅读): 原子操作, 内存序与锁的实现</li>
+      <li><span>Steve Klabnik, Carol Nichols, <a href="https://doc.rust-lang.org/book/ch16-00-concurrency.html">The Rust Programming Language</a></span>: 第16章<q>Fearless Concurrency</q>, 所有权与类型系统如何排除数据竞争</li>
+    </ul>
+  </body>
+</html>

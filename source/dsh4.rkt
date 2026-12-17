@@ -109,19 +109,23 @@
       "这与审计中" (Q "启动期不读有序分发的结果") "同源, 也是dsh-free-search" (Q "复用") "别人路由的形状. "
       "所以相遇关系取" (Q "除了读取与贡献相遇, 什么都允许")
       ". 启动程序在贡献键上只做贡献时, 这个相遇关系就自动覆盖程序, 不需要逐对检查名字. "
+      "相遇关系还可以再宽一点: 读取也可以与它看不见的贡献 (别的名字, 或别的标记下的私有名) 相遇, "
+      "因为解析按可见性过滤, 加入或撤回看不见的条目不改变读到的结果. "
       "运行期的分派 (处理请求, 调用中间件) 发生在反应或宿主里, 不在启动程序中.")
    ((Theorem #:id "thm-contrib-conf")
-    "设启动程序在贡献键上从不读取."
-    (Ol (Li (B "合流") ": 笔记0汇总定理的合流层对推导结果同样成立: 两次编排执行静止且没有失败时, "
+    "设启动程序在贡献键上的读取都看不见同一个键上 (任何组件的) 贡献, 例如从不读取."
+    (Ol (Li (B "合流") " (另设组件表有秩, 不要秩的上界): 笔记0汇总定理的合流层对推导结果同样成立: 两次编排执行静止且没有失败时, "
             "两边都绑定的键上, 每个名字的解析结果相同, 每个名字下的链与冲突各方相同; 与静态组装比较也是如此.")
-        (Li (B "恢复") " (另设提供时初始状态为空, 见下文的令牌): fiber卸载之后, 每个名字的解析结果与略去它全部操作的影子执行相同.")))
+        (Li (B "恢复") " (对组件表不另作要求): fiber卸载之后, 每个名字的解析结果与略去它全部操作的影子执行相同.")))
    (P (Q "恢复") "这一条原先要求两次贡献的条目互不相同. 原因是恢复层要求逆在" (Em "任意") "状态上都与对方的操作独立, "
       "而不只是在操作发生之后的状态上: 从一个不含" $e "的状态里删一个" $e "什么也不做, 再补上一个" $e
       "就多出来了. 这些状态在真实执行中到不了, 但定理的陈述覆盖它们. "
       "后来走通了一条不改核心的路: 给每份存活的贡献配一个执行令牌, 写入拒绝已占用的令牌, 逆只撤回自己的令牌. "
       "这个令牌版的服务在" (Q "贡献两两相遇, 贡献与读取不相遇") "的关系下直接满足核心的恢复定理; 它与按值的贡献键逐步模拟, "
       "擦除令牌就得到按值的恢复, 精确到置换, 前提是提供的初始状态为空. "
-      "于是两个fiber贡献同一个条目也可以.")
+      "于是两个fiber贡献同一个条目也可以. "
+      "现在还有一条更直接的路: 贡献从不失败, 而" (Note0 "笔记0") "中只在操作之后要求撤销独立的那条定理只看操作发生之后的状态, "
+      "按值的贡献键在上面那个更宽的相遇关系下就满足它. 这样既不要提供的初始状态为空, 也不要令牌; 上面定理的第2条就是这样得到的.")
    (H3. "标记由宿主填")
    (P "程序里写的是不带标记的贡献; 组件表在构造时把组件" $c "启动程序里的每个贡献改成带标记" $c
       ", 每次读取改成以" $c "的身份读, 就像" (Note1 "笔记1") "的可选依赖改写子组件那样. "
@@ -130,11 +134,11 @@
     "改写之后组件" $c "的每个操作都带标记" $c ". 相遇关系可以更宽: 允许读取与" (Em "别的标记")
     "下的贡献相遇, 只要读的是私有名. 只看程序的形状就能得到覆盖条件: 启动期只读自己的私有名, "
     "且读取的组件同一时刻只有一个fiber. 在这些条件下, 汇总定理的合流层对推导结果同样成立; "
-    "恢复另要贡献的组件同一时刻也只有一个fiber.")
+    "恢复也只要这两个条件, 同一个组件的两个fiber可以贡献相同的条目.")
    (P "这一层让组件在启动期读自己的私有名成为合法的: 它与别的组件的贡献可交换. "
       "代价是读取的组件要单实例: 同一个组件的两个fiber标记相同, 彼此的贡献会出现在对方的私有名里; "
-      "恢复还要贡献的组件单实例, 因为同一组件的两个fiber贡献的条目相同. "
-      "这是按值版的论证: 标记改写还没有搬到令牌版上, 搬过去之后恢复一侧的这个条件应当可以去掉, 读取一侧的不能.")
+      "恢复一侧原先还要贡献的组件单实例, 因为同一组件的两个fiber贡献的条目相同; "
+      "恢复改由只在操作之后要求撤销独立的那条定理得到之后, 这个条件已经去掉, 也不需要令牌. 读取一侧的条件去不掉.")
 
    (H3. "带守卫的贡献" #:id "sec-guard")
    (P "贡献可以带一个条件: " (Q "有某个工具时才有这条路由") ", " (Q "没有覆盖时才运行这个中间件")
@@ -166,7 +170,7 @@
     "; 程序里的私有贡献满足条件时, 改写之后贡献的条目也满足. 读取换成" $hread
     "的服务满足合流层与恢复层的服务假设, 相遇关系与覆盖条件都同" (Ref "thm-hygiene")
     " (启动期只读自己的私有名, 读取的组件单实例). 于是汇总定理对这个服务成立, 前提里没有上述条件: 合流层给出两个终态上每个名字 (公开名也是) 的带守卫推导与"
-    $hread "都相同; 恢复另要贡献的组件单实例, 给出卸载之后每个名字的带守卫推导与影子执行相同.")
+    $hread "都相同; 恢复给出卸载之后每个名字的带守卫推导与影子执行相同, 同一个组件的两个fiber可以贡献相同的条目.")
    (P "换成" $hread "的原因是服务假设对" (Em "所有") "状态陈述, 而状态里可能有不满足条件的条目 (提供者给的初始状态里就可能有), "
       "在那样的状态上带守卫推导的私有读会随别的标记的贡献改变. 两个服务的状态与操作都相同, 读取只在这样的状态上不同. "
       "条件只经" (Q "在满足条件的状态上" $hread "就是带守卫的推导") "这一条起作用, 不是任何汇总定理的前提. "
@@ -191,7 +195,8 @@
         (Li "宿主的观察只要对贡献的置换不变, 等价的服务状态就给出相同的观察.")))
    (P "因为" $Put "放入多重集, 两两可交换; " $Read "读的是常量, 与一切可交换; 两者都不失败. "
       "就合流而言, 插件的义务只剩演算原有的那几条, 不需要再检查" (Q "不同插件不得用同一个名字") "之类的条件. "
-      "恢复层没有证明: 两次相同的" $Put "的逆并不独立, 这在Rocq中也计算过.")
+      "两次相同的" $Put "的逆并不撤销独立, 这在Rocq中也计算过, 所以核心恢复定理的(H)对它不成立; "
+      "但撤销独立只在" (Q "操作之后") "的状态上要求时 (" (Note0 "笔记0") "中只在操作之后要求撤销独立的那条定理), 这个库对一切相遇关系都满足, 恢复精确性成立, 对组件表也没有要求.")
    (P "已有的接口都能放进这个形状: 计数器取整数, " $view "求和; " (Code "tools.register")
       "的贡献是名字, 优先级, 工具, " $view "对每个名字取优先级最高的并列出冲突; " (Code "ctx.on")
       "的贡献是事件, 优先级, 回调, " $view "排序后派发; 覆盖写配置的贡献是优先级与值, " $view
@@ -201,8 +206,8 @@
       "重名不再在登记时报错, 冲突由" $view "呈现, 宿主决定怎么处理. 提供者不能在运行期改" $F
       ", 它的可变状态也只能以贡献的形式放进" $C ". 审计中常见的" (Q "有这个服务就用") "不能靠启动时的读取实现, "
       "要交给" $view "或" (Note1 "笔记1") "的可选依赖.")
-   (P "还没有做的: 一般地从" (Q "操作发生之后的撤销独立") "推出恢复精确性 (按值贡献的恢复已经经令牌得到, 缺的是一般的核心定理, 以及冻结部分非空时的恢复, 冻结部分为空时这个库就是贡献键); "
-      "把监听器列表与登记表写成这个代数的实例.")
+   (P "从" (Q "操作发生之后的撤销独立") "推出恢复精确性的一般核心定理已经有了 (2026-12-17), 冻结部分非空时的恢复由它得到, 监听器注册也是. "
+      "还没有做的: 把监听器列表与登记表写成这个代数的实例.")
 
    (H2. "分层" #:id "sec-layer")
    (P "覆盖式的写法在真实插件里到处都是: 猴补丁服务方法与进程全局, " (Code "dns") "这类进程级设置, 写"
@@ -235,8 +240,8 @@
             "要不同的值时用" $base "并报告各方.")
         (Li "组合层: 除非在改写后的参数上最高优先级的认领者恰好一个, 基函数总在改写后的参数上运行; 认领发生冲突时, 哪一方都截不走调用; "
             "加一层观察或环绕观察, 实际函数不变.")
-        (Li "汇总定理对实际值同样成立: 启动程序不读层时, 两次调度与静态组装的每个目标的实际值, 值层的冲突各方都相同; "
-            "不同fiber的层互不相同时, 卸载一方之后与影子执行也是如此.")
+        (Li "汇总定理对实际值同样成立: 启动程序的读取看不见可能与它相遇的层时 (例如不读层), 两次调度与静态组装的每个目标的实际值, 值层的冲突各方都相同; "
+            "卸载一方之后与影子执行也是如此, 不同fiber的层可以相同.")
         (Li (B "对照") ": 同样的操作序列 (A设x, B设x, 先撤销A), 覆盖式的变量存储写回A之前的值, "
             "与只有B的影子执行不同; 分层剩下B的那一层, 与影子执行相同.")))
    (P "第5条就是本节的动机写成的定理. 另外几个小功能也都归结为" (Q "只取决于层的集合") ":")
@@ -320,16 +325,17 @@ ctx.on('tools/pre-execute', handler, { priority: 10 })")
         (Row (Span (Ref "thm-contrib") "的第1, 2条") (Code "resolve_perm, contrib_well_behaved, contrib_inverse_uniform, contrib_token_irrelevant, contribute_total, contribute_commute, read_commute, private_isolated, contribute_read_not_commute")
              (Code "Contrib.v"))
         (Row (Span (Ref "thm-contrib") "的第3条") (Code "sort_unique, prio_order, chain_perm, parties_perm, parties_in") (Code "ContribOrder.v"))
-        (Row (Ref "thm-contrib-conf") (Code "contrib_hyps, covers_no_read, contrib_confluence, contrib_static, chain_confluence, chain_static, contrib_noread_recovery")
+        (Row (Ref "thm-contrib-conf") (Code "contrib_hyps, covers_no_read, vmeet_hyps, covers_vis, contrib_confluence, contrib_static, contrib_recovery_perm, contrib_recovery, chain_confluence, chain_static, contrib_noread_recovery")
              (Span (Code "ContribConf.v") ", " (Code "ContribOrder.v") ", " (Code "TokenRefine.v")))
         (Row (Span (Ref "sec-contrib") "中的令牌") (Code "token_contrib_recovery, token_covers_no_read, sim_step, sim_run, contrib_meet_recovery, contrib_noread_recovery")
              (Span (Code "TokenContrib.v") ", " (Code "TokenRefine.v")))
-        (Row (Ref "thm-hygiene") (Code "opat_retag, hprog_tagged, hyg_hyps, hyg_covers, hyg_covers_rev, hyg_confluence, hyg_static, hyg_recovery, read_other_cons")
+        (Row (Ref "thm-hygiene") (Code "opat_retag, hprog_tagged, hyg_hyps, hyg_covers, hyg_covers_rev, hyg_vmeet, hyg_confluence, hyg_static, hyg_recovery, read_other_cons")
              (Code "Hygiene.v"))
         (Row (Ref "thm-ghygiene") (Code "gresolve_private_local, rank_filter, bad_own, strata_own, priv_needs_closed, hread_closed, ghprog_tagged, ghprog_closed, ghyg_hyps, ghyg_revertible, ghyg_covers, ghyg_covers_rev, ghyg_confluence, ghyg_static, ghyg_recovery")
              (Span (Code "ContribGuard.v") ", " (Code "GHygiene.v")))
         (Row (Ref "thm-guard") (Code "effective_perm, gresolve_perm, gchain_perm, gparties_perm, effective_true, gresolve_true, pos_no_bad, pos_effective_fix, pos_effective_least, pos_effective_mono, neg_two_fixpoints, neg_both_bad, effective_sound, stratified_no_bad, gcontrib_hyps, gcontrib_revertible, gcontrib_confluence, gcontrib_recovery") (Code "ContribGuard.v"))
         (Row (Ref "thm-frozen") (Code "frozen_contrib_hyps, frozen_host_view_respects, equal_puts_not_revert_independent") (Code "FrozenContrib.v"))
+        (Row (Span (Ref "thm-frozen") "之后的恢复") (Code "frozen_recovery, listeners_recovery") (Code "RecoveryAfter.v"))
         (Row (Span (Ref "thm-layer") "的第1, 2条") (Code "eff_perm, comb_perm, eff_val_absent, eff_val_single, eff_val_agree, eff_val_conflict") (Code "Layer.v"))
         (Row (Span (Ref "thm-layer") "的第3条") (Code "comb_base_reached, comb_no_claim, comb_claim_unique, comb_claim_conflict, comb_inert") (Code "Layer.v"))
         (Row (Span (Ref "thm-layer") "的第4, 5条") (Code "layer_confluence, layer_static, layer_recovery, comb_confluence, comb_static, comb_recovery, layer_vs_store") (Code "Layer.v"))

@@ -1,0 +1,2235 @@
+<html>
+  <head>
+    <meta charset="utf-8"/>
+    <title>接下来的700种编程语言</title>
+    <link href="styles.css" rel="stylesheet"/>
+  </head>
+  <body>
+    <h1>接下来的700种编程语言</h1>
+    <p>P. J. Landin (Univac Division of Sperry Rand Corp., New York, New York). 原文标题为<q>The Next 700 Programming Languages</q>, 载于Communications of the ACM, Volume 9, Number 3, 157-166, 1966年3月. 本文曾在ACM Programming Languages and Pragmatics Conference (San Dimas, California, 1965年8月) 上报告.</p>
+    <h2>翻译术语对照</h2>
+    <table align="center">
+      <tr>
+        <td>英文</td>
+        <td>中文</td>
+      </tr>
+      <tr>
+        <td>user-coined name</td>
+        <td>用户自造的名字</td>
+      </tr>
+      <tr>
+        <td>problem orientation / problem-oriented</td>
+        <td>问题导向 / 面向问题的</td>
+      </tr>
+      <tr>
+        <td>primitive</td>
+        <td>原语</td>
+      </tr>
+      <tr>
+        <td>where-clause / where-expression</td>
+        <td>where子句 / where表达式</td>
+      </tr>
+      <tr>
+        <td>main clause / supporting definition</td>
+        <td>主子句 / 支撑定义</td>
+      </tr>
+      <tr>
+        <td>auxiliary definition</td>
+        <td>辅助定义</td>
+      </tr>
+      <tr>
+        <td>publication / reference / hardware language</td>
+        <td>出版语言 / 参考语言 / 硬件语言</td>
+      </tr>
+      <tr>
+        <td>physical / logical / abstract ISWIM</td>
+        <td>物理 / 逻辑 / 抽象ISWIM</td>
+      </tr>
+      <tr>
+        <td>textual element</td>
+        <td>文本元素</td>
+      </tr>
+      <tr>
+        <td>applicative expression (AE)</td>
+        <td>应用式表达式 (AE)</td>
+      </tr>
+      <tr>
+        <td>frame of reference</td>
+        <td>参照系</td>
+      </tr>
+      <tr>
+        <td>structure definition</td>
+        <td>结构定义</td>
+      </tr>
+      <tr>
+        <td>predicate / selector / constructor</td>
+        <td>谓词 / 选择器 / 构造器</td>
+      </tr>
+      <tr>
+        <td>definee / definiens</td>
+        <td>被定义项 / 定义项</td>
+      </tr>
+      <tr>
+        <td>listing</td>
+        <td>列举</td>
+      </tr>
+      <tr>
+        <td>arm (of a conditional)</td>
+        <td>(条件表达式的) 臂</td>
+      </tr>
+      <tr>
+        <td>operator / operand</td>
+        <td>算子 / 操作数</td>
+      </tr>
+      <tr>
+        <td>program-point</td>
+        <td>程序点</td>
+      </tr>
+      <tr>
+        <td>offside rule</td>
+        <td>越位规则</td>
+      </tr>
+      <tr>
+        <td>self-referential / circular definition</td>
+        <td>自指定义 / 循环定义</td>
+      </tr>
+      <tr>
+        <td>characteristic equivalence</td>
+        <td>特征等价</td>
+      </tr>
+      <tr>
+        <td>definitional extension</td>
+        <td>定义性扩张</td>
+      </tr>
+      <tr>
+        <td>designation</td>
+        <td>指派</td>
+      </tr>
+      <tr>
+        <td>denotative / imperative</td>
+        <td>指称性的 / 命令式的</td>
+      </tr>
+      <tr>
+        <td>descriptive / declarative</td>
+        <td>描述性的 / 声明式的</td>
+      </tr>
+      <tr>
+        <td>pidgin English / pidgin algebra</td>
+        <td>洋泾浜英语 / 洋泾浜代数</td>
+      </tr>
+      <tr>
+        <td>explicit sequencing</td>
+        <td>显式定序</td>
+      </tr>
+      <tr>
+        <td>type-procedure</td>
+        <td>类型过程</td>
+      </tr>
+      <tr>
+        <td>join (in a flowchart)</td>
+        <td>(流程图中的) 汇合</td>
+      </tr>
+      <tr>
+        <td>galley proof</td>
+        <td>长条校样</td>
+      </tr>
+    </table>
+    <blockquote>
+      <p><q>......今天......有1,700种专用编程语言被用于在700多个应用领域中<q>交流</q>.</q>&mdash;&mdash;<i>Computer Software</i> Issues, an American Mathematical Association Prospectus, 1965年7月.</p>
+    </blockquote>
+    <h2>摘要</h2>
+    <p>本文描述了一族尚未实现的计算语言, 它意在用一个统一的框架来跨越应用领域之间的差异. 这个框架规定了关于用户自造的名字的用法的规则, 以及刻画函数关系的约定. 在这个框架之内, 一个具体语言的设计分成两个独立的部分. 其一是选择程序的书面外观 (或者更一般地, 程序的物理表示). 其二是选择语言中可以指涉的抽象实体 (比如数, 字符串, 它们的列表, 它们之间的函数关系).</p>
+    <p>这个系统偏向于<q>表达式</q>而非<q>语句</q>. 它包含一个非过程式的(纯函数式的)子系统, 其目标是扩大单条打印指令所能满足的用户需求的范围, 同时又不牺牲那些使常规的右手边表达式易于构造和理解的重要性质.</p>
+    <h2 id="introduction">第1章 引论</h2>
+    <p>大多数编程语言部分是一种用其他事物来表达事物的方式, 部分是一个由给定事物构成的基本集合. ISWIM (If you See What I Mean, 如果你明白我的意思) 系统是试图在一些现有语言中理清这两个方面的一个副产品.</p>
+    <p>这一尝试使作者认为, 许多语言上的特异之处关乎前者而非后者, 而对某一类特定任务的适应能力本质上是由后者而非前者决定的. 由此得出的结论是, 许多语言特征与其所声称的问题导向是无关的.</p>
+    <p>ISWIM试图成为一个用其他事物来描述事物的通用系统, 它可以通过适当地选择<q>原语</q>而变成面向问题的. 所以与其说它是一个语言, 不如说它是一族语言, 其中每个成员都是选定一个原语集合的结果. 关于这个集合的种种可能性以及指定这样一个集合需要些什么, 将在下文讨论.</p>
+    <p>即使撇开单纯的句法变体不计 (见第<cite>第<a href="#four-levels">4</a>章</cite>章), ISWIM也不是唯一一个成为一族的语言. 实际上, 大多数获得了不止一个实现的语言都是如此; 如果这些方言很有规矩, 那么运气好的话, 可以把它们刻画为库或操作系统所提供的东西的集合上的差异. 如果当初ALGOL 60是作为一族语言推出, 而不是被宣布为一个语言, 它或许就能挡住对其缺陷的一些不太相干的批评.</p>
+    <p>乍看之下, ISWIM所提供的功能会显得比较贫乏. 对于没有意识到当前的手册中有多少篇幅被用来解释共同的 (即与问题导向无关的) 逻辑结构, 而不是面向问题的专门内容的人来说, 这一印象尤其具有误导性. 例如, 在几乎每一种语言中用户都可以自造名字, 只要遵守某些规则, 这些规则涉及名字被使用的上下文, 以及这些上下文与引入, 定义, 声明或以其他方式约束其使用的文本片段之间的关系. 这些规则在不同语言之间差别相当大, 甚至在同一个语言中, 对于不同类别的名字也常常有不同的约定, 它们彼此近乎类似, 差一点就完全一致, 令人恼火. (注意, 对于可以自造什么样的名字的限制也各不相同, 但这些是平凡的差异. 当它们具有任何逻辑意义时, 很可能是有害的, 因为它们会导致像ALGOL的整数标号那样的双关.)</p>
+    <p>所以, 关于用户自造的名字的规则是这样一个领域: 我们可以期望看到计算机应用的历史在这里让位于它们的逻辑. 另一个这样的领域是函数关系的指定. 事实上这两个领域密切相关, 因为对用户自造的名字的任何使用都隐含地涉及一个函数关系; 例如, 比较
+      <math display="block">
+        <mrow>
+          <mtable columnalign="left">
+            <mtr>
+              <mtd>
+                <mrow><mi>x</mi><mo>&it;</mo>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow><mi>x</mi><mo>+</mo><mi>a</mi></mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                </mrow>
+              </mtd>
+            </mtr>
+            <mtr>
+              <mtd>
+                <mrow><mi mathvariant="bold">where</mi><mspace width="1ex"/>
+                  <mrow><mi>x</mi><mo>=</mo>
+                    <mrow><mi>b</mi><mo>+</mo>
+                      <mrow><mn>2</mn><mo>&it;</mo><mi>c</mi></mrow>
+                    </mrow>
+                  </mrow>
+                </mrow>
+              </mtd>
+            </mtr>
+          </mtable>
+          <mspace width="6ex"/>
+          <mtable columnalign="left">
+            <mtr>
+              <mtd>
+                <mrow><mi>f</mi><mo>&af;</mo>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow><mi>b</mi><mo>+</mo>
+                      <mrow><mn>2</mn><mo>&it;</mo><mi>c</mi></mrow>
+                    </mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                </mrow>
+              </mtd>
+            </mtr>
+            <mtr>
+              <mtd>
+                <mrow><mi mathvariant="bold">where</mi><mspace width="1ex"/>
+                  <mrow>
+                    <mrow><mi>f</mi><mo>&af;</mo>
+                      <mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow>
+                    </mrow>
+                    <mo>=</mo>
+                    <mrow><mi>x</mi><mo>&it;</mo>
+                      <mrow><mo stretchy="false">(</mo>
+                        <mrow><mi>x</mi><mo>+</mo><mi>a</mi></mrow>
+                        <mo stretchy="false">)</mo></mrow>
+                    </mrow>
+                  </mrow>
+                </mrow>
+              </mtd>
+            </mtr>
+          </mtable>
+        </mrow>
+      </math>
+      因此ISWIM一部分是编程语言, 一部分是研究计划. 这一研究计划可能的第一步是写1700篇博士论文, 题为<q>A Correspondence between <math><mi>x</mi></math> and Church's <math><mi>&lambda;</mi></math>-notation</q>. {原注: 本文中没有再使用或提到<math><mi>&lambda;</mi></math>---行家们还是会察觉到一股暗流. 一个不无恰当的标题本来可以是<q>没有lambda的Church</q>.}</p>
+    <h2 id="where-notation">第2章 <span><b>where</b>记法</span></h2>
+    <p>在日常的数学交流中, 这些<q><b>where</b></q>的用法不需要解释. 下面这些也不需要:
+      <math display="block">
+        <mtable columnalign="left">
+          <mtr>
+            <mtd>
+              <mrow>
+                <mrow><mi>f</mi><mo>&af;</mo>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow><mi>b</mi><mo>+</mo>
+                      <mrow><mn>2</mn><mo>&it;</mo><mi>c</mi></mrow>
+                    </mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                </mrow>
+                <mo>+</mo>
+                <mrow><mi>f</mi><mo>&af;</mo>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow>
+                      <mrow><mn>2</mn><mo>&it;</mo><mi>b</mi></mrow>
+                      <mo>&minus;</mo><mi>c</mi></mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                </mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mi mathvariant="bold">where</mi><mspace width="1ex"/>
+                <mrow>
+                  <mrow><mi>f</mi><mo>&af;</mo>
+                    <mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow>
+                  </mrow>
+                  <mo>=</mo>
+                  <mrow><mi>x</mi><mo>&it;</mo>
+                    <mrow><mo stretchy="false">(</mo>
+                      <mrow><mi>x</mi><mo>+</mo><mi>a</mi></mrow>
+                      <mo stretchy="false">)</mo></mrow>
+                  </mrow>
+                </mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow>
+                <mrow><mi>f</mi><mo>&af;</mo>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow><mi>b</mi><mo>+</mo>
+                      <mrow><mn>2</mn><mo>&it;</mo><mi>c</mi></mrow>
+                    </mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                </mrow>
+                <mo>+</mo>
+                <mrow><mi>f</mi><mo>&af;</mo>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow>
+                      <mrow><mn>2</mn><mo>&it;</mo><mi>b</mi></mrow>
+                      <mo>&minus;</mo><mi>c</mi></mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                </mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mi mathvariant="bold">where</mi><mspace width="1ex"/>
+                <mrow>
+                  <mrow><mi>f</mi><mo>&af;</mo>
+                    <mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow>
+                  </mrow>
+                  <mo>=</mo>
+                  <mrow><mi>x</mi><mo>&it;</mo>
+                    <mrow><mo stretchy="false">(</mo>
+                      <mrow><mi>x</mi><mo>+</mo><mi>a</mi></mrow>
+                      <mo stretchy="false">)</mo></mrow>
+                  </mrow>
+                </mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mi mathvariant="bold">and</mi><mspace width="1ex"/>
+                <mrow><mi>b</mi><mo>=</mo>
+                  <mrow><mi>u</mi><mo>/</mo>
+                    <mrow><mo stretchy="false">(</mo>
+                      <mrow><mi>u</mi><mo>+</mo><mn>1</mn></mrow>
+                      <mo stretchy="false">)</mo></mrow>
+                  </mrow>
+                </mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mi mathvariant="bold">and</mi><mspace width="1ex"/>
+                <mrow><mi>c</mi><mo>=</mo>
+                  <mrow><mi>v</mi><mo>/</mo>
+                    <mrow><mo stretchy="false">(</mo>
+                      <mrow><mi>v</mi><mo>+</mo><mn>1</mn></mrow>
+                      <mo stretchy="false">)</mo></mrow>
+                  </mrow>
+                </mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mi>g</mi><mo>&af;</mo>
+                <mrow><mo>(</mo>
+                  <mtable columnalign="left">
+                    <mtr>
+                      <mtd>
+                        <mrow>
+                          <mrow><mi>f</mi><mspace width="1ex"/><mi mathvariant="bold">where</mi><mspace width="1ex"/>
+                            <mrow>
+                              <mrow><mi>f</mi><mo>&af;</mo>
+                                <mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow>
+                              </mrow>
+                              <mo>=</mo>
+                              <mrow>
+                                <mrow><mi>a</mi><mo>&it;</mo>
+                                  <msup><mi>x</mi><mn>2</mn></msup>
+                                </mrow>
+                                <mo>+</mo>
+                                <mrow><mi>b</mi><mo>&it;</mo><mi>x</mi></mrow>
+                                <mo>+</mo><mi>c</mi></mrow>
+                            </mrow>
+                          </mrow>
+                          <mo>,</mo></mrow>
+                      </mtd>
+                    </mtr>
+                    <mtr>
+                      <mtd>
+                        <mrow><mspace width="0.5em"/>
+                          <mrow>
+                            <mrow><mi>u</mi><mo>/</mo>
+                              <mrow><mo stretchy="false">(</mo>
+                                <mrow><mi>u</mi><mo>+</mo><mn>1</mn></mrow>
+                                <mo stretchy="false">)</mo></mrow>
+                            </mrow>
+                            <mo>,</mo></mrow>
+                        </mrow>
+                      </mtd>
+                    </mtr>
+                    <mtr>
+                      <mtd>
+                        <mrow><mspace width="0.5em"/>
+                          <mrow><mi>v</mi><mo>/</mo>
+                            <mrow><mo stretchy="false">(</mo>
+                              <mrow><mi>v</mi><mo>+</mo><mn>1</mn></mrow>
+                              <mo stretchy="false">)</mo></mrow>
+                          </mrow>
+                        </mrow>
+                      </mtd>
+                    </mtr>
+                  </mtable>
+                  <mo>)</mo></mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mi mathvariant="bold">where</mi><mspace width="1ex"/>
+                <mrow>
+                  <mrow><mi>g</mi><mo>&af;</mo>
+                    <mrow><mo stretchy="false">(</mo>
+                      <mrow><mi>f</mi><mo>,</mo><mi>p</mi><mo>,</mo><mi>q</mi></mrow>
+                      <mo stretchy="false">)</mo></mrow>
+                  </mrow>
+                  <mo>=</mo>
+                  <mrow><mi>f</mi><mo>&af;</mo>
+                    <mrow><mo stretchy="false">(</mo>
+                      <mrow>
+                        <mrow><mi>p</mi><mo>+</mo>
+                          <mrow><mn>2</mn><mo>&it;</mo><mi>q</mi></mrow>
+                        </mrow>
+                        <mo>,</mo>
+                        <mrow>
+                          <mrow><mn>2</mn><mo>&it;</mo><mi>p</mi></mrow>
+                          <mo>&minus;</mo><mi>q</mi></mrow>
+                      </mrow>
+                      <mo stretchy="false">)</mo></mrow>
+                  </mrow>
+                </mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+    </p>
+    <p>形如<q><b>where</b>定义</q>的短语将被称为<q><b>where</b>子句</q>. 形如<q>表达式<b>where</b>子句</q>的表达式是<q><b>where</b>表达式</q>. 它的两个主要组成部分分别称为它的<q>主子句</q>和<q>支撑定义</q>. 要把<q><b>where</b></q>放进一个编程语言, 需要回答以下问题.</p>
+    <p><i>语言结构.</i> 哪些表达式结构可以适当地被<b>where</b>子句限定, 例如, 条件表达式, 操作数列表, 语句, 声明, <b>where</b>表达式?</p>
+    <p>同样, 哪些表达式结构可以适当地写成支撑定义的右手边 (<i>rhs</i>)? 哪些<em>上下文</em>适合于<b>where</b>表达式, 例如, 作为条件表达式的一臂, 作为算子, 作为<b>where</b>表达式的主子句, 作为支撑定义的左手边 (<i>lhs</i>), 作为支撑定义的rhs?</p>
+    <p><i>句法.</i> 回答了上述问题之后, 无歧义地书写可接受的构形的规则是什么? 例如, 括号在哪里是可选的, 在哪里是必需的? 其他标点呢? 换行呢? 缩进呢? 注意关于结构的决定与关于句法的决定是分开的. (这并不否认语言设计者可能会反复迭代, 就像区分硬件设计的不同层次的硬件设计者那样.)</p>
+    <p><i>对语言结构的语义约束.</i> 在上面的例子中, 每个主子句都是一个<em>数值</em>表达式; 也就是说, 只要给其中的各个标识符以适当的意义, 它就指称一个数. 对于主子句来说, 还有哪些其他种类的意义是合适的, 例如, 数组, 函数, 结构描述, 打印格式?</p>
+    <p>同样, 对于支撑定义的<i>rhs</i>来说, 哪些种类的意义是合适的? 注意这里没有一个与上面<i>语言结构</i>之下的第三个问题相类似的第三个问题. 这是因为<b>where</b>表达式所意谓的东西必须与其主子句是同一种类的, 因而不会引出关于哪些上下文有意义的新问题. 还要注意, 关于意义的问题几乎完全独立于关于结构的问题. 它们依赖于以两种相互交叉的方式对表达式进行分类.</p>
+    <p><i>结果.</i> 在被认为可以接受的构形之中, 那些较为深奥的结构构形会产生什么结果, 例如<b>where</b>表达式, 函数定义, 条件表达式等等的混合嵌套?</p>
+    <p>实验性的编程使作者认为, 没有哪种构形---无论冷眼看去显得多么没有希望---不会相当自然地出现. 此外, 一些乍看之下似乎只反映了有些迂腐的区分的<q><b>where</b></q>构形, 事实上与当前的语言特征, 如<b>name/value</b>和<b>own</b> (见 <span>[<a href="#ref2">2</a>, <a href="#ref3">3</a>]</span>), 十分吻合.</p>
+    <p>本文并不回答所有这些问题. 回答它们的技术在第<cite>第<a href="#four-levels">4</a>章</cite>章中概述.</p>
+    <p>当把<q><b>where</b></q>加进一个编程语言时, 还会出现另一个问题---类型与说明. <span>[<a href="#ref2">2</a>]</span> 中解释了用函数的方式表达这些的一种方法. 它相当于使用具名的转换函数来代替像<b>integer</b>这样的类名, 即写
+      <math display="block">
+        <mrow><mi mathvariant="bold">where</mi><mspace width="1ex"/>
+          <mrow><mi>n</mi><mo>=</mo>
+            <mrow><mi mathvariant="italic">round</mi><mo>&af;</mo>
+              <mrow><mo stretchy="false">(</mo><mi>n</mi><mo stretchy="false">)</mo></mrow>
+            </mrow>
+          </mrow>
+        </mrow>
+      </math>
+      而不是说明
+      <math display="block">
+        <mrow><mi mathvariant="bold">integer</mi><mspace width="1ex"/><mi>n</mi></mrow>
+      </math>
+      因此, 函数记号的使用并不妨碍从文本证据确定类型.</p>
+    <h2 id="physical-logical">第3章 物理ISWIM与逻辑ISWIM</h2>
+    <p>和ALGOL 60一样, ISWIM没有规定的物理外观. ALGOL 60的设计者力图避免受制于任何特定的字符集或字体. 因此他们区分了<q>出版语言</q>, <q>参考语言</q>和<q>硬件语言</q>. 其中参考语言是标准, 每当ALGOL 60的片段出现时, 报告本身使用的就是参考语言. 出版语言和硬件语言是参考语言的音译, 随个人的品味, 需要以及可用字体和字符的物理限制而有所不同.</p>
+    <p>这些变体是同一个抽象的不同物理表示, 这个抽象最忠实的物理表示就是参考语言. 在描述ISWIM时, 我们区分出一个称为<q>逻辑ISWIM</q>的抽象语言, 它的文本由<q>文本元素</q>组成, 对这些文本元素的刻画不受制于特定的物理表示. 有一个适合于本报告这种媒介的物理表示, 它被用来展示本报告中出现的每一段ISWIM. 所以这个物理表示对应于<q>参考ALGOL 60</q>, 并被称为<q>参考ISWIM</q>, 或<q>ISWIM参考表示</q>, 或<q>ISWIM参考语言</q>.</p>
+    <p>为避免不精确, 人们永远不应该只说<q>ISWIM</q>, 而应该总是说<q>逻辑ISWIM</q>或<q>某某物理ISWIM</q>. 不过, 在不严格的说法中, 当确切的意图清楚或者不重要的时候, 我们不加限定地说<q>ISWIM</q>. 我们的目标是在物理语言与逻辑语言之间建立一种比ALGOL 60中更为形式的关系. 这是必要的, 因为我们希望把不同物理表示的使用系统化和机械化.</p>
+    <h2 id="four-levels">第4章 四个抽象层次</h2>
+    <p><q>物理/逻辑</q>这对术语常常用来把那些由物理条件偶然造成的特征与那些在某种意义上更为本质的特征区分开来. 这一想法被进一步推进, 在<q>更本质的</q>特征之间作出类似的区分. 事实上, 这里把ISWIM呈现为一个四层的概念, 包括以下各层:</p>
+    <p>(1) 物理ISWIM, 其中之一是参考语言, 其他的是各种出版语言和硬件语言 (这里不作描述).</p>
+    <p>(2) 逻辑ISWIM, 它不受制于字符集和字体, 但受制于文本元素的顺序, 以及对文本元素进行分组的文法规则, 例如通过括号, 缩进和优先级关系.</p>
+    <p>(3) 抽象ISWIM, 它不受制于顺序和分组的文法规则, 但受制于文法范畴及其嵌套结构. 因此抽象ISWIM是一种<q>树语言</q>, 逻辑ISWIM是它的一种线性化.</p>
+    <p>(4) 应用式表达式 (AE), 它构成另一种树语言, 在结构上比抽象ISWIM更为朴素, 并提供某些基本的文法范畴, ISWIM所有更为繁多的范畴都可以用它们来表达.</p>
+    <p>一个物理ISWIM的可接受文本的集合由1与2之间, 以及2与3之间的关系指定. 每个文本的结果由这些关系, 再加上一个<q>参照系</q>, 即一条把意义与选定的一组标识符中的每一个相关联的规则, 来指定.</p>
+    <p>这些就是在我们的语言族中从一个成员到下一个成员会发生变化的东西. 语言族的规范由抽象ISWIM与AE之间的关系, 以及一台解释AE的抽象机来补全. 这些要素对语言族的所有成员都是相同的, 本文不作讨论 (见 <span>[<a href="#ref1">1</a>, <a href="#ref2">2</a>, <a href="#ref4">4</a>]</span>).</p>
+    <p>物理ISWIM与逻辑ISWIM之间的关系, 是通过说明哪些物理文本表示每个逻辑元素, 以及把它们串在一起时允许什么样的版面布局来确定的. 逻辑ISWIM与抽象ISWIM之间的关系由一个与ALGOL 60报告中的文法并无二致的形式文法, 再加上一个把短语范畴与抽象文法范畴联系起来的陈述来确定.</p>
+    <p>这两个关系涵盖了通常所谓语言的<q>句法</q>或<q>文法</q>. 本文除了几点一般性的评论和几个意义应当显而易见的例子之外, 不讨论句法.</p>
+    <p>抽象ISWIM与AE之间的关系, 是通过给出与每个抽象ISWIM文法范畴等价的AE的形式来确定的. 碰巧的是, 后者包含一个恰好与AE相吻合的子集. 因此, 我们关系链中的这一环大致是把ISWIM映射到ISWIM的一个本质的<q>内核</q>中, 其余的一切都只是装饰.</p>
+    <h2 id="abstract-iswim">第5章 抽象ISWIM</h2>
+    <p>抽象ISWIM的文本是称为<i>amessage</i>的复合信息结构. 下面的结构定义 {原注: 写一个结构定义需要为<i>amessage</i>及其组成部分的各种可选格式自造名字. 唯一晦涩的自造词是<q>beet</q>, 它是<q>beta-redex</q>的缩写, 即<q>适用于规则 <math><mrow><mo stretchy="false">(</mo><mi>&beta;</mi><mo stretchy="false">)</mo></mrow></math> 的表达式</q>; 见第<cite>第<a href="#equivalences">7</a>章</cite>章.} 用一个叫作<i>identifier</i>的类来定义<i>amessage</i>类. 它还定义了几个操作<i>amessage</i>的函数. 这些函数包括谓词<i>demand</i>, <i>simple</i>, <i>infixed</i>等等; 还有选择器<i>body</i>, <i>rator</i>, <i>leftarm</i>, <i>nee</i>等等; 还有 (认定关于结构定义的某些未形式化的约定) 构造器<i>consdemand</i>, <i>conscombination</i> (在别处缩写为<i>combine</i>), <i>consstandardadef</i>等等. 参考ISWIM的例子在旁边沿右边距给出.</p>
+    <table style="margin: auto">
+      <tr>
+        <td style="padding-left: 0em">一个amessage是</td>
+        <td style="text-align: right; padding-left: 2em"></td>
+      </tr>
+      <tr>
+        <td style="padding-left: 1em">要么是一个<i>demand</i>, 并且具有</td>
+        <td style="text-align: right; padding-left: 2em"><math><mrow><mo stretchy="false">[</mo><mrow><mi mathvariant="bold">Print</mi><mspace width="1ex"/><mrow><mi>a</mi><mo>+</mo><mrow><mn>2</mn><mo>&it;</mo><mi>b</mi></mrow></mrow></mrow></mrow></math></td>
+      </tr>
+      <tr>
+        <td style="padding-left: 2em">一个<i>body</i>, 它是一个aexpression,</td>
+        <td style="text-align: right; padding-left: 2em"></td>
+      </tr>
+      <tr>
+        <td style="padding-left: 1em">要么<b>else</b>是一个definition,</td>
+        <td style="text-align: right; padding-left: 2em"><math><mrow><mo stretchy="false">[</mo><mrow><mi mathvariant="bold">Def</mi><mspace width="1ex"/><mrow><mi>x</mi><mo>=</mo><mrow><mi>a</mi><mo>+</mo><mrow><mn>2</mn><mo>&it;</mo><mi>b</mi></mrow></mrow></mrow></mrow></mrow></math></td>
+      </tr>
+      <tr>
+        <td style="padding-left: 0em"><b>where rec</b></td>
+        <td style="text-align: right; padding-left: 2em"></td>
+      </tr>
+      <tr>
+        <td style="padding-left: 0em">一个aexpression (aexp) 是</td>
+        <td style="text-align: right; padding-left: 2em"></td>
+      </tr>
+      <tr>
+        <td style="padding-left: 1em">要么是<i>simple</i>的, 并且具有</td>
+        <td style="text-align: right; padding-left: 2em"><math><mrow><mo stretchy="false">[</mo><mrow><mi mathvariant="italic">CAth</mi><mn>231&Prime;</mn></mrow></mrow></math></td>
+      </tr>
+      <tr>
+        <td style="padding-left: 2em">一个<i>body</i>, 它是一个identifier</td>
+        <td style="text-align: right; padding-left: 2em"></td>
+      </tr>
+      <tr>
+        <td style="padding-left: 1em">要么是一个<i>combination</i>, 这时它具有</td>
+        <td style="text-align: right; padding-left: 2em"><math><mrow><mo stretchy="false">[</mo><mrow><mi mathvariant="italic">sin</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mrow><mi>a</mi><mo>+</mo><mrow><mn>2</mn><mo>&it;</mo><mi>b</mi></mrow></mrow><mo stretchy="false">)</mo></mrow></mrow></mrow></math></td>
+      </tr>
+      <tr>
+        <td style="padding-left: 2em">一个<i>rator</i>, 它是一个aexp,</td>
+        <td style="text-align: right; padding-left: 2em"><math><mtext>或</mtext></math></td>
+      </tr>
+      <tr>
+        <td style="padding-left: 2em">以及一个<i>rand</i>, 它是一个aexp,</td>
+        <td style="text-align: right; padding-left: 2em"><math><mrow><mi>a</mi><mo>+</mo><mrow><mn>2</mn><mo>&it;</mo><mi>b</mi></mrow></mrow></math></td>
+      </tr>
+      <tr>
+        <td style="padding-left: 1em">要么是<i>conditional</i>的, 这时它</td>
+        <td style="text-align: right; padding-left: 2em"></td>
+      </tr>
+      <tr>
+        <td style="padding-left: 2em">要么是<i>two-armed</i>的, 并且具有</td>
+        <td style="text-align: right; padding-left: 2em"><math><mrow><mo stretchy="false">[</mo><mrow><mi>p</mi><mo>&rarr;</mo><mrow><mi>a</mi><mo>+</mo><mrow><mn>2</mn><mo>&it;</mo><mi>b</mi></mrow></mrow><mo rspace="0.5em">;</mo><mrow><mrow><mn>2</mn><mo>&it;</mo><mi>a</mi></mrow><mo>&minus;</mo><mi>b</mi></mrow></mrow></mrow></math></td>
+      </tr>
+      <tr>
+        <td style="padding-left: 3em">一个<i>condition</i>, 它是一个aexp,</td>
+        <td style="text-align: right; padding-left: 2em"></td>
+      </tr>
+      <tr>
+        <td style="padding-left: 3em">以及一个<i>leftarm</i>, 它是一个aexp,</td>
+        <td style="text-align: right; padding-left: 2em"></td>
+      </tr>
+      <tr>
+        <td style="padding-left: 3em">以及一个<i>rightarm</i>, 它是一个aexp,</td>
+        <td style="text-align: right; padding-left: 2em"></td>
+      </tr>
+      <tr>
+        <td style="padding-left: 2em">要么是<i>one-armed</i>的, 并且具有</td>
+        <td style="text-align: right; padding-left: 2em"><math><mrow><mo stretchy="false">[</mo><mrow><mi>q</mi><mo>&rarr;</mo><mrow><mrow><mn>2</mn><mo>&it;</mo><mi>a</mi></mrow><mo>&minus;</mo><mi>b</mi></mrow></mrow></mrow></math></td>
+      </tr>
+      <tr>
+        <td style="padding-left: 3em">一个<i>condition</i>, 它是一个aexp,</td>
+        <td style="text-align: right; padding-left: 2em"></td>
+      </tr>
+      <tr>
+        <td style="padding-left: 3em">以及一个<i>arm</i>, 它是一个aexp,</td>
+        <td style="text-align: right; padding-left: 2em"></td>
+      </tr>
+      <tr>
+        <td style="padding-left: 1em">要么是一个<i>listing</i>, 并且具有</td>
+        <td style="text-align: right; padding-left: 2em"><math><mrow><mo stretchy="false">[</mo><mrow><mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow><mo>,</mo><mrow><mi>c</mi><mo>+</mo><mi>d</mi></mrow><mo>,</mo><mrow><mi>e</mi><mo>+</mo><mi>f</mi></mrow></mrow></mrow></math></td>
+      </tr>
+      <tr>
+        <td style="padding-left: 2em">一个<i>body</i>, 它是一个aexp-list,</td>
+        <td style="text-align: right; padding-left: 2em"></td>
+      </tr>
+      <tr>
+        <td style="padding-left: 1em">要么是<i>beet</i>, 并且具有</td>
+        <td style="text-align: right; padding-left: 2em"><math><mrow><mo stretchy="false">[</mo><mrow><mrow><mi>x</mi><mo>&it;</mo><mrow><mo stretchy="false">(</mo><mrow><mi>x</mi><mo>+</mo><mn>1</mn></mrow><mo stretchy="false">)</mo></mrow></mrow><mspace width="1ex"/><mi mathvariant="bold">where</mi><mspace width="1ex"/><mrow><mi>x</mi><mo>=</mo><mrow><mi>a</mi><mo>+</mo><mrow><mn>2</mn><mo>&it;</mo><mi>b</mi></mrow></mrow></mrow></mrow></mrow></math></td>
+      </tr>
+      <tr>
+        <td style="padding-left: 2em">一个<i>mainclause</i>, 它是一个aexp,</td>
+        <td style="text-align: right; padding-left: 2em"><math><mtext>或</mtext></math></td>
+      </tr>
+      <tr>
+        <td style="padding-left: 2em">以及一个<i>support</i></td>
+        <td style="text-align: right; padding-left: 2em"><math><mrow><mi mathvariant="bold">let</mi><mspace width="1ex"/><mrow><mrow><mi>x</mi><mo>=</mo><mrow><mi>a</mi><mo>+</mo><mrow><mn>2</mn><mo>&it;</mo><mi>b</mi></mrow></mrow></mrow><mo rspace="0.5em">;</mo></mrow><mspace width="1ex"/><mrow><mi>x</mi><mo>&it;</mo><mrow><mo stretchy="false">(</mo><mrow><mi>x</mi><mo>+</mo><mn>1</mn></mrow><mo stretchy="false">)</mo></mrow></mrow></mrow></math></td>
+      </tr>
+      <tr>
+        <td style="padding-left: 3em">它是一个adef,</td>
+        <td style="text-align: right; padding-left: 2em"></td>
+      </tr>
+      <tr>
+        <td style="padding-left: 0em"><b>and</b></td>
+        <td style="text-align: right; padding-left: 2em"></td>
+      </tr>
+      <tr>
+        <td style="padding-left: 0em">一个adefinition (adef) 是</td>
+        <td style="text-align: right; padding-left: 2em"></td>
+      </tr>
+      <tr>
+        <td style="padding-left: 1em">要么是<i>standard</i>的, 并且具有</td>
+        <td style="text-align: right; padding-left: 2em"><math><mrow><mo stretchy="false">[</mo><mrow><mi>x</mi><mo>=</mo><mrow><mi>a</mi><mo>+</mo><mrow><mn>2</mn><mo>&it;</mo><mi>b</mi></mrow></mrow></mrow></mrow></math></td>
+      </tr>
+      <tr>
+        <td style="padding-left: 2em">一个<i>definee</i> (<i>nee</i>), 它是一个abv,</td>
+        <td style="text-align: right; padding-left: 2em"></td>
+      </tr>
+      <tr>
+        <td style="padding-left: 2em">以及一个<i>definiens</i> (<i>niens</i>), 它是一个aexp,</td>
+        <td style="text-align: right; padding-left: 2em"></td>
+      </tr>
+      <tr>
+        <td style="padding-left: 1em">要么是<i>functionform</i>, 并且具有</td>
+        <td style="text-align: right; padding-left: 2em"><math><mrow><mo stretchy="false">[</mo><mrow><mrow><mi>f</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></mrow><mo>=</mo><mrow><mi>x</mi><mo>&it;</mo><mrow><mo stretchy="false">(</mo><mrow><mi>x</mi><mo>+</mo><mn>1</mn></mrow><mo stretchy="false">)</mo></mrow></mrow></mrow></mrow></math></td>
+      </tr>
+      <tr>
+        <td style="padding-left: 2em">一个<i>lefthandside</i> (<i>lhs</i>),</td>
+        <td style="text-align: right; padding-left: 2em"></td>
+      </tr>
+      <tr>
+        <td style="padding-left: 3em">它是一个长度<math><mrow><mrow/><mo>&ge;</mo><mn>2</mn></mrow></math>的abv-list,</td>
+        <td style="text-align: right; padding-left: 2em"></td>
+      </tr>
+      <tr>
+        <td style="padding-left: 2em">以及一个<i>righthandside</i> (<i>rhs</i>), 它是一个aexp</td>
+        <td style="text-align: right; padding-left: 2em"></td>
+      </tr>
+      <tr>
+        <td style="padding-left: 1em">要么是<i>programpoint</i>, 并且具有</td>
+        <td style="text-align: right; padding-left: 2em"><math><mrow><mo stretchy="false">[</mo><mrow><mi mathvariant="bold">pp</mi><mspace width="1ex"/><mrow><mrow><mi>f</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></mrow><mo>=</mo><mrow><mi>x</mi><mo>&it;</mo><mrow><mo stretchy="false">(</mo><mrow><mi>x</mi><mo>+</mo><mn>1</mn></mrow><mo stretchy="false">)</mo></mrow></mrow></mrow></mrow></mrow></math></td>
+      </tr>
+      <tr>
+        <td style="padding-left: 2em">一个<i>body</i>, 它是一个adef,</td>
+        <td style="text-align: right; padding-left: 2em"></td>
+      </tr>
+      <tr>
+        <td style="padding-left: 1em">要么是<i>circular</i>的, 并且具有</td>
+        <td style="text-align: right; padding-left: 2em"><math><mrow><mo stretchy="false">[</mo><mrow><mi mathvariant="bold">rec</mi><mspace width="1ex"/><mrow><mrow><mi>f</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>n</mi><mo stretchy="false">)</mo></mrow></mrow><mo>=</mo><mrow><mrow><mo stretchy="false">(</mo><mrow><mi>n</mi><mo>=</mo><mn>0</mn></mrow><mo stretchy="false">)</mo></mrow><mo>&rarr;</mo><mn>1</mn><mo rspace="0.5em">;</mo><mrow><mi>n</mi><mo>&it;</mo><mrow><mi>f</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mrow><mi>n</mi><mo>&minus;</mo><mn>1</mn></mrow><mo stretchy="false">)</mo></mrow></mrow></mrow></mrow></mrow></mrow></mrow></math></td>
+      </tr>
+      <tr>
+        <td style="padding-left: 2em">一个<i>body</i>, 它是一个adef,</td>
+        <td style="text-align: right; padding-left: 2em"></td>
+      </tr>
+      <tr>
+        <td style="padding-left: 1em">要么是<i>simultaneous</i>的, 并且具有</td>
+        <td style="text-align: right; padding-left: 2em"><math><mrow><mo stretchy="false">[</mo><mrow><mrow><mi>x</mi><mo>=</mo><mrow><mi>a</mi><mo>+</mo><mrow><mn>2</mn><mo>&it;</mo><mi>b</mi></mrow></mrow></mrow><mspace width="1ex"/><mi mathvariant="bold">and</mi><mspace width="1ex"/><mrow><mi>y</mi><mo>=</mo><mrow><mrow><mn>2</mn><mo>&it;</mo><mi>a</mi></mrow><mo>&minus;</mo><mi>b</mi></mrow></mrow></mrow></mrow></math></td>
+      </tr>
+      <tr>
+        <td style="padding-left: 2em">一个<i>body</i>, 它是一个adef-list,</td>
+        <td style="text-align: right; padding-left: 2em"></td>
+      </tr>
+      <tr>
+        <td style="padding-left: 1em">要么是<i>beet</i>, 并且具有</td>
+        <td style="text-align: right; padding-left: 2em"><math><mrow><mo stretchy="false">[</mo><mrow><mrow><mi>f</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>y</mi><mo stretchy="false">)</mo></mrow></mrow><mo>=</mo><mrow><mi>x</mi><mo>&it;</mo><mrow><mo stretchy="false">(</mo><mrow><mi>x</mi><mo>+</mo><mi>y</mi></mrow><mo stretchy="false">)</mo></mrow></mrow></mrow></mrow></math></td>
+      </tr>
+      <tr>
+        <td style="padding-left: 2em">一个<i>mainclause</i>,</td>
+        <td style="text-align: right; padding-left: 2em"><math><mrow><mi mathvariant="bold">where</mi><mspace width="1ex"/><mrow><mi>x</mi><mo>=</mo><mrow><mi>a</mi><mo>+</mo><mrow><mn>2</mn><mo>&it;</mo><mi>b</mi></mrow></mrow></mrow></mrow></math></td>
+      </tr>
+      <tr>
+        <td style="padding-left: 2em">它是一个adef,</td>
+        <td style="text-align: right; padding-left: 2em"></td>
+      </tr>
+      <tr>
+        <td style="padding-left: 2em">以及一个<i>support</i>, 它是一个adef.</td>
+        <td style="text-align: right; padding-left: 2em"></td>
+      </tr>
+      <tr>
+        <td style="padding-left: 0em"><b>where</b>一个abv</td>
+        <td style="text-align: right; padding-left: 2em"></td>
+      </tr>
+      <tr>
+        <td style="padding-left: 1em">要么是<i>simple</i>的, 并且具有</td>
+        <td style="text-align: right; padding-left: 2em"></td>
+      </tr>
+      <tr>
+        <td style="padding-left: 2em">一个<i>body</i>, 它是一个identifier,</td>
+        <td style="text-align: right; padding-left: 2em"></td>
+      </tr>
+      <tr>
+        <td style="padding-left: 1em">要么<b>else</b>是一个abv-list.</td>
+        <td style="text-align: right; padding-left: 2em"><math><mrow><mo stretchy="false">[</mo><mrow><mi>x</mi><mo>,</mo><mrow><mo stretchy="false">(</mo><mrow><mi>y</mi><mo>,</mo><mi>z</mi></mrow><mo stretchy="false">)</mo></mrow><mo>,</mo><mi>w</mi></mrow></mrow></math></td>
+      </tr>
+    </table>
+    <p>程序点定义引入了一种异常的函数. 应用这样的函数会促成包含它的<b>where</b>表达式过早终止, 并使它的结果作为整个<b>where</b>表达式的值交付出来.</p>
+    <p>程序点是ISWIM中最接近于跳转的东西. 赋值作为算子的一个特殊情形来涵盖. 对这两者来说, 精确的规范都是用底层的抽象机来表述的 (见 <span>[<a href="#ref2">2</a>]</span>).</p>
+    <h2 id="lisp">第6章 与LISP的关系</h2>
+    <p>ISWIM可以看作是一种尝试, 要把LISP从以下几点中解救出来: 它的名字所昭示的对列表的执着, 它在存储分配上朝不保夕的名声, 它的教学法中依赖于硬件的味道, 它繁重的括号, 以及它对传统的妥协. 下面依次讨论这五点:</p>
+    <p>(1) ISWIM没有特定的问题导向. 到目前为止的实验主要是在数值工作和语言处理方面, 偶尔涉足<q>商业</q>编程等领域. 没有出现偏向或偏离某个特定应用领域的倾向.</p>
+    <p>(2) 在某个子集 (它与不带动态own数组的ALGOL 60紧密对应) 之外, ISWIM需要垃圾回收. 一个实验性的原型实现遵循了常见的ALGOL 60做法. 它使用有两个来源的动态存储分配, 一个是LIFO的, 另一个是垃圾回收的, 意图是让LIFO来源承担尽可能大的份额.</p>
+    <p>不过, 和ALGOL 60一样, 在某些有利且普遍有用的情形中存在着预分配存储的潜在可能. 与LISP相比, 存储分配的主要改善来自一个单纯的句法差异, 即<q><b>where</b></q> (或<q><b>let</b></q>, 它在能力和程序结构上与<b>where</b>完全相同) 的使用. 这提供了一种在文本外观上与ALGOL 60的块结构并无二致的块结构, 只是写起来更顺手, 而且在许多方面更为一般.</p>
+    <p>(3) LISP有一些阴暗的角落, 尤其是在<q>纯LISP</q>之外, 在那里教师和程序员都不得不求助于谈论地址和画存储示意图. ISWIM底层的抽象机旨在以最小的硬件依赖照亮这些角落.</p>
+    <p>(4) ISWIM的文本外观不像LISP的<math><mi>S</mi></math>-表达式. 它更接近LISP的<math><mi>M</mi></math>-表达式 (<math><mi>M</mi></math>-表达式构成一种非形式的语言, 用作手工准备LISP程序时的中间结果). ISWIM还有以下附加特征:</p>
+    <p>(a) 由<q><b>let</b></q>或<q><b>where</b></q>指示的<q>辅助</q>定义, 带有两种装饰: 用于同时定义的<q><b>and</b></q>, 以及用于自指定义的<q><b>rec</b></q> (不要把它误认为是关于递归<em>激活</em>的警告, 递归激活当然也可以由自应用产生, 而不借助自指).</p>
+    <p>(b) 系统地纳入的中缀算子. 一个逻辑ISWIM可以用四个未指定的参数来定义: <i>identifier</i>类的三个子集, 分别用作前缀, 中缀和后缀算子; 以及定义在这些子集之并上的一个优先级关系.</p>
+    <p>(c) 用来表示程序结构的缩进. 一个物理ISWIM可以用一个未指定的参数来定义: 短语范畴的一个子集, 其实例在版面布局上受到以下称为<q>越位规则</q>的规则的限制. 恰好包含短语第一个符号的那个东南象限必须包含整个短语, 括起来的子片段可能除外. 这条规则有三个重要特征. 它基于竖直对齐, 而不是字符宽度, 因此同样适用于手写, 排印或打字的文本. 它的使用不是强制性的, 并且它可以与标点这类更常规的替代方案自由混用. 此外, 它以一种系统的方式被纳入ISWIM, 这种方式容许替代方案而不必改变ISWIM的其他特征, 并且可以应用于其他语言.</p>
+    <p>(5) LISP最重要的贡献不在于列表处理, 存储分配或记法, 而在于记法背后的逻辑性质. 在这方面ISWIM改进甚少, 因为除了少数次要细节之外, LISP没有留下什么可改进的. 陈述这些性质有两种等价的方式.</p>
+    <p>(a) LISP简化了等价关系, 这些等价关系决定了程序片段在多大程度上可以互换而不影响结果.</p>
+    <p>(b) LISP使程序员能写出的表达式所指称的实体类, 更接近于在物理系统的模型以及数学和逻辑系统中出现的那些实体.</p>
+    <p>这些评论将在第<cite>第<a href="#equivalences">7</a>章</cite>章和第<cite>第<a href="#denotation">8</a>章</cite>章中展开.</p>
+    <h2 id="equivalences">第7章 ISWIM的特征等价</h2>
+    <p>对于大多数编程语言, 都有某些这样的陈述: <q>这样的程序片段与那样的程序片段之间存在系统的等价</q>, 它们<em>几乎</em>成立, 但不完全成立. 例如在ALGOL 60中, 关于过程调用和块, 就有这样一个<em>几乎</em>为真的陈述.</p>
+    <p>乍看之下, 对这种不整洁吹毛求疵似乎显得迂腐---<q>有两种不同的方式做同一件事到底有什么意义? 有两种手段不是比只有一种更好吗?</q> 作者认为表达能力应当来自设计而非偶然, 而且毫无例外地成立的等价是大有意义的. 任何给定的结果都可以由各种各样的程序实现, 这是老生常谈. 各种程序处理 (优化, 检查是否满足给定条件, 构造满足给定条件的程序) 的可行性取决于是否存在优雅的等价规则. 对ISWIM来说有四组规则 {原注: 为了便于随后的讨论, 每条规则前面都有一个名字, 例如<q><math><mrow><mo stretchy="false">(</mo><mi>&mu;</mi><mo stretchy="false">)</mo></mrow></math></q>, <q><math><mrow><mo stretchy="false">(</mo><mi>&nu;</mi><mo stretchy="false">)</mo></mrow></math></q>等. 这些名字的选择是为了与Curry的<i>Combinatory Logic</i>中的先例相一致.}, 涉及:</p>
+    <p>(1) 一个子表达式在多大程度上可以被一个等价的子表达式替换, 而不扰动整个表达式的等价类. 没有这一组规则, 其他规则就只能应用于完整的表达式, 而不能应用于子表达式.</p>
+    <p>(2) 用户自造的名字, 即定义中的名字, 特别是函数定义中的名字.</p>
+    <p>(3) 隐含在特殊表达式形式中的内建实体. ISWIM中这样的实例只有条件表达式, 列举和自指定义.</p>
+    <p>(4) 在ISWIM任何具体的问题导向中加入的具名实体.</p>
+    <p><b>第1组</b>
+      <math display="block">
+        <mtable columnalign="left left center left left" columnspacing="1em 0.6em 0.6em 0.6em 2em">
+          <mtr>
+            <mtd>
+              <mrow><mo stretchy="false">(</mo><mi>&mu;</mi><mo stretchy="false">)</mo></mrow>
+            </mtd>
+            <mtd><mtext>若</mtext></mtd>
+            <mtd>
+              <mrow><mi>L</mi><mo>&equiv;</mo>
+                <msup><mi>L</mi><mo>&prime;</mo></msup>
+              </mrow>
+            </mtd>
+            <mtd><mtext>则</mtext></mtd>
+            <mtd>
+              <mrow>
+                <mrow><mi>L</mi><mo>&af;</mo>
+                  <mrow><mo stretchy="false">(</mo><mi>M</mi><mo stretchy="false">)</mo></mrow>
+                </mrow>
+                <mo>&equiv;</mo>
+                <mrow>
+                  <msup><mi>L</mi><mo>&prime;</mo></msup>
+                  <mo>&af;</mo>
+                  <mrow><mo stretchy="false">(</mo><mi>M</mi><mo stretchy="false">)</mo></mrow>
+                </mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mo stretchy="false">(</mo><mi>&nu;</mi><mo stretchy="false">)</mo></mrow>
+            </mtd>
+            <mtd><mtext>若</mtext></mtd>
+            <mtd>
+              <mrow><mi>M</mi><mo>&equiv;</mo>
+                <msup><mi>M</mi><mo>&prime;</mo></msup>
+              </mrow>
+            </mtd>
+            <mtd><mtext>则</mtext></mtd>
+            <mtd>
+              <mrow>
+                <mrow><mi>L</mi><mo>&af;</mo>
+                  <mrow><mo stretchy="false">(</mo><mi>M</mi><mo stretchy="false">)</mo></mrow>
+                </mrow>
+                <mo>&equiv;</mo>
+                <mrow><mi>L</mi><mo>&af;</mo>
+                  <mrow><mo stretchy="false">(</mo>
+                    <msup><mi>M</mi><mo>&prime;</mo></msup>
+                    <mo stretchy="false">)</mo></mrow>
+                </mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mo stretchy="false">(</mo>
+                <msup><mi>&nu;</mi><mo>&prime;</mo></msup>
+                <mo stretchy="false">)</mo></mrow>
+            </mtd>
+            <mtd><mtext>若</mtext></mtd>
+            <mtd>
+              <mrow><mi>M</mi><mo>&equiv;</mo>
+                <msup><mi>M</mi><mo>&prime;</mo></msup>
+              </mrow>
+            </mtd>
+            <mtd><mtext>则</mtext></mtd>
+            <mtd>
+              <mrow>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow><mi>L</mi><mo>,</mo><mo>&ctdot;</mo><mo>,</mo><mi>M</mi><mo>,</mo><mo>&ctdot;</mo><mo>,</mo><mi>N</mi></mrow>
+                  <mo stretchy="false">)</mo></mrow>
+                <mo>&equiv;</mo>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow><mi>L</mi><mo>,</mo><mo>&ctdot;</mo><mo>,</mo>
+                    <msup><mi>M</mi><mo>&prime;</mo></msup>
+                    <mo>,</mo><mo>&ctdot;</mo><mo>,</mo><mi>N</mi></mrow>
+                  <mo stretchy="false">)</mo></mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mo stretchy="false">(</mo>
+                <msup><mi>&nu;</mi><mo>&Prime;</mo></msup>
+                <mo stretchy="false">)</mo></mrow>
+            </mtd>
+            <mtd><mtext>若</mtext></mtd>
+            <mtd>
+              <mrow><mi>L</mi><mo>&equiv;</mo>
+                <msup><mi>L</mi><mo>&prime;</mo></msup>
+              </mrow>
+            </mtd>
+            <mtd><mtext>则</mtext></mtd>
+            <mtd>
+              <mrow>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow><mi>L</mi><mo>&rarr;</mo><mi>M</mi><mo rspace="0.5em">;</mo><mi>N</mi></mrow>
+                  <mo stretchy="false">)</mo></mrow>
+                <mo>&equiv;</mo>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow>
+                    <msup><mi>L</mi><mo>&prime;</mo></msup>
+                    <mo>&rarr;</mo><mi>M</mi><mo rspace="0.5em">;</mo><mi>N</mi></mrow>
+                  <mo stretchy="false">)</mo></mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mo stretchy="false">(</mo>
+                <msup><mi>&nu;</mi><mo>&tprime;</mo></msup>
+                <mo stretchy="false">)</mo></mrow>
+            </mtd>
+            <mtd><mtext>若</mtext></mtd>
+            <mtd>
+              <mrow><mi>M</mi><mo>&equiv;</mo>
+                <msup><mi>M</mi><mo>&prime;</mo></msup>
+              </mrow>
+            </mtd>
+            <mtd><mtext>则</mtext></mtd>
+            <mtd>
+              <mrow>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow><mi>L</mi><mo>&rarr;</mo><mi>M</mi><mo rspace="0.5em">;</mo><mi>N</mi></mrow>
+                  <mo stretchy="false">)</mo></mrow>
+                <mo>&equiv;</mo>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow><mi>L</mi><mo>&rarr;</mo>
+                    <msup><mi>M</mi><mo>&prime;</mo></msup>
+                    <mo rspace="0.5em">;</mo><mi>N</mi></mrow>
+                  <mo stretchy="false">)</mo></mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mo stretchy="false">(</mo>
+                <msup><mi>&nu;</mi><mi>iv</mi></msup>
+                <mo stretchy="false">)</mo></mrow>
+            </mtd>
+            <mtd><mtext>若</mtext></mtd>
+            <mtd>
+              <mrow><mi>N</mi><mo>&equiv;</mo>
+                <msup><mi>N</mi><mo>&prime;</mo></msup>
+              </mrow>
+            </mtd>
+            <mtd><mtext>则</mtext></mtd>
+            <mtd>
+              <mrow>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow><mi>L</mi><mo>&rarr;</mo><mi>M</mi><mo rspace="0.5em">;</mo><mi>N</mi></mrow>
+                  <mo stretchy="false">)</mo></mrow>
+                <mo>&equiv;</mo>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow><mi>L</mi><mo>&rarr;</mo><mi>M</mi><mo rspace="0.5em">;</mo>
+                    <msup><mi>N</mi><mo>&prime;</mo></msup>
+                  </mrow>
+                  <mo stretchy="false">)</mo></mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mo stretchy="false">(</mo>
+                <msup><mi>&nu;</mi><mi mathvariant="normal">v</mi></msup>
+                <mo stretchy="false">)</mo></mrow>
+            </mtd>
+            <mtd><mtext>若</mtext></mtd>
+            <mtd>
+              <mrow><mi>M</mi><mo>&equiv;</mo>
+                <msup><mi>M</mi><mo>&prime;</mo></msup>
+              </mrow>
+            </mtd>
+            <mtd><mtext>则</mtext></mtd>
+            <mtd>
+              <mrow>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow><mi>L</mi><mspace width="1ex"/><mi mathvariant="bold">where</mi><mspace width="1ex"/>
+                    <mrow><mi>x</mi><mo>=</mo><mi>M</mi></mrow>
+                  </mrow>
+                  <mo stretchy="false">)</mo></mrow>
+                <mo>&equiv;</mo>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow><mi>L</mi><mspace width="1ex"/><mi mathvariant="bold">where</mi><mspace width="1ex"/>
+                    <mrow><mi>x</mi><mo>=</mo>
+                      <msup><mi>M</mi><mo>&prime;</mo></msup>
+                    </mrow>
+                  </mrow>
+                  <mo stretchy="false">)</mo></mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+      {译注: 原文 <math><mrow><mo stretchy="false">(</mo><msup><mi>&nu;</mi><mo>&Prime;</mo></msup><mo stretchy="false">)</mo></mrow></math> 的右边写作<math><mrow><mo stretchy="false">(</mo><mrow><msup><mi>L</mi><mo>&prime;</mo></msup><mo>&rarr;</mo><mi>M</mi><mo>,</mo><mi>N</mi></mrow><mo stretchy="false">)</mo></mrow></math>, 其中的逗号应为分号, 是笔误; 原文 <math><mrow><mo stretchy="false">(</mo><msup><mi>&nu;</mi><mo>&prime;</mo></msup><mo stretchy="false">)</mo></mrow></math> 的右边也漏掉了<math><mi>N</mi></math>前面的逗号.}</p>
+    <p>这里重要的遗漏是上面最后一种情形中的主子句, 函数定义<q><math><mrow><mrow><mi>f</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></mrow><mo>=</mo><mi>M</mi></mrow></math></q>的<i>rhs</i>, 以及循环定义<q><math><mrow><mi mathvariant="bold">rec</mi><mspace width="1ex"/><mrow><mi>x</mi><mo>=</mo><mi>M</mi></mrow></mrow></math></q>的<i>rhs</i>.</p>
+    <p><b>第2组</b>
+      <math display="block">
+        <mtable columnalign="left left center left left" columnspacing="1em 0.6em 0.6em 0.6em 2em">
+          <mtr>
+            <mtd>
+              <mrow><mo stretchy="false">(</mo><mi mathvariant="bold">let</mi><mo stretchy="false">)</mo></mrow>
+            </mtd>
+            <mtd>
+              <mrow><mi mathvariant="bold">let</mi><mspace width="1ex"/>
+                <mrow>
+                  <mrow><mi>x</mi><mo>=</mo><mi>M</mi></mrow>
+                  <mo rspace="0.5em">;</mo></mrow>
+                <mspace width="1ex"/><mi>L</mi></mrow>
+            </mtd>
+            <mtd><mo>&equiv;</mo></mtd>
+            <mtd>
+              <mrow><mi>L</mi><mspace width="1ex"/><mi mathvariant="bold">where</mi><mspace width="1ex"/>
+                <mrow><mi>x</mi><mo>=</mo><mi>M</mi></mrow>
+              </mrow>
+            </mtd>
+            <mtd>
+              <mrow/>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mo stretchy="false">(</mo>
+                <msup><mi>I</mi><mo>&prime;</mo></msup>
+                <mo stretchy="false">)</mo></mrow>
+            </mtd>
+            <mtd>
+              <mrow>
+                <mrow><mi>f</mi><mo>&af;</mo>
+                  <mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow>
+                </mrow>
+                <mo>=</mo><mi>L</mi></mrow>
+            </mtd>
+            <mtd><mo>&equiv;</mo></mtd>
+            <mtd>
+              <mrow><mi>f</mi><mo>=</mo>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow><mi>g</mi><mspace width="1ex"/><mi mathvariant="bold">where</mi><mspace width="1ex"/>
+                    <mrow>
+                      <mrow><mi>g</mi><mo>&af;</mo>
+                        <mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow>
+                      </mrow>
+                      <mo>=</mo><mi>L</mi></mrow>
+                  </mrow>
+                  <mo stretchy="false">)</mo></mrow>
+              </mrow>
+            </mtd>
+            <mtd>
+              <mrow/>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow/>
+            </mtd>
+            <mtd>
+              <mrow>
+                <mrow>
+                  <mrow><mi>f</mi><mo>&af;</mo>
+                    <mrow><mo stretchy="false">(</mo>
+                      <mrow><mi>a</mi><mo>,</mo><mi>b</mi><mo>,</mo><mi>c</mi></mrow>
+                      <mo stretchy="false">)</mo></mrow>
+                  </mrow>
+                  <mo>&af;</mo>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow><mi>x</mi><mo>,</mo><mi>y</mi></mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                </mrow>
+                <mo>=</mo><mi>L</mi></mrow>
+            </mtd>
+            <mtd><mo>&equiv;</mo></mtd>
+            <mtd>
+              <mrow>
+                <mrow><mi>f</mi><mo>&af;</mo>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow><mi>a</mi><mo>,</mo><mi>b</mi><mo>,</mo><mi>c</mi></mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                </mrow>
+                <mo>=</mo>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow><mi>g</mi><mspace width="1ex"/><mi mathvariant="bold">where</mi><mspace width="1ex"/>
+                    <mrow>
+                      <mrow><mi>g</mi><mo>&af;</mo>
+                        <mrow><mo stretchy="false">(</mo>
+                          <mrow><mi>x</mi><mo>,</mo><mi>y</mi></mrow>
+                          <mo stretchy="false">)</mo></mrow>
+                      </mrow>
+                      <mo>=</mo><mi>L</mi></mrow>
+                  </mrow>
+                  <mo stretchy="false">)</mo></mrow>
+              </mrow>
+            </mtd>
+            <mtd>
+              <mrow/>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow/>
+            </mtd>
+            <mtd><mtext>对于左边的每种形状都依此类推</mtext></mtd>
+            <mtd>
+              <mrow/>
+            </mtd>
+            <mtd>
+              <mrow/>
+            </mtd>
+            <mtd>
+              <mrow/>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mo stretchy="false">(</mo><mi>I</mi><mo stretchy="false">)</mo></mrow>
+            </mtd>
+            <mtd>
+              <mrow>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow><mi>f</mi><mspace width="1ex"/><mi mathvariant="bold">where</mi><mspace width="1ex"/>
+                    <mrow>
+                      <mrow><mi>f</mi><mo>&af;</mo>
+                        <mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow>
+                      </mrow>
+                      <mo>=</mo><mi>L</mi></mrow>
+                  </mrow>
+                  <mo stretchy="false">)</mo></mrow>
+                <mspace width="1ex"/><mi>M</mi></mrow>
+            </mtd>
+            <mtd><mo>&equiv;</mo></mtd>
+            <mtd>
+              <mrow><mi>L</mi><mspace width="1ex"/><mi mathvariant="bold">where</mi><mspace width="1ex"/>
+                <mrow><mi>x</mi><mo>=</mo><mi>M</mi></mrow>
+              </mrow>
+            </mtd>
+            <mtd>
+              <mrow/>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mo stretchy="false">(</mo>
+                <msup><mi>&beta;</mi><mo>&prime;</mo></msup>
+                <mo stretchy="false">)</mo></mrow>
+            </mtd>
+            <mtd>
+              <mrow>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow><mi>x</mi><mo>=</mo><mi>L</mi></mrow>
+                  <mo stretchy="false">)</mo></mrow>
+                <mspace width="1ex"/><mi mathvariant="bold">where</mi><mspace width="1ex"/>
+                <mrow><mi>y</mi><mo>=</mo><mi>M</mi></mrow>
+              </mrow>
+            </mtd>
+            <mtd><mo>&equiv;</mo></mtd>
+            <mtd>
+              <mrow><mi>x</mi><mo>=</mo>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow><mi>L</mi><mspace width="1ex"/><mi mathvariant="bold">where</mi><mspace width="1ex"/>
+                    <mrow><mi>y</mi><mo>=</mo><mi>M</mi></mrow>
+                  </mrow>
+                  <mo stretchy="false">)</mo></mrow>
+              </mrow>
+            </mtd>
+            <mtd>
+              <mrow/>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mo stretchy="false">(</mo>
+                <msup><mi>D</mi><mo>&prime;</mo></msup>
+                <mo stretchy="false">)</mo></mrow>
+            </mtd>
+            <mtd>
+              <mrow>
+                <mrow><mi>x</mi><mo>=</mo><mi>L</mi></mrow>
+                <mspace width="1ex"/><mi mathvariant="bold">and</mi><mspace width="1ex"/>
+                <mrow><mi>y</mi><mo>=</mo><mi>M</mi></mrow>
+                <mspace width="1ex"/><mi mathvariant="bold">and</mi><mspace width="1ex"/><mo>&ctdot;</mo><mspace width="1ex"/><mi mathvariant="bold">and</mi><mspace width="1ex"/>
+                <mrow><mi>z</mi><mo>=</mo><mi>N</mi></mrow>
+              </mrow>
+            </mtd>
+            <mtd><mo>&equiv;</mo></mtd>
+            <mtd>
+              <mrow>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow><mi>x</mi><mo>,</mo><mi>y</mi><mo>,</mo><mo>&ctdot;</mo><mo>,</mo><mi>z</mi></mrow>
+                  <mo stretchy="false">)</mo></mrow>
+                <mo>=</mo>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow><mi>L</mi><mo>,</mo><mi>M</mi><mo>,</mo><mo>&ctdot;</mo><mo>,</mo><mi>N</mi></mrow>
+                  <mo stretchy="false">)</mo></mrow>
+              </mrow>
+            </mtd>
+            <mtd>
+              <mrow/>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+    </p>
+    <p>规则 <math><mrow><mo stretchy="false">(</mo><msup><mi>I</mi><mo>&prime;</mo></msup><mo stretchy="false">)</mo></mrow></math>, <math><mrow><mo stretchy="false">(</mo><msup><mi>&beta;</mi><mo>&prime;</mo></msup><mo stretchy="false">)</mo></mrow></math>, <math><mrow><mo stretchy="false">(</mo><msup><mi>D</mi><mo>&prime;</mo></msup><mo stretchy="false">)</mo></mrow></math> 连同下面的 <math><mrow><mo stretchy="false">(</mo><mi>Y</mi><mo stretchy="false">)</mo></mrow></math>, 使得任何定义都能被<q>标准化</q>, 即表达成一种<i>lhs/rhs</i>形式, 其中<i>lhs</i>恰好就是被定义项. 因此, 一个非标准的定义可以被变换, 从而适用于规则 <math><mrow><mo stretchy="false">(</mo><msup><mi>&nu;</mi><mi mathvariant="normal">v</mi></msup><mo stretchy="false">)</mo></mrow></math> 和 <math><mrow><mo stretchy="false">(</mo><mi>&beta;</mi><mo stretchy="false">)</mo></mrow></math> (见第2<math><mo>&prime;</mo></math>组).</p>
+    <p><b>第2<math><mo>&prime;</mo></math>组</b>
+      <math display="block">
+        <mtable columnalign="left left center left left" columnspacing="1em 0.6em 0.6em 0.6em 2em">
+          <mtr>
+            <mtd>
+              <mrow><mo stretchy="false">(</mo><mi>&beta;</mi><mo stretchy="false">)</mo></mrow>
+            </mtd>
+            <mtd>
+              <mrow><mi>L</mi><mspace width="1ex"/><mi mathvariant="bold">where</mi><mspace width="1ex"/>
+                <mrow><mi>x</mi><mo>=</mo><mi>M</mi></mrow>
+              </mrow>
+            </mtd>
+            <mtd><mo>&equiv;</mo></mtd>
+            <mtd>
+              <mrow><mi>Subst</mi><mspace width="1ex"/>
+                <mfrac linethickness="0"><mi>M</mi><mi>x</mi></mfrac>
+                <mspace width="1ex"/><mi>L</mi></mrow>
+            </mtd>
+            <mtd>
+              <mrow/>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+      其中<q><math><mrow><mi>Subst</mi><mspace width="1ex"/><mfrac linethickness="0"><mi>A</mi><mi>B</mi></mfrac><mspace width="1ex"/><mi>C</mi></mrow></math></q>粗略地说是指把<math><mi>C</mi></math>中的<math><mi>B</mi></math>全部替换为<math><mi>A</mi></math>所得的表达式. 这里<q><math><mi>x</mi></math></q>可以是由<em>互不相同</em>的标识符构成的任何列表结构, 只要<q><math><mi>M</mi></math></q>具有与之相配的结构.</p>
+    <p>这条规则最为重要, 但它只有有限的有效性, 即只在ISWIM中不使用程序点特征或赋值所得到的<q>纯函数式</q>子集之内有效.</p>
+    <p>它的重要性在于数理逻辑中一个著名定理, 即Church-Rosser定理, 的一个变体. 这个定理涉及通过反复应用上述规则, 特别关键的是 <math><mrow><mo stretchy="false">(</mo><mi>&beta;</mi><mo stretchy="false">)</mo></mrow></math>, 从一个表达式中消去<q><b>where</b></q>的可能性. 该定理保证, 如果有几种方式可以做到这一点, 它们都会达到相同的结果.</p>
+    <p>作者认为, 要涵盖整个ISWIM的富有成效的发展, 将依赖于在ISWIM表达式中确立一些<q>安全</q>区域, 在其中可以不理会命令式特征. 这一发展有多大用处, 将取决于ISWIM的非命令式特征能在多大程度上成功地取代常规编程.</p>
+    <p><b>第3组</b>
+      <math display="block">
+        <mtable columnalign="left left center left left" columnspacing="1em 0.6em 0.6em 0.6em 2em">
+          <mtr>
+            <mtd>
+              <mrow><mo stretchy="false">(</mo><mo>&rarr;</mo><mo stretchy="false">)</mo></mrow>
+            </mtd>
+            <mtd>
+              <mrow><mi mathvariant="bold">true</mi><mo>&rarr;</mo><mi>M</mi><mo rspace="0.5em">;</mo><mi>N</mi></mrow>
+            </mtd>
+            <mtd><mo>&equiv;</mo></mtd>
+            <mtd><mi>M</mi></mtd>
+            <mtd>
+              <mrow/>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mo stretchy="false">(</mo>
+                <msup><mo>&rarr;</mo><mo>&prime;</mo></msup>
+                <mo stretchy="false">)</mo></mrow>
+            </mtd>
+            <mtd>
+              <mrow><mi mathvariant="bold">false</mi><mo>&rarr;</mo><mi>M</mi><mo rspace="0.5em">;</mo><mi>N</mi></mrow>
+            </mtd>
+            <mtd><mo>&equiv;</mo></mtd>
+            <mtd><mi>N</mi></mtd>
+            <mtd>
+              <mrow/>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mo stretchy="false">(</mo>
+                <msup><mo>&rarr;</mo><mo>&Prime;</mo></msup>
+                <mo stretchy="false">)</mo></mrow>
+            </mtd>
+            <mtd>
+              <mrow><mi>P</mi><mo>&rarr;</mo><mi>M</mi></mrow>
+            </mtd>
+            <mtd><mo>&equiv;</mo></mtd>
+            <mtd>
+              <mrow><mi>P</mi><mo>&rarr;</mo><mi>M</mi><mo rspace="0.5em">;</mo><mi mathvariant="italic">undefined</mi></mrow>
+            </mtd>
+            <mtd>
+              <mrow/>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mo stretchy="false">(</mo><mi mathvariant="italic">undefined</mi><mo stretchy="false">)</mo></mrow>
+            </mtd>
+            <mtd><mi mathvariant="italic">undefined</mi></mtd>
+            <mtd><mo>&equiv;</mo></mtd>
+            <mtd>
+              <mtable columnalign="left">
+                <mtr>
+                  <mtd>
+                    <mrow><mi mathvariant="italic">selfapply</mi><mo>&af;</mo>
+                      <mrow><mo stretchy="false">(</mo><mi mathvariant="italic">selfapply</mi><mo stretchy="false">)</mo></mrow>
+                    </mrow>
+                  </mtd>
+                </mtr>
+                <mtr>
+                  <mtd>
+                    <mrow><mspace width="1em"/>
+                      <mrow><mi mathvariant="bold">where</mi><mspace width="1ex"/>
+                        <mrow>
+                          <mrow><mi mathvariant="italic">selfapply</mi><mo>&af;</mo>
+                            <mrow><mo stretchy="false">(</mo><mi>f</mi><mo stretchy="false">)</mo></mrow>
+                          </mrow>
+                          <mo>=</mo>
+                          <mrow><mi>f</mi><mo>&af;</mo>
+                            <mrow><mo stretchy="false">(</mo><mi>f</mi><mo stretchy="false">)</mo></mrow>
+                          </mrow>
+                        </mrow>
+                      </mrow>
+                    </mrow>
+                  </mtd>
+                </mtr>
+              </mtable>
+            </mtd>
+            <mtd>
+              <mrow/>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mo stretchy="false">(</mo><mi>Y</mi><mo stretchy="false">)</mo></mrow>
+            </mtd>
+            <mtd>
+              <mrow><mi mathvariant="bold">rec</mi><mspace width="1ex"/>
+                <mrow><mi>x</mi><mo>=</mo><mi>L</mi></mrow>
+              </mrow>
+            </mtd>
+            <mtd><mo>&equiv;</mo></mtd>
+            <mtd>
+              <mrow><mi>x</mi><mo>=</mo>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow><mi>L</mi><mspace width="1ex"/><mi mathvariant="bold">where</mi><mspace width="1ex"/>
+                    <mrow><mi mathvariant="bold">rec</mi><mspace width="1ex"/>
+                      <mrow><mi>x</mi><mo>=</mo><mi>L</mi></mrow>
+                    </mrow>
+                  </mrow>
+                  <mo stretchy="false">)</mo></mrow>
+              </mrow>
+            </mtd>
+            <mtd>
+              <mrow/>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mo stretchy="false">(</mo>
+                <msup><mi>D</mi><mo>&Prime;</mo></msup>
+                <mo stretchy="false">)</mo></mrow>
+            </mtd>
+            <mtd>
+              <mrow>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow><mi>x</mi><mo>,</mo><mo>&ctdot;</mo><mo>,</mo><mi>z</mi></mrow>
+                  <mo stretchy="false">)</mo></mrow>
+                <mo>=</mo><mi>M</mi></mrow>
+            </mtd>
+            <mtd><mo>&equiv;</mo></mtd>
+            <mtd>
+              <mtable columnalign="left">
+                <mtr>
+                  <mtd>
+                    <mrow>
+                      <mrow><mo stretchy="false">(</mo>
+                        <mrow><mi>x</mi><mo>,</mo><mo>&ctdot;</mo><mo>,</mo><mi>z</mi></mrow>
+                        <mo stretchy="false">)</mo></mrow>
+                      <mo>=</mo></mrow>
+                  </mtd>
+                </mtr>
+                <mtr>
+                  <mtd>
+                    <mrow><mspace width="1em"/>
+                      <mrow>
+                        <mrow><mi mathvariant="italic">null</mi><mo>&af;</mo>
+                          <mrow><mo stretchy="false">(</mo>
+                            <mrow>
+                              <msup><mi>t</mi><mi>k</mi></msup>
+                              <mo>&af;</mo><mi>w</mi></mrow>
+                            <mo stretchy="false">)</mo></mrow>
+                        </mrow>
+                        <mo>&rarr;</mo></mrow>
+                    </mrow>
+                  </mtd>
+                </mtr>
+                <mtr>
+                  <mtd>
+                    <mrow><mspace width="2em"/>
+                      <mrow>
+                        <mrow><mi>h</mi><mo>&af;</mo><mi>w</mi></mrow>
+                        <mo>,</mo><mo>&ctdot;</mo><mo>,</mo>
+                        <mrow><mi>h</mi><mo>&af;</mo>
+                          <mrow><mo stretchy="false">(</mo>
+                            <mrow>
+                              <msup><mi>t</mi>
+                                <mrow><mi>k</mi><mo>&minus;</mo><mn>1</mn></mrow>
+                              </msup>
+                              <mo>&af;</mo><mi>w</mi></mrow>
+                            <mo stretchy="false">)</mo></mrow>
+                        </mrow>
+                      </mrow>
+                    </mrow>
+                  </mtd>
+                </mtr>
+                <mtr>
+                  <mtd>
+                    <mrow><mspace width="1em"/>
+                      <mrow><mi mathvariant="bold">where</mi><mspace width="1ex"/>
+                        <mrow><mi>w</mi><mo>=</mo><mi>M</mi></mrow>
+                      </mrow>
+                    </mrow>
+                  </mtd>
+                </mtr>
+              </mtable>
+            </mtd>
+            <mtd>
+              <mrow><mtext>(对于</mtext>
+                <mrow><mi>k</mi><mo>&ge;</mo><mn>2</mn></mrow>
+                <mtext>)</mtext></mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow/>
+            </mtd>
+            <mtd>
+              <mrow>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow><mi>x</mi><mo>,</mo>
+                    <mrow><mo stretchy="false">(</mo>
+                      <mrow><mi>u</mi><mo>,</mo><mi>v</mi></mrow>
+                      <mo stretchy="false">)</mo></mrow>
+                    <mo>,</mo><mi>z</mi></mrow>
+                  <mo stretchy="false">)</mo></mrow>
+                <mo>=</mo><mi>M</mi></mrow>
+            </mtd>
+            <mtd><mo>&equiv;</mo></mtd>
+            <mtd>
+              <mtable columnalign="left">
+                <mtr>
+                  <mtd>
+                    <mrow>
+                      <mrow><mo stretchy="false">(</mo>
+                        <mrow><mi>x</mi><mo>,</mo>
+                          <mrow><mo stretchy="false">(</mo>
+                            <mrow><mi>u</mi><mo>,</mo><mi>v</mi></mrow>
+                            <mo stretchy="false">)</mo></mrow>
+                          <mo>,</mo><mi>z</mi></mrow>
+                        <mo stretchy="false">)</mo></mrow>
+                      <mo>=</mo></mrow>
+                  </mtd>
+                </mtr>
+                <mtr>
+                  <mtd>
+                    <mrow><mspace width="1em"/>
+                      <mrow>
+                        <mrow><mi mathvariant="italic">null</mi><mo>&af;</mo>
+                          <mrow><mo stretchy="false">(</mo>
+                            <mrow>
+                              <msup><mi>t</mi><mn>3</mn></msup>
+                              <mo>&af;</mo><mi>w</mi></mrow>
+                            <mo stretchy="false">)</mo></mrow>
+                        </mrow>
+                        <mo>&rarr;</mo></mrow>
+                    </mrow>
+                  </mtd>
+                </mtr>
+                <mtr>
+                  <mtd>
+                    <mrow><mspace width="2em"/>
+                      <mrow>
+                        <mrow><mi>h</mi><mo>&af;</mo>
+                          <mrow><mo stretchy="false">(</mo><mi>w</mi><mo stretchy="false">)</mo></mrow>
+                        </mrow>
+                        <mo>,</mo></mrow>
+                    </mrow>
+                  </mtd>
+                </mtr>
+                <mtr>
+                  <mtd>
+                    <mrow><mspace width="2em"/>
+                      <mrow>
+                        <mrow><mo>(</mo>
+                          <mtable columnalign="left">
+                            <mtr>
+                              <mtd>
+                                <mrow>
+                                  <mrow><mi mathvariant="italic">null</mi><mo>&af;</mo>
+                                    <mrow><mo stretchy="false">(</mo>
+                                      <mrow>
+                                        <msup><mi>t</mi><mn>2</mn></msup>
+                                        <mo>&af;</mo>
+                                        <msup><mi>w</mi><mo>&prime;</mo></msup>
+                                      </mrow>
+                                      <mo stretchy="false">)</mo></mrow>
+                                  </mrow>
+                                  <mo>&rarr;</mo></mrow>
+                              </mtd>
+                            </mtr>
+                            <mtr>
+                              <mtd>
+                                <mrow><mspace width="1em"/>
+                                  <mrow>
+                                    <mrow><mi>h</mi><mo>&af;</mo>
+                                      <mrow><mo stretchy="false">(</mo>
+                                        <msup><mi>w</mi><mo>&prime;</mo></msup>
+                                        <mo stretchy="false">)</mo></mrow>
+                                    </mrow>
+                                    <mo>,</mo>
+                                    <mrow><mi>h</mi><mo>&af;</mo>
+                                      <mrow><mo stretchy="false">(</mo>
+                                        <mrow><mi>t</mi><mo>&af;</mo>
+                                          <mrow><mo stretchy="false">(</mo>
+                                            <msup><mi>w</mi><mo>&prime;</mo></msup>
+                                            <mo stretchy="false">)</mo></mrow>
+                                        </mrow>
+                                        <mo stretchy="false">)</mo></mrow>
+                                    </mrow>
+                                  </mrow>
+                                </mrow>
+                              </mtd>
+                            </mtr>
+                            <mtr>
+                              <mtd>
+                                <mrow><mi mathvariant="bold">where</mi><mspace width="1ex"/>
+                                  <mrow>
+                                    <msup><mi>w</mi><mo>&prime;</mo></msup>
+                                    <mo>=</mo>
+                                    <mrow><mi>h</mi><mo>&af;</mo>
+                                      <mrow><mo stretchy="false">(</mo>
+                                        <mrow><mi>t</mi><mo>&af;</mo>
+                                          <mrow><mo stretchy="false">(</mo><mi>w</mi><mo stretchy="false">)</mo></mrow>
+                                        </mrow>
+                                        <mo stretchy="false">)</mo></mrow>
+                                    </mrow>
+                                  </mrow>
+                                </mrow>
+                              </mtd>
+                            </mtr>
+                          </mtable>
+                          <mo>)</mo></mrow>
+                        <mo>,</mo></mrow>
+                    </mrow>
+                  </mtd>
+                </mtr>
+                <mtr>
+                  <mtd>
+                    <mrow><mspace width="2em"/>
+                      <mrow><mi>h</mi><mo>&af;</mo>
+                        <mrow><mo stretchy="false">(</mo>
+                          <mrow>
+                            <msup><mi>t</mi><mn>2</mn></msup>
+                            <mo>&af;</mo><mi>w</mi></mrow>
+                          <mo stretchy="false">)</mo></mrow>
+                      </mrow>
+                    </mrow>
+                  </mtd>
+                </mtr>
+                <mtr>
+                  <mtd>
+                    <mrow><mspace width="1em"/>
+                      <mrow><mi mathvariant="bold">where</mi><mspace width="1ex"/>
+                        <mrow><mi>w</mi><mo>=</mo><mi>M</mi></mrow>
+                      </mrow>
+                    </mrow>
+                  </mtd>
+                </mtr>
+              </mtable>
+            </mtd>
+            <mtd>
+              <mrow/>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow/>
+            </mtd>
+            <mtd><mtext>对于被定义项的每种形状都依此类推</mtext></mtd>
+            <mtd>
+              <mrow/>
+            </mtd>
+            <mtd>
+              <mrow/>
+            </mtd>
+            <mtd>
+              <mrow/>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mo stretchy="false">(</mo><mi mathvariant="italic">null</mi><mo stretchy="false">)</mo></mrow>
+            </mtd>
+            <mtd>
+              <mrow><mi mathvariant="italic">null</mi><mo>&af;</mo>
+                <mrow><mo stretchy="false">(</mo><mi mathvariant="italic">nullist</mi><mo stretchy="false">)</mo></mrow>
+              </mrow>
+            </mtd>
+            <mtd><mo>&equiv;</mo></mtd>
+            <mtd><mi mathvariant="bold">true</mi></mtd>
+            <mtd>
+              <mrow/>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mo stretchy="false">(</mo>
+                <msup><mi mathvariant="italic">null</mi><mo>&prime;</mo></msup>
+                <mo stretchy="false">)</mo></mrow>
+            </mtd>
+            <mtd>
+              <mrow><mi mathvariant="italic">null</mi><mo>&af;</mo>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow>
+                    <msub><mi>L</mi><mn>1</mn></msub>
+                    <mo>,</mo><mo>&ctdot;</mo><mo>,</mo>
+                    <msub><mi>L</mi><mi>k</mi></msub>
+                  </mrow>
+                  <mo stretchy="false">)</mo></mrow>
+              </mrow>
+            </mtd>
+            <mtd><mo>&equiv;</mo></mtd>
+            <mtd>
+              <mtable columnalign="left">
+                <mtr>
+                  <mtd><mi mathvariant="bold">false</mi></mtd>
+                </mtr>
+                <mtr>
+                  <mtd>
+                    <mrow><mspace width="1em"/>
+                      <mrow><mi mathvariant="bold">where</mi><mspace width="1ex"/>
+                        <mrow>
+                          <mrow><mo stretchy="false">(</mo>
+                            <mrow><mi>x</mi><mo>,</mo><mo>&ctdot;</mo><mo>,</mo><mi>z</mi></mrow>
+                            <mo stretchy="false">)</mo></mrow>
+                          <mo>=</mo>
+                          <mrow>
+                            <msub><mi>L</mi><mn>1</mn></msub>
+                            <mo>,</mo><mo>&ctdot;</mo><mo>,</mo>
+                            <msub><mi>L</mi><mi>k</mi></msub>
+                          </mrow>
+                        </mrow>
+                      </mrow>
+                    </mrow>
+                  </mtd>
+                </mtr>
+              </mtable>
+            </mtd>
+            <mtd>
+              <mrow><mo stretchy="false">(</mo>
+                <mrow><mi>k</mi><mo>&ge;</mo><mn>2</mn></mrow>
+                <mo stretchy="false">)</mo></mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mo stretchy="false">(</mo><mi>h</mi><mo stretchy="false">)</mo></mrow>
+            </mtd>
+            <mtd>
+              <mrow><mi>h</mi><mo>&af;</mo>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow>
+                    <msub><mi>L</mi><mn>1</mn></msub>
+                    <mo>,</mo><mo>&ctdot;</mo><mo>,</mo>
+                    <msub><mi>L</mi><mi>k</mi></msub>
+                  </mrow>
+                  <mo stretchy="false">)</mo></mrow>
+              </mrow>
+            </mtd>
+            <mtd><mo>&equiv;</mo></mtd>
+            <mtd>
+              <mtable columnalign="left">
+                <mtr>
+                  <mtd><mi>x</mi></mtd>
+                </mtr>
+                <mtr>
+                  <mtd>
+                    <mrow><mspace width="1em"/>
+                      <mrow><mi mathvariant="bold">where</mi><mspace width="1ex"/>
+                        <mrow>
+                          <mrow><mo stretchy="false">(</mo>
+                            <mrow><mi>x</mi><mo>,</mo><mo>&ctdot;</mo><mo>,</mo><mi>z</mi></mrow>
+                            <mo stretchy="false">)</mo></mrow>
+                          <mo>=</mo>
+                          <mrow>
+                            <msub><mi>L</mi><mn>1</mn></msub>
+                            <mo>,</mo><mo>&ctdot;</mo><mo>,</mo>
+                            <msub><mi>L</mi><mi>k</mi></msub>
+                          </mrow>
+                        </mrow>
+                      </mrow>
+                    </mrow>
+                  </mtd>
+                </mtr>
+              </mtable>
+            </mtd>
+            <mtd>
+              <mrow><mo stretchy="false">(</mo>
+                <mrow><mi>k</mi><mo>&ge;</mo><mn>2</mn></mrow>
+                <mo stretchy="false">)</mo></mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo></mrow>
+            </mtd>
+            <mtd>
+              <mrow><mi>t</mi><mo>&af;</mo>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow>
+                    <msub><mi>L</mi><mn>1</mn></msub>
+                    <mo>,</mo><mo>&ctdot;</mo><mo>,</mo>
+                    <msub><mi>L</mi><mi>k</mi></msub>
+                  </mrow>
+                  <mo stretchy="false">)</mo></mrow>
+              </mrow>
+            </mtd>
+            <mtd><mo>&equiv;</mo></mtd>
+            <mtd>
+              <mtable columnalign="left">
+                <mtr>
+                  <mtd>
+                    <mrow><mi>y</mi><mo>,</mo><mo>&ctdot;</mo><mo>,</mo><mi>z</mi></mrow>
+                  </mtd>
+                </mtr>
+                <mtr>
+                  <mtd>
+                    <mrow><mspace width="1em"/>
+                      <mrow><mi mathvariant="bold">where</mi><mspace width="1ex"/>
+                        <mrow>
+                          <mrow><mo stretchy="false">(</mo>
+                            <mrow><mi>x</mi><mo>,</mo><mi>y</mi><mo>,</mo><mo>&ctdot;</mo><mo>,</mo><mi>z</mi></mrow>
+                            <mo stretchy="false">)</mo></mrow>
+                          <mo>=</mo>
+                          <mrow>
+                            <msub><mi>L</mi><mn>1</mn></msub>
+                            <mo>,</mo><mo>&ctdot;</mo><mo>,</mo>
+                            <msub><mi>L</mi><mi>k</mi></msub>
+                          </mrow>
+                        </mrow>
+                      </mrow>
+                    </mrow>
+                  </mtd>
+                </mtr>
+              </mtable>
+            </mtd>
+            <mtd>
+              <mrow><mo stretchy="false">(</mo>
+                <mrow><mi>k</mi><mo>&ge;</mo><mn>3</mn></mrow>
+                <mo stretchy="false">)</mo></mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mo stretchy="false">(</mo>
+                <msup><mi>t</mi><mo>&prime;</mo></msup>
+                <mo stretchy="false">)</mo></mrow>
+            </mtd>
+            <mtd>
+              <mrow><mi>t</mi><mo>&af;</mo>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow><mi>t</mi><mo>&af;</mo>
+                    <mrow><mo stretchy="false">(</mo>
+                      <mrow>
+                        <msub><mi>L</mi><mn>1</mn></msub>
+                        <mo>,</mo>
+                        <msub><mi>L</mi><mn>2</mn></msub>
+                      </mrow>
+                      <mo stretchy="false">)</mo></mrow>
+                  </mrow>
+                  <mo stretchy="false">)</mo></mrow>
+              </mrow>
+            </mtd>
+            <mtd><mo>&equiv;</mo></mtd>
+            <mtd>
+              <mtable columnalign="left">
+                <mtr>
+                  <mtd><mi mathvariant="italic">nullist</mi></mtd>
+                </mtr>
+                <mtr>
+                  <mtd>
+                    <mrow><mspace width="1em"/>
+                      <mrow><mi mathvariant="bold">where</mi><mspace width="1ex"/>
+                        <mrow>
+                          <mrow><mo stretchy="false">(</mo>
+                            <mrow><mi>x</mi><mo>,</mo><mi>y</mi></mrow>
+                            <mo stretchy="false">)</mo></mrow>
+                          <mo>=</mo>
+                          <mrow>
+                            <msub><mi>L</mi><mn>1</mn></msub>
+                            <mo>,</mo>
+                            <msub><mi>L</mi><mn>2</mn></msub>
+                          </mrow>
+                        </mrow>
+                      </mrow>
+                    </mrow>
+                  </mtd>
+                </mtr>
+              </mtable>
+            </mtd>
+            <mtd>
+              <mrow/>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+      {译注: 原文 <math><mrow><mo stretchy="false">(</mo><msup><mi>D</mi><mo>&Prime;</mo></msup><mo stretchy="false">)</mo></mrow></math> 的第二条中, 内层条件表达式的右括号之后漏掉了逗号.}</p>
+    <p>关于列举的规则可能显得故意绕弯子. 更自然的变换是那些通过应用, 例如, <math><mrow><mo stretchy="false">(</mo><msup><mi>D</mi><mo>&Prime;</mo></msup><mo stretchy="false">)</mo></mrow></math> 再应用 <math><mrow><mo stretchy="false">(</mo><mi>&beta;</mi><mo stretchy="false">)</mo></mrow></math> 所实现的变换. 但这些变换会和 <math><mrow><mo stretchy="false">(</mo><mi>&beta;</mi><mo stretchy="false">)</mo></mrow></math> 一样只有有限的有效性. 在上面略显谨慎的表述中, <math><mrow><mo stretchy="false">(</mo><msup><mi>D</mi><mo>&Prime;</mo></msup><mo stretchy="false">)</mo></mrow></math> 等规则的有效性是不受限制的, 而对非命令式表达式成立的那些更强的等价完全来自 <math><mrow><mo stretchy="false">(</mo><mi>&beta;</mi><mo stretchy="false">)</mo></mrow></math>.</p>
+    <p><b>第4组</b></p>
+    <p>ISWIM的一个问题导向可以由附加的公理来刻画. 在最简单的情形下, 这样的公理是一个ISWIM定义. 由此得到的修改称为原系统的一个<q>定义性扩张</q>.</p>
+    <p>在更复杂的情形下, 公理可能相互约束一组标识符; 例如下面这条关于整数之间相等的规则:</p>
+    <p><math><mrow><mo stretchy="false">(</mo><mo>=</mo><mo stretchy="false">)</mo></mrow></math> 设<math><mi>L</mi></math>和<math><mi>M</mi></math>是ISWIM中书写的整数 (即数字串); 那么以下两者之一成立:
+      <math display="block">
+        <mtable columnalign="left center left">
+          <mtr>
+            <mtd>
+              <mrow><mi>L</mi><mo>=</mo><mi>M</mi></mrow>
+            </mtd>
+            <mtd><mo>&equiv;</mo></mtd>
+            <mtd><mi mathvariant="bold">true</mi></mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mi>L</mi><mo>=</mo><mi>M</mi></mrow>
+            </mtd>
+            <mtd><mo>&equiv;</mo></mtd>
+            <mtd><mi mathvariant="bold">false</mi></mtd>
+          </mtr>
+        </mtable>
+      </math>
+      取决于<math><mi>L</mi></math>和<math><mi>M</mi></math>是否至多在左边的零上有差别.</p>
+    <p>另一个表述得更不形式化的例子, 是抽象ISWIM的结构定义.</p>
+    <p>上面的第1组没有为在被支撑定义所限定的表达式之内, 或在用来定义函数的表达式之内进行代换作出规定. 然而, 只要这样的代换不涉及被定义项或变量, 通过把它包在规则 <math><mrow><mo stretchy="false">(</mo><mi>&beta;</mi><mo stretchy="false">)</mo></mrow></math> 及其逆的应用之中 (以及可能需要的任何其他规则, 以产生适用于 <math><mrow><mo stretchy="false">(</mo><mi>&beta;</mi><mo stretchy="false">)</mo></mrow></math> 的东西, 即带有<em>标准</em>定义的beet), 它就是合法的.</p>
+    <p>等价规则可以用来证明关于系统的事情. 例如, 读者很容易验证
+      <math display="block">
+        <mrow>
+          <mrow><mi>f</mi><mo>&af;</mo>
+            <mrow><mo stretchy="false">(</mo><mn>6</mn><mo stretchy="false">)</mo></mrow>
+          </mrow>
+          <mspace width="1ex"/><mi mathvariant="bold">where</mi><mspace width="1ex"/>
+          <mrow><mi mathvariant="bold">rec</mi><mspace width="1ex"/>
+            <mrow>
+              <mrow><mi>f</mi><mo>&af;</mo>
+                <mrow><mo stretchy="false">(</mo><mi>n</mi><mo stretchy="false">)</mo></mrow>
+              </mrow>
+              <mo>=</mo>
+              <mrow>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow><mi>n</mi><mo>=</mo><mn>0</mn></mrow>
+                  <mo stretchy="false">)</mo></mrow>
+                <mo>&rarr;</mo><mn>1</mn><mo rspace="0.5em">;</mo>
+                <mrow><mi>n</mi><mo>&it;</mo>
+                  <mrow><mi>f</mi><mo>&af;</mo>
+                    <mrow><mo stretchy="false">(</mo>
+                      <mrow><mi>n</mi><mo>&minus;</mo><mn>1</mn></mrow>
+                      <mo stretchy="false">)</mo></mrow>
+                  </mrow>
+                </mrow>
+              </mrow>
+            </mrow>
+          </mrow>
+        </mrow>
+      </math>
+      与
+      <math display="block">
+        <mrow><mn>6</mn><mo>&it;</mo>
+          <mrow><mo stretchy="false">(</mo>
+            <mrow>
+              <mrow><mi>f</mi><mo>&af;</mo>
+                <mrow><mo stretchy="false">(</mo><mn>5</mn><mo stretchy="false">)</mo></mrow>
+              </mrow>
+              <mspace width="1ex"/><mi mathvariant="bold">where</mi><mspace width="1ex"/>
+              <mrow><mi mathvariant="bold">rec</mi><mspace width="1ex"/>
+                <mrow>
+                  <mrow><mi>f</mi><mo>&af;</mo>
+                    <mrow><mo stretchy="false">(</mo><mi>n</mi><mo stretchy="false">)</mo></mrow>
+                  </mrow>
+                  <mo>=</mo>
+                  <mrow>
+                    <mrow><mo stretchy="false">(</mo>
+                      <mrow><mi>n</mi><mo>=</mo><mn>0</mn></mrow>
+                      <mo stretchy="false">)</mo></mrow>
+                    <mo>&rarr;</mo><mn>1</mn><mo rspace="0.5em">;</mo>
+                    <mrow><mi>n</mi><mo>&it;</mo>
+                      <mrow><mi>f</mi><mo>&af;</mo>
+                        <mrow><mo stretchy="false">(</mo>
+                          <mrow><mi>n</mi><mo>&minus;</mo><mn>1</mn></mrow>
+                          <mo stretchy="false">)</mo></mrow>
+                      </mrow>
+                    </mrow>
+                  </mrow>
+                </mrow>
+              </mrow>
+            </mrow>
+            <mo stretchy="false">)</mo></mrow>
+        </mrow>
+      </math>
+      的等价可以通过以下步骤来确立:
+      <math display="block">
+        <mrow>
+          <mrow><mo stretchy="false">(</mo>
+            <msup><mi>I</mi><mo>&prime;</mo></msup>
+            <mo stretchy="false">)</mo></mrow>
+          <mtext>, </mtext>
+          <mrow><mo stretchy="false">(</mo><mi>Y</mi><mo stretchy="false">)</mo></mrow>
+          <mtext>, </mtext>
+          <mrow><mo stretchy="false">(</mo><mi>&beta;</mi><mo stretchy="false">)</mo></mrow>
+          <mtext>, </mtext>
+          <mrow><mo stretchy="false">(</mo><mi>Y</mi><mo stretchy="false">)</mo></mrow>
+          <mtext>, </mtext>
+          <mrow><mo stretchy="false">(</mo><mi>&beta;</mi><mo stretchy="false">)</mo></mrow>
+          <mtext>, </mtext>
+          <mrow><mo stretchy="false">(</mo><mi>I</mi><mo stretchy="false">)</mo></mrow>
+          <mtext>, </mtext>
+          <mrow><mo stretchy="false">(</mo><mo>=</mo><mo stretchy="false">)</mo></mrow>
+          <mtext>, </mtext>
+          <mrow><mo stretchy="false">(</mo><mi>&beta;</mi><mo stretchy="false">)</mo></mrow>
+          <mtext>逆向, </mtext>
+          <mrow><mo stretchy="false">(</mo><mi>Y</mi><mo stretchy="false">)</mo></mrow>
+          <mtext>逆向, </mtext>
+          <mrow><mo stretchy="false">(</mo>
+            <msup><mi>I</mi><mo>&prime;</mo></msup>
+            <mo stretchy="false">)</mo></mrow>
+          <mtext>逆向.</mtext></mrow>
+      </math>
+      在这一序列中, 我们省略了几乎每一步都需要的, 用来使代换合法化的 <math><mrow><mo stretchy="false">(</mo><mi>&beta;</mi><mo stretchy="false">)</mo></mrow></math> 等规则的辅助应用.</p>
+    <h2 id="denotation">第8章 应用与指称</h2>
+    <p>算术和代数中的普通表达式具有一种大多数与计算机的交流所缺乏的简单性. 特别地, (a) 每个表达式都有一个嵌套的子表达式结构, (b) 每个子表达式都指称某种东西 (通常是一个数, 真值或数值函数), (c) 一个表达式所指称的东西, 即它的<q>值</q>, 只依赖于它的子表达式的<em>值</em>, 而不依赖于它们的其他性质.</p>
+    <p>正是这些性质, 而关键是 (c), 解释了为什么这样的表达式更容易构造和理解. 因此, 正是 (c) 造就了以<q>更大的右手边</q>取代一串串显式定序的小赋值和跳转的演化趋势. 面对一种借用日常代数的函数式外观的新记法时, 正是 (c) 给了我们一个检验, 来判断这种记法是真正函数式的, 还是仅仅冒充的.</p>
+    <p>ISWIM的等价规则的重要特点是, 它们保证ISWIM的非命令式子集具有同样这些令人满意的性质. 我们可以把<q>抽象对象</q>等同于<q>等价类</q>, 把<q>指称</q>等同于<q>是......的成员</q>. 那么性质 <math><mrow><mo stretchy="false">(</mo><mi>&mu;</mi><mo stretchy="false">)</mo></mrow></math> 和 <math><mrow><mo stretchy="false">(</mo><mi>&nu;</mi><mo stretchy="false">)</mo></mrow></math> 保证了与上面 (c) 的类比. 它们表明, 一个算子/操作数组合的值只依赖于其组成子表达式的<em>值</em>, 而不依赖于它们的任何其他方面.</p>
+    <p>因此条件 <math><mrow><mo stretchy="false">(</mo><mi>&mu;</mi><mo stretchy="false">)</mo></mrow></math> 和 <math><mrow><mo stretchy="false">(</mo><mi>&nu;</mi><mo stretchy="false">)</mo></mrow></math> 等价于在抽象对象之间存在一个二元运算; 我们称这一运算为<q>应用</q>.</p>
+    <p><q>抽象对象</q>, <q>指称</q>和<q>应用</q>这套术语常常比等价关系的术语更方便. 例如, 它提示了刻画ISWIM每个问题导向的另一种方式. 我们可以设想一个抽象对象的集合, 带有一个部分定义的二元<q>应用</q>运算, 和一个一元的<q>指派</q>运算, 后者把一个<q>原始</q>抽象对象与选定的一组名字中的每一个相关联, 这些名字称为该特殊系统的<q>常量</q>.</p>
+    <p>例如, 考虑一个编程语言, 它包含像这样的表达式
+      <math display="block"><mi mathvariant="italic">&lsquo;wine&rsquo;</mi></math>
+      任何持慷慨本体论的人都会承认, 这个6字符的表达式指称4字符的字符串
+      <math display="block"><mi mathvariant="italic">wine</mi></math>
+      对这样的人来说, 它在语言中的用法由以下两点刻画:
+      <ul>
+        <li>它可以应用于的对象, 以及它在每种情况下产生的对象 (例如, 字符串可以像向量那样使用, 把它应用于一个整数会产生字符串中的一项).</li>
+        <li>可以应用于它的对象, 以及在每种情况下得出的对象 (例如, 前缀, 附加, 选择等).</li>
+      </ul>
+    </p>
+    <p>怀疑论者不必感到被冷落. 他只是不得不稍微笨拙一些地谈论
+      <math display="block"><mi mathvariant="italic">&lsquo;wine&rsquo;</mi></math>
+      处于同样包含
+      <math display="block">
+        <mrow><mi mathvariant="italic">concatenate</mi><mo>&af;</mo>
+          <mrow><mo stretchy="false">(</mo>
+            <mrow><mi mathvariant="italic">&lsquo;wi&rsquo;</mi><mo>,</mo><mi mathvariant="italic">&lsquo;ne&rsquo;</mi></mrow>
+            <mo stretchy="false">)</mo></mrow>
+        </mrow>
+      </math>
+      和
+      <math display="block">
+        <mrow><mi mathvariant="italic">append</mi><mo>&af;</mo>
+          <mrow><mo stretchy="false">(</mo>
+            <mrow>
+              <mrow><mi mathvariant="italic">fifthletterof</mi><mo>&af;</mo>
+                <mrow><mo stretchy="false">(</mo><mi mathvariant="italic">romanalphabet</mi><mo stretchy="false">)</mo></mrow>
+              </mrow>
+              <mo>,</mo>
+              <mrow><mi mathvariant="italic">threeletterstemof</mi><mo>&af;</mo>
+                <mrow><mo stretchy="false">(</mo><mi mathvariant="italic">&lsquo;winter&rsquo;</mi><mo stretchy="false">)</mo></mrow>
+              </mrow>
+            </mrow>
+            <mo stretchy="false">)</mo></mrow>
+        </mrow>
+      </math>
+      的等价类之中. 然后他接着谈论可以作为上述任何一者的操作数或算子的表达式的等价类, 以及所得的算子/操作数组合的等价类.</p>
+    <h2 id="terminology">第9章 关于术语的注记</h2>
+    <p>ISWIM使作者认为像过程式的, 非过程式的, 算法式的, 启发式的, 命令式的, 声明式的, 函数式的, 描述性的这样的形容词所意图表达的一些区分变得鲜明起来. 这里提出一个分类建议, 以及一个新词.</p>
+    <p>首先, 这些区分都与使用洋泾浜英语而不是洋泾浜代数无关. 任何洋泾浜代数都可以打扮成洋泾浜英语来取悦将军们. 反过来, 迄今为止已经实现的任何洋泾浜英语都可以剥成洋泾浜代数, 这是ISWIM背后的论点的一个特例. 尽管如此, 有一种重要的可能性: 语言可以因为其<q>应用式结构</q>是启发式的而成为启发式的.</p>
+    <p>一个重要的区分是: 指出你希望机器一步一步执行什么行为, 与仅仅指出你想要什么结果. 这样表述的话, 这一区分经不起仔细推敲. 我认为第<cite>第<a href="#denotation">8</a>章</cite>章中的条件 (a-c) 是<q>仅仅指出你想要什么结果</q>的必要部分. <q>指称性的</q>一词似乎比非过程式的, 声明式的或函数式的更合适. 指称性的反面是<q>命令式的</q>. 实际上, <q>指称性的</q>意味着<q>在给定适当的原语时, 可以不用跳转或赋值而映射到ISWIM中</q>.</p>
+    <p>由此可知, 函数式编程与函数记法没什么关系. 把某段符号体系重新安排成前缀算子和繁重的括号, 是一项平凡而无意义的工作. 把某个物理或逻辑系统刻画为一集实体以及它们之间的函数关系, 则是一项在智力上要求很高的活动. 不过, 这可能比用一个常规程序来刻画该系统要求更低, 也更有启发性, 并且可能达到同样的目的. 建立了模型之后, 系统的某个具体的期望特征就可以系统地用函数记法表达出来. 但其他记法可能是更好的人因工程. 所以函数记法的角色是作为描述其他记法的标准, 以及在它们失效时的后备.</p>
+    <p>上面使用<q>以......描述</q>这个短语时, 指的是算法式的表达方式, 即与<q>以......表达</q>可以互换. 在这个意义上, <q><math><mrow><mn>3</mn><mo>+</mo><mn>4</mn></mrow></math></q>是用数3和4对数7的一个描述. 这与<q>描述性语言</q>这一短语的当前用法相冲突, 后者似乎是跟随逻辑学家的. 例如, 一个语言是描述性的, 如果在其中可以告诉机器
+      <math display="block">
+        <mrow><mi mathvariant="bold">Print</mi><mspace width="1ex"/>
+          <mrow><mtext>the&nbsp;</mtext><mi>x</mi><mtext>&nbsp;such that&nbsp;</mtext>
+            <mrow>
+              <mrow>
+                <mrow>
+                  <msup><mi>x</mi><mn>2</mn></msup>
+                  <mo>&minus;</mo><mi>x</mi><mo>&minus;</mo><mn>6</mn></mrow>
+                <mo>=</mo><mn>0</mn></mrow>
+              <mo>&and;</mo>
+              <mrow><mi>x</mi><mo>&ge;</mo><mn>0</mn></mrow>
+            </mrow>
+          </mrow>
+        </mrow>
+      </math>
+      这样一种对语言的分类 (相对于仅仅是对语言中的表达式的分类) 是无用的, 甚至是有害的, 因为如果它排除了以下程序, 它就会助长愚蠢地限制性的语言设计:
+      <math display="block">
+        <mtable columnalign="left">
+          <mtr>
+            <mtd>
+              <mrow><mi mathvariant="bold">Print</mi><mspace width="1ex"/>
+                <mrow><mi mathvariant="italic">square</mi><mo>&af;</mo>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow><mtext>the&nbsp;</mtext><mi>x</mi><mtext>&nbsp;such that&nbsp;</mtext>
+                      <mrow>
+                        <mrow>
+                          <mrow>
+                            <msup><mi>x</mi><mn>2</mn></msup>
+                            <mo>&minus;</mo><mi>x</mi><mo>&minus;</mo><mn>6</mn></mrow>
+                          <mo>=</mo><mn>0</mn></mrow>
+                        <mo>&and;</mo>
+                        <mrow><mi>x</mi><mo>&ge;</mo><mn>0</mn></mrow>
+                      </mrow>
+                    </mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                </mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mi mathvariant="bold">Print</mi><mspace width="1ex"/>
+                <mrow><mi>u</mi><mo>&it;</mo>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow><mi>u</mi><mo>+</mo><mn>1</mn></mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                </mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mspace width="1em"/>
+                <mrow><mi mathvariant="bold">where</mi><mspace width="1ex"/>
+                  <mrow><mi>u</mi><mo>=</mo>
+                    <mrow>
+                      <mrow><mtext>the&nbsp;</mtext><mi>x</mi><mtext>&nbsp;such that&nbsp;</mtext>
+                        <mrow>
+                          <mrow>
+                            <mrow>
+                              <msup><mi>x</mi><mn>2</mn></msup>
+                              <mo>&minus;</mo><mi>x</mi><mo>&minus;</mo><mn>6</mn></mrow>
+                            <mo>=</mo><mn>0</mn></mrow>
+                          <mo>&and;</mo>
+                          <mrow><mi>x</mi><mo>&ge;</mo><mn>0</mn></mrow>
+                        </mrow>
+                      </mrow>
+                      <mtext>.</mtext></mrow>
+                  </mrow>
+                </mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mi mathvariant="bold">Print</mi><mspace width="1ex"/>
+                <mrow><mi>f</mi><mo>&af;</mo>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow><mn>1</mn><mo>,</mo>
+                      <mrow><mo>&minus;</mo><mn>1</mn></mrow>
+                      <mo>,</mo>
+                      <mrow><mo>&minus;</mo><mn>6</mn></mrow>
+                    </mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                </mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mspace width="1em"/>
+                <mrow><mi mathvariant="bold">where</mi><mspace width="1ex"/>
+                  <mrow>
+                    <mrow><mi>f</mi><mo>&af;</mo>
+                      <mrow><mo stretchy="false">(</mo>
+                        <mrow><mi>a</mi><mo>,</mo><mi>b</mi><mo>,</mo><mi>c</mi></mrow>
+                        <mo stretchy="false">)</mo></mrow>
+                    </mrow>
+                    <mo>=</mo>
+                    <mrow><mtext>the&nbsp;</mtext><mi>x</mi><mtext>&nbsp;such that&nbsp;</mtext>
+                      <mrow>
+                        <mrow>
+                          <mrow>
+                            <mrow><mi>a</mi><mo>&it;</mo>
+                              <msup><mi>x</mi><mn>2</mn></msup>
+                            </mrow>
+                            <mo>+</mo>
+                            <mrow><mi>b</mi><mo>&it;</mo><mi>x</mi></mrow>
+                            <mo>+</mo><mi>c</mi></mrow>
+                          <mo>=</mo><mn>0</mn></mrow>
+                        <mo>&and;</mo>
+                        <mrow><mi>x</mi><mo>&ge;</mo><mn>0</mn></mrow>
+                      </mrow>
+                    </mrow>
+                  </mrow>
+                </mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+      {译注: 原文这里的第三个程序写作<math><mrow><mi mathvariant="bold">Print</mi><mspace width="1ex"/><mrow><mi>f</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mrow><mn>1</mn><mo>,</mo><mrow><mo>&minus;</mo><mn>1</mn></mrow><mo>,</mo><mn>6</mn></mrow><mo stretchy="false">)</mo></mrow></mrow></mrow></math>, 与后文的<math><mrow><mi>f</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mrow><mn>1</mn><mo>,</mo><mrow><mo>&minus;</mo><mn>1</mn></mrow><mo>,</mo><mrow><mo>&minus;</mo><mn>6</mn></mrow></mrow><mo stretchy="false">)</mo></mrow></mrow></math>不一致, 应为笔误.} 另一方面, 它可以合理地排除
+      <math display="block">
+        <mrow><mi mathvariant="bold">Print</mi><mspace width="1ex"/>
+          <mrow><mi mathvariant="italic">solepositivezeroof</mi><mo>&af;</mo>
+            <mrow><mo stretchy="false">(</mo>
+              <mrow><mn>1</mn><mo>,</mo>
+                <mrow><mo>&minus;</mo><mn>1</mn></mrow>
+                <mo>,</mo>
+                <mrow><mo>&minus;</mo><mn>6</mn></mrow>
+              </mrow>
+              <mo stretchy="false">)</mo></mrow>
+          </mrow>
+        </mrow>
+      </math>
+      其中<math><mi mathvariant="italic">solepositivezeroof</mi></math>碰巧是一个库函数.</p>
+    <p>因此作者建议, 这里可以作出一个关于<em>语言</em>的有用区分. 考虑函数<math><mi>i</mi></math>, 它作用于一个只有唯一成员 (或实例) 的类 (或性质), 并把它变换成它的唯一成员. 我们感兴趣的是, 一个语言是否允许指涉<math><mi>i</mi></math>, 其定义域受到或多或少的限制.</p>
+    <p>例如, 上面的程序变成:
+      <math display="block">
+        <mtable columnalign="left">
+          <mtr>
+            <mtd>
+              <mrow><mi mathvariant="bold">Print</mi><mspace width="1ex"/>
+                <mrow><mi>i</mi><mo>&af;</mo>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow><mi>p</mi><mspace width="1ex"/><mi mathvariant="bold">where</mi><mspace width="1ex"/>
+                      <mrow>
+                        <mrow><mi>p</mi><mo>&af;</mo>
+                          <mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow>
+                        </mrow>
+                        <mo>=</mo>
+                        <mrow>
+                          <mrow>
+                            <msup><mi>x</mi><mn>2</mn></msup>
+                            <mo>&minus;</mo><mi>x</mi><mo>&minus;</mo><mn>6</mn></mrow>
+                          <mo>&and;</mo>
+                          <mrow><mi>x</mi><mo>&ge;</mo><mn>0</mn></mrow>
+                        </mrow>
+                      </mrow>
+                    </mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                </mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mi mathvariant="bold">Print</mi><mspace width="1ex"/>
+                <mrow><mi mathvariant="italic">square</mi><mo>&af;</mo>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow><mi>i</mi><mo>&af;</mo>
+                      <mrow><mo stretchy="false">(</mo>
+                        <mrow><mi>p</mi><mspace width="1ex"/><mi mathvariant="bold">where</mi><mspace width="1ex"/>
+                          <mrow>
+                            <mrow><mi>p</mi><mo>&af;</mo>
+                              <mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow>
+                            </mrow>
+                            <mo>=</mo>
+                            <mrow>
+                              <mrow>
+                                <msup><mi>x</mi><mn>2</mn></msup>
+                                <mo>&minus;</mo><mi>x</mi><mo>&minus;</mo><mn>6</mn></mrow>
+                              <mo>&and;</mo>
+                              <mrow><mi>x</mi><mo>&ge;</mo><mn>0</mn></mrow>
+                            </mrow>
+                          </mrow>
+                        </mrow>
+                        <mo stretchy="false">)</mo></mrow>
+                    </mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                </mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mi mathvariant="bold">Print</mi><mspace width="1ex"/>
+                <mrow><mi>u</mi><mo>&it;</mo>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow><mi>u</mi><mo>+</mo><mn>1</mn></mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                </mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mspace width="1em"/>
+                <mrow><mi mathvariant="bold">where</mi><mspace width="1ex"/>
+                  <mrow><mi>u</mi><mo>=</mo>
+                    <mrow><mi>i</mi><mo>&af;</mo>
+                      <mrow><mo stretchy="false">(</mo>
+                        <mrow><mi>p</mi><mspace width="1ex"/><mi mathvariant="bold">where</mi><mspace width="1ex"/>
+                          <mrow>
+                            <mrow><mi>p</mi><mo>&af;</mo>
+                              <mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow>
+                            </mrow>
+                            <mo>=</mo>
+                            <mrow>
+                              <mrow>
+                                <msup><mi>x</mi><mn>2</mn></msup>
+                                <mo>&minus;</mo><mi>x</mi><mo>&minus;</mo><mn>6</mn></mrow>
+                              <mo>&and;</mo>
+                              <mrow><mi>x</mi><mo>&ge;</mo><mn>0</mn></mrow>
+                            </mrow>
+                          </mrow>
+                        </mrow>
+                        <mo stretchy="false">)</mo></mrow>
+                    </mrow>
+                  </mrow>
+                </mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mi mathvariant="bold">Print</mi><mspace width="1ex"/>
+                <mrow><mi>f</mi><mo>&af;</mo>
+                  <mrow><mo stretchy="false">(</mo>
+                    <mrow><mn>1</mn><mo>,</mo>
+                      <mrow><mo>&minus;</mo><mn>1</mn></mrow>
+                      <mo>,</mo>
+                      <mrow><mo>&minus;</mo><mn>6</mn></mrow>
+                    </mrow>
+                    <mo stretchy="false">)</mo></mrow>
+                </mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+          <mtr>
+            <mtd>
+              <mrow><mspace width="1em"/>
+                <mrow><mi mathvariant="bold">where</mi><mspace width="1ex"/>
+                  <mrow>
+                    <mrow><mi>f</mi><mo>&af;</mo>
+                      <mrow><mo stretchy="false">(</mo>
+                        <mrow><mi>a</mi><mo>,</mo><mi>b</mi><mo>,</mo><mi>c</mi></mrow>
+                        <mo stretchy="false">)</mo></mrow>
+                    </mrow>
+                    <mo>=</mo>
+                    <mrow><mi>i</mi><mo>&af;</mo>
+                      <mrow><mo stretchy="false">(</mo>
+                        <mrow><mi>p</mi><mspace width="1ex"/><mi mathvariant="bold">where</mi><mspace width="1ex"/>
+                          <mrow>
+                            <mrow><mi>p</mi><mo>&af;</mo>
+                              <mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow>
+                            </mrow>
+                            <mo>=</mo>
+                            <mrow>
+                              <mrow>
+                                <mrow><mi>a</mi><mo>&it;</mo>
+                                  <msup><mi>x</mi><mn>2</mn></msup>
+                                </mrow>
+                                <mo>+</mo>
+                                <mrow><mi>b</mi><mo>&it;</mo><mi>x</mi></mrow>
+                                <mo>+</mo><mi>c</mi></mrow>
+                              <mo>&and;</mo>
+                              <mrow><mi>x</mi><mo>&ge;</mo><mn>0</mn></mrow>
+                            </mrow>
+                          </mrow>
+                        </mrow>
+                        <mo stretchy="false">)</mo></mrow>
+                    </mrow>
+                  </mrow>
+                </mrow>
+              </mrow>
+            </mtd>
+          </mtr>
+        </mtable>
+      </math>
+    </p>
+    <p>更确切地说, 这一区分取决于, 在把<q>应用式结构</q>赋予语言时, 是否能够不求助于<math><mi>i</mi></math>, 或不求助于可以用来定义<math><mi>i</mi></math>的原语.</p>
+    <p>对<math><mi>i</mi></math>的这一讨论揭示了一种可能性: 原语可能是惊人地非算法式的. 所以算法式/启发式的区分与指称性/命令式 (即非过程式/过程式) 的区分是交叉的. 另一方面, 如果<math><mi>i</mi></math>的有限形式可以被算法化, 它们仍然配得上<q>描述性的</q>这一称呼. 所以这个因素也是独立的.</p>
+    <h2 id="sequencing">第10章 消除显式定序</h2>
+    <p>有一种游戏有时用ALGOL 60程序来玩---重写它们以避免使用标号和<b>go to</b>语句. 它是一个更大的游戏的一部分---减少程序借助显式定序来传达信息的程度. 粗略地说, 这相当于使用更少, 更大的语句. 这个游戏的意义在于它常常产生一个更<q>透明</q>的程序---更容易理解, 调试, 修改以及并入一个更大的程序.</p>
+    <p>作者在这里并不论证反对显式定序的理由. 相反, 他以如下观察作为出发点: 任何编程语言的用户常常面临着一种选择, 是使用显式定序, 还是使用语言的某种替代特征. 此外, 不同语言所提供的替代方案差别很大. 例如, ALGOL 60的条件语句和条件表达式大大便利了我们的游戏. 所以这里考虑的问题是: 还有哪些其他这样的特征? 之所以考虑这个问题, 是因为, 毫不奇怪, 事实证明强调用其他事物描述事物与强调反对显式定序会导致同一类要求.</p>
+    <p>虽然ALGOL 60对这项活动比较有利, 但它与大多数其他现有语言一样有某些缺陷, 严重限制了这个游戏能走多远. 作者的实验表明, 最需要的两个特征是:
+      <ul>
+        <li>把表达式的列举当作表达式类的一个特例, 特别是在条件表达式的臂中, 以及在定义函数时.</li>
+        <li>把参数列表当作列表的一个特例. 这样, 一个三元函数的参数就可以由一个其臂为3-列举的条件表达式提供, 或由一个产生3-列表的函数的应用提供. 当一个3-列举作为被定义项出现时, 也会出现类似的情况. (即使是LISP在这里也会被绊倒, 在长度为一的列表上.)</li>
+      </ul>
+    </p>
+    <p>为了阐明它们的实际用途, 下面是一些步骤, 许多常规的ALGOL 60或PL/1程序可以通过这些步骤被变换为一个利用了ISWIM非命令式特征的ISWIM程序.</p>
+    <p>(1) 重写程序, 以便使用二维布局和箭头来阐明显式定序, 即写成一个带有代数步骤的流程图. 重新安排它, 以得到最不令人困惑的箭头网络.</p>
+    <p>(2) 在适用的地方反复应用以下变换:</p>
+    <p>(a) 用一个多重赋值替换一串相互独立的赋值.</p>
+    <p>(b) 用一个<b>where</b>子句替换一个只有局部意义的赋值.</p>
+    <p>(c) 用类型过程 (可能带有多重类型) 替换过程, 用赋值语句替换过程语句.</p>
+    <p>(d) 用具有更大的臂的条件语句替换条件跳转.</p>
+    <p>(e) 用一个右手边是条件表达式的赋值替换一个其各臂具有共同被赋值者的分支.</p>
+    <p>(f) 用对一个过程的两次调用替换一个汇合.</p>
+    <p>应当看到, 翻译成ISWIM并不<em>强制</em>进行这样的重新安排; 它只是使之便利. 一个有趣的观察是, 显式定序最顽固的用法似乎与成功/失败的情形以及失败时所需的动作有关.</p>
+    <p>第<cite>第<a href="#where-notation">2</a>章</cite>章讨论了把<q><b>where</b></q>加进一个常规编程语言. 理论和实验都支持相反的途径, 即LISP中所采用的, 向一个基本上非命令式的语言中加入命令式特征的途径. 一大优点是由此得到的语言会有一个非命令式的子集.</p>
+    <p>ISWIM的特殊主张是, 它把过程式的概念嫁接到一个纯函数式的基础上, 而不扰乱许多令人满意的性质. 其底层思想已在 <span>[<a href="#ref2">2</a>]</span> 中提出. 本文所能做的只是开始解释它们的实际意义.</p>
+    <h2 id="conclusion">第11章 结论</h2>
+    <p>人们用来与计算机交流的语言在其预期的适应能力上有所不同, 或者面向某个特定的应用领域, 或者面向计算机使用的某个特定阶段 (高级编程, 程序汇编, 作业调度等). 它们在物理外观上也有所不同, 更重要的是, 在逻辑结构上有所不同. 问题来了: 这些特异之处是反映了所要满足的情形的基本逻辑性质? 还是历史和个人背景的偶然产物, 可能遮蔽了富有成果的发展? 如果我们试图预测或影响语言的演化, 这个问题显然很重要.</p>
+    <p>要回答它, 我们必须不是以语言来思考, 而是以语言族来思考. 也就是说, 我们必须把它们的设计系统化, 使得一个新语言是从一个绘制良好的空间中选出的一个点, 而不是一个费力设计出来的构造.</p>
+    <p>为此, 上文汇集了三种语言设计技术: 抽象句法, 公理化, 以及底层的抽象机.</p>
+    <p>本文假定, 不推广显式定序的替代方案, 就无法阻挡未来对语言发展的需求. <q>程序点</q>和<q>越位规则</q>这两项创新所针对的, 是由此必须面对的问题中的两个 (分别在语义和句法领域).</p>
+    <p><i>致谢.</i> 作者感谢与W. H. Burge进行的有益讨论. 对本文作为其成果之一的这项研究的更广泛的影响在 <span>[<a href="#ref1">1</a>]</span> 中提及. 其中主要的是Curry和McCarthy的著作.</p>
+    <h2>参考文献</h2>
+    <ol>
+      <li id="ref1">Landin, P. J. The mechanical evaluation of expressions. <i>Comput. J. 6</i>, 4 (1964年1月), 308-320.</li>
+      <li id="ref2">Landin, P. J. A correspondence between ALGOL 60 and Church's Lambda-notation. <i>Comm. ACM 8</i> (1965), 89-101; 158-165.</li>
+      <li id="ref3">Landin, P. J. A formal description of ALGOL 60. In <i>Formal Language Description Languages for Computer Programming</i>, T. B. Steel, Jr. (Ed.), North Holland, Amsterdam, 1965.</li>
+      <li id="ref4">Landin, P. J. An abstract machine for designers of computing languages. (Summary). IFIP65 Proc., Part II.</li>
+    </ol>
+    <h2>讨论</h2>
+    <p><i>Naur:</i> 关于缩进, 在许多方面我对此是赞同的, 但我相信, 如果这种记法被用于非常广泛的交流以及出版, 你会后悔的, 原因在于, 例如, 印刷时会对手稿作那种重新安排. 你会非常频繁地遇到这样的问题: 你写的一行很宽, 然后突然你投稿到<i>Communications of the ACM</i>, 也许你就得大幅压缩它. 印刷工会按他喜欢的任何方式来做这件事; 他习惯于在这方面有很大的自由, 他会把你的记法弄得一团糟.</p>
+    <p><i>Landin:</i> 我在这方面经验丰富. (笑声) 我想我可能是唯一一个把<i>Communications of the ACM</i>的长条校样过了三个版本的人. 不过, 我想下一次我能做得更好, 而且我认为这值得研究. 无论如何, 我在这里描述的原则比人们可能想到的某些原则要好得多; 例如, 它不依赖于一个字符一个字符的字符宽度的细节---手写和印刷同样好. 其次, 我同意你的看法, 限制页面的宽度需要更多的考虑. 等到我把我所说的这个特定的例子印出来的时候, 我已经设计出了一种我认为相当合理的方法, 来传达缩进中所使用的原则.</p>
+    <p><i>Floyd:</i> 另一个我认为对缩进相当严重的反对意见是, 虽然它在微观尺度上有效---也就是说, 一页之内没问题---但在处理一个很长的程序时, 从一页翻到下一页, 没有显而易见的方式来指示缩进延伸到多远, 因为没有任何印出来的东西来指示你缩进了多远. 我希望你记住这一点.</p>
+    <p><i>Landin:</i> 是的, 我同意. 实际上, 我处理这个问题的方法是首先在合理的地方分页.</p>
+    <p><i>Floyd:</i> 只要你没有一个长达好几页的缩进区域, 那就没问题.</p>
+    <p><i>Landin:</i> 嗯, 在那种情况下, 我的做法是把从一页延续到另一页的层数减少到大约四或五层. 在手写时, 你至少可以通过在页面底部和续页顶部放某种符号来使它简单些.</p>
+    <p><i>Floyd:</i> 即使你把缩进空格看作字符, 似乎仍然没有任何办法---事实上, 我相当肯定没有办法---在短语结构文法中表示缩进约定.</p>
+    <p><i>Landin:</i> 是的, 但是有些缩进约定可以保持在短语结构文法之内, 方法是引入两个终结符号, 它们在文法上像括号, 但在文本上像打字机上设置和清除制表位的按键. 更确切地说, 这两个符号中第二个的文本表示可以解释为以下一系列打字机动作: 1) 换行; 2) 退格到仍然有效的最右边的制表位; 3) 清除该制表位; 4) 再做一次第2步.</p>
+    <p>虽然这适合某些缩进约定, 但我提出的那个太宽松了, 无法包括在内. 对于我的语言, 我写了一个形式文法, 它不是短语结构的, 并包含一处应对这个问题的偏离.</p>
+    <p><i>Leavenworth:</i> 我想提出消除显式跳转的问题, 我是指使用递归而不是迭代.</p>
+    <p><i>Landin:</i> 在我看来, 有相当少数的一些函数, 如果你在写LISP程序, 你可以在普通程序会使用迭代的地方使用它们, 而且如果你用这些函数, 处理器可能会做得和你写一个循环一样好. 例如, <math><mrow><mi mathvariant="bold">iterate</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mrow><mi>m</mi><mo>,</mo><mi>f</mi><mo>,</mo><mi>x</mi></mrow><mo stretchy="false">)</mo></mrow></mrow></math>可以把<math><mi>f</mi></math>对<math><mi>x</mi></math>应用<math><mi>m</mi></math>次, 结果是<math><mrow><msup><mi>f</mi><mi>m</mi></msup><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></mrow></math>. 这是我所知道的最简单的一种循环, 函数<math><mi mathvariant="bold">iterate</mi></math>为这种相当简单的循环提供了一种纯函数式的记法. 如果很多熟悉的循环类型都可以用几个可以递归定义的函数来表示, 我认为把这些函数当作原语是明智的. 另一个这样的函数是<math><mrow><mi mathvariant="bold">while</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mrow><mi>p</mi><mo>,</mo><mi>f</mi><mo>,</mo><mi>x</mi></mrow><mo stretchy="false">)</mo></mrow></mrow></math>, 它不断把<math><mi>f</mi></math>应用于<math><mi>x</mi></math>, 直到谓词<math><mi>p</mi></math>变为假.</p>
+    <p><i>Strachey:</i> 我必须在这里插一句话, 我想这有点像打广告. 几乎所有Peter Landin一直在谈论的语言特征, 比如<b>where</b>, <b>while</b>, <b>and</b>和<b>recursive</b>, 都作为一个正在剑桥和伦敦开发的, 叫作CPL的编程语言的组成部分被纳入了. 事实上, <b>where</b>子句是这个语言一个非常重要的特征.</p>
+    <p><i>Irons:</i> 我编写了一个程序, 它使用其中一些特征, 并且有一个以缩进的方式打印程序的标准输出. 如果程序超出了页面的右端, 它就在右边再产生一页, 依此类推. 虽然确实有些情况下让纸绕着房间转一圈会有点尴尬, 但我发现在实践中, 总的来说, 这确实是一种非常有益的操作方式.</p>
+    <p><i>Strachey:</i> 我想现在插进来, 试着发起一个稍微更一般的讨论, 关于声明式或描述性语言, 并试着澄清一些存在相当大混乱的问题. 我把我试图讨论的对象称为DL, 因为我不太清楚它们是什么. 以下是关于DL的一些问题: (1) DL是什么? (2) 它们与命令式语言是什么关系? (3) 我们为什么需要DL? (4) 我们如何用它们来编程? (5) 我们如何实现它们? (6) 我们如何高效地做到这一点? (7) 我们应该把DL与命令式语言混合吗?</p>
+    <p>在我看来, 我所说的DL并不完全是其他人所说的意思. 我的意思大致是不包含赋值语句或跳转的语言. 事实上, 这并不是一个很清楚的区分, 因为你总是可以把赋值, 以及就此而言, 跳转, 伪装在其他使它们看起来不同的语句形式之中. DL的重要特征是, 可以给出等价关系, 特别是Peter Landin在他的论文中描述为 <math><mrow><mo stretchy="false">(</mo><mi>&beta;</mi><mo stretchy="false">)</mo></mrow></math> 的代换规则. 那个等价关系似乎在几乎每一个证明中都是必不可少的, 但如果允许赋值语句, 它就不成立. 因此DL的巨大优点是, 它们给了你一些希望, 去证明程序变换的等价性, 并开始拥有一个组合和操纵它们的演算, 而这是我们目前还没有的.</p>
+    <p>我认为第二个问题的答案是, DL构成所有语言的一个子集. 它们是一个有趣的子集, 但除非你习惯了, 否则用起来很不方便. 我们需要它们, 是因为目前我们不知道如何对包含命令和跳转的语言构造证明.</p>
+    <p>我们应该如何用它们来编程? 我认为这是一个学习一种新的编程技术的问题. 我并不确信所有问题都适合用DL编程, 但我也不确信有任何问题不适合; 在这一点上我保持开放的态度. 完全正确的是, 在重写程序以避免标号和跳转的过程中, 你已经朝DL走了一半. 当你还避免了赋值语句时, 你就走完了剩下的路. 事实上, 对许多问题你都可以一路走到底. LISP没有赋值语句, 而如果你尝试的话, 用纯LISP能做的事情是惊人的. 如果你从我们所知道的实现的角度来考虑, 结果通常效率低得令人无法忍受---但那就到了后面的问题了.</p>
+    <p>我们如何实现它们? 我想, 高效地实现DL的尝试并不多. 显然, 可以用一种解释性的方法相当直接地做到, 但这非常慢. 编译出可运行程序的方法会遇到很多非常有趣的问题. 这是可以做到的, 因为DL是普通编程语言的一个子集; 任何具有足够能力的编程语言都可以应付它们. 不过, 是有一些问题: 我们需要值为函数的实体---不是函数的应用, 而是函数---而这涉及一些问题.</p>
+    <p>如何高效地实现是另一个非常有趣而困难的问题. 我想, 它意味着识别出某些子集, 并把它们, 比如说, 从递归变换成循环. 即使它们是以递归的形式写的, 而不是像Peter Landin所建议的那样以<b>iterate</b>或<b>while</b>这样已经变换好的函数的形式写的, 这也肯定可以做到.</p>
+    <p>我认为最后一个问题, <q>DL应该与命令式语言混合吗?</q>, 显然答案是应该, 因为目前我们不知道如何用纯DL做所有的事情. 如果你像这样混合声明式和命令式特征, 你可能会得到一个看起来很大的编程语言, 但重要的是, 定义函数应当简单而容易. 任何语言, 如果仅仅因为它的写法偶然使得写函数的复合极其困难, 而写命令序列非常容易, 那么它当然会以一种显而易见的心理方式妨碍人们使用描述性的而非命令式的特征. 从长远来看, 我认为其效果将是推迟我们对基本相似性的理解, 这些相似性是不同种类的程序以及解决问题的不同方式的基础.</p>
+    <p><i>Smith:</i> 按我对声明式语言的理解, 必须有命令式语句和描述性语句的混合, 否则不会发生任何计算. 如果我给你一组联立方程, 你可能会说<q>是吗?</q>, 意思是, 好吧, 我该拿它怎么办, 或者你可能会说<q>是的</q>, 意思是是的我明白了, 但在我说<q>现在求出变量的值</q>之前你什么也不做. 事实上, 在一个发展完善的语言中, 我能问的不止一个问题, 而是许多个问题. 所以, 实际上, 声明式语句就像数据, 你把它们放在一边, 等我给你命令以后再用, 这些命令由我选择, 由它们引发行动.</p>
+    <p><i>Strachey:</i> 这是一个主要的混乱点. 这里有两种想法, 我认为我们应该试着把它们理清楚. 如果你给机器一个二次方程, 然后说<q>打印<math><mi>x</mi></math>的值</q>, 这不是我称为<em>DL</em>的那种语言. 我把它看作一种隐式语言---也就是说, 一种你把数据给机器, 然后希望它足够聪明, 能为你解决问题的语言. 它与像LISP这样的语言非常不同, 在LISP中你显式地定义一个函数, 而且只有一个命令, 那就是<q>对这个表达式求值并打印结果</q>.</p>
+    <p><i>Abrahams:</i> 我用LISP做过相当多的编程, 有一种情况我觉得是时代的征兆, 那就是你确实想要一个命令式语言的时候. 这种情况出现在你打算用纯LISP编程, 而你发现你的函数积累了大量参数的时候. 这常常发生在你有许多变量, 并且你实际上在经历一个过程, 在过程的每个阶段你都想稍微改变一点世界的状态---比如说, 改变这些变量中的一个. 所以你可以选择, 要么设法把它们全部传递过去, 要么设法做某种本质上命令式的动作来改变其中一个. 如果你试图列出所有从状态到状态的转移, 并把它们并入一个函数, 你会发现这并不是一种很自然的函数, 因为这些转移的性质太不相同了.</p>
+    <p><i>Landin:</i> 我在我的报告中说过, LISP还没有完全走到底, 我认为这个困难与走到底有关. 如果我们写一个函数定义, 其中右手边是表达式的列举, 例如
+      <math display="block">
+        <mrow>
+          <mrow><mi>F</mi><mo>&af;</mo>
+            <mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow>
+          </mrow>
+          <mo>=</mo>
+          <mrow>
+            <msub><mi>E</mi><mn>1</mn></msub>
+            <mo>,</mo>
+            <msub><mi>E</mi><mn>2</mn></msub>
+            <mo>,</mo>
+            <msub><mi>E</mi><mn>3</mn></msub>
+          </mrow>
+        </mrow>
+      </math>
+      那么我们可以说这个函数将产生一个三元列表作为其结果. 如果现在我们有另一个函数<math><mrow><mrow><mi>G</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mrow><mi>x</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>z</mi></mrow><mo stretchy="false">)</mo></mrow></mrow><mo>=</mo><mi>E</mi></mrow></math>, 在某些场合我们可能会有像<math><mrow><mi>G</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mrow><msup><mi>a</mi><mn>2</mn></msup><mo>,</mo><msup><mi>b</mi><mn>2</mn></msup><mo>,</mo><msup><mi>c</mi><mn>2</mn></msup></mrow><mo stretchy="false">)</mo></mrow></mrow></math>这样的表达式, 我们常常觉得应该能够写<math><mrow><mi>G</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mrow><mi>F</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo></mrow></mrow><mo stretchy="false">)</mo></mrow></mrow></math>, 另一个应当允许的例子是
+      <math display="block">
+        <mrow>
+          <mrow><mi>G</mi><mo>&af;</mo>
+            <mrow><mo stretchy="false">(</mo>
+              <mrow>
+                <mrow>
+                  <mrow><mi>a</mi><mo>></mo><mi>b</mi></mrow>
+                  <mo>&rarr;</mo>
+                  <mrow>
+                    <msub><mi>E</mi><mn>1</mn></msub>
+                    <mo>,</mo>
+                    <msub><mi>E</mi><mn>2</mn></msub>
+                    <mo>,</mo>
+                    <msub><mi>E</mi><mn>3</mn></msub>
+                  </mrow>
+                </mrow>
+                <mspace width="1ex"/><mi mathvariant="bold">else</mi><mspace width="1ex"/>
+                <mrow>
+                  <msub><mi>E</mi><mn>4</mn></msub>
+                  <mo>,</mo>
+                  <msub><mi>E</mi><mn>5</mn></msub>
+                  <mo>,</mo>
+                  <msub><mi>E</mi><mn>6</mn></msub>
+                </mrow>
+              </mrow>
+              <mo stretchy="false">)</mo></mrow>
+          </mrow>
+          <mtext>.</mtext></mrow>
+      </math>
+      我不太确定, 但我认为你可以绕过你的问题, 办法是把每个函数都当作事实上是一元的, 只有一个参数, 即你试图处理的那个列表结构.</p>
+    <p><i>Abrahams:</i> 这在其他编程语言中也是一个困难; 你不能定义一个参数个数不定的函数.</p>
+    <p><i>Naur:</i> 我还是不明白关于隐式语言的这个区分. 它是否意味着每当你有这样一个语言, 就有一个求解方程的内建特征?</p>
+    <p><i>Abrahams:</i> 我认为要点在于, 你关心的是问题, 还是关心问题的求解方法.</p>
+    <p><i>Ingerman:</i> 我认为, 在你已经指定了你想知道的一切, 而你引发各种运算以得到解的确切顺序没有指定的情况下, 你就有了某种实际上是描述性语言的东西; 如果你有完全相同的那些信息片段, 周围环绕着你会先做这个再做那个的承诺, 那么你就有了一个命令式语言. 重要的一点是, 这不是全有或全无的, 而是有一个标尺, 虽然完全用命令一路走到底可能相当简单, 但能够完全走到描述性一端的机会大约为零, 不过存在一个标尺, 我们应当认识到这个标尺.</p>
+    <p><i>Smith:</i> 我认为一方面是隐式或显式, 另一方面是命令式或声明式, 这两者之间存在混淆. 这是两个独立的区分, 可以以所有的组合出现. 例如, 模拟计算机处理的是隐式的声明.</p>
+    <p><i>Young:</i> 我认为相当明显的是, 在任何一种实用的语言中, 你都必须有对命令进行定序的能力. 有很多很多情况, 只有一定的运算序列才会产生逻辑上正确的结果. 所以我们不能有一个纯粹的声明式语言, 我们必须有一个通用的语言. 声明式语言的一个可能的定义是这样一种语言: 在其中我可以作出陈述 (a), (b), (c) 和 (d), 并指出我是想让它们被当作一个序列还是当作一个集合; 也就是说, 它们必须按特定的顺序执行吗, 还是我只是意味着只要它们都被执行了, 它们可以按任何顺序, 在任何时间, 在任何为效率而方便的时候执行.</p>
+    <p><i>Strachey:</i> 事实上, 你可以通过嵌套函数应用, 对一个没有命令定序的语言施加一种顺序.</p>
+    <p><i>Landin:</i> 要点是, 当你复合函数式表达式时, 你是在施加一个偏序, 而当你把它分解为命令时, 你是在不必要地给出大量关于定序的信息.</p>
+    <p><i>Strachey:</i> 纯粹命令式语言的一件不便之处是, 你必须指定太多的定序. 例如, 如果你想做一个矩阵乘法, 你必须做<math><msup><mi>n</mi><mn>3</mn></msup></math>次乘法. 如果你写一个普通的程序来做这件事, 你必须指定它们全部被执行的确切顺序. 实际上, 只要你在正确的分组中把它们加起来, 你以什么顺序做乘法并不重要. 因此, 普通的那种命令式语言施加了太多太多的定序, 这使得如果你想让事情更高效, 就很难重新安排.</p>
+  </body>
+</html>

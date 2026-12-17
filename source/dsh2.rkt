@@ -137,7 +137,7 @@
     "扩展的规则如下, 未列出的标签都是核心规则."
     (Ul (RuleLi $X-Insert (list "没有在场的fiber占用作用域" (li0 (&Rt (&inst $c))))
                 "走核心的" $O-Insert ", 否则拒绝.")
-        (RuleLi $X-Begin (list "fiber是" (app (Mi "Inactive") $bottom) ", 每个导出依赖都已解析")
+        (RuleLi $X-Begin (list "fiber是" (app (Mi "Inactive") (Rn "ok")) ", 每个导出依赖都已解析")
                 "根fiber按当前的" $select "选定, 子fiber检查它继承的选择仍是当前的; 再走核心的" $L-Begin ".")
         (RuleLi $X-Step (list "选择仍是当前的") "走核心的" $L-Step ".")
         (RuleLi (Span $X-Divert ", " $X-Leave) (list "核心的" $L-Divert "或" $L-Leave "可走, 或者fiber加载中或Active, 且选择已不是当前的")
@@ -224,7 +224,8 @@
       "这个目标只读依赖名字上的键是否可见 (提供者秩更低) 和导出依赖的候选 (秩也更低), "
       "所以两个终态的活跃性沿秩归纳一致, 其余随之而来.")
    ((Theorem #:id "thm-kconf")
-    "设组件表满足" (Ref "def-kabove") "的秩, 有界, 完整提供, kSub, 服务满足笔记0的可合流规格 (第1条不需要服务的规格)."
+    "设组件表满足" (Ref "def-kabove") "的秩 (秩有上界) 和kSub, 服务满足笔记0的可合流规格 (第1条不需要服务的规格, 但另要组件完整提供). "
+    "三条都不要求程序有界."
     (Ol (Li (B "控制层") " (组件不spawn): 从同一状态出发的两次扩展生命周期执行, 若各自最终静止且不含失败的fiber, "
             "就有同样的fiber, 基组件, 作用域, 私有环境; 同样的fiber是Active的; 每个键由同一个fiber绑定; "
             "每个导出名的候选列表相同, 因而解析相同, 并列 (冲突诊断) 也相同; 每个Active的fiber的选择相同.")
@@ -263,8 +264,9 @@
            "生命周期对应, 克隆表规范键上的绑定一致. 从相关的可达状态出发, 两边的扩展步同时失败或同时成功, "
            "并到达相关的状态. 静止, 没有失败, 终态的规范化与比较都沿这个关系对应."))
    ((Theorem #:id "thm-lexical")
-    "设秩沿词法秩的边递增且有界, 每个克隆的祖先是合法的上下文, kSub成立; 终止与合流另要程序有界, 合流还要完整提供与服务的规格, "
-    "其中服务的规格对克隆表陈述 (同名的私有提供在那里是不同的键). 则对" (Em "源表") ":"
+    "设秩沿词法秩的边递增且有界, 每个克隆的祖先是合法的上下文, kSub成立. 终止另要程序有界. 合流不要求程序有界, 另要服务的规格, "
+    "其中服务的规格对克隆表陈述 (同名的私有提供在那里是不同的键); 第4条中组件不spawn的那一半例外, "
+    "它不要服务的规格, 而要组件完整提供. 则对" (Em "源表") ":"
     (Ol (Li "可达且静止的状态都是稳定的;")
         (Li "从可达状态出发, 生命周期步单独不能无限进行 (这一条不需要kSub);")
         (Li "与编排交错的两次执行, 存活组件次序相同, 都静止且没有失败时, 终态规范化之后对应, "
@@ -305,7 +307,7 @@
    (Ul (Li (B "键与外部读取") ": 先按世界展开再用键的构造, 与先把程序提升到带作用域的键再按世界展开, "
            "给出同一张核心表, 因为展开与提升可交换. 于是两边的核心步相同, 两个扩展的定理 (都对任意组件表陈述) "
            "对组合都成立; 不读世界的程序在任何世界下展开为自身. 表相等用到函数外延性. "
-           "组件的义务 (秩, kSub, 完整提供) 写在扩展程序上一次给出, 于是任意世界下终止, 没有死锁, 控制层合流; "
+           "组件的义务 (秩, kSub, 以及只有控制层合流要的完整提供) 写在扩展程序上一次给出, 于是任意世界下终止, 没有死锁, 控制层合流; "
            "含spawn的合流对给定的世界成立, 因为服务的规格要看展开之后的操作.")
        (Li (B "键与可选依赖") ": 可选依赖是导出名上的: 名字的解析有唯一胜出者即在场, 没有候选或并列都算作缺席. "
            "两个扩展都把一个选择放进fiber的组件, 再检查它仍是当前的; 组合把两个选择都放进去. "
@@ -314,7 +316,7 @@
            "组合保持核心的良构性. 没有可选依赖时, 组合对每个标签序列与键给出同样的结果, 拒绝也一样. "
            "设可选名不同时是必需依赖, 秩沿可选边也递增, 组合的生命周期步终止; 再设父组件把它所spawn的组件的必需导出名也声明为必需, "
            "就没有死锁. 这里不能照搬键扩展的证明: 重选在场集会改fiber的基组件, 所以照笔记1换一张从状态读出的组件表. "
-           "在同样的前提下, 再设完整提供, 服务可合流, 合流也成立: 两次生命周期执行最终静止且不含失败的fiber时, 把每个Inactive的fiber (根和子fiber都在内) "
+           "在同样的前提下, 再设服务可合流, 合流也成立: 两次生命周期执行最终静止且不含失败的fiber时, 把每个Inactive的fiber (根和子fiber都在内) "
            "换成它下一次开始加载时会作的选择之后, 两个终态在重命名意义下一致, 每个导出名的解析与并列也相同. "
            "子组件也可以声明可选名. 键的合流论证固定fiber的基组件, 这里固定的只是它的第一个分量 (组件本身); "
            "在静止的状态上, 在场集由可选名的解析读出, 而可选名的导出者秩更低, 所以秩归纳照走. "
@@ -362,6 +364,30 @@ export const inject = ['webServer', 'local:state']   // 导出依赖与私有依
    (P "待定的有三处: 私有依赖取最近的祖先 (允许遮蔽, 与Cordis现在的查找一致) 还是要求唯一的提供者; "
       "导出冲突的默认策略, 以及优先级由组件声明还是由用户配置覆盖; 一个组件能否对同一个名字既导出又私有地提供.")
 
+   (H2. "赢家离开, 另一方接手" #:id "sec-ktakeover")
+   (P (Ref "def-select") "之后说过: 冲突的一方离开, 解析就落到唯一的一方, 依赖者照常加载. "
+      "合流定理只比较两个终态, 没有直接说这件事. 下面把它写成沿执行的定理.")
+   ((Theorem #:id "thm-takeover")
+    "设秩有界且满足" (Ref "def-kabove") ", kSub成立."
+    (Ol (Li (B "静止状态") ": 在可达的静止状态中, 依赖导出名" $x "的Active fiber, " (&select $x)
+            "必有值, 它的选择在" $x "上就是这个值; 优先级严格高于其余候选的那个被选中. "
+            "在场, 没有失败, 每个导出依赖" $x "都有" (&select $x) "的值, 私有依赖的键都可见的fiber一定是Active的, 并且绑在选出的作用域上; "
+            "依赖一个没有选出值的导出名 (没有候选, 或最高优先级并列) 的fiber不是Active的.")
+        (Li (B "根不会丢") ": 执行中没有移除的根到终点仍在场, 基组件和作用域不变, 既没有被移除, 也没有被重新插入. "
+            "执行中被移除的fiber到静止的终点已经不在.")
+        (Li (B "接手") ": 从可达状态出发, 执行可以移除赢家或任何别的fiber, 只要不移除依赖者" $d
+            ", 并且停在静止状态. 则" $d "仍在场; 若它在终点没有失败, 私有依赖可见, 并且每个导出依赖在终点都选出了值 (例如有一个优先级严格最高的候选), 那么"
+            $d "是Active的, 绑在选出的作用域上. 剩下的最高优先级并列时, " $d "在场但不是Active的, 并列由" $tied "报告.")))
+   (P "第2条要一条新的不变式: 子fiber的spawn撤销项只由它的父fiber持有. 这样退役子fiber碰不到根, 根只会因为自己被移除而离开. "
+      "第3条的条件 (终点上选出了值, 依赖者没有失败) 是关于终点的前提, 定理新给出的是依赖者还是原来那个fiber. "
+      "败者在自己的作用域下不因撞名而离开 (不同作用域不冲突), 但它是否要重新加载没有定理: "
+      "它若还依赖赢家导出的别的名字, 赢家离开时它也会重载. "
+      "实例: 导出者A的优先级是20, B是10, 依赖者先绑在A上; 移除A之后只走生命周期步, 依赖者离开, 卸载, 重新开始, 绑到B上, "
+      "这个例子里B全程Active. 全部前提由计算给出.")
+   (P "结论都在静止的终点上陈述, 依赖者最终会到达静止由" (Ref "thm-klive") "的终止保证. "
+      "依赖者不是Active而另有原因 (失败, 私有键不可见) 时, 定理只给条件, 不另讲原因. 讲原因的是"
+      (Note0 "笔记0") "中不静默失败的那条定理, 它只对核心陈述, 没有搬到这里.")
+
    (H2. "Rocq对应" #:id "sec-rocq")
    (P "文件都在cordis-rocq仓库的" (Code "keys/theories/") "下, 逻辑名" (Code "CordisKeys") ", 核心不引用它们.")
    (Tab (HRow "本文" "Rocq" "文件")
@@ -376,6 +402,7 @@ export const inject = ['webServer', 'local:state']   // 导出依赖与私有依
         (Row (Span (Ref "thm-kconf") "的第2条") (Code "kspawn_confluence, select_corr, quiet_child_fresh") (Code "ScopedSpawn.v"))
         (Row (Span (Ref "thm-kconf") "的第3条") (Code "kdynamic_agree, kdynamic_confluence, kstatic_assembly") (Code "ScopedDynamic.v"))
         (Row (Span (Ref "thm-kconf") "的实例") (Code "e2e, no_copair") (Code "ExamplesConf.v"))
+        (Row (Ref "thm-takeover") (Code "quiet_sel, select_top, quiet_takeover, quiet_unresolved, SpawnParent, spp_step, step_fwd, root_persists, winner_gone, takeover, takeover_sel, takeover_tied, ex_takeover, ex_winner_gone") (Code "Takeover.v"))
         (Row (Ref "ex-two-branch") (Code "unqualified_rank_is_impossible, name_rank_impossible")
              (Span (Code "ScopedLexicalExamples.v") ", " (Code "ScopedLexicalSimExamples.v")))
         (Row (Span (Ref "sec-lexical") "的克隆表与词法秩") (Code "contextual_clones_terminate, lexical_above_disjoint") (Code "ScopedLexicalRank.v"))
