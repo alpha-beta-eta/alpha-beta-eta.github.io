@@ -124,6 +124,15 @@
 (define (Gray x) `(mstyle ((mathcolor "gray")) ,x))
 (define (Red x) `(mstyle ((mathcolor "red")) ,x))
 (define (Sum A) (: (_ $sum (&in $i A)) $a_i))
+;the right disjunct of the read value in the postconditions of e-8.35
+(define (DisjA v)
+  (: $exists (&sube $A (&setminus $1..k (setE $j))) $sep (&!= $A $empty) $conj
+     (&* (&= v (&+ $n (Sum $A))) (BigSep (&in $i $A) (Own $F:tok $gamma_i)) $Fg)))
+;that postcondition over two lines, then extra conjuncts
+(define (Post31 . extra)
+  (list (: $lc0 (Bind $v (&* (Own $S:tok $gamma_j) (: $lp0 (&= $v $n)))))
+        (apply Ind 2 $disj (DisjA $v) $rp0
+               (append (append-map (lambda (x) (list $* x)) extra) (list $rc0)))))
 (define $bigsep (Mo "&#x2731;"))
 (define (BigSep sub x) (: (_ $bigsep sub) x))
 (define $1..k (setE $1 $..h $k))
@@ -387,14 +396,13 @@
     "是单调的这两个事实 (规则" (RN "later-mono") ").")
    ((Figure* #:id "fig-8")
     "不变式的规则."
-    (MB (Rules
-         (list (Rule "Inv-persistent" (&vdash (Inv $P $iota) (Pers (Inv $P $iota))))
-               (Rule "Ht-inv-alloc"
-                     (Txt $E:script "无穷")
-                     (&vdash (&conj $S (: $exists (&in $iota $E:script) $. (Inv $P $iota)))
-                             (HtE $Q $e $v $R))
-                     (&vdash $S (HtE (&* (Later $P) $Q) $e $v $R)))))
-     )
+    (RulesB
+     (list (Rule "Inv-persistent" (&vdash (Inv $P $iota) (Pers (Inv $P $iota))))
+           (Rule "Ht-inv-alloc"
+                 (Txt $E:script "无穷")
+                 (&vdash (&conj $S (: $exists (&in $iota $E:script) $. (Inv $P $iota)))
+                         (HtE $Q $e $v $R))
+                 (&vdash $S (HtE (&* (Later $P) $Q) $e $v $R)))))
     (MB (Rule "Ht-inv-open"
               (Txt $e "是原子表达式")
               (&vdash (&conj $S (Inv $P $iota))
@@ -511,7 +519,7 @@
       "我们将在下面解释这一点.")
    (P "为了证明 (16), 我们需要两个额外的原始资源命题, 它们以" $GhostName
       "为索引: " $Sg "和" $Fg ". 它们满足下面的基本性质:"
-      (MB (split16
+      (RulesB (list
            (Rule "F-duplicable" (&vdash $Fg (&* $Fg $Fg)))
            (Rule "S-S-incompatible" (&vdash (&* $Sg $Sg) $False))
            (Rule "S-F-incompatible" (&vdash (&* $Sg $Fg) $False))))
@@ -521,7 +529,7 @@
    (P "从概念上讲, 这些令牌用来编码下面的迁移系统."
       (Center (sf-diagram)))
    (P "此外, 我们还需要把这些令牌与Hoare三元组联系起来的规则:"
-      (MB (split16
+      (RulesB (list
            (Rule "Ht-token-alloc"
                  (&in $T:tok (setE $S:tok $F:tok))
                  (&vdash $S (Ht0 (: $exists $gamma $. (&* (Own $T:tok $gamma) $P)) $e (Bind $v $Q)))
@@ -796,7 +804,7 @@
       "除此之外, 我们还加入幽灵名字的概念. 它们用来指称同一资源代数元素的多个不同实例, "
       "类似于堆中不同的位置用来容纳不同的值.")
    (P "于是我们用下列构造扩展逻辑"
-      (MB (split16
+      (RulesB (list
            (Rule #f (GJd (&: $a $M:script_i)) (Txt (Corei $a) "有定义") (GJd (&: (Corei $a) $M:script_i)))
            (Rule #f (GJd (&: $a $M:script_i)) (GJd (&: (&in $a $V:script_i) $Prop)))
            (Rule #f (&in $gamma $GhostName) (GJd (&: $a $M:script_i)) (GJd (&: (OwnT $a $gamma) $Prop)))))
@@ -805,7 +813,7 @@
       ", 当资源代数" $M:script_i "可以从上下文中看清时, 我们把它写成" (Own $a $gamma)
       ". 这个断言说的是我们拥有一个名为" $gamma "的幽灵资源" $a "的实例.")
    (P "幽灵所有权断言的规则如下."
-      (MB (split16
+      (RulesB (list
            (Rule "Own-op" (&dashvdash (&* (OwnT $a $gamma) (Own (&: $b $M:script_i) $gamma))
                                       (Own (&: (&d* $a $b) $M:script_i) $gamma)))
            (Rule "Own-valid" (&vdash (OwnT $a $gamma) (&in $a $V:script_i)))))
@@ -849,12 +857,12 @@
       ", 从而" (&in $r (Upd0 (@ (&* $P $Q)))) ".")
    ((Figure* #:id "fig-9")
     "更新模态的定律."
-    (MB (Rules
-         (list (Rule #f (GJd (&: $P $Prop)) (GJd (&: (Upd0 $P) $Prop)))
-               (Rule "upd-mono" (&vdash $P $Q) (&vdash (Upd0 $P) (Upd0 $Q)))
-               (Rule "upd-intro" (&vdash $P (Upd0 $P)))
-               (Rule "upd-idemp" (&vdash (Upd0 (Upd0 $P)) (Upd0 $P)))
-               (Rule "upd-frame" (&vdash (&* $P (Upd0 $Q)) (Upd0 (@ (&* $P $Q)))))))))
+    (RulesB
+     (list (Rule #f (GJd (&: $P $Prop)) (GJd (&: (Upd0 $P) $Prop)))
+           (Rule "upd-mono" (&vdash $P $Q) (&vdash (Upd0 $P) (Upd0 $Q)))
+           (Rule "upd-intro" (&vdash $P (Upd0 $P)))
+           (Rule "upd-idemp" (&vdash (Upd0 (Upd0 $P)) (Upd0 $P)))
+           (Rule "upd-frame" (&vdash (&* $P (Upd0 $Q)) (Upd0 (@ (&* $P $Q))))))))
    ((Exercise #:id "e-8.24")
     "证明下列导出规则."
     (Ol (Li (MB (Rule #f (&vdash $P_1 $Q_1) (&vdash $P_2 (Upd0 $Q_2))
@@ -882,7 +890,7 @@
     "特别地, 对于满足" (&vdash (&* $P $P) $False) "的" $P ", 有"
     (&vdash $P (Upd0 $False)) ".")
    (P "更新模态使我们能够分配和更新幽灵资源, 如下列规则所说明的."
-      (MB (split16
+      (RulesB (list
            (Rule "Ghost-alloc" (&in $a $V:script)
                  (&vdash $True (Upd0 (: $exists $gamma $. (Own $a $gamma)))))
            (Rule "Ghost-update" (&~> $a $b)
@@ -1105,7 +1113,9 @@
        "即由任意多个嵌套线程组成的程序. 我们将在证明中看到, "
        "在拥有关于这些线程的不变式的同时对线程列表做归纳, 并不是平凡的.")
     (P "对于要加上数" (&cm $a_1 $..h $a_k) "的" $k "个线程, 程序和规约如下:"
-       (MBL "(26)" (Ht (&\|-> $ell $n) (Seq $nested (Deref $ell)) $v $post26))
+       (MBL "(26)" (Lines (cur0 (&\|-> $ell $n))
+                          (Ind 1 (Seq $nested (Deref $ell)))
+                          (cur0 (Bind $v $post26))))
        "其中" (&= $e_i (Store $ell (&+ (Deref $ell) $a_i))) ".")
     (P "证明的结构与" (Ref "e-8.31") "中的相同: 我们将有一个管理位置" $ell
        "的不变式, 它可以处于不同的状态, 在逻辑上表示哪些线程已经做出了贡献. "
@@ -1189,25 +1199,15 @@
     (P "最后我们来证明最关键的部分, 即利用不变式证明单个线程的规约 (29). 回忆一下, 线程"
        $e_j "是程序" (Store $ell (&+ (Deref $ell) $a_j)) ". 利用" (RN "Ht-bind")
        "规则, 我们证明下面两个蕴涵:"
-       (MBL "(31)" (&vdash (Inv $Ib $iota)
-                           (Lines (cur0 (Own $S:tok $gamma_j))
-                                  (Ind 1 (Deref $ell))
-                                  (cur0 (Bind $v (&* (Own $S:tok $gamma_j)
-                                                     (pare (&disj (&= $v $n)
-                                                                  (: $exists (&sube $A (&setminus $1..k (setE $j))) $sep
-                                                                     (&!= $A $empty) $conj
-                                                                     (&* (&= $v (&+ $n (Sum $A)))
-                                                                                       (BigSep (&in $i $A) (Own $F:tok $gamma_i)) $Fg))))))))))
-       (MBL "(32)" (&vdash (Inv $Ib $iota)
-                           (: $forall $v $.
-                              (Lines (cur0 (&* (Own $S:tok $gamma_j)
-                                               (pare (&disj (&= $v $n)
-                                                            (: $exists (&sube $A (&setminus $1..k (setE $j))) $sep
-                                                               (&!= $A $empty) $conj
-                                                               (&* (&= $v (&+ $n (Sum $A)))
-                                                                                 (BigSep (&in $i $A) (Own $F:tok $gamma_i)) $Fg))))))
-                                     (Ind 1 (Store $ell (&+ $v $a_j)))
-                                     (cur0 (Bind $blank $Fg)))))))
+       (MBL "(31)" (Lines (&vdash (Inv $Ib $iota) $)
+                          (Ind 1 (apply Lines (cur0 (Own $S:tok $gamma_j))
+                                        (Ind 1 (Deref $ell))
+                                        (Post31)))))
+       (MBL "(32)" (Lines (&vdash (Inv $Ib $iota) (: $forall $v $.))
+                          (Ind 1 (Lines (: $lc0 (&* (Own $S:tok $gamma_j) (: $lp0 (&= $v $n))))
+                                        (Ind 2 $disj (DisjA $v) $rp0 $rc0)
+                                        (Ind 1 (Store $ell (&+ $v $a_j)))
+                                        (cur0 (Bind $blank $Fg)))))))
     (P "其想法是: 如果我们读到的值包含了来自某些线程的贡献, "
        "我们就要记住不变式处于相应的状态. 这在 (31) 中是通过令牌" $Fg "以及对所有贡献"
        $a_i "包含在所读到的值中的" $i "的令牌" (Own $F:tok $gamma_i)
@@ -1216,28 +1216,16 @@
        "我们将看到, 这在 (32) 的证明中是需要的. 为了证明 (31), 我们打开不变式"
        $Ib ", 在前条件中得到两个析取项. 利用" (RN "Ht-disj")
        "规则, 我们需要证明两个三元组:"
-       (MB (Lines (cur0 (&* (Own $S:tok $gamma_j) (Later (@ (&* (&\|-> $ell $n) $Sg)))))
+       (MB (apply Lines (cur0 (&* (Own $S:tok $gamma_j) (Later (@ (&* (&\|-> $ell $n) $Sg)))))
                   (Ind 1 (Deref $ell))
-                  (cur0 (Bind $v (&* (Own $S:tok $gamma_j)
-                                     (pare (&disj (&= $v $n)
-                                                  (: $exists (&sube $A (&setminus $1..k (setE $j))) $sep
-                                                     (&!= $A $empty) $conj
-                                                     (&* (&= $v (&+ $n (Sum $A)))
-                                                                       (BigSep (&in $i $A) (Own $F:tok $gamma_i)) $Fg))))
-                                     (Later $Ib))))))
-       (MB (Lines (cur0 (&* (Own $S:tok $gamma_j)
+                  (Post31 (Later $Ib))))
+       (MB (apply Lines (cur0 (&* (Own $S:tok $gamma_j)
                             (Later (pare (: $exists (&sube $A $1..k) $sep (&!= $A $empty) $conj
                                             (&* (&\|-> $ell (&+ $n (Sum $A)))
                                                 (BigSep (&in $i $A) (Own $F:tok $gamma_i))
                                                 $Fg))))))
                   (Ind 1 (Deref $ell))
-                  (cur0 (Bind $v (&* (Own $S:tok $gamma_j)
-                                     (pare (&disj (&= $v $n)
-                                                  (: $exists (&sube $A (&setminus $1..k (setE $j))) $sep
-                                                     (&!= $A $empty) $conj
-                                                     (&* (&= $v (&+ $n (Sum $A)))
-                                                                       (BigSep (&in $i $A) (Own $F:tok $gamma_i)) $Fg))))
-                                     (Later $Ib))))))
+                  (Post31 (Later $Ib))))
        " {译注: 原文这两个三元组后条件中的" (BigSep (&in $i $A) (Own $F:tok $gamma_i))
        "写作" (BigSep (&in $i $A) (Own $F:tok $gamma_j)) ", 应为笔误.} "
        "第一个三元组很容易得到: 通过" (RN "Ht-csq")
@@ -1272,11 +1260,12 @@
                           (Ind 1 (Store $ell (&+ $n (Sum $A) $a_j)))
                           (cur0 (Bind $blank (&* (Own $F:tok $gamma_j) $Fg (Later $Ib))))))
        (MBL "(36)" (Lines (: $forall (&sube $A (&setminus $1..k (setE $j))) $sep (&!= $A $empty) $.)
-                          (cur0 (&* (Own $S:tok $gamma_j) (BigSep (&in $i $A) (Own $F:tok $gamma_i)) $Fg
-                                    (Later (pare (: (Gray (: $exists (&sube $A^ $1..k) $sep (&!= $A^ $empty) $conj
-                                                          (&* (&\|-> $ell (&+ $n (: (_ $sum (&in $i $A^)) $a_i)))
-                                                              (BigSep (&in $i $A^) (Own $F:tok $gamma_i)))))
-                                                 $* $Fg)))))
+                          (: $lc0 (&* (Own $S:tok $gamma_j) (BigSep (&in $i $A) (Own $F:tok $gamma_i)) $Fg $))
+                          (Ind 2 (Later (pare (: (Gray (: $exists (&sube $A^ $1..k) $sep (&!= $A^ $empty) $conj
+                                                         (&* (&\|-> $ell (&+ $n (: (_ $sum (&in $i $A^)) $a_i)))
+                                                             (BigSep (&in $i $A^) (Own $F:tok $gamma_i)))))
+                                                $* $Fg)))
+                               $rc0)
                           (Ind 1 (Store $ell (&+ $n (Sum $A) $a_j)))
                           (cur0 (Bind $blank (&* (Own $F:tok $gamma_j) $Fg (Later $Ib)))))))
     (P "对每个三元组, 我们首先使用bind规则计算二元运算的值.")

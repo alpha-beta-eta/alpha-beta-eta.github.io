@@ -120,7 +120,7 @@
       $Expr "的项) 的基本谓词, 而指向谓词" (&\|-> $x $v)
       "是关于资源的基本命题, 在这个阶段, 资源可以看作堆片段.")
    (P "新的构造满足下面的定型规则."
-      (MB (split16
+      (RulesB (list
            (Rule #f (GJd (&: $P $Prop)) (GJd (&: $e $Expr)) (GJd (&: Φ (&-> $Val $Prop)))
                  (GJd (&: (Ht0 $P $e Φ) $Prop)))
            (Rule #f (GJd (&: $ell $Val)) (GJd (&: $v $Val))
@@ -192,7 +192,7 @@
       (MB (HtFalse))
       "平凡地是可靠的, 因为没有满足" $False "的资源.")
    (P (B "值与求值上下文的规则")
-      (MB (split16 (HtRet) (HtBind)))
+      (RulesB (list (HtRet) (HtBind)))
       (RN "Ht-ret") "规则很简单: 由于仅由一个值构成的计算不会再进一步计算, "
       "它不需要任何资源, 返回值就是这个值本身.")
    (P (RN "Ht-bind") "规则更有意思, 它将被大量使用, "
@@ -234,7 +234,7 @@
       "即它不依赖于任何资源 (因此上下文不能包含指向谓词这样的谓词). "
       "推论规则使用得非常频繁, 而且大多数时候是隐式地使用.")
    (P (B "析取与存在量化的消去 ") "规则"
-      (MB (split16 (HtDisj) (HtExist)))
+      (RulesB (list (HtDisj) (HtExist)))
       "允许我们利用前条件中的析取和存在量化.")
    ((Exercise #:id "e-4.5")
     "用Hoare三元组的直觉读法解释为什么上面的规则是可靠的"
@@ -282,7 +282,8 @@
    (P "条件表达式的规则" (RN "Ht-If") "正如所料."
       (MB (HtIf))
       "它模仿了条件表达式的直觉含义. 消去积类型和和类型的值的规则"
-      (MB (split16 (HtProj) (HtMatch)))
+      (MB (HtProj))
+      (MB (HtMatch))
       "从语言的操作语义来看是直接的.")
    (P "最后, 递归规则很有意思."
       (MB (HtRec))
@@ -365,7 +366,7 @@
    ((Exercise #:id "e-4.9")
     "从" (RN "Ht-If") "可以导出两条也许更自然的规则, 它们用起来更简单. "
     "它们只要求我们证明将被执行的那个分支的规约."
-    (MB (split16
+    (RulesB (list
          (Rule "Ht-If-True" (Ht (&* $P (&= $v $true:k)) $e_2 $u $Q)
                (Ht (&* $P (&= $v $true:k)) (If $v $e_2 $e_3) $u $Q))
          (Rule "Ht-If-False" (Ht (&* $P (&= $v $false:k)) $e_3 $u $Q)
@@ -379,20 +380,20 @@
    ((Figure* #:id "fig-5")
     "Hoare三元组的规则."
     (P (B "结构规则."))
-    (MB (Rules
-         (list (HtFrame) (HtFalse) (HtRet))))
+    (RulesB
+     (list (HtFrame) (HtFalse) (HtRet)))
     (MB (HtBind))
     (MB (HtCsq))
-    (MB (Rules (list (HtDisj) (HtExist))))
+    (RulesB (list (HtDisj) (HtExist)))
     (P (B "语言基本构造的规则."))
-    (MB (Rules
-         (list (HtOp) (HtLoad))
-         (list (HtAlloc) (HtStore))))
+    (RulesB
+     (list (HtOp) (HtLoad))
+     (list (HtAlloc) (HtStore)))
     (MB (HtRec))
-    (MB (Rules (list (HtProj) (HtMatch))))
+    (RulesB (list (HtProj) (HtMatch)))
     (MB (HtIf))
     (P (B "下面两条规则允许我们把持续的命题移入和移出前条件."))
-    (MB (Rules (list (HtEq) (HtHt)))))
+    (RulesB (list (HtEq) (HtHt))))
    (H3* "Hoare三元组的导出规则" #:id "sec-4.1")
    (P "下面的练习发展了一些以后在证明中会大量使用的基本构件. "
       "它们大多是" (Ref "fig-5")
@@ -419,7 +420,7 @@
     (P "定义顺序表达式" (Seq $e_1 $e_2) ", 使得运行这个表达式时, 先把"
        $e_1 "求值为一个值, 丢弃这个值, 然后求值" $e_2
        ". 为所定义的构造证明下面的规约."
-       (MB (split16
+       (RulesB (list
             (Rule "Ht-seq" (SJ (Ht $P $e_1 $v $Q)) (SJ (Ht (∃ $x $Q) $e_2 $u $R))
                   (SJ (Ht $P (Seq $e_1 $e_2) $u $R)))
             (Rule #f (SJ (Ht $P $e_1 $_ $Q)) (SJ (Ht $Q $e_2 $u $R))

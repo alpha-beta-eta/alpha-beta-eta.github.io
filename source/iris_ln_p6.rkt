@@ -87,8 +87,6 @@
 (define (IsLock* . x*) (apply IsLock (if (null? x*) $gk x*)))
 (define $tickets (cur0 (: $i $\| (&< (&<= $0 $i) $n))))
 (define (Def lhs) (split2 $let:k lhs $=))
-(define (Sp . row*)
-  (apply Tab "left left left" row*))
 (define (:math x y #:w [w 80] #:h [h 30] . x*)
   `(foreignObject ((x ,(number->string (- x (/ w 2))))
                    (y ,(number->string (- y (/ h 2))))
@@ -227,19 +225,19 @@
            (list (Red $conj) (Red (: $forall (&cm $iota $n $m $capv) $.))
                  (Red (&<=> (&* (Invitation $iota $n $capv) (Invitation $iota $m $capv))
                             (Invitation $iota (&+ $n $m) $capv))))
-           (list $conj (: $forall (&cm $capv $R) $.)
-                 (Ht (&* $R (Red (&< $0 $capv))) (Ap $newLock $capv) $l
-                     (: $exists (&cm $gamma $iota $kappa) $.
-                        (&* (IsLock*) (Red (Invitation $iota $capv $capv))))))
-           (list $conj (: $forall (&cm $gamma $iota $kappa $l $capv $R) $.)
-                 (Ht (&* (IsLock*) (Red (Invitation $iota $1 $capv))) (Ap $acquire $l)
-                     $o (&* (Locked $gamma $kappa $o) $R)))
-           (list $conj (: $forall (&cm $gamma $iota $kappa $l $capv $R) $.)
-                 (Ht (&* (IsLock*) (Issued $gamma $t)) (Ap $wait $l $t)
-                     $__ (&* (Locked $gamma $kappa $t) $R)))
-           (list $conj (: $forall (&cm $gamma $iota $kappa $l $capv $R) $.)
-                 (Ht (&* (IsLock*) (Locked $gamma $kappa $o) $R) (Ap $release $l $o)
-                     $__ (Red (Invitation $iota $1 $capv)))))))
+           (list $conj (: $forall (&cm $capv $R) $.))
+           (list "" (Ind 1 (Ht (&* $R (Red (&< $0 $capv))) (Ap $newLock $capv) $l
+                               (: $exists (&cm $gamma $iota $kappa) $.
+                                  (&* (IsLock*) (Red (Invitation $iota $capv $capv)))))))
+           (list $conj (: $forall (&cm $gamma $iota $kappa $l $capv $R) $.))
+           (list "" (Ind 1 (Ht (&* (IsLock*) (Red (Invitation $iota $1 $capv))) (Ap $acquire $l)
+                               $o (&* (Locked $gamma $kappa $o) $R))))
+           (list $conj (: $forall (&cm $gamma $iota $kappa $l $capv $R) $.))
+           (list "" (Ind 1 (Ht (&* (IsLock*) (Issued $gamma $t)) (Ap $wait $l $t)
+                               $__ (&* (Locked $gamma $kappa $t) $R))))
+           (list $conj (: $forall (&cm $gamma $iota $kappa $l $capv $R) $.))
+           (list "" (Ind 1 (Ht (&* (IsLock*) (Locked $gamma $kappa $o) $R) (Ap $release $l $o)
+                               $__ (Red (Invitation $iota $1 $capv))))))))
    (P "谓词" (IsLock*) "表示这样的知识: 值" $l "是一个容量为" $capv
       "的锁, 它保护资源" $R ". 由于这个锁要在并发环境中使用, 谓词"
       (Em "isLock") "是持续的, 这和我们之前看到的一样. 谓词"
@@ -1006,19 +1004,19 @@
                  (&=> (&* (Locked $gamma $gamma_o) (Locked $gamma $gamma_o)) $False))
            (list $conj (: $forall $gamma $.)
                  (&=> (&* (Issued $gamma $n) (Issued $gamma $n)) $False))
-           (list $conj (: $forall $P $.)
-                 (Ht $P (ap $newLock $unit) $v
-                     (: $exists (&cm $gamma $gamma_o $gamma_n $c_o $c_n) $.
-                        (IsLock $v $P $gamma $gamma_o $gamma_n $c_o $c_n))))
-           (list $conj (: $forall (&cm $P $v $gamma $gamma_o $gamma_n $c_o $c_n $n) $.)
-                 (Ht (&* (IsLock $v $P $gamma $gamma_o $gamma_n $c_o $c_n) (Issued $gamma $n))
-                     (WaitP $n $v) $v (&* $P (Locked $gamma $gamma_o))))
-           (list $conj (: $forall (&cm $P $v $gamma $gamma_o $gamma_n $c_o $c_n) $.)
-                 (Ht (IsLock $v $P $gamma $gamma_o $gamma_n $c_o $c_n)
-                     (AcquireP $v) $v (&* $P (Locked $gamma $gamma_o))))
-           (list $conj (: $forall (&cm $P $v $gamma $gamma_o $gamma_n $c_o $c_n) $.)
-                 (Ht (&* (IsLock $v $P $gamma $gamma_o $gamma_n $c_o $c_n) $P (Locked $gamma $gamma_o))
-                     (ReleaseP $v) $__ $True)))))
+           (list $conj (: $forall $P $.))
+           (list "" (Ind 1 (Ht $P (ap $newLock $unit) $v
+                               (: $exists (&cm $gamma $gamma_o $gamma_n $c_o $c_n) $.
+                                  (IsLock $v $P $gamma $gamma_o $gamma_n $c_o $c_n)))))
+           (list $conj (: $forall (&cm $P $v $gamma $gamma_o $gamma_n $c_o $c_n $n) $.))
+           (list "" (Ind 1 (Ht (&* (IsLock $v $P $gamma $gamma_o $gamma_n $c_o $c_n) (Issued $gamma $n))
+                               (WaitP $n $v) $v (&* $P (Locked $gamma $gamma_o)))))
+           (list $conj (: $forall (&cm $P $v $gamma $gamma_o $gamma_n $c_o $c_n) $.))
+           (list "" (Ind 1 (Ht (IsLock $v $P $gamma $gamma_o $gamma_n $c_o $c_n)
+                               (AcquireP $v) $v (&* $P (Locked $gamma $gamma_o)))))
+           (list $conj (: $forall (&cm $P $v $gamma $gamma_o $gamma_n $c_o $c_n) $.))
+           (list "" (Ind 1 (Ht (&* (IsLock $v $P $gamma $gamma_o $gamma_n $c_o $c_n) $P (Locked $gamma $gamma_o))
+                               (ReleaseP $v) $__ $True))))))
    (P "如你所见, (与" (Ref "sec-11")
       "中先前的规约相比) 唯一的改动是给抽象谓词和不变式添加了额外的幽灵名和不变式名参数. "
       "这是因为我们使用了模块化计数器规约, 而它也是由幽灵名和不变式名参数化的.")

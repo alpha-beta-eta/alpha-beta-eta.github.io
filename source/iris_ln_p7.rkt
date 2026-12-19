@@ -162,62 +162,62 @@
    ((Figure* #:id "fig-10")
     "最弱前条件断言的规则."
     (P "结构规则.")
-    (MB (Rules
-         (list (Rule "wp-mono"
-                     (&vdash (&* (@ (∀ $v (&wand (Ph $v) (Ps $v)))) (WpP $E:script $e Φ))
-                             (WpP $E:script $e Ψ)))
-               (Rule "wp-frame"
-                     (&vdash (&* $P (WpP $E:script $e Φ))
-                             (WpP $E:script $e (&* $P Φ)))))
-         (list (Rule "wp-frame-step" (&!in $e $Val)
-                     (&vdash (&* (Later $P) (WpP $E:script $e Φ))
-                             (WpP $E:script $e (&* $P Φ))))
-               (Rule "wp-val" (&vdash (Ph $v) (WpP $E:script $v Φ))))
-         (list (Rule "wp-bind"
-                     (&vdash (WpB $E:script $e $v (WpP $E:script (Plug $K $v) Φ))
-                             (WpP $E:script (Plug $K $e) Φ)))
-               "")))
+    (RulesB
+     (list (Rule "wp-mono"
+                 (&vdash (&* (@ (∀ $v (&wand (Ph $v) (Ps $v)))) (WpP $E:script $e Φ))
+                         (WpP $E:script $e Ψ)))
+           (Rule "wp-frame"
+                 (&vdash (&* $P (WpP $E:script $e Φ))
+                         (WpP $E:script $e (&* $P Φ)))))
+     (list (Rule "wp-frame-step" (&!in $e $Val)
+                 (&vdash (&* (Later $P) (WpP $E:script $e Φ))
+                         (WpP $E:script $e (&* $P Φ))))
+           (Rule "wp-val" (&vdash (Ph $v) (WpP $E:script $v Φ))))
+     (list (Rule "wp-bind"
+                 (&vdash (WpB $E:script $e $v (WpP $E:script (Plug $K $v) Φ))
+                         (WpP $E:script (Plug $K $e) Φ)))
+           ""))
     (P "基本语言构造的规则.")
-    (MB (Rules
-         (list (Rule "wp-fork"
-                     (&vdash (&* (Later (app Φ $)) (Later (WpV $E:script $e $v $True)))
-                             (WpP $E:script (Fork $e) Φ)))
-               (Rule "wp-alloc"
-                     (&vdash (Later (@ (∀ $ell (&wand (&\|-> $ell $v) (Ph $ell)))))
-                             (WpP $E:script (Alloc $v) Φ))))
-         (list (Rule "wp-load"
-                     (&vdash (&* (Later (@ (&\|-> $ell $v))) (Later (@ (&wand (&\|-> $ell $v) (Ph $v)))))
-                             (WpP $E:script (Deref $ell) Φ)))
-               (Rule "wp-store"
-                     (&vdash (&* (Later (@ (&\|-> $ell $v))) (Later (@ (&wand (&\|-> $ell $w) (app Φ $)))))
-                             (WpP $E:script (@ (Store $ell $w)) Φ))))
-         (list (Rule (RLabel "wp-" (Mtext "CAS") "-suc")
-                     (&vdash (&* (Later (@ (&\|-> $ell $v)))
-                                 (Later (@ (&wand (&\|-> $ell $w) (Ph $true:k)))))
-                             (WpP $E:script (CAS $ell $v $w) Φ)))
-               "")
-         (list (Rule (RLabel "wp-" (Mtext "CAS") "-fail")
-                     (&vdash (&conj (&!= $v $v^)
-                                    (&* (Later (@ (&\|-> $ell $v)))
-                                        (Later (@ (&wand (&\|-> $ell $v) (Ph $false:k))))))
-                             (WpP $E:script (CAS $ell $v^ $w) Φ)))
-               "")
-         (list (Rule "wp-rec"
-                     (&vdash (Later (WpP $E:script (Subst (Subst $e $v $x) (@ (Rec $f $x $e)) $f) Φ))
-                             (WpP $E:script (Ap (@ (Rec $f $x $e)) $v) Φ)))
-               (Rule "wp-proj"
-                     (&vdash (Later (WpP $E:script $v_i Φ))
-                             (WpP $E:script (Ap $pi_i (tu0 $v_1 $v_2)) Φ))))
-         (list (Rule "wp-if-true"
-                     (&vdash (Later (WpP $E:script $e_1 Φ))
-                             (WpP $E:script (If $true:k $e_1 $e_2) Φ)))
-               (Rule "wp-if-false"
-                     (&vdash (Later (WpP $E:script $e_2 Φ))
-                             (WpP $E:script (If $false:k $e_1 $e_2) Φ))))
-         (list (Rule "wp-match"
-                     (&vdash (Later (WpP $E:script (Subst $e_i $u $x_i) Φ))
-                             (WpP $E:script (Match (Ap $inj_i $u) $x_1 $e_1 $x_2 $e_2) Φ)))
-               ""))))
+    (RulesB
+     (list (Rule "wp-fork"
+                 (&vdash (&* (Later (app Φ $)) (Later (WpV $E:script $e $v $True)))
+                         (WpP $E:script (Fork $e) Φ)))
+           (Rule "wp-alloc"
+                 (&vdash (Later (@ (∀ $ell (&wand (&\|-> $ell $v) (Ph $ell)))))
+                         (WpP $E:script (Alloc $v) Φ))))
+     (list (Rule "wp-load"
+                 (&vdash (&* (Later (@ (&\|-> $ell $v))) (Later (@ (&wand (&\|-> $ell $v) (Ph $v)))))
+                         (WpP $E:script (Deref $ell) Φ)))
+           (Rule "wp-store"
+                 (&vdash (&* (Later (@ (&\|-> $ell $v))) (Later (@ (&wand (&\|-> $ell $w) (app Φ $)))))
+                         (WpP $E:script (@ (Store $ell $w)) Φ))))
+     (list (Rule (RLabel "wp-" (Mtext "CAS") "-suc")
+                 (&vdash (&* (Later (@ (&\|-> $ell $v)))
+                             (Later (@ (&wand (&\|-> $ell $w) (Ph $true:k)))))
+                         (WpP $E:script (CAS $ell $v $w) Φ)))
+           "")
+     (list (Rule (RLabel "wp-" (Mtext "CAS") "-fail")
+                 (&vdash (&conj (&!= $v $v^)
+                                (&* (Later (@ (&\|-> $ell $v)))
+                                    (Later (@ (&wand (&\|-> $ell $v) (Ph $false:k))))))
+                         (WpP $E:script (CAS $ell $v^ $w) Φ)))
+           "")
+     (list (Rule "wp-rec"
+                 (&vdash (Later (WpP $E:script (Subst (Subst $e $v $x) (@ (Rec $f $x $e)) $f) Φ))
+                         (WpP $E:script (Ap (@ (Rec $f $x $e)) $v) Φ)))
+           (Rule "wp-proj"
+                 (&vdash (Later (WpP $E:script $v_i Φ))
+                         (WpP $E:script (Ap $pi_i (tu0 $v_1 $v_2)) Φ))))
+     (list (Rule "wp-if-true"
+                 (&vdash (Later (WpP $E:script $e_1 Φ))
+                         (WpP $E:script (If $true:k $e_1 $e_2) Φ)))
+           (Rule "wp-if-false"
+                 (&vdash (Later (WpP $E:script $e_2 Φ))
+                         (WpP $E:script (If $false:k $e_1 $e_2) Φ))))
+     (list (Rule "wp-match"
+                 (&vdash (Later (WpP $E:script (Subst $e_i $u $x_i) Φ))
+                         (WpP $E:script (Match (Ap $inj_i $u) $x_1 $e_1 $x_2 $e_2) Φ)))
+           "")))
    (P "最后注意, " (Ref "fig-10") "中的规则并不支持对不变式的操作. "
       "打开和关闭不变式是一种有其独立意义的操作, 例如, "
       "要定义" (Em "逻辑原子三元组")
@@ -253,7 +253,7 @@
       "除外, 我们将在下一节引入永恒性的概念时再描述它.")
    (P (B "花式更新模态的引入规则与结构规则 ")
       "下面的规则类似于" (Ref "sec-8.2") "中引入的更新模态的规则."
-      (MB (split16
+      (RulesB (list
            (Rule "Fup-mono" (&vdash $P $Q)
                  (&vdash (FUpd $E:script_1 $E:script_2 $P) (FUpd $E:script_1 $E:script_2 $Q)))
            (Rule "Fup-intro-mask" (&sube $E:script_2 $E:script_1)
@@ -274,31 +274,31 @@
       "我们将用" (FUpd1 $E:script $P) "表示" (FUpd $E:script $E:script $P) ".")
    ((Figure* #:id "fig-11")
     "花式更新模态的基本规则."
-    (MB (Rules
-         (list (Rule "Fup-mono" (&vdash $P $Q)
-                     (&vdash (FUpd $E:script_1 $E:script_2 $P) (FUpd $E:script_1 $E:script_2 $Q)))
-               (Rule "Fup-intro-mask" (&sube $E:script_2 $E:script_1)
-                     (&vdash $P (FUpd $E:script_1 $E:script_2 (FUpd $E:script_2 $E:script_1 $P))))
-               (Rule "Fup-trans"
-                     (&vdash (FUpd $E:script_1 $E:script_2 (FUpd $E:script_2 $E:script_3 $P))
-                             (FUpd $E:script_1 $E:script_3 $P))))
-         (list (Rule "Fup-frame"
-                     (Txt $E:script_f "与" (&union $E:script_1 $E:script_2) "不相交")
-                     (&vdash (&* $Q (FUpd $E:script_1 $E:script_2 $P))
-                             (FUpd (&uplus $E:script_1 $E:script_f) (&uplus $E:script_2 $E:script_f)
-                                   (@ (&* $Q $P)))))
-               (Rule "Fup-upd" (&vdash (Upd* $P) (FUpd $E:script $E:script $P)))
-               (Rule "Fup-timeless" (TL $P) (&vdash (Later $P) (FUpd $E:script $E:script $P))))
-         (list (Rule "Inv-alloc" (Inf $E:script_1)
-                     (&vdash (Later $P) (FUpd $E:script_2 $E:script_2
-                                              (: $exists (&in $iota $E:script_1) $. (Inv $P $iota)))))
-               (Rule "Inv-open" (&in $iota $E:script)
-                     (&vdash (Inv $P $iota)
-                             (FUpd $E:script $Ei
-                                   (par0 (&* (Later $P)
-                                             (par0 (&wand (Later $P)
-                                                          (FUpd $Ei $E:script $True))))))))
-               ""))))
+    (RulesB
+     (list (Rule "Fup-mono" (&vdash $P $Q)
+                 (&vdash (FUpd $E:script_1 $E:script_2 $P) (FUpd $E:script_1 $E:script_2 $Q)))
+           (Rule "Fup-intro-mask" (&sube $E:script_2 $E:script_1)
+                 (&vdash $P (FUpd $E:script_1 $E:script_2 (FUpd $E:script_2 $E:script_1 $P))))
+           (Rule "Fup-trans"
+                 (&vdash (FUpd $E:script_1 $E:script_2 (FUpd $E:script_2 $E:script_3 $P))
+                         (FUpd $E:script_1 $E:script_3 $P))))
+     (list (Rule "Fup-frame"
+                 (Txt $E:script_f "与" (&union $E:script_1 $E:script_2) "不相交")
+                 (&vdash (&* $Q (FUpd $E:script_1 $E:script_2 $P))
+                         (FUpd (&uplus $E:script_1 $E:script_f) (&uplus $E:script_2 $E:script_f)
+                               (@ (&* $Q $P)))))
+           (Rule "Fup-upd" (&vdash (Upd* $P) (FUpd $E:script $E:script $P)))
+           (Rule "Fup-timeless" (TL $P) (&vdash (Later $P) (FUpd $E:script $E:script $P))))
+     (list (Rule "Inv-alloc" (Inf $E:script_1)
+                 (&vdash (Later $P) (FUpd $E:script_2 $E:script_2
+                                          (: $exists (&in $iota $E:script_1) $. (Inv $P $iota)))))
+           (Rule "Inv-open" (&in $iota $E:script)
+                 (&vdash (Inv $P $iota)
+                         (FUpd $E:script $Ei
+                               (par0 (&* (Later $P)
+                                         (par0 (&wand (Later $P)
+                                                      (FUpd $Ei $E:script $True))))))))
+           "")))
    (P "接下来是一条把模态与分离合取联系起来的规则, 它类似于"
       (RN "upd-frame") ", 但除了对资源加框架之外, 我们还可以对额外的不变式名字"
       $E:script_f "加框架."
@@ -309,7 +309,7 @@
                               (@ (&* $Q $P))))))
       "这条规则看起来也许令人生畏. 下面两条导出规则也许更自然一些, "
       "因为它们一次只操纵一个概念 (要么是框架, 要么是掩码)."
-      (MB (split16
+      (RulesB (list
            (Rule #f (&vdash (&* $Q (FUpd $E:script_1 $E:script_2 $P))
                             (FUpd $E:script_1 $E:script_2 (@ (&* $Q $P)))))
            (Rule #f (&sube $E:script_1 $E:script_2)
@@ -324,7 +324,7 @@
       (RN "Ghost-alloc") "和" (RN "Ghost-update") "仍然有效.")
    (P (B "花式更新模态与不变式 ")
       "最后, 我们有分配和打开不变式的规则:"
-      (MB (split16
+      (RulesB (list
            (Rule "Inv-alloc" (Inf $E:script_1)
                  (&vdash (Later $P) (FUpd $E:script_2 $E:script_2
                                           (: $exists (&in $iota $E:script_1) $. (Inv $P $iota)))))
@@ -346,7 +346,7 @@
     "从" (RN "Inv-alloc-empty") "导出" (RN "Inv-alloc") ".")
    (P "规则" (RN "Inv-open") "不仅用来打开不变式, 也用来关闭不变式. "
       "它蕴涵下面两条规则"
-      (MB (split16
+      (RulesB (list
            (Rule #f (&in $iota $E:script)
                  (&vdash (Inv $P $iota) (FUpd $E:script $Ei (Later $P))))
            (Rule #f (&in $iota $E:script)
@@ -381,20 +381,20 @@
       "在最弱前条件断言内部进行保框更新.")
    ((Figure* #:id "fig-12")
     "联系花式视图转移与最弱前条件断言的规则."
-    (MB (Rules
-         (list (Rule "wp-vup"
-                     (&vdash (FUpd1 $E:script (WpV $E:script $e $v (FUpd1 $E:script (Ph $v))))
-                             (WpP $E:script $e Φ)))
-               (Rule "wp-atomic" (Txt $e "是原子表达式")
-                     (&vdash (FUpd $E:script_1 $E:script_2
-                                   (WpB $E:script_2 $e $v (FUpd $E:script_2 $E:script_1 (Ph $v))))
-                             (WpP $E:script_1 $e Φ))))
-         (list (Rule "wp-frame-step" (&!in $e $Val) (&sube $E:script_2 $E:script_1)
-                     (&vdash (&* (par0 (FUpd $E:script_1 $E:script_2
-                                             (Later (FUpd $E:script_2 $E:script_1 $P))))
-                                 (WpP $E:script_2 $e Φ))
-                             (WpP $E:script_1 $e (&* $P Φ))))
-               ""))))
+    (RulesB
+     (list (Rule "wp-vup"
+                 (&vdash (FUpd1 $E:script (WpV $E:script $e $v (FUpd1 $E:script (Ph $v))))
+                         (WpP $E:script $e Φ)))
+           (Rule "wp-atomic" (Txt $e "是原子表达式")
+                 (&vdash (FUpd $E:script_1 $E:script_2
+                               (WpB $E:script_2 $e $v (FUpd $E:script_2 $E:script_1 (Ph $v))))
+                         (WpP $E:script_1 $e Φ))))
+     (list (Rule "wp-frame-step" (&!in $e $Val) (&sube $E:script_2 $E:script_1)
+                 (&vdash (&* (par0 (FUpd $E:script_1 $E:script_2
+                                         (Later (FUpd $E:script_2 $E:script_1 $P))))
+                             (WpP $E:script_2 $e Φ))
+                         (WpP $E:script_1 $e (&* $P Φ))))
+           "")))
    ((Exercise #:id "e-14.7")
     "导出下面的规则."
     (MB (Rule #f (&~> $a $b)
@@ -413,49 +413,58 @@
                           (par0 (&wand (Later $I) (WpV $Ei $e $v (&* (Later $I) (Ph $v))))))
                       (WpP $E:script $e Φ))))
     (P "我们有"
-       (MB (Tab #:attr* '((columnspacing "0.3em 1em")) "right left right"
-                (list (&* (Inv $I $iota)
-                          (par0 (&wand (Later $I) (WpV $Ei $e $v (&* (Later $I) (Ph $v))))))
-                      (: $vdash (&* (par0 (FUpd $E:script $Ei
-                                                (par0 (&* (Later $I)
-                                                          (par0 (&wand (Later $I)
-                                                                       (FUpd $Ei $E:script $True)))))))
-                                    (par0 (&wand (Later $I) (WpV $Ei $e $v (&* (Later $I) (Ph $v)))))))
+       (MB (Lines
+            (&* (Inv $I $iota)
+                (par0 (&wand (Later $I) (WpV $Ei $e $v (&* (Later $I) (Ph $v))))))
+            (Tab #:attr* '((columnspacing "0.3em 1em")) "right left right"
+                (list $quad
+                      (: $vdash (par0 (FUpd $E:script $Ei
+                                            (par0 (&* (Later $I)
+                                                      (par0 (&wand (Later $I)
+                                                                   (FUpd $Ei $E:script $True)))))))
+                         $*)
+                      "")
+                (list $quad
+                      (Ind 1.5 (par0 (&wand (Later $I) (WpV $Ei $e $v (&* (Later $I) (Ph $v))))))
                       (Just "Inv-open"))
-                (list ""
+                (list $quad
                       (: $vdash (FUpd $E:script $Ei
-                                      (par0 (&* (par0 (&* (Later $I)
-                                                          (par0 (&wand (Later $I)
-                                                                       (FUpd $Ei $E:script $True)))))
-                                                (par0 (&wand (Later $I)
-                                                             (WpV $Ei $e $v (&* (Later $I) (Ph $v)))))))))
+                                      (: $lp0 (par0 (&* (Later $I)
+                                                        (par0 (&wand (Later $I)
+                                                                     (FUpd $Ei $E:script $True)))))
+                                         $*)))
+                      "")
+                (list $quad
+                      (Ind 3 (par0 (&wand (Later $I)
+                                          (WpV $Ei $e $v (&* (Later $I) (Ph $v)))))
+                             $rp0)
                       (Just "Fup-frame"))
-                (list ""
+                (list $quad
                       (: $vdash (FUpd $E:script $Ei
                                       (par0 (&* (par0 (&wand (Later $I) (FUpd $Ei $E:script $True)))
                                                 (WpV $Ei $e $v (&* (Later $I) (Ph $v)))))))
                       (Txt "(" (RLabel "&minus;&#8270;E") ")"))
-                (list ""
+                (list $quad
                       (: $vdash (FUpd $E:script $Ei
                                       (WpB $Ei $e $v
                                            (&* (par0 (&wand (Later $I) (FUpd $Ei $E:script $True)))
                                                (par0 (&* (Later $I) (Ph $v)))))))
                       (Just "wp-frame"))
-                (list ""
+                (list $quad
                       (: $vdash (FUpd $E:script $Ei
                                       (WpB $Ei $e $v (&* (par0 (FUpd $Ei $E:script $True)) (Ph $v)))))
                       (Txt "(" (RLabel "wp-mono") "和" (RLabel "&minus;&#8270;E") ")"))
-                (list ""
+                (list $quad
                       (: $vdash (FUpd $E:script $Ei
                                       (WpB $Ei $e $v (par0 (FUpd $Ei $E:script (&* $True (Ph $v)))))))
                       (Just "Fup-frame"))
-                (list ""
+                (list $quad
                       (: $vdash (FUpd $E:script $Ei
                                       (WpB $Ei $e $v (par0 (FUpd $Ei $E:script (Ph $v))))))
                       (Just "Fup-mono"))
-                (list ""
+                (list $quad
                       (: $vdash (WpP #f $e Φ))
-                      (Just "wp-atomic"))))))
+                      (Just "wp-atomic")))))))
    (P "上面例子中导出的规则可以再加强一些.")
    ((Exercise #:id "e-14.9")
     "导出下列规则."
@@ -527,7 +536,7 @@
       "因此这条规则以完全一般的形式陈述.")
    ((Exercise #:id "e-14.11")
     "从" (RN "wp-frame-step") "导出下列规则."
-    (MB (split16
+    (RulesB (list
          (Rule #f (&!in $e $Val)
                (&vdash (&* (Later $P) (WpP $E:script $e Φ))
                        (WpV $E:script $e $v (&* $P (Ph $v)))))
@@ -550,18 +559,18 @@
       "中从更新模态定义视图转移的方式. 这个概念使得陈述一些涉及Hoare三元组的(导出)规则更为容易.")
    ((Exercise #:id "e-14.12")
     "导出下列关于花式视图转移的规则."
-    (Ul (Li (MB (split16
+    (Ul (Li (RulesB (list
                  (Rule "Fvs-refl" (&vdash $d* (FVS1 $P $E:script_1 $P)))
                  (Rule "Fvs-trans"
                        (&vdash $S (FVS $P $E:script_1 $E:script_2 $Q))
                        (&vdash $S (FVS $Q $E:script_2 $E:script_3 $R))
                        (&vdash $S (FVS $P $E:script_1 $E:script_3 $R))))))
-        (Li (MB (split16
+        (Li (RulesB (list
                  (Rule "Fvs-imp" (&vdash $S (Pers (@ (&=> $P $Q))))
                        (&vdash $S (FVS1 $P $E:script $Q)))
                  (Rule "Fvs-wand" (&vdash $S (Pers (@ (&wand $P $Q))))
                        (&vdash $S (FVS1 $P $E:script $Q))))))
-        (Li (MB (split16
+        (Li (RulesB (list
                  (Rule "Fvs-frame"
                        (&vdash $S (FVS $P $E:script_1 $E:script_2 $Q))
                        (&vdash $S (FVS (&* $P $R) $E:script_1 $E:script_2 (&* $Q $R))))
@@ -572,7 +581,7 @@
                                        (&uplus $E:script_2 $E:script_f) (&* $Q $R)))))))
         (Li (MB (Rule "Fvs-timeless" (TL $P)
                       (&vdash $d* (FVS1 (Later $P) $E:script $P)))))
-        (Li (MB (split16
+        (Li (RulesB (list
                  (Rule "Fvs-alloc-I" (Inf $E:script)
                        (&vdash $d* (FVS (Later $P) $empty $empty
                                         (: $exists (&in $iota $E:script) $. (Inv $P $iota)))))
@@ -605,7 +614,7 @@
     "在这个例子中, 我们将展示如何使用花式更新模态给"
     (Ref "sec-8.6") "中的自旋锁模块一个更好的规约."
     (P "首先, 回忆我们之前为自旋锁模块给出的规约:"
-       (MB (Tab "left left"
+       (MB (Sp
                 (list (: $exists (&: $isLock (&-> $Val $Prop $GhostName $Prop)) $.) "")
                 (list (: $exists (&: $locked (&-> $GhostName $Prop)) $.) "")
                 (list "" (Pers (@ (∀ $P $v $gamma (&=> (IsLock $v $P $gamma)
@@ -646,7 +655,7 @@
        "时, 就可以用断言 (61) 得到" (FUpd1 $empty (IsLock $v $P $gamma))
        ", 如果它出现在Hoare三元组的前条件或后条件中, 那么它等价于"
        (IsLock $v $P $gamma) ", 即下面的推理规则是有效的."
-       (MB (split16
+       (RulesB (list
             (Rule #f (HtV $P $e $v $Q $E:script)
                   (HtV (FUpd1 $empty $P) $e $v $Q $E:script))
             (Rule #f (HtV $P $e $v (FUpd1 $empty $Q) $E:script)
@@ -711,19 +720,19 @@
       "也不涉及任意的谓词" $P ", 那么它就是永恒的.")
    ((Figure* #:id "fig-13")
     "永恒命题的规则."
-    (MB (Rules
-         (list (Rule #f (TL $True))
-               (Rule #f (TL $False))
-               (Rule #f (TL $P) (TL $Q) (TL (&disj $P $Q))))
-         (list (Rule #f (TL $P) (TL $Q) (TL (&conj $P $Q)))
-               (Rule #f (TL $P) (TL $Q) (TL (&=> $P $Q)))
-               "")
-         (list (Rule #f (TL $P) (TL $Q) (TL (&* $P $Q)))
-               (Rule #f (TL $P) (TL $Q) (TL (&wand $P $Q)))
-               (Rule #f (TLG (&cm Γ (&: $x $tau)) Φ) (TLG Γ (∀ $x Φ))))
-         (list (Rule #f (TLG (&cm Γ (&: $x $tau)) Φ) (TLG Γ (∃ $x Φ)))
-               (Rule #f (TL $P) (TL (Pers $P)))
-               "")))
+    (RulesB
+     (list (Rule #f (TL $True))
+           (Rule #f (TL $False))
+           (Rule #f (TL $P) (TL $Q) (TL (&disj $P $Q))))
+     (list (Rule #f (TL $P) (TL $Q) (TL (&conj $P $Q)))
+           (Rule #f (TL $P) (TL $Q) (TL (&=> $P $Q)))
+           "")
+     (list (Rule #f (TL $P) (TL $Q) (TL (&* $P $Q)))
+           (Rule #f (TL $P) (TL $Q) (TL (&wand $P $Q)))
+           (Rule #f (TLG (&cm Γ (&: $x $tau)) Φ) (TLG Γ (∀ $x Φ))))
+     (list (Rule #f (TLG (&cm Γ (&: $x $tau)) Φ) (TLG Γ (∃ $x Φ)))
+           (Rule #f (TL $P) (TL (Pers $P)))
+           ""))
     (P "此外, 幽灵所有权是永恒的.")
     (MB (Rule "Ghost-RA-timeless" (Txt $M "是资源代数") (&in $a $M)
               (TL (Own $a $gamma)))))
@@ -749,7 +758,7 @@
     (RN "Ht-timeless-pre-post") ".")
    ((Exercise #:id "e-14.22")
     "导出下列关于永恒命题的规则."
-    (MB (split16
+    (RulesB (list
          (Rule "Ht-timeless-pre" (TL $P_1) (HtV (&* $P_1 $P_2) $e $v $Q $E:script)
                (HtV (&* (Later $P_1) $P_2) $e $v $Q $E:script))
          (Rule "Ht-timeless-post" (TL $Q_1) (HtV $P $e $v (&* (Later $Q_1) $Q_2) $E:script)
@@ -785,7 +794,7 @@
    (P "这个练习确立了永恒断言的一些性质, 在Coq证明助手中使用Iris逻辑时, 这些性质会被隐式地使用.")
    ((Exercise #:id "e-14.24")
     "假定" $P "是永恒的, 导出下列规则."
-    (MB (split4
+    (RulesB (list
          (Rule #f (&vdash (&* $Q $P) (FUpd1 $E:script $R))
                (&vdash (&* $Q (Later $P)) (FUpd1 $E:script $R)))
          (Rule #f (&vdash (&* $Q $P) (WpP $E:script $e Φ))

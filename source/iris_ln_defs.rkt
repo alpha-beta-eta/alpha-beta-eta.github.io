@@ -97,6 +97,35 @@
   (keyword-apply
    Mtable '(#:attr*) `(((columnspacing "3em") (rowspacing "1.5em") . ,attr*))
    (map (lambda (row) (apply Mtr (map Mtd row))) row*)))
+;rows of rules that wrap to the page width: each rule is its own math,
+;each row a flex line, so a row too wide for the page breaks into several.
+;spans rather than divs, so that it may also stand inside a paragraph
+(define rules-row-style
+  "display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 1.2em 3em; margin: 1em 0;")
+(define (RulesB . row*)
+  (keyword-apply
+   Span '(#:attr*) '(((style "display: block;")))
+   (for/list ((row (in-list row*)))
+     (keyword-apply
+      Span '(#:attr*) `(((style ,rules-row-style)))
+      (for/list ((cell (in-list row))
+                 #:unless (equal? cell ""))
+        (M cell))))))
+;a row's last non-empty cell spans the columns left empty after it,
+;so a long first-column line does not push the other columns rightwards
+(define (Sp . row*)
+  (define n (apply max (map length row*)))
+  (keyword-apply
+   Mtable '(#:attr*) '(((columnalign "left")))
+   (for/list ((row (in-list row*)))
+     (define cells
+       (reverse (dropf (reverse row) (lambda (c) (equal? c "")))))
+     (define k (length cells))
+     (apply Mtr
+            (for/list ((c (in-list cells)) (i (in-naturals 1)))
+              (if (and (= i k) (< k n))
+                  (Mtd #:attr* `((columnspan ,(number->string (+ 1 (- n k))))) c)
+                  (Mtd c)))))))
 ;sets and types
 (define (It s) (Mi s #:attr* '((mathvariant "italic"))))
 (define (Sf s) (Mi s #:attr* '((mathvariant "sans-serif"))))
@@ -206,6 +235,8 @@
 (define (Ht P e v Q) (split2 (cur0 P) e (cur0 (Bind v Q))))
 (define (Ht0 P e Q) (split2 (cur0 P) e (cur0 Q)))
 (define (HtM E P e v Q) (_ (Ht P e v Q) E))
+;a triple too long for one line: precondition, program, postcondition
+(define (HtL P e v Q) (Lines (cur0 P) (Ind 1 e) (cur0 (Bind v Q))))
 (define $wp (Sf "wp"))
 (define (Wp e v Q) (split2 $wp e (cur0 (Bind v Q))))
 (define (WpM E e v Q) (split2 (_ $wp E) e (cur0 (Bind v Q))))

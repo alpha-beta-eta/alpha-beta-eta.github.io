@@ -558,7 +558,7 @@
                (list (Unfold (@ (FoldE $v))) (: (^^ $~> $pure) $v)))))
    (P "由于最弱前条件是根据操作语义定义的, 我们得到与" (Ref "fig-10")
       "中相同的wp规则, 外加下面两条规则, 它们对应于我们的两条新归约:"
-      (MB (split16
+      (RulesB (list
            (Lab "wp-Tlam" (&vdash (Later (WpEQ $e Φ)) (WpEQ (TApp (@ (TLam $e))) Φ)))
            (Lab "wp-fold" (&vdash (Later (WpEQ $v Φ)) (WpEQ (Unfold (@ (FoldE $v))) Φ))))))
    (P "为了使" $Fmrc "成为一门有类型的语言, 我们自然需要一些定型规则. "
@@ -583,53 +583,53 @@
                                      (Cfg $sigma^ $e_1v $e^^ $e_2v $e_3)))))))))
    ((Figure* #:id "fig-14")
     $Fmrc "的定型规则."
-    (MB (Rules
-         (list (Rule "T-var" (&in (&: $x $tau) Γ) (TJ Γ $x $tau))
-               (Rule "T-Unit" (TJ Γ $unit $unitType))
-               (Rule "T-Nat" (TJ Γ $n $NN))
-               (Rule "T-Bool" (&in $v (setE $true:k $false:k)) (TJ Γ $v $BB)))))
-    (MB (Rules
-         (list (Rule "T-rec" (TJ (&cm Γ (&: $x $tau) (&: $f (&-> $tau $tau^))) $e $tau^)
-                     (TJ Γ (Rec $f $x $e) (&-> $tau $tau^)))
-               (Rule "T-app" (TJ Γ $e_1 (&-> $tau $tau^)) (TJ Γ $e_2 $tau)
-                     (TJ Γ (Ap $e_1 $e_2) $tau^)))))
-    (MB (Rules
-         (list (Rule "T-tlam" (TJX $XiX Γ $e $tau) (TJ Γ (TLam $e) (AllT $X $tau)))
-               (Rule "T-tapp" (TJ Γ $e (AllT $X $tau)) (TJ Γ (TApp $e) (Subst $tau $tau^ $X)))
-               (Rule "T-fold" (TJ Γ $e (Subst $tau (MuT $X $tau) $X))
-                     (TJ Γ (FoldE $e) (MuT $X $tau))))))
-    (MB (Rules
-         (list (Rule "T-if" (TJ Γ $e $BB) (TJ Γ $e_i $tau) (&in $i (setE $1 $2))
-                     (TJ Γ (If $e $e_1 $e_2) $tau))
-               (Rule "T-pair" (TJ Γ $e_1 $tau_1) (TJ Γ $e_2 $tau_2)
-                     (TJ Γ (tu0 $e_1 $e_2) (&c* $tau_1 $tau_2))))))
-    (MB (Rules
-         (list (Rule "T-proj" (TJ Γ $e (&c* $tau_1 $tau_2)) (&in $i (setE $1 $2))
-                     (TJ Γ (Proj $i $e) $tau_i))
-               (Rule "T-inj" (TJ Γ $e $tau_i) (&in $i (setE $1 $2))
-                     (TJ Γ (Ap $inj_i $e) (&+ $tau_1 $tau_2))))))
-    (MB (Rules
-         (list (Rule "T-match" (TJ Γ $e (&+ $tau_1 $tau_2)) (TJ (&cm Γ (&: $x $tau_i)) $e_i $tau_3)
-                     (&in $i (setE $1 $2))
-                     (TJ Γ (split2 $match:k $e $with:k (Ap $inj_i $x) $=> $e_i $end:k) $tau_3)))))
-    (MB (Rules
-         (list (Rule "T-unfold" (TJ Γ $e (MuT $X $tau))
-                     (TJ Γ (Unfold $e) (Subst $tau (MuT $X $tau) $X)))
-               (Rule "T-alloc" (TJ Γ $e $tau) (TJ Γ (Alloc $e) (TRef $tau)))
-               (Rule "T-load" (TJ Γ $e (TRef $tau)) (TJ Γ (Deref $e) $tau)))))
-    (MB (Rules
-         (list (Rule "T-store" (TJ Γ $e_1 (TRef $tau)) (TJ Γ $e_2 $tau)
-                     (TJ Γ (Store $e_1 $e_2) $unitType))
-               (Rule "T-fork" (TJ Γ $e $tau) (TJ Γ (Fork $e) $unitType)))))
-    (MB (Rules
-         (list (Rule "T-CAS" (TJ Γ $e_1 (TRef $tau)) (TJ Γ $e_2 $tau) (TJ Γ $e_3 $tau)
-                     (EqType $tau)
-                     (TJ Γ (CAS $e_1 $e_2 $e_3) $BB)))))
-    (MB (Rules
-         (list (Lab "EqTyp-unit" (EqType $unitType))
-               (Lab "EqTyp-nat" (EqType $NN))
-               (Lab "EqTyp-bool" (EqType $BB))
-               (Lab "EqTyp-ref" (EqType (TRef $tau)))))))
+    (RulesB
+     (list (Rule "T-var" (&in (&: $x $tau) Γ) (TJ Γ $x $tau))
+           (Rule "T-Unit" (TJ Γ $unit $unitType))
+           (Rule "T-Nat" (TJ Γ $n $NN))
+           (Rule "T-Bool" (&in $v (setE $true:k $false:k)) (TJ Γ $v $BB))))
+    (RulesB
+     (list (Rule "T-rec" (TJ (&cm Γ (&: $x $tau) (&: $f (&-> $tau $tau^))) $e $tau^)
+                 (TJ Γ (Rec $f $x $e) (&-> $tau $tau^)))
+           (Rule "T-app" (TJ Γ $e_1 (&-> $tau $tau^)) (TJ Γ $e_2 $tau)
+                 (TJ Γ (Ap $e_1 $e_2) $tau^))))
+    (RulesB
+     (list (Rule "T-tlam" (TJX $XiX Γ $e $tau) (TJ Γ (TLam $e) (AllT $X $tau)))
+           (Rule "T-tapp" (TJ Γ $e (AllT $X $tau)) (TJ Γ (TApp $e) (Subst $tau $tau^ $X)))
+           (Rule "T-fold" (TJ Γ $e (Subst $tau (MuT $X $tau) $X))
+                 (TJ Γ (FoldE $e) (MuT $X $tau)))))
+    (RulesB
+     (list (Rule "T-if" (TJ Γ $e $BB) (TJ Γ $e_i $tau) (&in $i (setE $1 $2))
+                 (TJ Γ (If $e $e_1 $e_2) $tau))
+           (Rule "T-pair" (TJ Γ $e_1 $tau_1) (TJ Γ $e_2 $tau_2)
+                 (TJ Γ (tu0 $e_1 $e_2) (&c* $tau_1 $tau_2)))))
+    (RulesB
+     (list (Rule "T-proj" (TJ Γ $e (&c* $tau_1 $tau_2)) (&in $i (setE $1 $2))
+                 (TJ Γ (Proj $i $e) $tau_i))
+           (Rule "T-inj" (TJ Γ $e $tau_i) (&in $i (setE $1 $2))
+                 (TJ Γ (Ap $inj_i $e) (&+ $tau_1 $tau_2)))))
+    (RulesB
+     (list (Rule "T-match" (TJ Γ $e (&+ $tau_1 $tau_2)) (TJ (&cm Γ (&: $x $tau_i)) $e_i $tau_3)
+                 (&in $i (setE $1 $2))
+                 (TJ Γ (split2 $match:k $e $with:k (Ap $inj_i $x) $=> $e_i $end:k) $tau_3))))
+    (RulesB
+     (list (Rule "T-unfold" (TJ Γ $e (MuT $X $tau))
+                 (TJ Γ (Unfold $e) (Subst $tau (MuT $X $tau) $X)))
+           (Rule "T-alloc" (TJ Γ $e $tau) (TJ Γ (Alloc $e) (TRef $tau)))
+           (Rule "T-load" (TJ Γ $e (TRef $tau)) (TJ Γ (Deref $e) $tau))))
+    (RulesB
+     (list (Rule "T-store" (TJ Γ $e_1 (TRef $tau)) (TJ Γ $e_2 $tau)
+                 (TJ Γ (Store $e_1 $e_2) $unitType))
+           (Rule "T-fork" (TJ Γ $e $tau) (TJ Γ (Fork $e) $unitType))))
+    (RulesB
+     (list (Rule "T-CAS" (TJ Γ $e_1 (TRef $tau)) (TJ Γ $e_2 $tau) (TJ Γ $e_3 $tau)
+                 (EqType $tau)
+                 (TJ Γ (CAS $e_1 $e_2 $e_3) $BB))))
+    (RulesB
+     (list (Lab "EqTyp-unit" (EqType $unitType))
+           (Lab "EqTyp-nat" (EqType $NN))
+           (Lab "EqTyp-bool" (EqType $BB))
+           (Lab "EqTyp-ref" (EqType (TRef $tau))))))
    (H3* "一元逻辑关系" #:id "sec-18.2")
    (P "在本节中, 我们为" $Fmrc "定义一个一元逻辑关系模型, 并用它来证明类型可靠性定理. "
       "也就是说, 我们为每个类型定义一个逻辑关系. 我们证明每个良类型的程序都属于其类型的关系. "

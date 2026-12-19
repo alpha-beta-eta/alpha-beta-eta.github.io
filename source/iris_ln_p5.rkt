@@ -511,7 +511,7 @@
       (Ref "e-8.40") "中的包规约十分相似, 因此它将由一个任意的谓词" Φ
       "参数化. 注意由于我们用高阶函数编写了栈, stack方法的规约将涉及嵌套的Hoare三元组, 就像我们在"
       (Ref "sec-4.3") "中见过的那样."
-      (MB (: $forall Φ $. (Ht0 $True (Ap0 $stack) (StackSpec)))))
+      (MB (: $forall Φ $. (Lines (cur0 $True) (Ind 1 (Ap0 $stack)) (StackSpec)))))
    (P "这个规约的证明并不直接验证它, 而是依赖于几条验证提议和邮箱行为的辅助引理. "
       "通过证明这些简单的子引理, 并发栈的验证就可以尊重我们像上面那样隔离出邮箱所构建的抽象边界.")
    (H3* "验证提议" #:id "sec-10.4")
@@ -553,8 +553,9 @@
    (H3* "验证邮箱" #:id "sec-10.5")
    (P "有了提议的规约, 我们就可以用它们来给出并证明邮箱的规约. "
       "由于创建邮箱返回一个闭包的序对, 邮箱的规约将涉及嵌套的Hoare三元组."
-      (EqL 48 (Ht0 $True (Ap0 $mailbox)
-                   (curb (: $u $.
+      (EqL 48 (Lines (cur0 $True)
+                     (Ind 1 (Ap0 $mailbox))
+                     (curb (: $u $.
                             (Tab "left"
                                  (list (: $exists $put $get $.))
                                  (list (&* (&= $u (tu0 $put $get)) $))
@@ -572,7 +573,7 @@
    (H3* "验证栈" #:id "sec-10.6")
    (P "现在我们转向栈本身的验证. 我们已经在上面给出了所需的规约, "
       "但为了方便读者, 在这里再重复一遍."
-      (EqL 49 (: $forall Φ $. (Ht0 $True (Ap0 $stack) (StackSpec)))))
+      (EqL 49 (: $forall Φ $. (Lines (cur0 $True) (Ind 1 (Ap0 $stack)) (StackSpec)))))
    (P "由于已经验证了邮箱, 在证明这个规约之前只需要做少量额外的准备. "
       "具体来说, 我们需要一个不变式来支配包含栈的那个共享内存单元. "
       "用来构成该不变式的谓词" (IsStack $v)
@@ -588,7 +589,7 @@
       "有了这些, 现在就可以着手证明这个规约了.")
    (P "开始证明时, 我们多次使用" (RN "Ht-let")
       "规则, 然后使用内存分配规则以及邮箱的规约, 于是最终需要证明"
-      (MB (Ht0 (&\|-> $r $None) (tu0 $pop $push) (StackSpec)))
+      (MB (Lines (cur0 (&\|-> $r $None)) (Ind 1 (tu0 $pop $push)) (StackSpec)))
       "其中" (tu0 $pop $push) "是stack方法体中的两个方法. "
       "我们应当在这样一个上下文中证明它, 其中有"
       (MB (Tab "left"

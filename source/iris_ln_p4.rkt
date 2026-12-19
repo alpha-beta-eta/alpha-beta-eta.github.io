@@ -409,7 +409,7 @@
     "证明上面的三元组 (或许可以在看过下面第二种情况的证明之后再做).")
    (P "在第二种情况下, 使用" (Ref "fig-4") "中的规则和" (RN "Ht-exist")
       "之后, 我们得到下面的证明义务."
-      (MB (Ht (&* (Locked $gamma) (&\|-> $ell $xs) (&= $xs (Some (tu0 $x $r)))
+      (MB (HtL (&* (Locked $gamma) (&\|-> $ell $xs) (&= $xs (Some (tu0 $x $r)))
                   (app Φ $x) (Later (BagList $r)))
               $e^ $u
               (&disj (&= $u $None) (∃ $x (&conj (&= $u (Some $x)) (app Φ $x))))))
@@ -834,7 +834,7 @@
       "转移进去, 并得到" (app $Q $x) ".")
    ((Exercise #:id "e-8.54")
     "按照上面的描述, 详细证明" $spawn "和" $join "方法的下列规约."
-    (MB (split16
+    (RulesB (list
          (Rule "Ht-spawn"
                (Ht $P (Ap $f $unit) $v $Q)
                (Ht $P (app $spawn $f) $ell

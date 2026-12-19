@@ -39,15 +39,15 @@
   (∀ $x (∀ $a^ (∀ $ys (Ht (&* (Ap $P $x) (Ap $I $ys $a^)) (Ap $f (tu0 $x $a^))
                           $r (Ap $I (@ (&:: $x $ys)) $r))))))
 (define sum-spec-f
-  (∀ $x $a (∀ $ys (split2 (cur0 (&* (Ap $isNat $x) (&= $a (Sum $y $ys $y))))
-                          (Ap (@ sum-fn) (tu0 $x $a))
-                          (cur0 (Bind $r (&= $r (Sum $y (@ (&:: $x $ys)) $y))))))))
+  (∀ $x $a (∀ $ys (Lines (cur0 (&* (Ap $isNat $x) (&= $a (Sum $y $ys $y))))
+                         (Ind 1 (Ap (@ sum-fn) (tu0 $x $a)))
+                         (cur0 (Bind $r (&= $r (Sum $y (@ (&:: $x $ys)) $y))))))))
 (define filter-p-spec
   (∀ $x (Ht $True (Ap $p $x) $v (&* (Ap $isBool $v) (&= $v (Ap $P $x))))))
 (define filter-f-spec
-  (∀ $x^ (∀ $a^ (∀ $ys (Ht (&* $True (Ap $isList $a^ (@ (Ap $listFilter $P $ys))))
-                           (Ap $p^ (tu0 $x^ $a^))
-                           $v (Ap $isList $v (@ (Ap $listFilter $P (@ (&:: $x^ $ys))))))))))
+  (∀ $x^ (∀ $a^ (∀ $ys (HtL (&* $True (Ap $isList $a^ (@ (Ap $listFilter $P $ys))))
+                            (Ap $p^ (tu0 $x^ $a^))
+                            $v (Ap $isList $v (@ (Ap $listFilter $P (@ (&:: $x^ $ys))))))))))
 (define iris_ln_p2
   (list
    (H2. "案例研究: foldr" #:id "sec-5")
@@ -65,16 +65,17 @@
       "第一个参数" $f "是一个以序对为参数的函数, 第二个参数" $a
       "是" $foldr "作用于空列表的结果, 而" $l "是链表.")
    (P $foldr "函数的规约如下."
-      (MB (Tab "right left"
-               (list (: (∀ $P $I (∀ (&in $f $Val) (∀ $xs (∀ $l $)))))
-                     (curb (Lines (&* (IsList $l $xs) (All $P $xs) (: (Ap $I $nil $a) $*))
-                                  (pare (∀ (&in $x $Val)
-                                           (∀ (&in $a^ $Val)
-                                              (∀ $ys (Ht (&* (Ap $P $x) (Ap $I $ys $a^))
-                                                         (Ap $f (tu0 $x $a^))
-                                                         $r (Ap $I (@ (&:: $x $ys)) $r)))))))))
-               (list "" (Ind 1 (Foldr $f $a $l)))
-               (list "" (cur0 (Bind $r (&* (IsList $l $xs) (Ap $I $xs $r)))))))
+      (MB (Lines
+           (∀ $P $I (∀ (&in $f $Val) (∀ $xs (∀ $l $))))
+           (Ind 1 (Lines
+                   (curb (Lines (&* (IsList $l $xs) (All $P $xs) (: (Ap $I $nil $a) $*))
+                                (pare (∀ (&in $x $Val)
+                                         (∀ (&in $a^ $Val)
+                                            (∀ $ys (Ht (&* (Ap $P $x) (Ap $I $ys $a^))
+                                                       (Ap $f (tu0 $x $a^))
+                                                       $r (Ap $I (@ (&:: $x $ys)) $r))))))))
+                   (Ind 1 (Foldr $f $a $l))
+                   (cur0 (Bind $r (&* (IsList $l $xs) (Ap $I $xs $r))))))))
       "其中谓词" (All $P $xs) "表示" $P "对列表的所有元素都成立. "
       "它对列表归纳地定义如下"
       (MB (Tab "right center left"
@@ -375,24 +376,24 @@
    ((Figure* #:id "fig-6")
     "later模态的定律. 一个类型" $tau "是" (Em "有居留元的")
     ", 如果对某个" $t ", " (Jd (&: $t $tau)) "是可推导的."
-    (MB (Rules
-         (list (Rule "later-mono" (&vdash $Q $P) (&vdash (Later $Q) (Later $P)))
-               (Rule "later-weak" (&vdash $Q $P) (&vdash $Q (Later $P)))
-               (Rule "L&ouml;b" (&vdash (&conj $Q (Later $P)) $P) (&vdash $Q $P))
-               (Rule "&#x25B7;-&exist;" (Txt $tau "有居留元")
-                     (&vdash $Q (Later (: $exists (&: $x $tau) $. $P)))
-                     (&vdash $Q (: $exists (&: $x $tau) $. (Later $P))))
-               (Rule "&exist;-&#x25B7;" (&vdash $Q (∃ $x (Later $P)))
-                     (&vdash $Q (Later (∃ $x $P)))))))
-    (MB (Rules
-         (list (DRule "later-&and;" (&vdash $R (Later (@ (&conj $P $Q))))
-                      (&vdash $R (&conj (Later $P) (Later $Q))))
-               (DRule "later-&or;" (&vdash $R (Later (@ (&disj $P $Q))))
-                      (&vdash $R (&disj (Later $P) (Later $Q))))
-               (DRule "later-&forall;" (&vdash $Q (Later (∀ $x $P)))
-                      (&vdash $Q (∀ $x (Later $P))))
-               (DRule "later-&#8270;" (&vdash $R (&* (Later $P) (Later $Q)))
-                      (&vdash $R (Later (@ (&* $P $Q)))))))))
+    (RulesB
+     (list (Rule "later-mono" (&vdash $Q $P) (&vdash (Later $Q) (Later $P)))
+           (Rule "later-weak" (&vdash $Q $P) (&vdash $Q (Later $P)))
+           (Rule "L&ouml;b" (&vdash (&conj $Q (Later $P)) $P) (&vdash $Q $P))
+           (Rule "&#x25B7;-&exist;" (Txt $tau "有居留元")
+                 (&vdash $Q (Later (: $exists (&: $x $tau) $. $P)))
+                 (&vdash $Q (: $exists (&: $x $tau) $. (Later $P))))
+           (Rule "&exist;-&#x25B7;" (&vdash $Q (∃ $x (Later $P)))
+                 (&vdash $Q (Later (∃ $x $P))))))
+    (RulesB
+     (list (DRule "later-&and;" (&vdash $R (Later (@ (&conj $P $Q))))
+                  (&vdash $R (&conj (Later $P) (Later $Q))))
+           (DRule "later-&or;" (&vdash $R (Later (@ (&disj $P $Q))))
+                  (&vdash $R (&disj (Later $P) (Later $Q))))
+           (DRule "later-&forall;" (&vdash $Q (Later (∀ $x $P)))
+                  (&vdash $Q (∀ $x (Later $P))))
+           (DRule "later-&#8270;" (&vdash $R (&* (Later $P) (Later $Q)))
+                  (&vdash $R (Later (@ (&* $P $Q))))))))
    (P (B "加强Hoare规则 ")
       "为了让later模态在证明规约 (Hoare三元组) 时有用, "
       "我们需要以某种方式把它与程序可以执行的步联系起来. "
@@ -439,20 +440,20 @@
    (H3* "Hoare三元组的更强规则" #:id "sec-6.1")
    (P "引入later模态之后, 我们可以加强Hoare三元组的规则, "
       "使它们在所描述的项不是值的那些情形下, 允许去掉前条件中的later模态. "
-      "从现在起, 我们将使用这些更强的规则. 我们只列出有所不同的规则."
-      (MB (Rules
-           (list (Rule "Ht-load" (&vdash $S (Ht (Later (&\|-> $ell $u)) (Deref $ell)
-                                                $v (&conj (&= $v $u) (&\|-> $ell $u)))))
-                 (Rule "Ht-store" (&vdash $S (Ht (Later (&\|-> $ell $hole)) (Store $ell $w)
-                                                 $v (&conj (&= $v $unit) (&\|-> $ell $w))))))))
-      (MB (Rule "Ht-Rec"
-                (Ent (&cm Γ (&: $g $Val))
-                     (&conj $S (∀ $y (∀ $v (Ht $P (Ap $g $v) $u $Q))))
-                     (∀ $y (∀ $v (Ht $P (Subst $e $g $f $v $x) $u $Q))))
-                (Ent Γ $S (∀ $y (∀ $v (Ht (Later $P) (Ap (@ (Rec $f $x $e)) $v) $u $Q))))))
-      (MB (Rule "Ht-Match"
-                (&vdash $S (Ht $P (Subst $e_i $u $x_i) $v $Q))
-                (&vdash $S (Ht (Later $P) (Match (Ap $inj_i $u) $x_1 $e_1 $x_2 $e_2) $v $Q)))))
+      "从现在起, 我们将使用这些更强的规则. 我们只列出有所不同的规则.")
+   (RulesB
+    (list (Rule "Ht-load" (&vdash $S (Ht (Later (&\|-> $ell $u)) (Deref $ell)
+                                         $v (&conj (&= $v $u) (&\|-> $ell $u)))))
+          (Rule "Ht-store" (&vdash $S (Ht (Later (&\|-> $ell $hole)) (Store $ell $w)
+                                          $v (&conj (&= $v $unit) (&\|-> $ell $w)))))))
+   (MB (Rule "Ht-Rec"
+             (Ent (&cm Γ (&: $g $Val))
+                  (&conj $S (∀ $y (∀ $v (Ht $P (Ap $g $v) $u $Q))))
+                  (∀ $y (∀ $v (Ht $P (Subst $e $g $f $v $x) $u $Q))))
+             (Ent Γ $S (∀ $y (∀ $v (Ht (Later $P) (Ap (@ (Rec $f $x $e)) $v) $u $Q))))))
+   (MB (Rule "Ht-Match"
+             (&vdash $S (Ht $P (Subst $e_i $u $x_i) $v $Q))
+             (&vdash $S (Ht (Later $P) (Match (Ap $inj_i $u) $x_1 $e_1 $x_2 $e_2) $v $Q))))
    ((Exercise #:id "e-6.3")
     "从刚才列出的规则, 导出" (Ref "sec-4") "中的规则, 但" (RN "Ht-Rec")
     "除外, 关于它参见下面的" (Ref "e-7.4") ".")
@@ -468,7 +469,7 @@
                  (&vdash $S (Ht $P $e_1 $x (&conj (Later (&= $x $v)) (Later $Q))))
                  (&vdash $S (Ht (Subst $Q $v $x) (Subst $e_2 $v $x) $u $R))
                  (&vdash $S (Ht $P (Let $x $e_1 $e_2) $u $R))))
-       (MB (split16
+       (RulesB (list
             (Rule "Ht-seq"
                   (&vdash $S (Ht $P $e_1 $v (Later $Q)))
                   (&vdash $S (Ht (∃ $x $Q) $e_2 $u $R))
@@ -612,31 +613,31 @@
     ", 再次使用" (RN "Ht-persistently") ". 就差不多完成了.")
    ((Figure* #:id "fig-7")
     "持续模态的定律."
-    (MB (Rules
-         (list (Rule "persistently-dup" (&dashvdash (Pers $P) (&* (Pers $P) $P)))
-               (Rule "persistently-mono" (&vdash $P $Q) (&vdash (Pers $P) (Pers $Q)))
-               (Rule "persistently-E" (&vdash (Pers $P) $P))
-               (Rule "persistently-idemp" (&vdash (Pers $P) (Pers (Pers $P))))
-               (Rule "persistently-sep" (&vdash $S (&conj (Pers $P) $Q))
-                     (&vdash $S (&* (Pers $P) $Q))))))
+    (RulesB
+     (list (Rule "persistently-dup" (&dashvdash (Pers $P) (&* (Pers $P) $P)))
+           (Rule "persistently-mono" (&vdash $P $Q) (&vdash (Pers $P) (Pers $Q)))
+           (Rule "persistently-E" (&vdash (Pers $P) $P))
+           (Rule "persistently-idemp" (&vdash (Pers $P) (Pers (Pers $P))))
+           (Rule "persistently-sep" (&vdash $S (&conj (Pers $P) $Q))
+                 (&vdash $S (&* (Pers $P) $Q)))))
     (P "持续模态还有下面这些结构规则.")
-    (MB (Rules
-         (list (Rule "persistently-&and;"
-                     (&dashvdash (Pers (@ (&conj $P $Q))) (&conj (Pers $P) (Pers $Q))))
-               (Rule "persistently-&or;"
-                     (&dashvdash (Pers (@ (&disj $P $Q))) (&disj (Pers $P) (Pers $Q))))
-               (Rule "persistently-&#x25B7;"
-                     (&dashvdash (Pers (Later $P)) (Later (Pers $P)))))
-         (list (Rule "persistently-&forall;"
-                     (&dashvdash (∀ $x (Pers $P)) (Pers (∀ $x $P))))
-               (Rule "persistently-&exist;"
-                     (&dashvdash (Pers (∃ $x $P)) (∃ $x (Pers $P))))
-               "")))
+    (RulesB
+     (list (Rule "persistently-&and;"
+                 (&dashvdash (Pers (@ (&conj $P $Q))) (&conj (Pers $P) (Pers $Q))))
+           (Rule "persistently-&or;"
+                 (&dashvdash (Pers (@ (&disj $P $Q))) (&disj (Pers $P) (Pers $Q))))
+           (Rule "persistently-&#x25B7;"
+                 (&dashvdash (Pers (Later $P)) (Later (Pers $P)))))
+     (list (Rule "persistently-&forall;"
+                 (&dashvdash (∀ $x (Pers $P)) (Pers (∀ $x $P))))
+           (Rule "persistently-&exist;"
+                 (&dashvdash (Pers (∃ $x $P)) (∃ $x (Pers $P))))
+           ""))
     (P "最后, 我们有三种原始的持续命题.")
-    (MB (Rules
-         (list (Rule "persistently-True" (&dashvdash $True (Pers $True)))
-               (Rule "persistently-Eq" (&dashvdash (&=_tau $t $t^) (Pers (@ (&=_tau $t $t^)))))
-               (Rule "persistently-Ht" (&dashvdash (Ht0 $P $e Φ) (Pers (Ht0 $P $e Φ)))))))
+    (RulesB
+     (list (Rule "persistently-True" (&dashvdash $True (Pers $True)))
+           (Rule "persistently-Eq" (&dashvdash (&=_tau $t $t^) (Pers (@ (&=_tau $t $t^)))))
+           (Rule "persistently-Ht" (&dashvdash (Ht0 $P $e Φ) (Pers (Ht0 $P $e Φ))))))
     (P "我们有下面这条规则" (RN "Ht-persistently") ", 它与上面的规则结合起来, 推广了"
        (RN "Ht-Ht") ", " (RN "Ht-Eq") "和" (RN "Ht-False") ".")
     (MB (DRule "Ht-persistently"
