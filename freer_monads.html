@@ -1,0 +1,648 @@
+<html>
+  <head>
+    <meta charset="utf-8"/>
+    <title>更自由的单子, 更可扩展的效应</title>
+    <link href="styles.css" rel="stylesheet"/>
+  </head>
+  <body>
+    <h1>更自由的单子, 更可扩展的效应</h1>
+    <p>Oleg Kiselyov (日本东北大学), 石井大海 (Hiromi Ishii, 日本筑波大学). 原文标题为<q>Freer Monads, More Extensible Effects</q>, 发表于Haskell Symposium 2015.</p>
+    <h2>翻译术语对照</h2>
+    <table align="center">
+      <tr>
+        <td>英文</td>
+        <td>中文</td>
+      </tr>
+      <tr>
+        <td>extensible effects</td>
+        <td>可扩展效应</td>
+      </tr>
+      <tr>
+        <td>free monad / freer monad</td>
+        <td>自由单子 / 更自由单子</td>
+      </tr>
+      <tr>
+        <td>monad transformer / monad transformer library (MTL)</td>
+        <td>单子变换器 / 单子变换器库 (MTL)</td>
+      </tr>
+      <tr>
+        <td>effect handler / interpreter</td>
+        <td>效应处理器 / 解释器</td>
+      </tr>
+      <tr>
+        <td>effectful computation</td>
+        <td>带效应的计算</td>
+      </tr>
+      <tr>
+        <td>rational reconstruction</td>
+        <td>理性重构</td>
+      </tr>
+      <tr>
+        <td>boilerplate</td>
+        <td>样板代码</td>
+      </tr>
+      <tr>
+        <td>request / reply</td>
+        <td>请求 / 回复</td>
+      </tr>
+      <tr>
+        <td>effect signature / request signature</td>
+        <td>效应签名 / 请求签名</td>
+      </tr>
+      <tr>
+        <td>effect label</td>
+        <td>效应标签</td>
+      </tr>
+      <tr>
+        <td>open union / closed union</td>
+        <td>开放并 / 封闭并</td>
+      </tr>
+      <tr>
+        <td>inject / project / orthogonally project</td>
+        <td>注入 / 投影 / 正交投影</td>
+      </tr>
+      <tr>
+        <td>effect polymorphism / encapsulation</td>
+        <td>效应多态 / 封装</td>
+      </tr>
+      <tr>
+        <td>dynamic binding</td>
+        <td>动态绑定</td>
+      </tr>
+      <tr>
+        <td>iteratee / enumerator</td>
+        <td>iteratee / enumerator (不译)</td>
+      </tr>
+      <tr>
+        <td>Kleisli composition</td>
+        <td>Kleisli复合</td>
+      </tr>
+      <tr>
+        <td>covariant position</td>
+        <td>协变位置</td>
+      </tr>
+      <tr>
+        <td>forgetful / left adjoint</td>
+        <td>遗忘的 / 左伴随</td>
+      </tr>
+      <tr>
+        <td>left (right) Kan extension</td>
+        <td>左(右)Kan扩张</td>
+      </tr>
+      <tr>
+        <td>formal functor / free bifunctor</td>
+        <td>形式函子 / 自由双函子</td>
+      </tr>
+      <tr>
+        <td>type-aligned sequence</td>
+        <td>类型对齐序列</td>
+      </tr>
+      <tr>
+        <td>continuation / continuation segment</td>
+        <td>延续 / 延续片段</td>
+      </tr>
+      <tr>
+        <td>co-density transform</td>
+        <td>余稠密变换</td>
+      </tr>
+      <tr>
+        <td>reflection</td>
+        <td>反射</td>
+      </tr>
+      <tr>
+        <td>committed choice / soft-cut</td>
+        <td>承诺选择 / 软剪枝</td>
+      </tr>
+      <tr>
+        <td>maximal munch</td>
+        <td>最长匹配</td>
+      </tr>
+      <tr>
+        <td>flip oracle</td>
+        <td>翻转神谕</td>
+      </tr>
+      <tr>
+        <td>work list</td>
+        <td>工作列表</td>
+      </tr>
+      <tr>
+        <td>monadic regions / lightweight monadic regions</td>
+        <td>单子式区域 / 轻量单子式区域</td>
+      </tr>
+      <tr>
+        <td>rigid type variable</td>
+        <td>刚性类型变量</td>
+      </tr>
+      <tr>
+        <td>overlapping / incoherent instances</td>
+        <td>重叠实例 / 不融贯实例</td>
+      </tr>
+      <tr>
+        <td>bequeath</td>
+        <td>遗赠</td>
+      </tr>
+      <tr>
+        <td>file handle</td>
+        <td>文件句柄</td>
+      </tr>
+      <tr>
+        <td>transactional semantics</td>
+        <td>事务性语义</td>
+      </tr>
+      <tr>
+        <td>(micro-)benchmark</td>
+        <td>(微)基准测试</td>
+      </tr>
+      <tr>
+        <td>strictness annotation / space leak</td>
+        <td>严格性注解 / 空间泄漏</td>
+      </tr>
+      <tr>
+        <td>inline / pragma</td>
+        <td>内联 / 编译指示</td>
+      </tr>
+    </table>
+    <h2>摘要</h2>
+    <p>我们给出可扩展效应 (extensible effects) 的一个理性重构. 可扩展效应是近来提出的单子变换器的替代方案, 它是种种让带效应的计算得以复合的努力的汇流. 随着越来越多的样板代码被抽象掉, 自由单子以及随后的可扩展效应便从带效应的计算的直接的项表示中浮现出来. 这一推广过程进一步引出了更自由单子 (freer monad), 它的构造无需<code>Functor</code>约束. 更自由单子中暴露出来的延续, 于是可以表示成一个高效的类型对齐的数据结构. 最终的结果是一个在算法上高效的可扩展效应库, 它不仅更易理解, 而且比早先的实现更快.</p>
+    <p>作为新库的示例, 我们展示三个出人意料地简单的应用: 带承诺选择的非确定性 (LogicT), 在有其他效应时捕获IO异常, 以及通过单子式区域半自动地管理文件句柄和其他资源.</p>
+    <p>我们大量使用并推崇一种新的<q>惰性</q>, 它是左Kan扩张的基础: 不去执行一个运算, 而是保留它的操作数, 并假装它已经完成了.</p>
+    <p><b>分类与主题描述符</b> D.3.2 [Programming Languages]: Language Classifications&mdash;&mdash;Applicative (functional) languages; F.3.3 [Logics and Meanings of Programs]: Studies of Program Constructs&mdash;&mdash;Control primitives; F.3.3 [Logics and Meanings of Programs]: Studies of Program Constructs&mdash;&mdash;Type structure</p>
+    <p><b>关键词</b> 自由单子, Kan扩张, 效应处理器, 开放并, 类型与效应系统, 效应交互, 协程</p>
+    <h2 id="introduction">第1章 引言</h2>
+    <p>单子不能复合, 这一点很早就被认为是一个问题 <span>[<a href="#ref29">29</a>]</span>. 两个独立编写的, 使用不同副作用 (因而使用不同单子) 的表达式, 很难在一个程序中结合起来. 修改一个大程序的一小部分, 使之使用一种新的副作用 (例如加上调试输出), 会在整个代码库中激起层层涟漪般的改动. 添加和结合效应的这同一个困难也曾困扰着指称语义 <span>[<a href="#ref7">7</a>]</span>. 事实上, 单子是Moggi作为组织指称语义的一种方式引入的, 它继承了这个问题. 解决这个问题的途径可以分为三种. 最流行的是单子变换器 <span>[<a href="#ref22">22</a>]</span>, 它在广泛使用的单子变换器库 (MTL) 中得到了实现. 它们基于Moggi最初的<q>带洞的单子</q>的想法, 并在此之上加入了把单子操作穿过变换器栈的提升. 第二种途径通过一个相当复杂的余积 <span>[<a href="#ref24">24</a>]</span> 来结合单子, 对它的简化导致了自由单子, 后者因Data types à la carte <span>[<a href="#ref30">30</a>]</span> 而流行起来. 第三种途径恰好在单子变换器之前提出, 它把效应看作一种交互, 并引入了副作用请求处理器 <span>[<a href="#ref7">7</a>]</span>. 效应处理器的这个想法推广了异常处理器, 它被 <span>[<a href="#ref4">4</a>, <a href="#ref26">26</a>]</span> 拾起, 并发展成了语言Eff. 在Haskell中, 它被实现为可扩展效应 <span>[<a href="#ref21">21</a>]</span> 以及 <span>[<a href="#ref17">17</a>]</span>.</p>
+    <p>我们在<cite>第<a href="#derivation">2</a>章</cite>中给出一个统一的观点: 通过逐步抽象带效应的计算的直接的项表示, 我们推导出自由单子和可扩展效应. 可扩展效应作为自由单子和开放并这两个想法的结合而浮现出来. 这个统一的理性重构不仅富有教益, 它还指向了<cite>第<a href="#freer-monads">2.4</a>节</cite>中的进一步推广: 更自由单子, 它甚至摆脱了<code>Functor</code>约束. 更自由 (或者为了强调, 写作free-er) 单子是一种代数数据类型, 它按其构造本身就是一个单子, 正如列表按构造就是一个幺半群.</p>
+    <p>除了在智识上令人满意之外, 更自由单子在内存上也更经济, 它避免了在每次bind操作时重建请求数据结构. 最主要的是, 通过暴露延续, 更自由单子使得用别的方式来表示延续变得更容易, 即表示成一个类型对齐序列数据结构 <span>[<a href="#ref31">31</a>]</span>, 这在算法上改进了性能. <cite>第<a href="#final-result">3</a>章</cite>描述了改进后的可扩展效应库, <cite>第<a href="#evaluation">4</a>章</cite>则在若干基准测试上展示它相比MTL和其他效应处理器库更好的性能.</p>
+    <p>因此, 我们的贡献是<em>理性地推导出</em>&mdash;&mdash;讲述一个令人信服的故事&mdash;&mdash;更自由单子, 它支持效应的轻松添加, 复合以及减除 (也就是封装). 它是迄今为止最高效, 表达能力最强的可扩展单子. 我们在三个应用上展示了它的表达能力, 这些应用以前被认为对于可扩展效应乃至一般的单子来说是困难的. <cite>第<a href="#nondet">5</a>章</cite>展示了带承诺选择的非确定性 (LogicT单子) 的异常直接的实现. <cite>第<a href="#io-exceptions">6</a>章</cite>给出了在<code>IO</code>以外的单子中捕获IO错误的出人意料地简单的实现. IO异常终于在与其他效应 (特别是<code>State</code>) 的关系上, 表现得和非IO异常一模一样了. 最后, <cite>第<a href="#regions">7</a>章</cite>是效应封装的终极展示: 单子式区域, 它重新实现并简化了 <span>[<a href="#ref19">19</a>]</span> 中基于变换器的库.</p>
+    <p><cite>第<a href="#related">8</a>章</cite>描述了相关工作. 完整代码可在<a href="http://okmij.org/ftp/Haskell/extensible/Eff1.hs">http://okmij.org/ftp/Haskell/extensible/Eff1.hs</a>获得.</p>
+    <h2 id="derivation">第2章 推导更自由单子</h2>
+    <p>在本章中, 我们通过逐步去除效应的项表示中的样板代码, 推导出更自由的和可扩展的单子. 其结果无论多么优雅, 性能都很差, 这将在<cite>第<a href="#final-result">3</a>章</cite>中得到改进.</p>
+    <h3 id="reader">第2.1节 <math><mi mathvariant="monospace">Reader</mi></math>效应</h3>
+    <p>我们从最简单的副作用开始: 动态绑定, 用MTL的术语来说就是<code>Reader</code>. <code>Reader</code>计算依赖于由环境, 也就是由它们的上下文提供的一个值. 副作用可以理解为 <span>[<a href="#ref7">7</a>]</span> 表达式与其上下文的交互. 可能的请求可以被指定为一个数据类型, 在我们的情形下是{原注: 名字<code>It</code>的选择很快就会变得清楚.}<pre><code>data It i a = Pure a
+            | Get (i -> It i a)</code></pre></p>
+    <p>这种对可能操作的代数建模在Haskell中由Hughes <span>[<a href="#ref14">14</a>]</span> 首创, 如今在Haskell中被称为<q>operational</q> <span>[<a href="#ref1">1</a>]</span>. Hinze <span>[<a href="#ref13">13</a>]</span> 清晰地展示了这一技术, 用它推导出了回溯单子变换器. (我们也会在<cite>第<a href="#nondet">5</a>章</cite>中处理非确定性.) 表达式<code>Pure e</code>标记不发出任何请求, 默默地朝着类型为<code>a</code>的值努力的计算<code>e</code>. 请求<code>Get k</code>向上下文索要类型为<code>i</code>的(当前动态绑定的)值. 接收到值<code>i</code>之后, 计算<code>k i :: It i a</code>继续进行, 也许会向上下文索要更多的值. 因此可以把<code>Get</code>的参数<code>k</code>称为一个延续.</p>
+    <p>最简单的索要计算是<pre><code>ask :: It i i
+ask = Get Pure</code></pre>它立即返回接收到的值. 更大的计算借助单子的bind <code>(>>=)</code> 构造出来: <code>It i</code>是一个单子.<pre><code>instance Monad (It i) where
+  -- return :: a -> It i a
+  return = Pure
+
+  -- (>>=) :: It i a -> (a -> It i b) -> It i b
+  Pure x  >>= k = k x
+  Get k'  >>= k = Get (k' >>> k)</code></pre></p>
+    <p>bind定义中的最后一个子句是说: 一个等待输入, 然后以<code>k'</code>继续, 再在那之后以<code>k</code>继续的计算&mdash;&mdash;就是一个在等待之后以<code>k'</code>和<code>k</code>的复合继续的计算. 运算<code>(>>>)</code>, 即Kleisli复合, 是带效应的函数的复合:<pre><code>(>>>) :: Monad m => (a -> m b) -> (b -> m c) -> (a -> m c)
+f >>> g = (>>= g) . f</code></pre></p>
+    <p>下面是两个更大的<code>Reader</code>计算的例子<pre><code>addGet :: Int -> It Int Int
+addGet x = ask >>= \i -> return (i+x)
+
+addN :: Int -> It Int Int
+addN n = foldl (>>>) return (replicate n addGet) 0</code></pre>后者索要<code>n</code>个数并返回它们的和.</p>
+    <p>计算<code>addGet</code>和<code>addN</code>向上下文发出请求. 我们需要定义如何回复, 也就是如何<q>运行</q>这些计算. 下面的解释器在每次请求时都给出同一个值<code>i</code>: <code>It i a</code>确实被解释为了<code>Reader</code>单子.<pre><code>runReader :: i -> It i a -> a
+runReader _ (Pure v) = v
+runReader x (Get k)  = runReader x (k x)</code></pre></p>
+    <p>与MTL的<code>Reader</code>不同, <code>It i a</code>可以有不同的处理方式: 每个请求得到一个新的值, 就好像是从一个输入流中读出的一样:<pre><code>feedAll :: [i] -> It i a -> a
+feedAll _ (Pure v) = v
+feedAll []     _       = error "end of stream"
+feedAll (h:t) (Get k)  = feedAll t (k h)</code></pre>在这种解释下, <code>It i a</code>被称为一个iteratee, 而<code>feedAll</code>被称为一个enumerator <span>[<a href="#ref18">18</a>]</span>.</p>
+    <h3 id="reader-writer">第2.2节 <math><mi mathvariant="monospace">Reader</mi></math>/<math><mi mathvariant="monospace">Writer</mi></math>效应</h3>
+    <p>让我们再添加一个效应: 不是向上下文索要一个值, 而是告诉上下文一个值. 这就是<code>Writer</code>, 或者说追踪效应.<pre><code>data IT i o a = Pure a
+              | Get (i -> IT i o a)
+              | Put o (() -> IT i o a)</code></pre>请求<code>Put o k</code>把值<code>o</code>告诉上下文. 在上下文以<code>()</code> 确认之后{原注: 在Haskell中, 这个<code>()</code>确认并不是必需的, 但它更契合我们的故事.}, 计算以<code>k ()</code>继续. 扩展后的<code>IT i o</code>同样是一个单子:<pre><code>instance Monad (IT i o) where
+  return = Pure
+  Pure x    >>= k = k x
+  Get k'    >>= k = Get (k' >>> k)
+  Put x k'  >>= k = Put x (k' >>> k)</code></pre>同样, 一个告诉上下文后以<code>k'</code>继续, 再以<code>k</code>继续的计算, 实际上是以<code>k' >>> k</code>继续.</p>
+    <p>在MTL的<code>Writer</code>单子中, 被告知的值必须具有<code>Monoid</code>类型. 我们的<code>IT i o</code>没有这样的约束. 如果我们编写一个类似<code>Writer</code>的<code>IT</code>解释器, 把被告知的值累积在一个幺半群中, 那么它就会带有<code>Monoid o</code>约束:<pre><code>runRdWriter :: Monoid o => i -> IT i o a -> (a,o)
+runRdWriter i m = loop mempty m
+ where
+  loop acc (Pure x)   = (x,acc)
+  loop acc (Get k)    = loop acc (k i)
+  loop acc (Put o k)  = loop (acc `mappend` o) (k ())</code></pre>解释<code>IT i o a</code>请求还有其他方式, 例如保留最后被告知的值, 或者把被告知的值写到stderr. 还有一种解释器, 它解释<code>IT s s</code>计算, 把被告知的值当作下次被索要时要给出的值, 从而把<code>IT s s</code>当作一个<code>State</code>计算.</p>
+    <p><code>IT i o</code>计算是<code>It i</code>的扩展. 可惜, 数据类型是不可扩展的. 因此, 我们不得不更改数据类型的名字, 从而修改<code>addGet</code>和<code>addN</code>(的签名), 尽管它们的代码并不关心新的writer效应, 本质上也保持不变.</p>
+    <h3 id="free-monad">第2.3节 自由单子</h3>
+    <p>像<code>It i a</code>和<code>IT i o a</code>这样描述带效应的计算的数据类型遵循一个共同的模式: 它是一个递归数据类型, 有一个表示没有任何请求的<code>Pure</code>变体, 还有若干表示请求的变体, 它们通常包含接收回复的延续 (不期待任何回复的异常除外). 数据类型的递归出现总是作为延续的返回类型, 也就是说处于协变位置. 这种由纯的部分和带效应的部分以及协变的递归出现构成的模式可以被刻画为<pre><code>data Free f a = Pure a
+                | Impure (f (Free f a))</code></pre>其中<code>f</code>是一个(范畴论意义上的)函子, 也就是说, 在<code>f a</code>中, 类型<code>a</code>协变地出现. 后一句话的意思是: 如果我们能把类型为<code>a</code>的值转换成某个类型为<code>b</code>的其他值, 那么我们也能把<code>f a</code>变成<code>f b</code>. <code>Functor</code>类型类字面上刻画了这一含义:<pre><code>class Functor f where
+  fmap :: (a -> b) -> (f a -> f b)</code></pre><code>f</code>的具体实例定义了请求和回复的类型, 也就是某个特定的带效应的计算的效应签名. 把诸如<code>It i</code>这样的递归数据类型拆分成一个非递归的<q>结构成分</q>和递归地打结的<code>Free f a</code>, 是由 <span>[<a href="#ref28">28</a>]</span> 首创的 (该文也把可扩展的带效应的解释器用作了例子之一).</p>
+    <p><code>It i</code>和<code>IT i o</code>的单子实例看起来也非常相像. 为每个新效应以及每种效应组合一直写这样的实例, 实在令人遗憾. 数据类型<code>Free f</code>让我们能够刻画这个共同的模式:<pre><code>instance Functor f => Monad (Free f) where
+  return = Pure
+  Pure a    >>= k = k a
+  Impure f  >>= k = Impure (fmap (>>= k) f)</code></pre>因此, 对于一个函子<code>f</code>, <code>Free f</code>是一个单子&mdash;&mdash;自由单子. 新的效应会有新的效应签名<code>f</code>, 但<code>Monad (Free f)</code>这单独一个实例就适用于它们全体, 无需进一步改写.</p>
+    <p>作为一个例子, 先前的<code>IT i o</code>计算现在可以被指定为<pre><code>data ReaderWriter i o x = Get (i -> x) | Put o (() -> x)
+instance Functor (ReaderWriter i o) where ...
+type IT i o a = Free (ReaderWriter i o) a</code></pre></p>
+    <p>自由单子中的<q>自由</q>一词指的是范畴论中对一个遗忘操作构造其左伴随 <span>[<a href="#ref2">2</a>]</span>. 用大白话说, 如果我们取一个单子, 比如说<code>State s</code>, 连同它的<code>return</code>, bind, <code>fmap</code>, <code>put</code>和<code>get</code>操作, 然后忘掉前两个, 我们可以把这个单子恢复为<code>Free (State s)</code>, 配上假肢般的<code>return</code>和bind. 简而言之, 我们免费得到了<code>Monad</code>实例.</p>
+    <p>一般而言, 单子不能复合: 如果<code>M1 a</code>和<code>M2 a</code>是单子, <code>M1 (M2 a)</code>一般不是. 然而, 自由单子是一种特殊形式的单子, 它们是经由函子定义的. 而函子是可以复合的. 在再进行一次推广之后, 我们将会利用这一事实.</p>
+    <h3 id="freer-monads">第2.4节 更自由单子</h3>
+    <p>让我们更仔细地看一看<code>Free f</code>的<code>Monad</code>实例. 那里<code>fmap</code>的目的是扩展嵌入在<code>(f (Free f a))</code>中某处的延续, 方法是把它与新的<code>k</code><code>(>>>)</code>-复合起来. 对于任何请求签名, 运算<code>fmap</code>都让我们能够泛型地修改嵌入其中的延续.</p>
+    <p>既然延续参数被如此统一地处理, 那么把它从请求签名中拿出来, 直接放进固定的请求数据结构中, 作为<code>Impure</code>的第二个参数, 就是合理的:<pre><code>data FFree f a where
+  Pure   :: a -> FFree f a
+  Impure :: f x -> (x -> FFree f a) -> FFree f a</code></pre>请求签名剩下的部分<code>f x</code>说明了回复的类型<code>x</code>, 回复将被送入延续. 不同的请求有各自的回复类型, 因此<code>x</code>是存在量化的. 于是我们的<code>ReaderWriter</code>效应得到如下签名:<pre><code>data FReaderWriter i o x where
+  Get :: FReaderWriter i o i
+  Put :: o -> FReaderWriter i o ()</code></pre>它是一个GADT: <code>FReaderWriter i o x</code>中的类型变量<code>x</code>根据请求的类型而被实例化. 对于<code>Get</code>, 回复类型是<code>i</code>; 对于<code>Put</code>, 回复类型是unit. 现在<code>IT i o a</code>是<pre><code>type IT i o a = FFree (FReaderWriter i o) a</code></pre></p>
+    <p><code>FFree f</code>的单子实例不再需要<code>f</code>上的<code>Functor</code>约束或任何其他约束:<pre><code>instance Monad (FFree f) where
+  ...
+  Impure fx k' >>= k = Impure fx (k' >>> k)</code></pre></p>
+    <p>与<code>Free</code>相比, <code>FFree f</code>更令人满意, 因为它抽象了更多的累积延续的共同模式. 它更一般, 不对<code>f</code>施加任何约束&mdash;&mdash;它<q>更自由</q>. 继续<cite>第<a href="#free-monad">2.3</a>节</cite>末尾<code>State s</code>的例子, 现在我们不仅可以忘掉<code>return</code>和bind, 还可以忘掉<code>fmap</code>操作, 仍然能通过<code>FFree (State s)</code>构造恢复出状态单子. 我们根本不必再费心定义基本的单子和函子操作了: 我们现在不仅免费得到了<code>Monad</code>实例, 还免费得到了<code>Functor</code>和<code>Applicative</code>实例.</p>
+    <p>更自由单子在内存(以及运行时间)方面也更经济, 因为现在可以直接访问延续, 而不必经由<code>fmap</code>, 后者不得不重建被映射的数据结构. <code>FFree</code>的显式延续也使得改变它的表示更加容易, 我们将在<cite>第<a href="#final-result">3</a>章</cite>中这样做.</p>
+    <p>Marcelo Fiore在私下交流中提出, 上述<code>FFree</code>构造就是左Kan扩张. 为了突出这一点, 我们给出<code>FFree</code>的另一个推导. 回忆一下, 如果<code>f :: * -> *</code>是一个函子, 那么只要我们能把<code>x</code>值映射成<code>a</code>值, 我们就能把<code>f x</code>转换成<code>f a</code>. 如果<code>g :: * -> *</code>不是函子, 这样的转换就是不可能的. 然而我们可以<q>作弊</q>: 尽管我们无法真正地把<code>h :: x -> a</code><code>fmap</code>到<code>g x</code>上, 我们可以把它的两个操作数作为一个序对保留下来, 并假定映射已经执行了一样:<pre><code>data Lan (g :: * -> *) a where
+  FMap :: (x -> a) -> g x -> Lan g a</code></pre>对<code>Lan g a</code>的任何进一步的映射都会更新原有的映射, 而让<code>g x</code>保持原样. 也就是说, <code>Lan g</code>现在是一个<q>形式</q>函子:<pre><code>instance Functor (Lan g) where
+  fmap h (FMap h' gx) = FMap (h . h') gx</code></pre>这个<code>Lan</code>构造就是左Kan扩张. 可以把它看作一个自由的Haskell <code>Functor</code>&mdash;&mdash;按构造就是<code>Functor</code>&mdash;&mdash;正如列表是一个自由幺半群.</p>
+    <p>让我们看看<code>Free (Lan g)</code>是什么: 在<code>Free.Impure</code>的类型<code>(f (Free f a)) -> Free f a</code>中把<code>f</code>替换为<code>Lan g</code>, 就得到<pre><code>exists x. (x -> (Free (Lan g) a)) -> g x -> Free (Lan g) a</code></pre>这正是<code>FFree.Impure</code>的类型. 因此<pre><code>type FFree g = Free (Lan g)</code></pre>{译注: 原文此处写作<code>FFRee</code>, 应为笔误.} 顺便一提, 我们将在<cite>第<a href="#final-result">3</a>章</cite>中使用的类型对齐序列, 本质上就是更自由的<code>Applicative</code>.</p>
+    <p>类比<q>自由函子</q> <code>Lan g</code>, 我们也可以定义一个<q>自由双函子</q><pre><code>data BiFree p a b where
+  Bimap :: (a -> b) -> (c -> d) -> p a c -> BiFree p b d</code></pre>它是 <span>[<a href="#ref16">16</a>, §6.3]</span> 中所用的双函子的推广.</p>
+    <p>还剩下最后一步推广, 以兑现所承诺的可扩展性.</p>
+    <h3 id="extensible">第2.5节 从自由(更自由)单子到可扩展效应</h3>
+    <p>我们在<cite>第<a href="#free-monad">2.3</a>节</cite>中暗示过, 由函子构建的自由单子的形式适于复合, 因为函子是可以复合的. 本节在更自由单子上展示这种可复合性, 更自由单子是围绕左Kan扩张构建的, 而左Kan扩张按构造就是函子. 可复合性有两个方面: 可扩展的单子类型和模块化的解释器. 后者受到的关注较少: 例如, Data types à la carte <span>[<a href="#ref30">30</a>]</span> 提供了前者, 但没有提供后者.</p>
+    <p>如果我们能够添加一个新的效应, 而不必触碰甚至重新编译旧代码, 那么这个单子类型就是可扩展的. <code>Free f</code>或<code>FFree f</code>让我们能做到这一点: 单子类型以请求签名<code>f</code>为索引. 把这个签名指定为一个普通的数据类型, 例如<cite>第<a href="#free-monad">2.3</a>节</cite>中的<code>ReaderWriter</code>或<cite>第<a href="#freer-monads">2.4</a>节</cite>中的GADT <code>FReaderWriter</code>, 这并不是可扩展的: 普通的变体数据类型是一个封闭并, 变体的数目是固定的. 开放并的构造相对容易, 本质上就是嵌套最简单的并, 即<code>Either</code>数据类型. 单子变换器的论文 <span>[<a href="#ref22">22</a>]</span> 已经给出了这样的实现; Swierstra <span>[<a href="#ref30">30</a>]</span> 使用的本质上也是同样的东西.</p>
+    <p>我们将使用一种改进了以往实现 (包括 <span>[<a href="#ref21">21</a>]</span> 中的实现) 的开放并. 它提供(抽象)类型<code>Union (r :: [* -> *]) x</code>, 其中第一个参数<code>r</code>是一个类型层面的效应标签列表, 稍后描述. 第二个参数是响应类型, 它取决于特定的请求. 参数<code>r</code>列出了一个计算中可能出现的所有效应; 一个具体的<code>Union r x</code>值包含<code>r</code>中所列出的请求之一.</p>
+    <p>对可扩展性来说至关重要的是, 能够谈论一个效应, 而无需列出所有其他效应. 为了这种效应多态, 我们的实现提供了一个类型类<pre><code>class Member t r where
+  inj :: t v -> Union r v
+  prj :: Union r v -> Maybe (t v)</code></pre>它断言标签<code>t</code>出现在列表<code>r</code>中. 如果一个效应是并的一部分, 它的请求就可以被注入和投影. 我们还提供另一个函数, 它不见于 <span>[<a href="#ref22">22</a>, <a href="#ref30">30</a>]</span>, 用于从并中<q>正交投影</q>,<pre><code>decomp :: Union (t ': r) v -> Either (Union r v) (t v)</code></pre>它得到的要么是一个标签为<code>t</code>的请求, 要么是一个更小的, 不含<code>t</code>的并. 效应封装需要这个函数. 早先的可扩展效应库 <span>[<a href="#ref21">21</a>]</span> 提供了一个类似的开放并, 它是用重叠实例和<code>Typeable</code>实现的. 特别是后者招致了大量抱怨. 对于一个旨在鼓励使用许多自定义效应的库来说, 派生<code>Typeable</code>确实是一个额外的步骤. 对于单子式区域这样的应用, <code>Typeable</code>曾是相当大的障碍, 我们将在<cite>第<a href="#regions">7</a>章</cite>中讨论这一点. 当前的实现既不使用重叠实例, 也不使用<code>Typeable</code>. 它也不再提供已经不需要的<code>Functor</code>实例.</p>
+    <p>因此, 可扩展的更自由单子, 也就是可扩展效应的单子, 就是带有开放并的<code>FFree</code>:<pre><code>data FEFree r a where
+  Pure   :: a -> FEFree r a
+  Impure :: Union r x -> (x -> FEFree r a) -> FEFree r a</code></pre></p>
+    <p>一个请求标签定义了一个特定的效应及其请求. 例如, <code>Reader</code>和<code>Writer</code>效应有如下标签:<pre><code>data Reader i x where
+  Get :: Reader i i
+data Writer o x where
+  Put :: o -> Writer o ()</code></pre>非形式地说, 我们把整体式的<code>FReaderWriter</code>请求签名拆分成了它的各个组成部分 (它们将在开放并中被结合起来). 最简单的<code>Reader</code>计算, 即<cite>第<a href="#reader">2.1</a>节</cite>中的<code>ask</code>, 现在可以写成<pre><code>ask :: Member (Reader i) r => Eff r i
+ask = Impure (inj Get) return</code></pre>这个签名表明, <code>ask</code>是一个包含<code>Reader i</code>效应的<code>Eff r i</code>计算, 但没有说可能还存在哪些其他效应. 与<cite>第<a href="#reader">2.1</a>节</cite>中旧的<code>ask</code>不同, 新的<code>ask</code>可以<em>原封不动地</em>用在带有其他效应的程序中, 无需对代码或签名作任何调整. 因此, 新的<code>ask</code>是可扩展的.</p>
+    <p>让诸如<cite>第<a href="#reader-writer">2.2</a>节</cite>中的<code>runRdWriter</code>这样的解释器变得模块化同样重要, 而这在过去并不总能做到. 我们在<cite>第<a href="#final-result">3</a>章</cite>中描述它们.</p>
+    <h3 id="performance-problem">第2.6节 自由(更自由)单子的性能问题</h3>
+    <p>自由(以及更自由)单子当然优雅而富有洞见, 但性能很差. 让我们再看一看<code>FFree f</code>的单子实例<pre><code>instance Monad (FFree f) where
+  ...
+  Impure fx k' >>= k = Impure fx (k' >>> k)</code></pre>bind操作遍历它的左参数, 却只是把右参数传来传去. 因此, 左结合的bind的性能, 就像左结合的列表拼接的性能一样, 会很差&mdash;&mdash;在算法上很差. 例如, 无论用<code>It i</code>单子还是用<code>FEFree [Reader i]</code>单子来实现, <code>addN n</code>的运行时间都是<code>n</code>的平方. 这是因为<code>addN</code>恰好把<code>addGet</code>向左结合起来. 例如, <code>addN 3</code>求值为<pre><code>(((return >>> addGet) >>> addGet) >>> addGet) 0</code></pre>它经过3个求值步骤得到<pre><code>((Impure (inj Get) return . (+0)) >>= addGet) >>= addGet</code></pre>然后bind的两次求值产生最终的请求<pre><code>Impure (inj Get) ((return . (+0) >>> addGet x) >>> addGet)</code></pre>延续, 也就是<code>Impure</code>的第二个参数, 就是我们开始时的<code>addGet</code>链, 只是短了一节. 处理来自上下文的回复, 又将花费与链长成线性的时间. 总的来说, 处理<math><mi>n</mi></math>个请求需要<math><mrow><mi>O</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><msup><mi>n</mi><mn>2</mn></msup><mo stretchy="false">)</mo></mrow></mrow></math>的时间. 关于这个性能问题的更多阐释和讨论, 以及一般的解决方案&mdash;&mdash;把延续表示为一个高效的数据结构, 即一个类型对齐序列&mdash;&mdash;请读者参阅 <span>[<a href="#ref31">31</a>]</span>.</p>
+    <h2 id="final-result">第3章 最终结果: 更自由, 更好的可扩展<math><mi mathvariant="monospace">Eff</mi></math>单子</h2>
+    <p>本章描述我们当前的, 改进后的高效的可扩展效应库. 得益于更自由单子和新的开放并, 与两年前给出的版本 <span>[<a href="#ref21">21</a>]</span> 相比, 定义一个新的效应并为它编写处理器变得更容易了. 不再需要任何<code>Functor</code>和<code>Typeable</code>实例. 性能也在算法上得到了改进; 见<cite>第<a href="#improved-performance">3.3</a>节</cite>. 在<cite>第<a href="#showcase">3.2</a>节</cite>中展示这个库之前, 我们先描述最后一项关键改进: 把延续表示为一个高效的数据结构.</p>
+    <h3 id="continuation-data">第3.1节 作为数据结构的复合延续</h3>
+    <p>新库基于<cite>第<a href="#extensible">2.5</a>节</cite>中推导出的<code>FEFree</code>单子 (为便于参考, 在此重复一遍):<pre><code>data FEFree r a where
+  Pure   :: a -> FEFree r a
+  Impure :: Union r x -> (x -> FEFree r a) -> FEFree r a</code></pre>只在最后一个方面有所不同: 既然请求延续<code>x -> FEFree r a</code>已经暴露出来, 它就可以用函数以外的方式来表示. 寻找新表示的动机来自于观察<code>FEFree f</code>的单子实例<pre><code>instance Monad (FFree f) where
+  ...
+  Impure fx k' >>= k = Impure fx (k' >>> k)</code></pre>它用新的片段<code>k</code>扩展请求延续<code>k'</code>. <span>[<a href="#ref31">31</a>]</span> 的教训是: 把用越来越多的片段扩展延续的这个<em>概念上的</em>序列, 表示为一个具体的序列. 它会包含所有应当被函数式地复合起来的片段&mdash;&mdash;而不真正地复合它们! 我们很快就会看到, 复合并不是真正需要的: 它只是累积延续片段的一种方式, 而且还不是一种高效的方式. (寻找延续的新表示的另一个动机, 是<cite>第<a href="#performance-problem">2.6</a>节</cite>中描述的自由(更自由)单子的性能问题.)</p>
+    <p>我们把改进后的<code>FEFree r</code>单子称为<code>Eff r</code>, 其中<code>r</code>与<cite>第<a href="#extensible">2.5</a>节</cite>中一样, 是效应标签的列表. 请求延续&mdash;&mdash;它接收回复<code>x</code>并朝着最终的回答<code>a</code>努力&mdash;&mdash;于是具有类型<code>x -> Eff r a</code>. 我们为这样的带效应的函数, 也就是把<code>a</code>映射到<code>b</code>并且还执行由<code>r</code>表示的效应的函数, 定义方便的类型缩写.<pre><code>type Arr r a b = a -> Eff r b</code></pre></p>
+    <p>单子bind的任务是累积请求延续, 方法是把它与越来越多的<code>Arr r a b</code>片段<code>(>>>)</code>-复合起来. 我们并不真正进行复合, 而是假定它已经执行了, 只是把被复合的各个部分累积在一个数据结构中. 左Kan扩张用的也是同样的<q>假装运算已经执行</q>的诀窍. 这个数据结构必须是异构的, 实际上是类型对齐的 <span>[<a href="#ref31">31</a>]</span>: 被复合的那些<code>Arr r a b</code>具有不同的<code>a</code>和<code>b</code>类型, 而且一个函数的结果类型必须与下一个函数的参数类型相匹配. 类型对齐序列按构造就强制了这一不变式. 我们选择了序列<code>FTCQueue</code>, 其接口如下<pre><code>type FTCQueue (m :: * -> *) a b
+tsingleton :: (a -> m b) -> FTCQueue m a b
+(|>) :: FTCQueue m a x -> (x -> m b) -> FTCQueue m a b
+(><) :: FTCQueue m a x -> FTCQueue m x b -> FTCQueue m a b
+
+data ViewL m a b where
+  TOne :: (a -> m b) -> ViewL m a b
+  (:|) :: (a -> m x) -> (FTCQueue m x b) -> ViewL m a b
+tviewl :: FTCQueue m a b -> ViewL m a b</code></pre><code>FTCQueue m a b</code>表示一个或多个具有一般形状<code>a -> m b</code>的函数的复合. 运算<code>tsingleton</code>构造一个单元素序列, <code>(|>)</code>在右端添加一个新元素, <code>(><)</code>拼接两个序列; <code>tviewl</code>从左端移除元素. 所有操作都具有常数或平均常数的运行时间. 我们的<code>FTCQueue</code>可以看作一个更一般的快速类型对齐队列<code>FastTCQueue</code>的极简版本: 见 <span>[<a href="#ref31">31</a>]</span> 以及Hackage上的type-aligned. 于是, 函数 (延续片段) <code>a -> Eff r t1</code>, <code>t1 -> Eff r t2</code>, ..., <code>tn -> Eff r b</code>的复合被表示为<pre><code>type Arrs r a b = FTCQueue (Eff r) a b</code></pre>而<code>Eff r</code>单子具有如下形式<pre><code>data Eff r a where
+  Pure   :: a -> Eff r a
+  Impure :: Union r x -> Arrs r x a -> Eff r a</code></pre></p>
+    <p>函数的复合本身就是一个函数; 同样, <code>Arrs r a b</code>同构于单个的<code>Arr r a b</code> (即<code>a -> Eff r b</code>). 在一个方向上,<pre><code>singleK :: Arr r a b -> Arrs r a b
+singleK = tsingleton</code></pre>转换构建只含一个元素的序列. 在另一个方向上,<pre><code>qApp :: Arrs r b w -> b -> Eff r w
+qApp q x = case tviewl q of
+  TOne k   -> k x
+  k :| t   -> bind' (k x) t
+ where bind' :: Eff r a -> Arrs r a b -> Eff r b
+       bind' (Pure y) k     = qApp k y
+       bind' (Impure u q) k = Impure u (q >< k)</code></pre><code>qApp</code>操作把参数<code>x</code>应用于由序列<code>Arrs r a b</code>所表示的函数复合. 准确地说, 它把<code>x</code>应用于序列的头部<code>k</code>, 并把尾部<code>t</code> (如果有的话) 原样<q>缝进</q>去. 这就是延续的新表示的性能优势. <code>bind'</code>操作与单子bind <code>(>>=)</code> 相似, 但延续被表示为序列<code>Arrs r a b</code>, 而不是函数<code>a -> Eff r b</code>. 如果应用<code>k x</code>在常数时间内运行, 那么整个<code>qApp q x</code>平均花费常数时间.</p>
+    <p>最后, 在<code>Eff r</code>的单子实例中<pre><code>instance Monad (Eff r) where
+  return = Pure
+  Pure x     >>= k = k x
+  Impure u q >>= k = Impure u (q |> k)</code></pre>bind操作通过追加另一个片段<code>k</code>来增长延续序列<code>Arrs r x a</code>, 这花费常数时间.</p>
+    <h3 id="showcase">第3.2节 库的展示: 定义和解释效应</h3>
+    <p>现在我们来展示可扩展效应库: 用<code>Eff</code>单子编写和复合带效应的计算. 我们重做<cite>第<a href="#reader">2.1</a>节</cite>和<cite>第<a href="#reader-writer">2.2</a>节</cite>中的reader和writer例子, 以表明现在添加writer不必改动先前的代码.</p>
+    <p>定义一个效应, 首先要列出它的请求以及相应的回复类型. 对于<code>Reader i</code>效应, 请求只是索要一个类型为<code>i</code>的回复.<pre><code>data Reader i x where
+  Get :: Reader i i</code></pre>因此, 返回所接收到的回复的最简单的客户是<pre><code>ask :: Member (Reader i) r => Eff r i
+ask = Impure (inj Get) (tsingleton Pure)</code></pre>回忆一下, <code>tsingleton</code>创建单元素序列. 下面的库函数让发送请求变得更加容易:<pre><code>send :: Member t r => t v -> Eff r v
+send t = Impure (inj t) (tsingleton Pure)</code></pre></p>
+    <p><cite>第<a href="#reader">2.1</a>节</cite>中其他的<code>Reader</code>计算<code>addGet</code>和<code>addN</code>是用<code>ask</code>和单子操作来表达的; 因此它们的代码不变. 为便于参考, 把它们列在这里:<pre><code>addGet :: Member (Reader Int) r => Int -> Eff r Int
+addGet x = ask >>= \i -> return (i+x)
+
+addN :: Member (Reader Int) r => Int -> Eff r Int
+addN n = foldl (>>>) return (replicate n addGet) 0</code></pre>然而它们的类型变得更一般了: <code>addN n</code>具有<code>Reader</code>效应, 并且可以用在执行其他效应的计算中.</p>
+    <p><code>Reader</code>请求的解释器现在必须记住, 可能还有其他请求类型, 要由其他解释器来处理. 下面是<cite>第<a href="#reader">2.1</a>节</cite>中<code>runReader</code>的新版本:<pre><code>runReader :: i -> Eff (Reader i ': r) a -> Eff r a
+runReader i m = loop m where
+  loop (Pure x) = return x
+  loop (Impure u q) = case decomp u of
+    Right Get -> loop $ qApp q i
+    Left  u   -> Impure u (tsingleton (qComp q loop))</code></pre>类型签名表明, <code>runReader i</code>接收带有<code>Reader i</code>效应的<code>Eff</code>计算, 并返回不带该效应的<code>Eff</code>计算. 于是<code>Reader i</code>效应就被处理了, 或者说被封装了. 代码确实回复了<code>Get</code>请求&mdash;&mdash;而把其他请求留给其他解释器, 见<code>Left u</code>的情形. 在那个其他解释器回复之后, 程序恢复执行, 并且可能发出更多的<code>Get</code>请求. 这就是为什么我们要用函数<code>qComp</code>把reader解释器<code>loop</code>追加到回复延续<code>q</code>上:<pre><code>qComp :: Arrs r a b -> (Eff r b -> Eff r' c) -> Arr r' a c
+qComp g h = h . qApp g</code></pre>结果延续具有不同的效应标签列表<code>r'</code>, 因为有些效应将由解释器<code>h</code>处理.</p>
+    <p>公共的请求处理代码被提取到下面这个由库提供的函数中:<pre><code>handle_relay :: (a -> Eff r w) ->
+                (forall v. t v -> Arr r v w -> Eff r w) ->
+                Eff (t ': r) a -> Eff r w
+handle_relay ret _ (Pure x) = ret x
+handle_relay ret h (Impure u q) = case decomp u of
+  Right x -> h x k
+  Left  u -> Impure u (tsingleton k)
+ where k = qComp q (handle_relay ret h)</code></pre><code>handle_relay</code>的前两个参数就像<code>return</code>和bind. 因此reader解释器可以简单地写成<pre><code>runReader i = handle_relay return (\Get k -> k i)</code></pre></p>
+    <p><code>handle_relay</code>签名的最后一部分, <code>Eff (t ': r) a -> Eff r w</code>, 表明被处理的效应的标签<code>t</code>必须位于效应标签列表<code>r</code>的顶部. 诸如上面的<code>addN</code>或下面的<code>rdwr</code>这样的带效应的函数把<code>r</code>真正地当作一个效应标签的集合, 没有特定的顺序, 而处理器则强加了顺序. 这一事实在<cite>第<a href="#extensible">2.5</a>节</cite>中<code>Union</code>的接口里就已经可以看出: 在<code>inj</code>和<code>prj</code>的签名中, 效应由类型变量<code>r</code>表示, 带有一个<code>Member</code>约束. 另一方面, <code>decomp</code>则把效应的集合具体地当作一个列表, 被投影的效应<code>t</code>位于其头部. 就我们目前的经验而言, 处理器强加顺序这一点还没有造成问题. 但它在理论上不令人满意. 尽管我们可以通过摆弄<code>Constraint</code>类型来避免它, 但所需的类型注解使得结果不实用. 遗憾的是, 在Haskell中似乎没有任何方便的方式, 能够通过提交相应的字典来消解一个类型类约束. (隐式参数确实非常接近了.)</p>
+    <p>为了在所有效应都已被相应的解释器处理之后运行<code>Eff</code>计算, 库提供了<pre><code>run :: Eff '[] a -> a
+run (Pure x) = x</code></pre><code>Impure</code>的情形是不可达的, 因为<code>Union '[] a</code>没有(非底)值. 于是我们这样运行<code>addGet 1</code>:<pre><code>run . runReader 10 $ addGet 1</code></pre></p>
+    <p>让我们添加writer效应, 即告诉上下文一个类型为<code>o</code>的值:<pre><code>data Writer o x where
+  Put :: o -> Writer o ()
+
+tell :: Member (Writer o) r => o -> Eff r ()
+tell o = send $ Put o</code></pre><code>tell</code>的类型使它能够在任何带有<code>Writer o</code>效应的带效应的计算中被结合使用. 下面是一个结合了reader和writer的计算样例<pre><code>-- rdwr :: (Member (Reader Int) r, Member (Writer String) r)
+--      => Eff r Int
+rdwr = do{ tell "begin"; r &lt;- addN 10; tell "end"; return r }</code></pre>它推断出的类型显示在注释中. 由于<code>addN</code>的类型在<code>r</code>上是多态的, 我们可以把<code>addN</code>原样用在带有更多效应的计算中 (<code>tell</code>也是如此).</p>
+    <p>在<cite>第<a href="#reader-writer">2.2</a>节</cite>中, <code>Reader</code>-<code>Writer</code>计算的解释器是整体式的<code>runRdWriter</code>, 它处理两种类型的请求. 现在我们可以只解释<code>Writer</code>请求<pre><code>runWriter :: Eff (Writer o ': r) a -> Eff r (a,[o])
+runWriter =
+  handle_relay (\x -> return (x,[]))
+    (\(Put o) k -> k () >>= \(x,l) -> return (x,o:l))</code></pre>并且把它与先前写好的<code>runReader</code>字面意义上地复合起来. 于是reader-writer计算样例<code>rdwr</code>这样运行<pre><code>(run . runReader 10 . runWriter) rdwr</code></pre>由于reader效应和writer效应可交换, 解释器的顺序可以调换而不影响结果.</p>
+    <p>人们还可以编写其他的reader和writer解释器, 例如把<code>Reader</code>和<code>Writer</code>请求放在一起处理; 最后被告知的值成为下一次<code>Reader</code>请求时要给出的值. 这样我们就实现了<code>State</code>, 方法是把它分解为读取的部分和修改的部分. 仅从推断出的类型, 就更容易看出计算的哪些部分修改了状态.<pre><code>runStateR :: Eff (Writer s ': Reader s ': r) w -> s -> Eff r (w,s)
+runStateR m s = loop s m where
+  loop :: s -> Eff (Writer s ': Reader s ': r) w -> Eff r (w,s)
+  loop s (Pure x) = return (x,s)
+  loop s (Impure u q) = case decomp u of
+    Right (Put o) -> k o ()
+    Left  u  -> case decomp u of
+      Right Get -> k s s
+      Left u    -> Impure u (tsingleton (k s))
+   where k s = qComp q (loop s)</code></pre></p>
+    <h3 id="improved-performance">第3.3节 改进后的性能</h3>
+    <p>本节在改变请求延续的表示之后, 在<cite>第<a href="#performance-problem">2.6</a>节</cite>中有问题的例子上重新分析更自由单子的性能. 和以前一样, <code>addN 3</code>求值为<pre><code>(((return >>> addGet) >>> addGet) >>> addGet) 0</code></pre>然后求值为<pre><code>((Impure (inj Get) [return . (+0)]) >>= addGet) >>= addGet</code></pre>bind的两次求值产生请求<pre><code>Impure (inj Get) [return (+0), addGet, addGet]</code></pre>(为了清楚起见, 我们对类型对齐序列使用了列表记号). 到目前为止, 这个过程及其结果似乎与<cite>第<a href="#extensible">2.5</a>节</cite>中未经优化的单子的情形类似. 区别在于, <code>Get</code>请求的延续现在被表示为一个高效的序列. 当一个<code>runReader</code>解释器回复, 比如说回复值<code>v1</code>时, 它执行下列操作, 最终产生一个新的请求. 为了强调, 我们把请求延续的尾部记作<code>t</code> (在我们的例子中, <code>t</code>是单元素序列<code>[addGet]</code>):<pre><code>qApp (return (+0) : addGet : t) v1
+~> return v1 `bind'` (addGet : t)
+~> addGet v1 `bind'` t
+~> Impure (inj Get) (return (+v1) : t)</code></pre>上面的归约序列只处理了原请求的整个延续的两个头部元素. 尾部<code>t</code>只是被传来传去, 甚至都没有被看一眼. 此外, 所有涉及<code>t</code>的<code>FTCQueue</code>操作, 例如拼接等等, 都是常数时间的. 因此, 上面的整个归约序列的运行时间与<code>t</code>的长度无关. 于是整个<code>addN n</code>计算的运行时间是<code>n</code>的线性函数. 与先前的版本 (<cite>第<a href="#extensible">2.5</a>节</cite>) 相比, 我们得到了性能上的算法改进, 从平方降到了线性. 性能的关键在于能够查看并移除累积起来的请求延续的初始片段. 如果延续被表示为函数的复合, 我们就无法<q>反复合</q>它们&mdash;&mdash;但我们可以解构一个数据结构.</p>
+    <h2 id="evaluation">第4章 性能评估</h2>
+    <p>本章报告若干微基准测试, 用于评估可扩展效应 (EE) 相对于单子变换器库MTL, Kammar等人的<q>Handlers in action (HIA)</q> <span>[<a href="#ref17">17</a>]</span> 以及 <span>[<a href="#ref21">21</a>]</span> 中给出的旧版EE的性能.</p>
+    <p>基准测试代码用GHC 7.8.3以选项<code>-threaded -O -rtsopts</code>编译. 我们在一台带有16GB内存的Intel Core i7 (2.8GHz) 笔记本电脑上运行基准测试. 使用Criterion框架来报告运行时间.</p>
+    <h3 id="deep-stack">第4.1节 深单子栈基准测试</h3>
+    <p>首先, 我们运行了两个带有许多效应 (深单子栈) 的基准测试计算. 这些基准测试执行一个简单的有状态计算, 在目标<code>State</code>层之下或之上有许多<code>Reader</code>层. 核心的<code>State</code>计算如下:<pre><code>benchS ns = foldM f 1 ns where
+  f acc x | x `mod` 5 == 0 = do
+              s &lt;- get
+              put $! (s+1::Integer)
+              return $! max acc x
+  f acc x = return $! max acc x</code></pre>严格性注解是为了避免空间泄漏.</p>
+    <p><cite>图<a href="#fig-1">1</a></cite>展示了结果. 如果我们在<code>State</code>之下添加额外的<code>Reader</code>层 (<cite>图<a href="#fig-1">1</a></cite>上半部分), EE以常数时间运行, 而MTL版本花费的时间与层数成线性. 我们的EE比HIA快约12%, 比旧EE快40%. 如果<code>State</code>层位于单子栈的底部 (<cite>图<a href="#fig-1">1</a></cite>下半部分), HIA和EE版本的运行时间与层数成线性, 而MTL和旧EE则是平方的. 这些结果证实了<cite>第<a href="#performance-problem">2.6</a>节</cite>和<cite>第<a href="#improved-performance">3.3</a>节</cite>中的性能分析: 本文给出的EE库确实在算法上改进了相对于旧版本的性能&mdash;&mdash;对于深单子栈, 相对于MTL也是如此. 对于深的栈, MTL的开销确实可能很严重. 我们还看到EE与HIA不相上下.</p>
+    <div class="figure" id="fig-1"><b>图1. </b>MTL, HIA, 旧EE, EE和内联EE的运行时间 (秒). <math><mi>x</mi></math>轴对应于目标<math><mi mathvariant="monospace">State</mi></math>层之<em>下</em> (上) 或之<em>上</em> (下) 的<math><mi mathvariant="monospace">Reader</mi></math>层数.
+      <div style="text-align: center"><svg viewBox="0 0 380 276" width="380" font-family="serif" font-size="14" style="display: inline-block; margin: 0.5em; max-width: 100%; height: auto;"><rect x="64" y="34" width="300" height="190" fill="none" stroke="black"/><path d="M 80.7 224 l 0 -4" stroke="black"/><path d="M 147.3 224 l 0 -4" stroke="black"/><path d="M 214 224 l 0 -4" stroke="black"/><path d="M 280.7 224 l 0 -4" stroke="black"/><path d="M 347.3 224 l 0 -4" stroke="black"/><foreignObject x="60.7" y="226" width="40" height="20"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: center"><math><mn>0</mn></math></div></foreignObject><foreignObject x="127.3" y="226" width="40" height="20"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: center"><math><mn>1</mn></math></div></foreignObject><foreignObject x="194" y="226" width="40" height="20"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: center"><math><mn>2</mn></math></div></foreignObject><foreignObject x="260.7" y="226" width="40" height="20"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: center"><math><mn>3</mn></math></div></foreignObject><foreignObject x="327.3" y="226" width="40" height="20"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: center"><math><mn>4</mn></math></div></foreignObject><path d="M 64 179.7 l 4 0" stroke="black"/><path d="M 64 116.3 l 4 0" stroke="black"/><path d="M 64 53 l 4 0" stroke="black"/><foreignObject x="20" y="169.7" width="40" height="20"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: flex-end"><math><mn>1</mn></math></div></foreignObject><foreignObject x="20" y="106.3" width="40" height="20"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: flex-end"><math><mn>1.5</mn></math></div></foreignObject><foreignObject x="20" y="43" width="40" height="20"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: flex-end"><math><mn>2</mn></math></div></foreignObject><foreignObject x="64" y="245" width="300" height="30"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: center"><span>在<math><mi mathvariant="monospace">State</mi></math>层之下的<math><mi mathvariant="monospace">Reader</mi></math>层数</span></div></foreignObject><foreignObject x="-79" y="114" width="190" height="30" transform="rotate(-90 16 129)"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: center">时间 (秒)</div></foreignObject><foreignObject x="64" y="-1" width="300" height="30"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: center"><span><math><mi mathvariant="monospace">State</mi></math>层位于顶部</span></div></foreignObject><polyline points="80.7,194.9 147.3,173.3 214,139.1 280.7,94.8 347.3,54.3" fill="none" stroke="black"/><path d="M 80.7 190.9 L 84.7 194.9 L 80.7 198.9 L 76.7 194.9 Z" fill="white" stroke="black"/><path d="M 147.3 169.3 L 151.3 173.3 L 147.3 177.3 L 143.3 173.3 Z" fill="white" stroke="black"/><path d="M 214 135.1 L 218 139.1 L 214 143.1 L 210 139.1 Z" fill="white" stroke="black"/><path d="M 280.7 90.8 L 284.7 94.8 L 280.7 98.8 L 276.7 94.8 Z" fill="white" stroke="black"/><path d="M 347.3 50.3 L 351.3 54.3 L 347.3 58.3 L 343.3 54.3 Z" fill="white" stroke="black"/><polyline points="80.7,198.7 147.3,198.7 214,198.7 280.7,198.7 347.3,198.7" fill="none" stroke="black"/><path d="M 76.7 198.7 L 84.7 198.7 M 80.7 194.7 L 80.7 202.7" stroke="black"/><path d="M 143.3 198.7 L 151.3 198.7 M 147.3 194.7 L 147.3 202.7" stroke="black"/><path d="M 210 198.7 L 218 198.7 M 214 194.7 L 214 202.7" stroke="black"/><path d="M 276.7 198.7 L 284.7 198.7 M 280.7 194.7 L 280.7 202.7" stroke="black"/><path d="M 343.3 198.7 L 351.3 198.7 M 347.3 194.7 L 347.3 202.7" stroke="black"/><polyline points="80.7,175.9 147.3,177.1 214,175.9 280.7,177.1 347.3,174.6" fill="none" stroke="black"/><circle cx="80.7" cy="175.9" r="3" fill="black"/><circle cx="147.3" cy="177.1" r="3" fill="black"/><circle cx="214" cy="175.9" r="3" fill="black"/><circle cx="280.7" cy="177.1" r="3" fill="black"/><circle cx="347.3" cy="174.6" r="3" fill="black"/><polyline points="80.7,206.3 147.3,206.3 214,206.3 280.7,206.3 347.3,205" fill="none" stroke="black"/><path d="M 77.7 203.3 L 83.7 209.3 M 77.7 209.3 L 83.7 203.3" stroke="black"/><path d="M 144.3 203.3 L 150.3 209.3 M 144.3 209.3 L 150.3 203.3" stroke="black"/><path d="M 211 203.3 L 217 209.3 M 211 209.3 L 217 203.3" stroke="black"/><path d="M 277.7 203.3 L 283.7 209.3 M 277.7 209.3 L 283.7 203.3" stroke="black"/><path d="M 344.3 202 L 350.3 208 M 344.3 208 L 350.3 202" stroke="black"/><polyline points="80.7,212.6 147.3,212.6 214,212.6 280.7,212.6 347.3,212.6" fill="none" stroke="black"/><circle cx="80.7" cy="212.6" r="3" fill="white" stroke="black"/><circle cx="147.3" cy="212.6" r="3" fill="white" stroke="black"/><circle cx="214" cy="212.6" r="3" fill="white" stroke="black"/><circle cx="280.7" cy="212.6" r="3" fill="white" stroke="black"/><circle cx="347.3" cy="212.6" r="3" fill="white" stroke="black"/><rect x="72" y="42" width="104" height="84" fill="white" stroke="black"/><path d="M 78 52 l 22 0" stroke="black"/><path d="M 89 48 L 93 52 L 89 56 L 85 52 Z" fill="white" stroke="black"/><foreignObject x="106" y="44" width="66" height="16"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: flex-start; font-size: 12px"><math><mtext>MTL</mtext></math></div></foreignObject><path d="M 78 68 l 22 0" stroke="black"/><path d="M 85 68 L 93 68 M 89 64 L 89 72" stroke="black"/><foreignObject x="106" y="60" width="66" height="16"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: flex-start; font-size: 12px"><math><mtext>HIA</mtext></math></div></foreignObject><path d="M 78 84 l 22 0" stroke="black"/><circle cx="89" cy="84" r="3" fill="black"/><foreignObject x="106" y="76" width="66" height="16"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: flex-start; font-size: 12px"><math><mtext>Old EE</mtext></math></div></foreignObject><path d="M 78 100 l 22 0" stroke="black"/><path d="M 86 97 L 92 103 M 86 103 L 92 97" stroke="black"/><foreignObject x="106" y="92" width="66" height="16"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: flex-start; font-size: 12px"><math><mtext>EE</mtext></math></div></foreignObject><path d="M 78 116 l 22 0" stroke="black"/><circle cx="89" cy="116" r="3" fill="white" stroke="black"/><foreignObject x="106" y="108" width="66" height="16"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: flex-start; font-size: 12px"><math><mtext>Inlined EE</mtext></math></div></foreignObject></svg><svg viewBox="0 0 380 276" width="380" font-family="serif" font-size="14" style="display: inline-block; margin: 0.5em; max-width: 100%; height: auto;"><rect x="64" y="34" width="300" height="190" fill="none" stroke="black"/><path d="M 80.7 224 l 0 -4" stroke="black"/><path d="M 147.3 224 l 0 -4" stroke="black"/><path d="M 214 224 l 0 -4" stroke="black"/><path d="M 280.7 224 l 0 -4" stroke="black"/><path d="M 347.3 224 l 0 -4" stroke="black"/><foreignObject x="60.7" y="226" width="40" height="20"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: center"><math><mn>0</mn></math></div></foreignObject><foreignObject x="127.3" y="226" width="40" height="20"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: center"><math><mn>2</mn></math></div></foreignObject><foreignObject x="194" y="226" width="40" height="20"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: center"><math><mn>4</mn></math></div></foreignObject><foreignObject x="260.7" y="226" width="40" height="20"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: center"><math><mn>6</mn></math></div></foreignObject><foreignObject x="327.3" y="226" width="40" height="20"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: center"><math><mn>8</mn></math></div></foreignObject><path d="M 64 194.2 l 4 0" stroke="black"/><path d="M 64 156.9 l 4 0" stroke="black"/><path d="M 64 119.7 l 4 0" stroke="black"/><path d="M 64 82.4 l 4 0" stroke="black"/><path d="M 64 45.2 l 4 0" stroke="black"/><foreignObject x="20" y="184.2" width="40" height="20"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: flex-end"><math><mn>1</mn></math></div></foreignObject><foreignObject x="20" y="146.9" width="40" height="20"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: flex-end"><math><mn>1.5</mn></math></div></foreignObject><foreignObject x="20" y="109.7" width="40" height="20"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: flex-end"><math><mn>2</mn></math></div></foreignObject><foreignObject x="20" y="72.4" width="40" height="20"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: flex-end"><math><mn>2.5</mn></math></div></foreignObject><foreignObject x="20" y="35.2" width="40" height="20"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: flex-end"><math><mn>3</mn></math></div></foreignObject><foreignObject x="64" y="245" width="300" height="30"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: center"><span>在<math><mi mathvariant="monospace">State</mi></math>层之上的<math><mi mathvariant="monospace">Reader</mi></math>层数</span></div></foreignObject><foreignObject x="-79" y="114" width="190" height="30" transform="rotate(-90 16 129)"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: center">时间 (秒)</div></foreignObject><foreignObject x="64" y="-1" width="300" height="30"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: center"><span><math><mi mathvariant="monospace">State</mi></math>层位于底部</span></div></foreignObject><polyline points="80.7,203.9 114,190.5 147.3,169.6 180.7,143.5 214,113.7 247.3,88.4 280.7,52.6" fill="none" stroke="black"/><path d="M 80.7 199.9 L 84.7 203.9 L 80.7 207.9 L 76.7 203.9 Z" fill="white" stroke="black"/><path d="M 114 186.5 L 118 190.5 L 114 194.5 L 110 190.5 Z" fill="white" stroke="black"/><path d="M 147.3 165.6 L 151.3 169.6 L 147.3 173.6 L 143.3 169.6 Z" fill="white" stroke="black"/><path d="M 180.7 139.5 L 184.7 143.5 L 180.7 147.5 L 176.7 143.5 Z" fill="white" stroke="black"/><path d="M 214 109.7 L 218 113.7 L 214 117.7 L 210 113.7 Z" fill="white" stroke="black"/><path d="M 247.3 84.4 L 251.3 88.4 L 247.3 92.4 L 243.3 88.4 Z" fill="white" stroke="black"/><path d="M 280.7 48.6 L 284.7 52.6 L 280.7 56.6 L 276.7 52.6 Z" fill="white" stroke="black"/><polyline points="80.7,203.9 114,198.7 147.3,197.9 180.7,188.2 214,188.2 247.3,188.2 280.7,175.6 314,173.3 347.3,166.6" fill="none" stroke="black"/><path d="M 76.7 203.9 L 84.7 203.9 M 80.7 199.9 L 80.7 207.9" stroke="black"/><path d="M 110 198.7 L 118 198.7 M 114 194.7 L 114 202.7" stroke="black"/><path d="M 143.3 197.9 L 151.3 197.9 M 147.3 193.9 L 147.3 201.9" stroke="black"/><path d="M 176.7 188.2 L 184.7 188.2 M 180.7 184.2 L 180.7 192.2" stroke="black"/><path d="M 210 188.2 L 218 188.2 M 214 184.2 L 214 192.2" stroke="black"/><path d="M 243.3 188.2 L 251.3 188.2 M 247.3 184.2 L 247.3 192.2" stroke="black"/><path d="M 276.7 175.6 L 284.7 175.6 M 280.7 171.6 L 280.7 179.6" stroke="black"/><path d="M 310 173.3 L 318 173.3 M 314 169.3 L 314 177.3" stroke="black"/><path d="M 343.3 166.6 L 351.3 166.6 M 347.3 162.6 L 347.3 170.6" stroke="black"/><polyline points="80.7,192 114,167.4 147.3,143.5 180.7,123.4 214,95.8 247.3,75.7 280.7,55.6" fill="none" stroke="black"/><circle cx="80.7" cy="192" r="3" fill="black"/><circle cx="114" cy="167.4" r="3" fill="black"/><circle cx="147.3" cy="143.5" r="3" fill="black"/><circle cx="180.7" cy="123.4" r="3" fill="black"/><circle cx="214" cy="95.8" r="3" fill="black"/><circle cx="247.3" cy="75.7" r="3" fill="black"/><circle cx="280.7" cy="55.6" r="3" fill="black"/><polyline points="80.7,209.1 114,204.6 147.3,200.2 180.7,195.7 214,190.5 247.3,185.3 280.7,177.8 314,171.8 347.3,166.6" fill="none" stroke="black"/><path d="M 77.7 206.1 L 83.7 212.1 M 77.7 212.1 L 83.7 206.1" stroke="black"/><path d="M 111 201.6 L 117 207.6 M 111 207.6 L 117 201.6" stroke="black"/><path d="M 144.3 197.2 L 150.3 203.2 M 144.3 203.2 L 150.3 197.2" stroke="black"/><path d="M 177.7 192.7 L 183.7 198.7 M 177.7 198.7 L 183.7 192.7" stroke="black"/><path d="M 211 187.5 L 217 193.5 M 211 193.5 L 217 187.5" stroke="black"/><path d="M 244.3 182.3 L 250.3 188.3 M 244.3 188.3 L 250.3 182.3" stroke="black"/><path d="M 277.7 174.8 L 283.7 180.8 M 277.7 180.8 L 283.7 174.8" stroke="black"/><path d="M 311 168.8 L 317 174.8 M 311 174.8 L 317 168.8" stroke="black"/><path d="M 344.3 163.6 L 350.3 169.6 M 344.3 169.6 L 350.3 163.6" stroke="black"/><polyline points="80.7,213.6 114,206.9 147.3,202.4 180.7,197.2 214,192.7 247.3,185.3 280.7,178.5 314,175.6 347.3,169.6" fill="none" stroke="black"/><circle cx="80.7" cy="213.6" r="3" fill="white" stroke="black"/><circle cx="114" cy="206.9" r="3" fill="white" stroke="black"/><circle cx="147.3" cy="202.4" r="3" fill="white" stroke="black"/><circle cx="180.7" cy="197.2" r="3" fill="white" stroke="black"/><circle cx="214" cy="192.7" r="3" fill="white" stroke="black"/><circle cx="247.3" cy="185.3" r="3" fill="white" stroke="black"/><circle cx="280.7" cy="178.5" r="3" fill="white" stroke="black"/><circle cx="314" cy="175.6" r="3" fill="white" stroke="black"/><circle cx="347.3" cy="169.6" r="3" fill="white" stroke="black"/><rect x="72" y="42" width="104" height="84" fill="white" stroke="black"/><path d="M 78 52 l 22 0" stroke="black"/><path d="M 89 48 L 93 52 L 89 56 L 85 52 Z" fill="white" stroke="black"/><foreignObject x="106" y="44" width="66" height="16"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: flex-start; font-size: 12px"><math><mtext>MTL</mtext></math></div></foreignObject><path d="M 78 68 l 22 0" stroke="black"/><path d="M 85 68 L 93 68 M 89 64 L 89 72" stroke="black"/><foreignObject x="106" y="60" width="66" height="16"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: flex-start; font-size: 12px"><math><mtext>HIA</mtext></math></div></foreignObject><path d="M 78 84 l 22 0" stroke="black"/><circle cx="89" cy="84" r="3" fill="black"/><foreignObject x="106" y="76" width="66" height="16"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: flex-start; font-size: 12px"><math><mtext>Old EE</mtext></math></div></foreignObject><path d="M 78 100 l 22 0" stroke="black"/><path d="M 86 97 L 92 103 M 86 103 L 92 97" stroke="black"/><foreignObject x="106" y="92" width="66" height="16"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: flex-start; font-size: 12px"><math><mtext>EE</mtext></math></div></foreignObject><path d="M 78 116 l 22 0" stroke="black"/><circle cx="89" cy="116" r="3" fill="white" stroke="black"/><foreignObject x="106" y="108" width="66" height="16"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: flex-start; font-size: 12px"><math><mtext>Inlined EE</mtext></math></div></foreignObject></svg></div>
+    </div>
+    <h4 id="memory">第4.1.1小节 单子栈深度与内存消耗</h4>
+    <p>我们还通过获取内存剖析, 评估了这两个深单子栈基准测试的内存效率, 使用的是带有RTS选项<code>-N2 -prof -p -N2 -p -hm</code>的GHC. <cite>图<a href="#fig-2">2</a></cite>展示了结果.</p>
+    <p>在<code>State</code>层之下添加<code>Reader</code>层 (<cite>图<a href="#fig-2">2</a></cite>上半部分) 对效应库 (EE和HIA) 的内存消耗影响甚微. 内存使用确实随层数线性增长, 但增长量如此之小, 以至于在图中很难看出来. 相比之下, MTL分配的内存量是层数的平方, 并且与效应库相比相当大. 如果我们在<code>State</code>层之上添加<code>Reader</code>(<cite>图<a href="#fig-2">2</a></cite>下半部分), 效应库分配内存的线性增长就变得明显得多. MTL的内存使用同样是层数的平方. 这些结果证实了我们对本文给出的EE库的内存效率的预期.</p>
+    <div class="figure" id="fig-2"><b>图2. </b>MTL, HIA, 旧EE, EE和内联EE的总分配量, 以<math><msup><mn>10</mn><mn>5</mn></msup></math>字节为单位. <math><mi>x</mi></math>轴对应于目标<math><mi mathvariant="monospace">State</mi></math>层之<em>下</em> (上) 或之<em>上</em> (下) 的<math><mi mathvariant="monospace">Reader</mi></math>层数.
+      <div style="text-align: center"><svg viewBox="0 0 380 276" width="380" font-family="serif" font-size="14" style="display: inline-block; margin: 0.5em; max-width: 100%; height: auto;"><rect x="64" y="34" width="300" height="190" fill="none" stroke="black"/><path d="M 80.7 224 l 0 -4" stroke="black"/><path d="M 147.3 224 l 0 -4" stroke="black"/><path d="M 214 224 l 0 -4" stroke="black"/><path d="M 280.7 224 l 0 -4" stroke="black"/><path d="M 347.3 224 l 0 -4" stroke="black"/><foreignObject x="60.7" y="226" width="40" height="20"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: center"><math><mn>1</mn></math></div></foreignObject><foreignObject x="127.3" y="226" width="40" height="20"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: center"><math><mn>2</mn></math></div></foreignObject><foreignObject x="194" y="226" width="40" height="20"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: center"><math><mn>3</mn></math></div></foreignObject><foreignObject x="260.7" y="226" width="40" height="20"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: center"><math><mn>4</mn></math></div></foreignObject><foreignObject x="327.3" y="226" width="40" height="20"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: center"><math><mn>5</mn></math></div></foreignObject><path d="M 64 179.3 l 4 0" stroke="black"/><path d="M 64 123.4 l 4 0" stroke="black"/><path d="M 64 67.5 l 4 0" stroke="black"/><foreignObject x="20" y="169.3" width="40" height="20"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: flex-end"><math><mn>2</mn></math></div></foreignObject><foreignObject x="20" y="113.4" width="40" height="20"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: flex-end"><math><mn>2.5</mn></math></div></foreignObject><foreignObject x="20" y="57.5" width="40" height="20"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: flex-end"><math><mn>3</mn></math></div></foreignObject><foreignObject x="64" y="245" width="300" height="30"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: center"><span>在<math><mi mathvariant="monospace">State</mi></math>层之下的<math><mi mathvariant="monospace">Reader</mi></math>层数</span></div></foreignObject><foreignObject x="-79" y="114" width="190" height="30" transform="rotate(-90 16 129)"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: center">总分配量 (字节)</div></foreignObject><foreignObject x="64" y="-1" width="300" height="30"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: center"><span><math><mi mathvariant="monospace">State</mi></math>层位于顶部</span></div></foreignObject><foreignObject x="64" y="16" width="60" height="20"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: flex-start"><math><mrow><mo>&sdot;</mo><msup><mn>10</mn><mn>5</mn></msup></mrow></math></div></foreignObject><polyline points="80.7,200.5 147.3,174.8 214,140.2 280.7,98.8 347.3,51.9" fill="none" stroke="black"/><path d="M 80.7 196.5 L 84.7 200.5 L 80.7 204.5 L 76.7 200.5 Z" fill="white" stroke="black"/><path d="M 147.3 170.8 L 151.3 174.8 L 147.3 178.8 L 143.3 174.8 Z" fill="white" stroke="black"/><path d="M 214 136.2 L 218 140.2 L 214 144.2 L 210 140.2 Z" fill="white" stroke="black"/><path d="M 280.7 94.8 L 284.7 98.8 L 280.7 102.8 L 276.7 98.8 Z" fill="white" stroke="black"/><path d="M 347.3 47.9 L 351.3 51.9 L 347.3 55.9 L 343.3 51.9 Z" fill="white" stroke="black"/><polyline points="80.7,206.1 147.3,205 214,203.9 280.7,202.8 347.3,201.6" fill="none" stroke="black"/><path d="M 76.7 206.1 L 84.7 206.1 M 80.7 202.1 L 80.7 210.1" stroke="black"/><path d="M 143.3 205 L 151.3 205 M 147.3 201 L 147.3 209" stroke="black"/><path d="M 210 203.9 L 218 203.9 M 214 199.9 L 214 207.9" stroke="black"/><path d="M 276.7 202.8 L 284.7 202.8 M 280.7 198.8 L 280.7 206.8" stroke="black"/><path d="M 343.3 201.6 L 351.3 201.6 M 347.3 197.6 L 347.3 205.6" stroke="black"/><polyline points="80.7,174.8 147.3,173.7 214,172.6 280.7,171.5 347.3,170.4" fill="none" stroke="black"/><circle cx="80.7" cy="174.8" r="3" fill="black"/><circle cx="147.3" cy="173.7" r="3" fill="black"/><circle cx="214" cy="172.6" r="3" fill="black"/><circle cx="280.7" cy="171.5" r="3" fill="black"/><circle cx="347.3" cy="170.4" r="3" fill="black"/><polyline points="80.7,188.2 147.3,188.2 214,187.1 280.7,186 347.3,184.9" fill="none" stroke="black"/><path d="M 77.7 185.2 L 83.7 191.2 M 77.7 191.2 L 83.7 185.2" stroke="black"/><path d="M 144.3 185.2 L 150.3 191.2 M 144.3 191.2 L 150.3 185.2" stroke="black"/><path d="M 211 184.1 L 217 190.1 M 211 190.1 L 217 184.1" stroke="black"/><path d="M 277.7 183 L 283.7 189 M 277.7 189 L 283.7 183" stroke="black"/><path d="M 344.3 181.9 L 350.3 187.9 M 344.3 187.9 L 350.3 181.9" stroke="black"/><polyline points="80.7,193.8 147.3,192.7 214,191.6 280.7,190.5 347.3,189.4" fill="none" stroke="black"/><circle cx="80.7" cy="193.8" r="3" fill="white" stroke="black"/><circle cx="147.3" cy="192.7" r="3" fill="white" stroke="black"/><circle cx="214" cy="191.6" r="3" fill="white" stroke="black"/><circle cx="280.7" cy="190.5" r="3" fill="white" stroke="black"/><circle cx="347.3" cy="189.4" r="3" fill="white" stroke="black"/><rect x="72" y="42" width="104" height="84" fill="white" stroke="black"/><path d="M 78 52 l 22 0" stroke="black"/><path d="M 89 48 L 93 52 L 89 56 L 85 52 Z" fill="white" stroke="black"/><foreignObject x="106" y="44" width="66" height="16"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: flex-start; font-size: 12px"><math><mtext>MTL</mtext></math></div></foreignObject><path d="M 78 68 l 22 0" stroke="black"/><path d="M 85 68 L 93 68 M 89 64 L 89 72" stroke="black"/><foreignObject x="106" y="60" width="66" height="16"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: flex-start; font-size: 12px"><math><mtext>HIA</mtext></math></div></foreignObject><path d="M 78 84 l 22 0" stroke="black"/><circle cx="89" cy="84" r="3" fill="black"/><foreignObject x="106" y="76" width="66" height="16"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: flex-start; font-size: 12px"><math><mtext>Old EE</mtext></math></div></foreignObject><path d="M 78 100 l 22 0" stroke="black"/><path d="M 86 97 L 92 103 M 86 103 L 92 97" stroke="black"/><foreignObject x="106" y="92" width="66" height="16"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: flex-start; font-size: 12px"><math><mtext>EE</mtext></math></div></foreignObject><path d="M 78 116 l 22 0" stroke="black"/><circle cx="89" cy="116" r="3" fill="white" stroke="black"/><foreignObject x="106" y="108" width="66" height="16"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: flex-start; font-size: 12px"><math><mtext>Inlined EE</mtext></math></div></foreignObject></svg><svg viewBox="0 0 380 276" width="380" font-family="serif" font-size="14" style="display: inline-block; margin: 0.5em; max-width: 100%; height: auto;"><rect x="64" y="34" width="300" height="190" fill="none" stroke="black"/><path d="M 81.6 224 l 0 -4" stroke="black"/><path d="M 125.8 224 l 0 -4" stroke="black"/><path d="M 169.9 224 l 0 -4" stroke="black"/><path d="M 214 224 l 0 -4" stroke="black"/><path d="M 258.1 224 l 0 -4" stroke="black"/><path d="M 302.2 224 l 0 -4" stroke="black"/><path d="M 346.4 224 l 0 -4" stroke="black"/><foreignObject x="61.6" y="226" width="40" height="20"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: center"><math><mn>1</mn></math></div></foreignObject><foreignObject x="105.8" y="226" width="40" height="20"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: center"><math><mn>2</mn></math></div></foreignObject><foreignObject x="149.9" y="226" width="40" height="20"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: center"><math><mn>3</mn></math></div></foreignObject><foreignObject x="194" y="226" width="40" height="20"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: center"><math><mn>4</mn></math></div></foreignObject><foreignObject x="238.1" y="226" width="40" height="20"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: center"><math><mn>5</mn></math></div></foreignObject><foreignObject x="282.2" y="226" width="40" height="20"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: center"><math><mn>6</mn></math></div></foreignObject><foreignObject x="326.4" y="226" width="40" height="20"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: center"><math><mn>7</mn></math></div></foreignObject><path d="M 64 197.3 l 4 0" stroke="black"/><path d="M 64 137.9 l 4 0" stroke="black"/><path d="M 64 78.5 l 4 0" stroke="black"/><foreignObject x="20" y="187.3" width="40" height="20"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: flex-end"><math><mn>2</mn></math></div></foreignObject><foreignObject x="20" y="127.9" width="40" height="20"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: flex-end"><math><mn>3</mn></math></div></foreignObject><foreignObject x="20" y="68.5" width="40" height="20"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: flex-end"><math><mn>4</mn></math></div></foreignObject><foreignObject x="64" y="245" width="300" height="30"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: center"><span>在<math><mi mathvariant="monospace">State</mi></math>层之上的<math><mi mathvariant="monospace">Reader</mi></math>层数</span></div></foreignObject><foreignObject x="-79" y="114" width="190" height="30" transform="rotate(-90 16 129)"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: center">总分配量 (字节)</div></foreignObject><foreignObject x="64" y="-1" width="300" height="30"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: center"><span><math><mi mathvariant="monospace">State</mi></math>层位于底部</span></div></foreignObject><foreignObject x="64" y="16" width="60" height="20"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: flex-start"><math><mrow><mo>&sdot;</mo><msup><mn>10</mn><mn>5</mn></msup></mrow></math></div></foreignObject><polyline points="81.6,209.2 125.8,193.1 169.9,172.3 214,148.6 258.1,122.5 302.2,93.4 346.4,58.9" fill="none" stroke="black"/><path d="M 81.6 205.2 L 85.6 209.2 L 81.6 213.2 L 77.6 209.2 Z" fill="white" stroke="black"/><path d="M 125.8 189.1 L 129.8 193.1 L 125.8 197.1 L 121.8 193.1 Z" fill="white" stroke="black"/><path d="M 169.9 168.3 L 173.9 172.3 L 169.9 176.3 L 165.9 172.3 Z" fill="white" stroke="black"/><path d="M 214 144.6 L 218 148.6 L 214 152.6 L 210 148.6 Z" fill="white" stroke="black"/><path d="M 258.1 118.5 L 262.1 122.5 L 258.1 126.5 L 254.1 122.5 Z" fill="white" stroke="black"/><path d="M 302.2 89.4 L 306.2 93.4 L 302.2 97.4 L 298.2 93.4 Z" fill="white" stroke="black"/><path d="M 346.4 54.9 L 350.4 58.9 L 346.4 62.9 L 342.4 58.9 Z" fill="white" stroke="black"/><polyline points="81.6,210.9 125.8,202 169.9,193.7 214,186 258.1,177.7 302.2,169.4 346.4,161.7" fill="none" stroke="black"/><path d="M 77.6 210.9 L 85.6 210.9 M 81.6 206.9 L 81.6 214.9" stroke="black"/><path d="M 121.8 202 L 129.8 202 M 125.8 198 L 125.8 206" stroke="black"/><path d="M 165.9 193.7 L 173.9 193.7 M 169.9 189.7 L 169.9 197.7" stroke="black"/><path d="M 210 186 L 218 186 M 214 182 L 214 190" stroke="black"/><path d="M 254.1 177.7 L 262.1 177.7 M 258.1 173.7 L 258.1 181.7" stroke="black"/><path d="M 298.2 169.4 L 306.2 169.4 M 302.2 165.4 L 302.2 173.4" stroke="black"/><path d="M 342.4 161.7 L 350.4 161.7 M 346.4 157.7 L 346.4 165.7" stroke="black"/><polyline points="81.6,194.9 125.8,169.4 169.9,145.6 214,121.3 258.1,96.9 302.2,72.6 346.4,49.4" fill="none" stroke="black"/><circle cx="81.6" cy="194.9" r="3" fill="black"/><circle cx="125.8" cy="169.4" r="3" fill="black"/><circle cx="169.9" cy="145.6" r="3" fill="black"/><circle cx="214" cy="121.3" r="3" fill="black"/><circle cx="258.1" cy="96.9" r="3" fill="black"/><circle cx="302.2" cy="72.6" r="3" fill="black"/><circle cx="346.4" cy="49.4" r="3" fill="black"/><polyline points="81.6,209.2 125.8,191.3 169.9,181.8 214,173.5 258.1,165.2 302.2,156.3 346.4,146.8" fill="none" stroke="black"/><path d="M 78.6 206.2 L 84.6 212.2 M 78.6 212.2 L 84.6 206.2" stroke="black"/><path d="M 122.8 188.3 L 128.8 194.3 M 122.8 194.3 L 128.8 188.3" stroke="black"/><path d="M 166.9 178.8 L 172.9 184.8 M 166.9 184.8 L 172.9 178.8" stroke="black"/><path d="M 211 170.5 L 217 176.5 M 211 176.5 L 217 170.5" stroke="black"/><path d="M 255.1 162.2 L 261.1 168.2 M 255.1 168.2 L 261.1 162.2" stroke="black"/><path d="M 299.2 153.3 L 305.2 159.3 M 299.2 159.3 L 305.2 153.3" stroke="black"/><path d="M 343.4 143.8 L 349.4 149.8 M 343.4 149.8 L 349.4 143.8" stroke="black"/><polyline points="81.6,205.6 125.8,194.3 169.9,184.8 214,176.5 258.1,167.6 302.2,158.7 346.4,149.8" fill="none" stroke="black"/><circle cx="81.6" cy="205.6" r="3" fill="white" stroke="black"/><circle cx="125.8" cy="194.3" r="3" fill="white" stroke="black"/><circle cx="169.9" cy="184.8" r="3" fill="white" stroke="black"/><circle cx="214" cy="176.5" r="3" fill="white" stroke="black"/><circle cx="258.1" cy="167.6" r="3" fill="white" stroke="black"/><circle cx="302.2" cy="158.7" r="3" fill="white" stroke="black"/><circle cx="346.4" cy="149.8" r="3" fill="white" stroke="black"/><rect x="72" y="42" width="104" height="84" fill="white" stroke="black"/><path d="M 78 52 l 22 0" stroke="black"/><path d="M 89 48 L 93 52 L 89 56 L 85 52 Z" fill="white" stroke="black"/><foreignObject x="106" y="44" width="66" height="16"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: flex-start; font-size: 12px"><math><mtext>MTL</mtext></math></div></foreignObject><path d="M 78 68 l 22 0" stroke="black"/><path d="M 85 68 L 93 68 M 89 64 L 89 72" stroke="black"/><foreignObject x="106" y="60" width="66" height="16"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: flex-start; font-size: 12px"><math><mtext>HIA</mtext></math></div></foreignObject><path d="M 78 84 l 22 0" stroke="black"/><circle cx="89" cy="84" r="3" fill="black"/><foreignObject x="106" y="76" width="66" height="16"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: flex-start; font-size: 12px"><math><mtext>Old EE</mtext></math></div></foreignObject><path d="M 78 100 l 22 0" stroke="black"/><path d="M 86 97 L 92 103 M 86 103 L 92 97" stroke="black"/><foreignObject x="106" y="92" width="66" height="16"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: flex-start; font-size: 12px"><math><mtext>EE</mtext></math></div></foreignObject><path d="M 78 116 l 22 0" stroke="black"/><circle cx="89" cy="116" r="3" fill="white" stroke="black"/><foreignObject x="106" y="108" width="66" height="16"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: flex-start; font-size: 12px"><math><mtext>Inlined EE</mtext></math></div></foreignObject></svg></div>
+    </div>
+    <h3 id="single-effect">第4.2节 单效应基准测试</h3>
+    <p>我们刚刚看到, EE能够克服处理非常多的效应的开销. 为了看看对于单个效应EE和MTL相比如何, 我们运行了一个更简单的基准测试, 只带有单个<code>State</code>效应或单个<code>Error</code>效应 (<cite>表<a href="#tab-1">1</a></cite>).</p>
+    <div class="table" id="tab-1"><b>表1. </b>只有单层的简单基准测试 (毫秒).
+      <table style="margin: auto" border="1" cellpadding="4">
+        <tr>
+          <td></td>
+          <td>pure</td>
+          <td>MTL</td>
+          <td>HIA</td>
+          <td>Old EE</td>
+          <td>EE</td>
+          <td>Inlined EE</td>
+        </tr>
+        <tr>
+          <td><code>State</code></td>
+          <td>-</td>
+          <td>15.2</td>
+          <td>7.16</td>
+          <td>840</td>
+          <td>579</td>
+          <td>488</td>
+        </tr>
+        <tr>
+          <td><code>Error</code></td>
+          <td>46.4</td>
+          <td>218</td>
+          <td>648</td>
+          <td>644</td>
+          <td>204</td>
+          <td>216</td>
+        </tr>
+      </table>
+    </div>
+    <p>单<code>State</code>基准测试使用<code>State</code>单子从10,000,000倒数到0. EE版本比MTL和HIA慢得多, 分别慢30倍和60倍. 这是因为<code>State</code>单子享受着GHC的优待, 有专门的优化遍. 同样, GHC非常擅长优化HIA的简单实例中所用的简单CPS代码. 因此对于单个<code>State</code>效应, 我们的EE方法不太合适. 新库仍然明显快于两年前最初的EE版本.</p>
+    <p>相比之下, 对于<code>Error</code>单子, EE和MTL的性能几乎相同, 并且显著地比HIA和旧方法快三倍. <code>Error</code>基准测试计算10,000,000个1和0的副本之积, 在发现零因子时抛出一个异常.</p>
+    <p>因此, 对于单层或少数几层的单子计算, EE总体上可以与各个专门化的单子相竞争, 但对于某些单子, 例如<code>State</code>, 它运行得慢得多.</p>
+    <h3 id="nondet-bench">第4.3节 非确定性基准测试</h3>
+    <p>我们还为非确定性效应运行了另一系列基准测试, 非确定性效应将在<cite>第<a href="#nondet">5</a>章</cite>中详细讨论.</p>
+    <p>第一个基准测试 (<cite>图<a href="#fig-3">3</a></cite>上半部分) 用非确定性的蛮力搜索给定界限以内的勾股数:<pre><code>iota k n = if k > n then mzero else return k `mplus` iota (k+1) n
+
+pyth1 :: MonadPlus m => Int -> m (Int, Int, Int)
+pyth1 upbound = do
+  x &lt;- iota 1 upbound
+  y &lt;- iota 1 upbound
+  z &lt;- iota 1 upbound
+  if x*x + y*y == z*z then return (x,y,z) else mzero</code></pre>对于MTL版本, 我们使用延续单子变换器<code>ContT</code>. 结果表明, 我们的EE比旧EE快得多, 但比MTL和HIA稍慢. 我们应当强调, 我们的EE库与HIA和MTL不同, 它实现的是更一般的LogicT效应: 带承诺选择的非确定性.</p>
+    <p>下一个基准测试在前一个的基础上, 使用<code>State</code>效应对所有尝试过的选择进行计数. <cite>图<a href="#fig-3">3</a></cite>下半部分的结果表明, 我们的EE方法比其他替代方案都要快.</p>
+    <p>这些结果证实了EE的良好性能, 对于带有许多层效应的更复杂的计算也是如此.</p>
+    <div class="figure" id="fig-3"><b>图3. </b>MTL, HIA, 旧EE, EE和内联EE的运行时间 (秒). <math><mi>x</mi></math>轴对应于勾股数的搜索范围.
+      <div style="text-align: center"><svg viewBox="0 0 380 276" width="380" font-family="serif" font-size="14" style="display: inline-block; margin: 0.5em; max-width: 100%; height: auto;"><rect x="64" y="34" width="300" height="190" fill="none" stroke="black"/><path d="M 107.9 224 l 0 -4" stroke="black"/><path d="M 181.1 224 l 0 -4" stroke="black"/><path d="M 254.2 224 l 0 -4" stroke="black"/><path d="M 327.4 224 l 0 -4" stroke="black"/><foreignObject x="87.9" y="226" width="40" height="20"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: center"><math><mn>50</mn></math></div></foreignObject><foreignObject x="161.1" y="226" width="40" height="20"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: center"><math><mn>100</mn></math></div></foreignObject><foreignObject x="234.2" y="226" width="40" height="20"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: center"><math><mn>150</mn></math></div></foreignObject><foreignObject x="307.4" y="226" width="40" height="20"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: center"><math><mn>200</mn></math></div></foreignObject><path d="M 64 213.1 l 4 0" stroke="black"/><path d="M 64 158.9 l 4 0" stroke="black"/><path d="M 64 104.6 l 4 0" stroke="black"/><path d="M 64 50.3 l 4 0" stroke="black"/><foreignObject x="20" y="203.1" width="40" height="20"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: flex-end"><math><mn>0</mn></math></div></foreignObject><foreignObject x="20" y="148.9" width="40" height="20"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: flex-end"><math><mn>2</mn></math></div></foreignObject><foreignObject x="20" y="94.6" width="40" height="20"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: flex-end"><math><mn>4</mn></math></div></foreignObject><foreignObject x="20" y="40.3" width="40" height="20"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: flex-end"><math><mn>6</mn></math></div></foreignObject><foreignObject x="64" y="245" width="300" height="30"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: center">搜索范围</div></foreignObject><foreignObject x="-79" y="114" width="190" height="30" transform="rotate(-90 16 129)"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: center">时间 (秒)</div></foreignObject><foreignObject x="64" y="-1" width="300" height="30"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: center">简单的勾股数搜索</div></foreignObject><polyline points="78.6,213.1 166.4,212.9 254.2,211.8 342,209.6" fill="none" stroke="black"/><path d="M 78.6 209.1 L 82.6 213.1 L 78.6 217.1 L 74.6 213.1 Z" fill="white" stroke="black"/><path d="M 166.4 208.9 L 170.4 212.9 L 166.4 216.9 L 162.4 212.9 Z" fill="white" stroke="black"/><path d="M 254.2 207.8 L 258.2 211.8 L 254.2 215.8 L 250.2 211.8 Z" fill="white" stroke="black"/><path d="M 342 205.6 L 346 209.6 L 342 213.6 L 338 209.6 Z" fill="white" stroke="black"/><polyline points="78.6,213.1 166.4,212.6 254.2,211.5 342,209.1" fill="none" stroke="black"/><path d="M 74.6 213.1 L 82.6 213.1 M 78.6 209.1 L 78.6 217.1" stroke="black"/><path d="M 162.4 212.6 L 170.4 212.6 M 166.4 208.6 L 166.4 216.6" stroke="black"/><path d="M 250.2 211.5 L 258.2 211.5 M 254.2 207.5 L 254.2 215.5" stroke="black"/><path d="M 338 209.1 L 346 209.1 M 342 205.1 L 342 213.1" stroke="black"/><polyline points="78.6,213.1 166.4,200.9 254.2,153.4 342,47.6" fill="none" stroke="black"/><circle cx="78.6" cy="213.1" r="3" fill="black"/><circle cx="166.4" cy="200.9" r="3" fill="black"/><circle cx="254.2" cy="153.4" r="3" fill="black"/><circle cx="342" cy="47.6" r="3" fill="black"/><polyline points="78.6,213.1 166.4,211.2 254.2,203.6 342,186" fill="none" stroke="black"/><path d="M 75.6 210.1 L 81.6 216.1 M 75.6 216.1 L 81.6 210.1" stroke="black"/><path d="M 163.4 208.2 L 169.4 214.2 M 163.4 214.2 L 169.4 208.2" stroke="black"/><path d="M 251.2 200.6 L 257.2 206.6 M 251.2 206.6 L 257.2 200.6" stroke="black"/><path d="M 339 183 L 345 189 M 339 189 L 345 183" stroke="black"/><polyline points="78.6,213.1 166.4,211.5 254.2,205 342,190.1" fill="none" stroke="black"/><circle cx="78.6" cy="213.1" r="3" fill="white" stroke="black"/><circle cx="166.4" cy="211.5" r="3" fill="white" stroke="black"/><circle cx="254.2" cy="205" r="3" fill="white" stroke="black"/><circle cx="342" cy="190.1" r="3" fill="white" stroke="black"/><rect x="72" y="42" width="104" height="84" fill="white" stroke="black"/><path d="M 78 52 l 22 0" stroke="black"/><path d="M 89 48 L 93 52 L 89 56 L 85 52 Z" fill="white" stroke="black"/><foreignObject x="106" y="44" width="66" height="16"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: flex-start; font-size: 12px"><math><mtext>MTL</mtext></math></div></foreignObject><path d="M 78 68 l 22 0" stroke="black"/><path d="M 85 68 L 93 68 M 89 64 L 89 72" stroke="black"/><foreignObject x="106" y="60" width="66" height="16"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: flex-start; font-size: 12px"><math><mtext>HIA</mtext></math></div></foreignObject><path d="M 78 84 l 22 0" stroke="black"/><circle cx="89" cy="84" r="3" fill="black"/><foreignObject x="106" y="76" width="66" height="16"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: flex-start; font-size: 12px"><math><mtext>Old EE</mtext></math></div></foreignObject><path d="M 78 100 l 22 0" stroke="black"/><path d="M 86 97 L 92 103 M 86 103 L 92 97" stroke="black"/><foreignObject x="106" y="92" width="66" height="16"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: flex-start; font-size: 12px"><math><mtext>EE</mtext></math></div></foreignObject><path d="M 78 116 l 22 0" stroke="black"/><circle cx="89" cy="116" r="3" fill="white" stroke="black"/><foreignObject x="106" y="108" width="66" height="16"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: flex-start; font-size: 12px"><math><mtext>Inlined EE</mtext></math></div></foreignObject></svg><svg viewBox="0 0 380 276" width="380" font-family="serif" font-size="14" style="display: inline-block; margin: 0.5em; max-width: 100%; height: auto;"><rect x="64" y="34" width="300" height="190" fill="none" stroke="black"/><path d="M 107.9 224 l 0 -4" stroke="black"/><path d="M 181.1 224 l 0 -4" stroke="black"/><path d="M 254.2 224 l 0 -4" stroke="black"/><path d="M 327.4 224 l 0 -4" stroke="black"/><foreignObject x="87.9" y="226" width="40" height="20"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: center"><math><mn>50</mn></math></div></foreignObject><foreignObject x="161.1" y="226" width="40" height="20"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: center"><math><mn>100</mn></math></div></foreignObject><foreignObject x="234.2" y="226" width="40" height="20"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: center"><math><mn>150</mn></math></div></foreignObject><foreignObject x="307.4" y="226" width="40" height="20"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: center"><math><mn>200</mn></math></div></foreignObject><path d="M 64 212.8 l 4 0" stroke="black"/><path d="M 64 143 l 4 0" stroke="black"/><path d="M 64 73.1 l 4 0" stroke="black"/><foreignObject x="20" y="202.8" width="40" height="20"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: flex-end"><math><mn>0</mn></math></div></foreignObject><foreignObject x="20" y="133" width="40" height="20"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: flex-end"><math><mn>5</mn></math></div></foreignObject><foreignObject x="20" y="63.1" width="40" height="20"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: flex-end"><math><mn>10</mn></math></div></foreignObject><foreignObject x="64" y="245" width="300" height="30"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: center">搜索范围</div></foreignObject><foreignObject x="-79" y="114" width="190" height="30" transform="rotate(-90 16 129)"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: center">时间 (秒)</div></foreignObject><foreignObject x="64" y="-1" width="300" height="30"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: center">带计数的勾股数搜索</div></foreignObject><polyline points="78.6,212.8 166.4,210 254.2,196.8 342,167.4" fill="none" stroke="black"/><path d="M 78.6 208.8 L 82.6 212.8 L 78.6 216.8 L 74.6 212.8 Z" fill="white" stroke="black"/><path d="M 166.4 206 L 170.4 210 L 166.4 214 L 162.4 210 Z" fill="white" stroke="black"/><path d="M 254.2 192.8 L 258.2 196.8 L 254.2 200.8 L 250.2 196.8 Z" fill="white" stroke="black"/><path d="M 342 163.4 L 346 167.4 L 342 171.4 L 338 167.4 Z" fill="white" stroke="black"/><polyline points="78.6,212.8 166.4,210.3 254.2,197.5 342,168.8" fill="none" stroke="black"/><path d="M 74.6 212.8 L 82.6 212.8 M 78.6 208.8 L 78.6 216.8" stroke="black"/><path d="M 162.4 210.3 L 170.4 210.3 M 166.4 206.3 L 166.4 214.3" stroke="black"/><path d="M 250.2 197.5 L 258.2 197.5 M 254.2 193.5 L 254.2 201.5" stroke="black"/><path d="M 338 168.8 L 346 168.8 M 342 164.8 L 342 172.8" stroke="black"/><polyline points="78.6,212.8 166.4,200.2 254.2,152.8 342,45.2" fill="none" stroke="black"/><circle cx="78.6" cy="212.8" r="3" fill="black"/><circle cx="166.4" cy="200.2" r="3" fill="black"/><circle cx="254.2" cy="152.8" r="3" fill="black"/><circle cx="342" cy="45.2" r="3" fill="black"/><polyline points="78.6,212.8 166.4,210.7 254.2,201.6 342,182.1" fill="none" stroke="black"/><path d="M 75.6 209.8 L 81.6 215.8 M 75.6 215.8 L 81.6 209.8" stroke="black"/><path d="M 163.4 207.7 L 169.4 213.7 M 163.4 213.7 L 169.4 207.7" stroke="black"/><path d="M 251.2 198.6 L 257.2 204.6 M 251.2 204.6 L 257.2 198.6" stroke="black"/><path d="M 339 179.1 L 345 185.1 M 339 185.1 L 345 179.1" stroke="black"/><polyline points="78.6,212.8 166.4,211 254.2,202.3 342,184.2" fill="none" stroke="black"/><circle cx="78.6" cy="212.8" r="3" fill="white" stroke="black"/><circle cx="166.4" cy="211" r="3" fill="white" stroke="black"/><circle cx="254.2" cy="202.3" r="3" fill="white" stroke="black"/><circle cx="342" cy="184.2" r="3" fill="white" stroke="black"/><rect x="72" y="42" width="104" height="84" fill="white" stroke="black"/><path d="M 78 52 l 22 0" stroke="black"/><path d="M 89 48 L 93 52 L 89 56 L 85 52 Z" fill="white" stroke="black"/><foreignObject x="106" y="44" width="66" height="16"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: flex-start; font-size: 12px"><math><mtext>MTL</mtext></math></div></foreignObject><path d="M 78 68 l 22 0" stroke="black"/><path d="M 85 68 L 93 68 M 89 64 L 89 72" stroke="black"/><foreignObject x="106" y="60" width="66" height="16"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: flex-start; font-size: 12px"><math><mtext>HIA</mtext></math></div></foreignObject><path d="M 78 84 l 22 0" stroke="black"/><circle cx="89" cy="84" r="3" fill="black"/><foreignObject x="106" y="76" width="66" height="16"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: flex-start; font-size: 12px"><math><mtext>Old EE</mtext></math></div></foreignObject><path d="M 78 100 l 22 0" stroke="black"/><path d="M 86 97 L 92 103 M 86 103 L 92 97" stroke="black"/><foreignObject x="106" y="92" width="66" height="16"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: flex-start; font-size: 12px"><math><mtext>EE</mtext></math></div></foreignObject><path d="M 78 116 l 22 0" stroke="black"/><circle cx="89" cy="116" r="3" fill="white" stroke="black"/><foreignObject x="106" y="108" width="66" height="16"><div style="display: flex; align-items: center; height: 100%; white-space: nowrap; justify-content: flex-start; font-size: 12px"><math><mtext>Inlined EE</mtext></math></div></foreignObject></svg></div>
+    </div>
+    <h3 id="fusion">第4.4节 与<q>Fusion for Free</q>的比较</h3>
+    <p>就在最近, Wu和Schrijvers <span>[<a href="#ref32">32</a>]</span> 为代数效应处理器引入了<q>Fusion for Free</q>方法. {译注: 原文此处写作<q>algebraic event handlers</q>, 应为笔误, 所引论文的标题即为<q>Efficient algebraic effect handlers</q>.} 由于他们的实现尚未作为库发布, 我们将以定性的方式简要地比较性能. 具体来说, 我们为MTL, EE和内联EE运行了 <span>[<a href="#ref32">32</a>]</span> 中的基准测试<code>count_1</code>和<code>count_2</code>. 结果见<cite>表<a href="#tab-2">2</a></cite>.</p>
+    <div class="table" id="tab-2"><b>表2. </b>来自Wu和Schrijvers <span>[<a href="#ref32">32</a>]</span> 的计数基准测试的运行时间 (毫秒).
+      <table style="margin: auto" cellpadding="4">
+        <tr>
+          <td></td>
+          <td></td>
+          <td>MTL</td>
+          <td>EE</td>
+          <td>Inlined</td>
+        </tr>
+        <tr>
+          <td><code>count_1</code></td>
+          <td><math><msup><mn>10</mn><mn>3</mn></msup></math></td>
+          <td>0.000694</td>
+          <td>0.0592</td>
+          <td>0.0488</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td><math><msup><mn>10</mn><mn>4</mn></msup></math></td>
+          <td>0.00692</td>
+          <td>0.593</td>
+          <td>0.489</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td><math><msup><mn>10</mn><mn>5</mn></msup></math></td>
+          <td>0.0689</td>
+          <td>5.87</td>
+          <td>4.81</td>
+        </tr>
+        <tr>
+          <td><span><code>count_2</code> (<code>Writer</code>位于底部)</span></td>
+          <td><math><msup><mn>10</mn><mn>3</mn></msup></math></td>
+          <td>0.202</td>
+          <td>0.306</td>
+          <td>0.287</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td><math><msup><mn>10</mn><mn>4</mn></msup></math></td>
+          <td>4.84</td>
+          <td>6.40</td>
+          <td>6.51</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td><math><msup><mn>10</mn><mn>5</mn></msup></math></td>
+          <td>54.4</td>
+          <td>84.7</td>
+          <td>80.8</td>
+        </tr>
+        <tr>
+          <td><span><code>count_2</code> (<code>Writer</code>位于顶部)</span></td>
+          <td><math><msup><mn>10</mn><mn>3</mn></msup></math></td>
+          <td>0.0859</td>
+          <td>0.345</td>
+          <td>0.316</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td><math><msup><mn>10</mn><mn>4</mn></msup></math></td>
+          <td>2.85</td>
+          <td>6.57</td>
+          <td>6.67</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td><math><msup><mn>10</mn><mn>5</mn></msup></math></td>
+          <td>37.3</td>
+          <td>85.2</td>
+          <td>84.2</td>
+        </tr>
+      </table>
+    </div>
+    <p>这里, <code>count_1</code>是单<code>State</code>效应基准测试, 在<code>State</code>单子中倒数, 类似于我们在<cite>第<a href="#single-effect">4.2</a>节</cite>中的基准测试. 这是EE相对于MTL最为不利的单一情形, 因为GHC有若干对MTL的<code>State</code>单子有利的优化. 表格显示, 在所有情形下, 运行时间随计数不仅线性地增长, 而且成正比地增长. 这在定性上重现了Wu和Schrijvers在 <span>[<a href="#ref32">32</a>]</span> 中报告的行为.</p>
+    <p>下一个基准测试<code>count_2</code>使用<code>State</code>倒数, 同时还在<code>Writer</code>单子中记录每个中间值. Wu和Schrijvers没有指明哪一层在顶部, 因此我们两种情形都运行了, 结果表明这对EE影响不大 (然而对MTL则不然). 运行时间同样看起来是线性的, 但不成正比. 在 <span>[<a href="#ref32">32</a>]</span> 中, <q>Fusion</q>的运行时间是成正比的. 尽管定性的行为同样看起来相似, 但显然需要定量的比较. 我们把它推迟到将来的工作中, 等到 <span>[<a href="#ref32">32</a>]</span> 的代码可以获得时再做.</p>
+    <h3 id="inlining">第4.5节 关键函数的内联</h3>
+    <p>EE库的关键函数, 例如<cite>第<a href="#final-result">3</a>章</cite>中描述的<code>handle</code>, 包含一个递归引用, 但没有递归调用. 因此这些函数可以安全地内联. 为了看看这是否有什么不同, 我们为这些函数添加了<code>INLINEABLE</code>编译指示. 这个编译指示几乎没有效果. 只有当我们手工把<code>tviewl</code>内联进<code>qApp</code> (这两个函数定义在不同的模块中) 时, 性能才略有改善.</p>
+    <h2 id="nondet">第5章 带承诺选择的非确定性</h2>
+    <p>非确定性天然地要权衡多个延续, 因此用显式地处理单个延续的更自由单子来表达它, 似乎是不可能的. 本章表明, <code>Eff</code>单子不仅能够表示非确定性选择, 而且这种表示还保持了延续的共享, 而这在标准的自由单子方法中是丢失了的.</p>
+    <p>自由单子用如下请求函子来建模非确定性:<pre><code>data Ndet x = MZero | MPlus x x
+instance Functor Ndet where ...</code></pre><code>MZero</code>像异常一样, 请求把当前这条计算路线作为不成功的而放弃; <code>MPlus</code>请求上下文在两个<code>Ndet</code>计算之间进行选择. 这个请求签名直接来自Haskell中非确定性计算的接口: <code>MonadPlus</code>或<code>Alternative</code>:<pre><code>instance MonadPlus (Free Ndet) where
+  mzero = Impure MZero
+  mplus m1 m2 = Impure $ MPlus m1 m2</code></pre></p>
+    <p><code>MPlus</code>构造子有两个延续参数. 我们要如何把它们分离成<code>FFree</code>的单个延续参数呢? 让我们考虑处在上下文中的非确定性选择:<pre><code>(mplus m1 m2 >>= k1) >>= k2
+                         {The bind of the Free monad}
+~> Impure (fmap (>>= k1) (MPlus m1 m2)) >>= k2
+                         {The fmap from the derived Functor instance}
+~> Impure (MPlus (m1 >>= k1) (m2 >>= k1)) >>= k2
+                         {Repeating for k2}
+~> Impure (MPlus ((m1 >>= k1) >>= k2) ((m2 >>= k1) >>= k2))</code></pre>{译注: 原文第二行漏掉了<code>(MPlus m1 m2)</code>后面的右括号.} 也就是说, <code>MPlus</code>收集的两个延续实际上有共同的后缀<code>k1</code>, <code>k2</code>. 这个后缀虽然是共同的, 却没有被共享: 尽管两个<code>MPlus</code>延续共有共同的片段, 它们却是各自独立地被复合起来的. 更自由单子要提取出来并加以共享的, 正是这个共同后缀.</p>
+    <p>在把共同的延续后缀分离出来之后, <code>MPlus</code>剩下的就是请求上下文挑选并返回两个选择之一. 于是就没有必要在请求中包含选择本身了. 因此在<code>Eff</code>框架中, 非确定性效应具有如下签名:<pre><code>data NdetEff a where
+  MZero :: NdetEff a
+  MPlus :: NdetEff Bool
+
+instance Member NdetEff r => MonadPlus (Eff r) where
+  mzero = send MZero
+  mplus m1 m2 = send MPlus >>= \x -> if x then m1 else m2</code></pre>为了完成实现, 我们添加一个解释器, 例如下面这个, 它把<code>NdetEff</code>效应的非确定性映射到<code>Alternative</code>:<pre><code>makeChoiceA :: Alternative f =>
+               Eff (NdetEff ': r) a -> Eff r (f a)
+makeChoiceA = handle_relay (return . pure) $ \m k -> case m of
+    MZero -> return empty
+    MPlus -> liftM2 (&lt;|>) (k True) (k False)</code></pre>人们可以在这段代码中认出 <span>[<a href="#ref9">9</a>, §3]</span> 中的<q>翻转神谕</q>, 它非确定性地返回一个布尔值. 正如Danvy和Filinski的代码一样, 我们捕获<code>mplus</code>的上下文 (在上面表示为<code>k</code>), 并且先把<code>True</code>再把<code>False</code>插入到这同一个上下文中.</p>
+    <p><code>NdetEff</code>相对于<code>Alternative</code>的优势, 不仅在于能够把<code>NdetEff</code>与其他(非应用式的)效应 (例如<code>State</code>) 混合在一起. 它还支持所谓的<q>承诺选择</q> <span>[<a href="#ref25">25</a>]</span>, 例如逻辑上的<q>if-then-else</q> (在Prolog中称为<q>软剪枝</q>):<pre><code>ifte :: Member NdetEff r =>
+        Eff r a -> (a -> Eff r b) -> Eff r b -> Eff r b</code></pre>声明式地说, 如果非确定性计算<code>t</code>至少成功一次, 那么<code>ifte t th el</code>等价于<code>t >>= th</code>. 否则, <code>ifte t th el</code>等价于<code>el</code>. <code>ifte t th el</code>与看似等价的<code>(t >>= th) `mplus` el</code>之间的区别在于, 在后者中, 即使<code>t</code>成功, <code>el</code>也是一个有效的选择. 在前者中, <code>el</code>当且仅当<code>t</code>彻底失败时才被选择. <code>ifte</code>的例子之一是带有<q>最长匹配</q>的<code>many</code>解析器组合子: <code>many p</code>应当只要参数解析器<code>p</code>成功, 就一直应用它. 下面是另一个更容易解释, 尽管更加人为的例子: 计算素数<pre><code>test_ifte = do
+  n &lt;- gen
+  ifte (do d &lt;- gen
+           guard $ d &lt; n &amp;&amp; n `mod` d == 0)
+       (\_ -> mzero)
+       (return n)
+ where gen = msum . fmap return $ [2..30]
+
+msum :: MonadPlus m => [m a] -> m a -- choose one from a list</code></pre>这里<code>gen</code>非确定性地产生一个候选素数和一个候选除数. 如果所有试图整除候选素数的尝试都失败了, 它就被接受. 例如,<pre><code>test_ifte_run :: [Int]
+test_ifte_run = run . makeChoiceA $ test_ifte
+-- [2,3,5,7,11,13,17,19,23,29]</code></pre>给出注释中所示的结果.</p>
+    <p>我们实际上实现的不只是<code>ifte</code>, 而是一般的<pre><code>msplit :: Member NdetEff r =>
+          Eff r a -> Eff r (Maybe (a, Eff r a))</code></pre>它能表达所有其他的承诺选择操作 <span>[<a href="#ref20">20</a>]</span>. 可以把<code>msplit</code>看作<q>检查</q>参数计算, 看它能否成功. 如果一个计算给出了一个回答, 那么这个回答就连同可能产生更多回答的计算一起被返回. 实现是如此直接而短小, 以至于可以把它完整地列出来:<pre><code>msplit = loop []
+ where
+ loop jq (Pure x) = return (Just (x, msum jq))
+ loop jq (Impure u q) = case prj u of
+   -- The current choice fails (requested abort)
+   Just MZero -> case jq of
+     -- check if there are other choices
+     []     -> return Nothing
+     (j:jq) -> loop jq j
+   Just MPlus -> loop ((qApp q False):jq) (qApp q True)
+   _ -> Impure u (tsingleton k) where k = qComp q (loop jq)</code></pre>用文字来说, <code>msplit t</code>截获<code>t</code>的<code>NdetEff</code>请求. 如果<code>t</code>要求选择, 即<code>MPlus</code>, 那么一个选择被立即追踪下去, 另一个则被保存在可能选择的工作列表<code>jq</code>中. 当被监视的计算成功时 (此时工作列表就是剩余选择的容器), 或者当所有可能的选择都失败时, 该函数结束.</p>
+    <p>我们已经展示了不仅是非确定性, 而且是带承诺选择的非确定性 (或者说LogicT) <span>[<a href="#ref20">20</a>]</span> 的最直接的<code>Eff</code>实现.</p>
+    <h2 id="io-exceptions">第6章 捕获IO异常</h2>
+    <p>在有其他效应的情况下处理IO错误, 充满了微妙之处. 它也曾被认为是对<code>Eff</code>库的一个挑战. <code>Eff</code>不仅迎接了这个挑战, 而且还改进了MTL. 有了可扩展效应, 异常发生时计算的状态对于处理器来说是可用的. 在MTL中, 异常处理器只能访问在它被安装的位置 (也就是进入<code>catch</code>的位置) 存在的状态. 此后直到异常发生的位置的任何改变都丢失了.</p>
+    <p>在一般的<code>MonadIO</code>计算 (而不仅仅是裸的<code>IO</code>单子) 中捕获IO错误, 一直是一个相当常被要求的特性, 可以追溯到2003年 {原注: <a href="http://www.haskell.org/pipermail/glasgow-haskell-users/2003-September/005660.html">http://www.haskell.org/pipermail/glasgow-haskell-users/2003-September/005660.html</a> <a href="http://haskell.org/pipermail/libraries/2003-February/000774.html">http://haskell.org/pipermail/libraries/2003-February/000774.html</a>}. 一个早期的方法 {原注: <a href="http://okmij.org/ftp/Haskell/misc.html#catch-MonadIO">http://okmij.org/ftp/Haskell/misc.html#catch-MonadIO</a>} 在许多包 (例如<code>MonadCatchIO</code>) 中得到了改进和打磨, 并最终在<code>exceptions</code>中成为事实上的标准. 这个解决方案尽管在许多场合非常有用, 却并非没有问题. 例如, 考虑下面这个带有<code>Writer</code>和<code>IO</code>效应的计算<pre><code>do tell "begin"; r &lt;- faultyFn; tell "end"; return r
+`catch` (\e -> return . show $ (e::SomeException))</code></pre>其中<code>faultyFn</code>抛出一个IO异常或一个用户定义的动态异常. 使用MTL时, 在<code>catch</code>之后直到异常发生之前的任何<code>Writer</code>更新都丢失了. 也就是说, 在上面的代码结束之后, 累积的追踪中既没有<q>end</q>也没有<q>begin</q>. 这样的事务性语义是有用的&mdash;&mdash;但当<code>Writer</code>是用来累积调试追踪的时候就不是了. 可惜, MTL没有给我们简便的选择.</p>
+    <p>为了理解MTL的行为, 回忆一下, 它的<code>WriterT String IO a</code>单子就是<code>IO (a,String)</code>: 它是产生值<code>a</code>以及对writer字符串的贡献的计算. <code>catch</code>的实现如下 (见mtl中的<code>liftCatch</code>).<pre><code>catch h m = m `IO.catch` \e -> h e</code></pre>当一个IO异常被抛出时, 由<code>m</code>产生的值, 包括它对<code>Writer</code>的贡献, 都丢失了. MTL中用于<code>State</code>单子的<code>liftCatch</code>具有类似的行为, 丢弃自进入<code>catch</code>以来累积的状态. 一般而言, MTL中的效应交互取决于变换器层的顺序; 而<code>IO</code>单子并不是变换器, 它必须总是位于栈的底部.</p>
+    <p>如果我们用可扩展效应的IO错误处理 {原注: <a href="http://okmij.org/ftp/Haskell/extensible/EffDynCatch.hs">http://okmij.org/ftp/Haskell/extensible/EffDynCatch.hs</a>} 执行同样的代码, writer累积的追踪中当然没有<q>end</q>, 但它确实有<q>begin</q>. 下面是捕获IO异常的全部代码<pre><code>catchDynE :: forall e a r.
+             (MemberU2 Lift (Lift IO) r, Exc.Exception e) =>
+             Eff r a -> (e -> Eff r a) -> Eff r a
+catchDynE m eh = interpose return h m
+ where
+  h :: Lift IO v -> Arr r v a -> Eff r a
+  h (Lift em) k = lift (Exc.try em) >>= \x -> case x of
+    Right x -> k x
+    Left  e -> eh e</code></pre>在可扩展效应库中, IO计算是通过<code>Lift IO</code>效应来请求的<pre><code>newtype Lift m a = Lift (m a)</code></pre>它的解释器<pre><code>runLift :: Monad m => Eff '[Lift m] w -> m w</code></pre>必然是最后一个, 这由特殊的<code>MemberU2 Lift (Lift IO) r</code>约束来表明. 库函数<code>interpose</code>是<code>handle_relay</code>的一个版本, 它虽然回复效应的请求, 却不认为该效应已被处理: <code>interpose</code>还可以<q>重新抛出</q>效应的请求. 函数<code>catchDynE</code>截获IO请求, 把它们包装进<code>Exception.try</code>中, 以具化可能的异常. 因此, IO错误被立即捕获, 并且不会立即丢弃它们的延续. 这样, 作用域内的效应处理器及其状态都得以保留.</p>
+    <p>我们也可以轻松地实现事务性的行为: 异常把状态回滚到异常处理器被安装时的样子; 详见源代码.</p>
+    <h2 id="regions">第7章 区域</h2>
+    <p>单子式区域由Fluet和Morrisett <span>[<a href="#ref10">10</a>]</span> 作为类型安全的区域内存管理系统的一个出人意料地简单的版本而引入. 可以把它看作一个嵌套的<code>ST</code>单子, 同时它还允许在父区域中分配的引用单元被相对省事地用在任何子区域中. 轻量单子式区域 <span>[<a href="#ref19">19</a>]</span> 是Fluet和Morrisett的系统的一个扩展版本的Haskell实现, 它被应用于文件句柄这样的IO资源而不是内存单元, 并且使用起来更简单. 轻量区域静态地保证每个可访问的文件句柄都是打开的, 同时提供及时的关闭. 最初的单子式区域使用一个原子性的单子, 以唯一的区域名为索引; 轻量版本则是通过迭代一个类似<code>ST</code>的单子变换器构建的. 可扩展效应以其原子性的, 以效应为索引的<code>Eff</code>单子, 诱使人们以更接近Fluet和Morrisett最初风格的方式重新实现轻量区域, 同时仍然避免传递父子关系见证的不便. 这个挑战在 <span>[<a href="#ref21">21</a>]</span> 中被列为将来的工作.</p>
+    <p>用可扩展效应实现单子式区域无疑是一个挑战. 为了确保分配的资源 (例如内存单元或文件句柄) 不会逃出它们的区域, 单子式区域&mdash;&mdash;就像<code>ST s</code>单子一样&mdash;&mdash;用一个量化的 (或者用GHC的说法, 刚性的) 类型变量来标记计算及其资源的类型. 为这样的类型定义<code>Typeable</code>实例是第一个挑战. 更令人担忧的是, 任何涉及含有永远不打算被实例化的刚性变量的类型的类型层面编程, 都是脆弱的. 有时需要不融贯实例 <span>[<a href="#ref5">5</a>]</span>, 这是一个相当令人担忧的扩展, 我们很想避免它. 最后, 轻量单子式区域尽管基于单子变换器, 却有意禁止了任何提升, 从而禁止了添加其他效应. 异常和非确定性显然与区域纪律不相容. 另一方面, <code>State</code>和<code>Reader</code>是良性的, 应当被允许.</p>
+    <p>所有这些挑战都已被克服 {原注: <a href="http://okmij.org/ftp/Haskell/extensible/EffRegion.hs">http://okmij.org/ftp/Haskell/extensible/EffRegion.hs</a> <a href="http://okmij.org/ftp/Haskell/extensible/EffRegionTest.hs">http://okmij.org/ftp/Haskell/extensible/EffRegionTest.hs</a>}. 下面我们描述实现的要点.</p>
+    <p>由于新版本的可扩展效应不再使用<code>Typeable</code>, 第一个挑战消失了. 第二个挑战确实很困难. Fluet和Morrisett的想法最直接的实现, 是提供一个<code>RegionEff s</code>效应, 它以刚性类型变量<code>s</code>为索引, <code>s</code>被当作区域的名字. 在区域内分配的文件句柄将用该区域的名字来标记:<pre><code>newtype SHandle s = SHandle Handle
+data RegionEff s a where
+  RENew :: FilePath -> IOMode -> RegionEff s (SHandle s)</code></pre>数据构造子是私有的, 不被导出. (实际的实现要复杂一些, 因为它支持把文件句柄遗赠给祖先区域, 更多讨论见 <span>[<a href="#ref19">19</a>]</span>.) 分配新文件句柄的操作将发送一个<code>RENew</code>请求, 并获得用该区域名字标记的句柄.<pre><code>newSHandle :: Member (RegionEff s) r => -- simplified
+              FilePath -> IOMode -> Eff r (SHandle s)
+newSHandle fname fmode = send (RENew fname fmode)</code></pre>约束列表有所简化, 省略了扫描效应标签列表<code>r</code>并找出最近的, 也就是最内层的区域的名字的类型层面计算. 请求的解释器<pre><code>newRgn :: (forall s. Eff (RegionEff s ': r) a) -> Eff r a</code></pre>像<code>runST</code>一样具有高阶秩类型: 非形式地说, 它分配一个新的刚性类型变量<code>s</code>, 即区域的新名字. 解释器记录下它被要求分配的句柄列表, 并在正常或异常退出时关闭它们全部. 使用句柄的操作具有类型<pre><code>shGetLine :: Member (RegionEff s) r =>
+             SHandle s -> Eff r String</code></pre>它强制要求拥有该句柄的名为<code>s</code>的区域是活跃的: 它的名字在当前的效应标签<code>r</code>之中. 顺便一提, 这个签名<em>自动地</em>允许在任何祖先区域中分配的句柄被用在子区域中.</p>
+    <p>上面概述的实现确实可行, 只是有两个微妙之处. 把刚性类型变量<code>s</code>看作区域<code>RegionEff s</code>的名字确实很诱人. 可惜, 无处不在的<code>Member (RegionEff s) r</code>约束 (它检查<code>RegionEff s</code>效应是当前效应列表<code>r</code>的一部分) 无法区分仅在刚性类型变量上不同的两个类型<code>RegionEff s1</code>和<code>RegionEff s2</code>. 尽管这些变量永远不会被实例化, 因此永远不可能相同, GHC的约束求解部分却不知道或不理解这一事实. 因此, 我们必须给区域另一个名字, 一个类型层面的数码, 约束求解器能够区分它. 因此, <code>newSHandle</code>和<code>newRgn</code>(但不包括<code>shGetline</code>等) 的签名比上面所示的稍微复杂一些.</p>
+    <p>第二个微妙之处在于允许<code>RegionEff</code>以外的其他效应. 由于一个<code>Eff r</code>计算所有可能的效应都列在<code>r</code>中, 我们只需检查这个列表, 看该效应是否已知是良性的. 实现提供了这样一个<code>SafeForRegion</code>约束, 它把<code>Reader</code>和<code>State</code>当作是安全的{原注: 由于用户可以编写自己的解释器, 他们很可能把<code>Reader</code>当作异常来对待, 而这是不安全的. 我们可以通过不导出<code>Reader</code>请求的数据构造子来防止这种行为.}. <code>Exc SomeException</code>也是允许的, 因为<code>newRgn</code>专门监听这个请求.</p>
+    <p>实现的其余部分是直接的. 它只需极少的修改就通过了旧的轻量区域回归测试.</p>
+    <h2 id="related">第8章 相关工作</h2>
+    <p>本文所报告的可扩展效应库, 是两年前给出的库 <span>[<a href="#ref21">21</a>]</span> 的简化和改进. <code>Eff</code>曾是一个经过余稠密变换的自由单子&mdash;&mdash;这一点在那篇论文中没有讲清楚. 余稠密变换被视为一种优化&mdash;&mdash;可惜, 它对模块化的解释器不起作用, 因为模块化的解释器在把请求转交给另一个处理器时必须反射延续. 反射与余稠密优化的不相容性在 <span>[<a href="#ref31">31</a>]</span> 中有详细描述. 我们现在使用的是更简单, 性能好得多的带有类型对齐序列的更自由单子. 新的<code>Eff</code>还使用了开放并的新实现, 它没有那些令人反感的特性: <code>Typeable</code>和重叠实例. 第5, 6, 7章中描述的应用, 对于可扩展效应来说也是新的.</p>
+    <p>关于可扩展效应最常见的问题之一, 是它们与Swierstra著名的<q>Data types à la carte</q> <span>[<a href="#ref30">30</a>]</span> 的关系. 二者的相似之处确实惊人: 自由单子, 开放并, 导向类型与效应系统的<q>模块化</q>单子. 尽管à la carte方法提供了可扩展的单子类型, 它却没有提供带有模块化效应的模块化解释器, 因而也没有提供效应封装. 与缺乏可复合性相关的是类型推断的问题, 它需要繁琐的, 本应不必要的注解. (类型的容器上的包含关系的定义中的歧义, 即造成推断问题的原因, 已经被 <span>[<a href="#ref3">3</a>]</span> 中的新方法根除了.) 与旧<code>Eff</code>库的详细比较见<a href="http://okmij.org/ftp/Haskell/extensible/extensible-a-la-carte.html">http://okmij.org/ftp/Haskell/extensible/extensible-a-la-carte.html</a>. 本文则越过自由单子, 走向了更自由单子.</p>
+    <p>与单子变换器相比, <code>Eff</code>中效应的交互不取决于静态固定的变换器顺序, 而取决于效应解释器的顺序, 甚至还可以被动态地调整 (通过监听并截获其他请求的解释器). 与MTL的更广泛的比较见 <span>[<a href="#ref21">21</a>]</span>. 那篇论文把<code>Eff</code>与当时已知的其他效应系统联系了起来. 下面我们把<code>Eff</code>与此后引入的系统作比较.</p>
+    <p>Idris的效应系统 <span>[<a href="#ref6">6</a>]</span> 是代数效应在依赖类型设定下的一个实现. 论文 <span>[<a href="#ref6">6</a>]</span> 引入了一种领域特定语言&mdash;&mdash;一种记号&mdash;&mdash;用来描述带效应的计算, 并展示了效应的轻松结合. 处理器被指定为一个类型类的实例. 效应的顺序是全局固定的, 效应本质上是在顶层被解释的; 没有效应的封装. 这篇论文出色地论证了效应处理器提供了一种比单子变换器更灵活, 更清晰的替代方案. 我们不同意的是关于局限性的说法: 正如我们在实现中所表明的, 效应方法的表达能力比单子变换器更强, 而不是更弱.</p>
+    <p>与我们的工作密切相关的是Kammar等人的<q>Handlers in action</q> <span>[<a href="#ref17">17</a>]</span>. 我们的库同时使用类型层面的约束和类型层面的列表来管理效应的集合, 而Kammar等人只依赖类型类约束. 约束真正表示的是一个无序的集合. 然而只使用约束就要求所有效应处理器的定义都位于顶层, 因为Haskell不支持局部的类型类实例. Handlers in Action依靠Template Haskell来避免类型类编码的大部分不便, 并提供一个灵活的用户接口. 所提供的库具有出色的性能, 这一点也可以从我们在<cite>第<a href="#evaluation">4</a>章</cite>中的基准测试中看出. 然而Template Haskell的使用大大妨碍了Handlers in Action的实际使用. 本文表明, Kammar等人的许多好处, 可以在一个开发和使用都简单的, 完全停留在Haskell之内的库中获得.</p>
+    <p>更自由单子或类似更自由单子的东西以前就已经出现过, 但把所有的点连起来却花了很长时间. 更自由单子的起源可以追溯到Hughes <span>[<a href="#ref14">14</a>]</span>, Claessen <span>[<a href="#ref8">8</a>]</span>和Hinze <span>[<a href="#ref13">13</a>]</span> 的开创性工作, 他们引入并解释了带效应的单子式计算的项表示. 这种表示在单子构造工具包Unimo <span>[<a href="#ref23">23</a>]</span> 中得到了充分的发展:<pre><code>data Unimo r a =
+    Unit a
+  | Effect (r (Unimo r) a)
+  | forall b. Bind (Unimo r b) (b -> Unimo r a)</code></pre>它与<cite>第<a href="#freer-monads">2.4</a>节</cite>中的<code>FFree</code>非常接近, 特别是<code>Bind</code>构造子, 它的第二个参数累积延续. 为效应请求专门设一个变体<code>Effect</code>被证明是一个缺点, 它要求<code>Unimo r a</code>单子的解释器处理两种分开的但非常相似的情形: <code>Effect e</code>和<code>Bind (Effect e) k</code>. 可以把自由单子看作消除了这种样板代码&mdash;&mdash;并在此过程中丢掉了显式的延续参数. 我们的<code>FFree</code>把显式的延续带了回来. Unimo旨在通过模拟单子变换器来提供可扩展性. Operational教程 <span>[<a href="#ref1">1</a>]</span> 引入了<pre><code>data Program instr a where
+  Then   :: instr a -> (a -> Program instr b) -> Program instr b
+  Return :: a -> Program instr a</code></pre>它和我们的<code>FFree</code>完全一样. 该教程正确地观察到<code>Program instr</code>是一个单子 (尽管没有证明). 可惜, 这篇论文错误地把<code>Program</code>刻画为一个GADT (它不是: 它只是一个用GADT记号写的存在数据类型), 也没有建立它与自由单子的联系. 而正是这一联系证明了<code>Program instr</code>确实是一个单子. 更近一些, Kammar等人也离更自由单子只有一步之遥: <span>[<a href="#ref17">17</a>, Figure 5]</span> 包含如下定义<pre><code>data Comp h a where
+  Ret :: a -> Comp h a
+  Do  :: (h `Handles` op) e =>
+         op e u -> (Return (op e u) -> Comp h a) -> Comp h a</code></pre>其中<code>Return</code>是一个类型族, <code>Handles</code>是一个三参数的类型类. 它与<cite>第<a href="#freer-monads">2.4</a>节</cite>中的<code>FFree</code>非常非常相似, 只是带有约束. 一个非常相似的, 同样带有约束的数据类型出现在 <span>[<a href="#ref27">27</a>]</span> 中, 即用于受约束的单子计算的数据类型<code>NM ctx t a</code>. Handlers in Action似乎没有认识到, 去掉所有约束会得到一个新的代数数据结构, 它按构造就是一个单子. 这篇论文以传统的方式描述<code>Comp</code>: <q>单子<code>Comp h</code>, 它就是由<code>h</code>所处理的那些操作<code>op</code> (即对某个类型<code>e</code>, <code>(h `Handles` op) e</code>有定义) 所定义的函子之上的自由单子</q>. <cite>第<a href="#freer-monads">2.4</a>节</cite>中的<code>FFree</code>不需要函子, 也没有任何约束或前提条件; 它就是一个单子, 仅此而已.</p>
+    <p>论文 <span>[<a href="#ref1">1</a>]</span> 和 <span>[<a href="#ref17">17</a>]</span> 注意到了自由单子的性能问题, 并试图用某种延续传递来克服它&mdash;&mdash;这只在(反射)点之前有效, 如 <span>[<a href="#ref31">31</a>]</span> 中所解释的. 后一篇论文引入了类型对齐序列, 也用它们来加速自由单子. 其实现相当复杂, 有相互递归的<code>FreeMonad</code>和<code>FreeMonadView</code>. 它竭力把类型对齐序列塞进传统的自由单子中, 而不是超越它们. 那篇论文的主要教训&mdash;&mdash;把概念上的bind序列表示为一个高效的数据结构&mdash;&mdash;在<cite>第<a href="#final-result">3</a>章</cite>的新<code>Eff</code>单子中表达得最为清楚.</p>
+    <p>近来的<q>Handlers in scope</q> <span>[<a href="#ref33">33</a>]</span> 基于Data types à la carte, 对可扩展效应给出了更传统的介绍. 它还引入了处理器作用域的概念, 以及支持它的两种方式. 其背后的想法似乎是, 可以说, 在一个带效应的计算的处理器所在的位置运行这个计算. 对作用域概念的详细研究值得专门写一篇论文.</p>
+    <p>与右Kan扩张相比, 左Kan扩张迄今在函数式编程中找到的应用似乎较少. 一个值得注意的应用是Johann和Ghani的 <span>[<a href="#ref16">16</a>]</span>, 它使用左Kan扩张的一种特定形式 (只带有相等性GADT) 来为GADT发展初始代数语义.</p>
+    <h2 id="conclusions">第9章 结论</h2>
+    <p>我们理性地重构了可扩展效应库的一个简化的, 更高效的版本, 并用三个新的具有挑战性的应用来阐明它: 非确定性, 在有其他效应时处理IO错误, 以及单子式区域. 新库基于更自由单子, 它是传统的自由单子的一个更一般, 更高效的版本. 为了提高效率, 我们系统地运用了左Kan扩张的教训: 不去执行一个运算, 而是把操作数记录在数据结构中, 并假装它已经完成了.</p>
+    <p>我们的抱负是让<code>Eff</code>成为Haskell中唯一的单子. 程序员将不再定义新的单子, 而是定义新的效应, 也就是效应解释器.</p>
+    <h2>致谢</h2>
+    <p>我们非常感谢Marcelo Fiore和勝股審也 (Shin-ya Katsumata) 的许多有益的讨论, 尤其是关于Kan扩张的讨论. 我们感谢匿名审稿人的许多意见.</p>
+    <p>本工作部分受到JSPS KAKENHI资助, 资助号22300005, 25540001, 15H02681.</p>
+    <h2>参考文献</h2>
+    <ol>
+      <li id="ref1">H. Apfelmus. The Operational monad tutorial. The Monad.Reader, 15:37&ndash;56, 2010.</li>
+      <li id="ref2">S. Awodey. Category Theory, volume 49 of Oxford Logic Guides. Oxford University Press, 2006.</li>
+      <li id="ref3">P. Bahr. Composing and decomposing data types: a closed type families implementation of data types à la carte. In WGP@ICFP, pages 71&ndash;82. ACM Press, 31 Aug. 2014.</li>
+      <li id="ref4">A. Bauer and M. Pretnar. Programming with algebraic effects and handlers. arXiv:1203.1539 [cs.PL], 2012.</li>
+      <li id="ref5">J.-P. Bernardy and N. Pouillard. Names for free: polymorphic views of names and binders. In Haskell [11], pages 13&ndash;24.</li>
+      <li id="ref6">E. Brady. Programming and reasoning with algebraic effects and dependent types. In ICFP [15], pages 133&ndash;144.</li>
+      <li id="ref7">R. Cartwright and M. Felleisen. Extensible denotational language specifications. In M. Hagiya and J. C. Mitchell, editors, Theor. Aspects of Comp. Soft., number 789 in LNCS, pages 244&ndash;272. Springer, 1994.</li>
+      <li id="ref8">K. Claessen. Parallel parsing processes. J. Functional Programming, 14(6):741&ndash;757, 2004.</li>
+      <li id="ref9">O. Danvy and A. Filinski. Abstracting control. In Proceedings of the 1990 ACM Conference on Lisp and Functional Programming, pages 151&ndash;160. ACM Press, 27&ndash;29 June 1990.</li>
+      <li id="ref10">M. Fluet and J. G. Morrisett. Monadic regions. J. Functional Programming, 16(4&ndash;5):485&ndash;545, 2006.</li>
+      <li id="ref11">Haskell. Haskell Symposium, 2013. ACM.</li>
+      <li id="ref12">Haskell. Haskell Symposium, 2014. ACM.</li>
+      <li id="ref13">R. Hinze. Deriving backtracking monad transformers. In ICFP '00, pages 186&ndash;197. ACM Press, 2000.</li>
+      <li id="ref14">J. Hughes. The design of a pretty-printing library. In First Intl. Spring School on Adv. Functional Programming Techniques, pages 53&ndash;96, London, UK, UK, 1995. Springer-Verlag.</li>
+      <li id="ref15">ICFP. ICFP '13, 2013. ACM Press.</li>
+      <li id="ref16">P. Johann and N. Ghani. Foundations for structured programming with GADTs. In POPL '08, pages 297&ndash;308. ACM Press, 2008.</li>
+      <li id="ref17">O. Kammar, S. Lindley, and N. Oury. Handlers in action. In ICFP [15], pages 145&ndash;158.</li>
+      <li id="ref18">O. Kiselyov. Iteratees. In Proc. of the 11th International Symposium on Functional and Logic Programming, pages 166&ndash;181, 2012.</li>
+      <li id="ref19">O. Kiselyov and C.-c. Shan. Lightweight monadic regions. In Proc. 2008 Haskell Symposium, pages 1&ndash;12. ACM Press, 2008.</li>
+      <li id="ref20">O. Kiselyov, C.-c. Shan, D. P. Friedman, and A. Sabry. Backtracking, interleaving, and terminating monad transformers (functional pearl). In ICFP '05, pages 192&ndash;203. ACM Press, Sept. 2005.</li>
+      <li id="ref21">O. Kiselyov, A. Sabry, and C. Swords. Extensible effects: an alternative to monad transformers. In Haskell [11], pages 59&ndash;70.</li>
+      <li id="ref22">S. Liang, P. Hudak, and M. Jones. Monad transformers and modular interpreters. In POPL '95, pages 333&ndash;343. ACM Press, 1995.</li>
+      <li id="ref23">C.-k. Lin. Programming monads operationally with Unimo. In ICFP '06, pages 274&ndash;285. ACM Press, 2006.</li>
+      <li id="ref24">C. Lüth and N. Ghani. Composing monads using coproducts. In ICFP '02, pages 133&ndash;144. ACM Press, 2002.</li>
+      <li id="ref25">L. Naish. Pruning in logic programming. Technical Report 95/16, Department of Computer Science, University of Melbourne, 1995.</li>
+      <li id="ref26">G. Plotkin and M. Pretnar. Handlers of algebraic effects. In ESOP '09, pages 80&ndash;94, Berlin, Heidelberg, 2009. Springer-Verlag.</li>
+      <li id="ref27">N. Sculthorpe, J. Bracker, G. Giorgidze, and A. Gill. The constrained-monad problem. In ICFP [15], pages 287&ndash;298.</li>
+      <li id="ref28">T. Sheard and E. Pašalić. Two-level types and parameterized modules. J. Functional Programming, 14(5):547&ndash;587, Sept. 2004.</li>
+      <li id="ref29">G. L. Steele, Jr. Building interpreters by composing monads. In POPL '94, pages 472&ndash;492. ACM Press, 1994.</li>
+      <li id="ref30">W. Swierstra. Data types à la carte. J. Funct. Program., 18(4):423&ndash;436, July 2008.</li>
+      <li id="ref31">A. van der Ploeg and O. Kiselyov. Reflection without remorse: revealing a hidden sequence to speed up monadic reflection. In Haskell [12], pages 133&ndash;144.</li>
+      <li id="ref32">N. Wu and T. Schrijvers. Fusion for free: Efficient algebraic effect handlers. In MPC 2015, 2015. URL /Research/papers/mpc2015.pdf.</li>
+      <li id="ref33">N. Wu, T. Schrijvers, and R. Hinze. Effect handlers in scope. In Haskell [12], pages 1&ndash;12.</li>
+    </ol>
+  </body>
+</html>

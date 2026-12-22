@@ -1,0 +1,638 @@
+<html>
+  <head>
+    <meta charset="utf-8"/>
+    <title>P523 作业7</title>
+    <link href="styles.css" rel="stylesheet"/>
+  </head>
+  <body>
+    <h1>P523 作业7</h1>
+    <p>R. Kent Dybvig和Andy Keep (Indiana University). 原文为Indiana University的编译器课程P523 (2009年春季) 的<q>Assignment 7</q>讲义, 写于2009年2月24日. <a href="p523.html">返回作业索引</a>.</p>
+    <h2>翻译术语对照</h2>
+    <table style="margin: auto">
+      <tr>
+        <td>英文</td>
+        <td>中文</td>
+      </tr>
+      <tr>
+        <td>pass</td>
+        <td>趟</td>
+      </tr>
+      <tr>
+        <td>nontail call</td>
+        <td>非尾调用</td>
+      </tr>
+      <tr>
+        <td>calling conventions</td>
+        <td>调用约定</td>
+      </tr>
+      <tr>
+        <td>caller / callee</td>
+        <td>调用者 / 被调用者</td>
+      </tr>
+      <tr>
+        <td>caller-save register</td>
+        <td>调用者保存的寄存器</td>
+      </tr>
+      <tr>
+        <td>frame</td>
+        <td>帧</td>
+      </tr>
+      <tr>
+        <td>frame pointer</td>
+        <td>帧指针</td>
+      </tr>
+      <tr>
+        <td>frame variable</td>
+        <td>帧变量</td>
+      </tr>
+      <tr>
+        <td>new frame / new-frame variable</td>
+        <td>新帧 / 新帧变量</td>
+      </tr>
+      <tr>
+        <td>frame home</td>
+        <td>帧中的归宿</td>
+      </tr>
+      <tr>
+        <td>unique variable (uvar)</td>
+        <td>唯一变量</td>
+      </tr>
+      <tr>
+        <td>label</td>
+        <td>标签</td>
+      </tr>
+      <tr>
+        <td>location</td>
+        <td>位置</td>
+      </tr>
+      <tr>
+        <td>machine constraint</td>
+        <td>机器约束</td>
+      </tr>
+      <tr>
+        <td>context (Value/Effect)</td>
+        <td>(值/效应) 上下文</td>
+      </tr>
+      <tr>
+        <td>return point</td>
+        <td>返回点</td>
+      </tr>
+      <tr>
+        <td>return-value register</td>
+        <td>返回值寄存器</td>
+      </tr>
+      <tr>
+        <td>parameter register</td>
+        <td>参数寄存器</td>
+      </tr>
+      <tr>
+        <td>live / live range</td>
+        <td>活跃 / 活跃范围</td>
+      </tr>
+      <tr>
+        <td>call-live</td>
+        <td>跨调用活跃</td>
+      </tr>
+      <tr>
+        <td>conflict graph / conflict table</td>
+        <td>冲突图 / 冲突表</td>
+      </tr>
+      <tr>
+        <td>spill</td>
+        <td>溢出</td>
+      </tr>
+      <tr>
+        <td>register allocation</td>
+        <td>寄存器分配</td>
+      </tr>
+      <tr>
+        <td>helper</td>
+        <td>辅助函数</td>
+      </tr>
+      <tr>
+        <td>body / body wrapper</td>
+        <td>主体 / 主体包装</td>
+      </tr>
+      <tr>
+        <td>flow sensitive</td>
+        <td>流敏感的</td>
+      </tr>
+      <tr>
+        <td>offset</td>
+        <td>偏移量</td>
+      </tr>
+      <tr>
+        <td>boilerplate code</td>
+        <td>样板代码</td>
+      </tr>
+      <tr>
+        <td>run-time code</td>
+        <td>运行时代码</td>
+      </tr>
+    </table>
+    <h2 id="background">第1章 背景</h2>
+    <p>在这次作业中, 我们对源语言做一处改动: 加入非尾调用. 虽然对语言来说这是一个简单的改动, 但它在许多方面影响着编译器.</p>
+    <h2 id="calling-conventions">第2章 调用约定</h2>
+    <p>为了处理非尾调用, 我们需要在<a href="p523_assign6.html">作业6</a>给出的调用约定上再补充几条说明{译注: 原文此处写作<q>given in :</q>, 引用的对象缺失了. 从上下文看, 指的应是作业6第2章给出的调用约定.}:
+      <ul>
+        <li>在非尾调用处, 调用者负责把帧指针移到它自己的帧之上, 以建立被调用者的帧, 并把被调用者的帧参数放进被调用者的帧中; 以及</li>
+        <li>在返回处, 被调用者负责确保帧指针重新指向它的帧的底部.</li>
+      </ul>
+    </p>
+    <h2 id="subset">第3章 Scheme子集6</h2>
+    <p>我们本周要处理的Scheme子集的文法在<i>Value</i>和<i>Effect</i>上下文中加入了非尾调用.
+      <table style="margin: auto">
+        <tr>
+          <td><i>Program</i></td>
+          <td>&#x27F6;</td>
+          <td><span><span style="font-family: Iosevka">(letrec ([</span><i>label</i><span style="font-family: Iosevka"> (lambda (</span><span><i>uvar</i><sup>*</sup></span><span style="font-family: Iosevka">) </span><i>Body</i><span style="font-family: Iosevka">)]</span><sup>*</sup><span style="font-family: Iosevka">) </span><i>Body</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Body</i></td>
+          <td>&#x27F6;</td>
+          <td><span><span style="font-family: Iosevka">(locals (</span><span><i>uvar</i><sup>*</sup></span><span style="font-family: Iosevka">) </span><i>Tail</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Tail</i></td>
+          <td>&#x27F6;</td>
+          <td><i>Triv</i></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(</span><i>binop</i> <i>Value</i> <i>Value</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(</span><i>Value</i> <span><i>Value</i><sup>*</sup></span><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(if </span><i>Pred</i> <i>Tail</i> <i>Tail</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(begin </span><span><i>Effect</i><sup>*</sup></span> <i>Tail</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Pred</i></td>
+          <td>&#x27F6;</td>
+          <td><span style="font-family: Iosevka">(true)</span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span style="font-family: Iosevka">(false)</span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(</span><i>relop</i> <i>Value</i> <i>Value</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(if </span><i>Pred</i> <i>Pred</i> <i>Pred</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(begin </span><span><i>Effect</i><sup>*</sup></span> <i>Pred</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Effect</i></td>
+          <td>&#x27F6;</td>
+          <td><span style="font-family: Iosevka">(nop)</span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(set! </span><i>uvar</i> <i>Value</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(</span><i>Value</i> <span><i>Value</i><sup>*</sup></span><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(if </span><i>Pred</i> <i>Effect</i> <i>Effect</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(begin </span><span><i>Effect</i><sup>*</sup></span> <i>Effect</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Value</i></td>
+          <td>&#x27F6;</td>
+          <td><i>Triv</i></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(</span><i>binop</i> <i>Value</i> <i>Value</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(</span><i>Value</i> <span><i>Value</i><sup>*</sup></span><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(if </span><i>Pred</i> <i>Value</i> <i>Value</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(begin </span><span><i>Effect</i><sup>*</sup></span> <i>Value</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Triv</i></td>
+          <td>&#x27F6;</td>
+          <td><span><i>uvar</i> | <i>int</i> | <i>label</i></span></td>
+        </tr>
+      </table>
+    </p>
+    <p>唯一变量 (<i>uvar</i>), 标签 (<i>label</i>), 整数 (<i>int</i>), 二元运算符 (<i>binop</i>) 和关系运算符 (<i>relop</i>) 与前一个子集相比没有变化. 整数值上的机器约束也沿用前一个子集.</p>
+    <h2 id="things-to-do">第4章 要做的事</h2>
+    <p>为了处理新的源语言, 我们需要对下面这些趟做小的更新:
+      <ul>
+        <li><code>verify-scheme</code>,</li>
+        <li><code>remove-complex-opera*</code>,</li>
+        <li><code>flatten-set!</code>,</li>
+        <li><code>select-instructions</code>,</li>
+        <li><code>uncover-register-conflict</code>,</li>
+        <li><code>assign-registers</code>,</li>
+        <li><code>assign-frame</code>,</li>
+        <li><code>finalize-frame-locations</code>, 以及</li>
+        <li><code>finalize-locations</code>;</li>
+      </ul>
+      对下面这些趟做大的更新:
+      <ul>
+        <li><code>impose-calling-conventions</code>,</li>
+        <li><code>uncover-frame-conflict</code>, 以及</li>
+        <li><code>discard-call-live</code>;</li>
+      </ul>
+      重写:
+      <ul>
+        <li><code>expose-frame-var</code>;</li>
+      </ul>
+      加入:
+      <ul>
+        <li><code>pre-assign-frame</code>, 以及</li>
+        <li><code>assign-new-frame</code>;</li>
+      </ul>
+      丢弃:
+      <ul>
+        <li><code>introduce-allocation-forms</code>.</li>
+      </ul>
+      并对我们的寄存器分配趟和帧分配趟的迭代做一处小的改动.</p>
+    <p>这看起来工作量很大, 事实也确实如此. 幸运的是, 唯一全新的趟是<code>assign-new-frame</code>, 因为<code>pre-assign-frame</code>本质上与<code>assign-frame</code>相同.</p>
+    <p>新的趟和更新了的趟在<cite>第<a href="#verify-scheme">4.1</a>节</cite>到<cite>第<a href="#expose-basic-blocks">4.15</a>节</cite>中描述. 迭代上的改动在<cite>第<a href="#iterating">4.16</a>节</cite>中描述.</p>
+    <h3 id="verify-scheme">第4.1节 <code>verify-scheme</code></h3>
+    <p>这一趟需要两处简单的添加, 每处一个<code>match</code>子句, 用来处理<i>Value</i>和<i>Effect</i>上下文中的非尾调用.</p>
+    <h3 id="remove-complex-opera">第4.2节 <code>remove-complex-opera*</code></h3>
+    <p>这一趟需要两处简单的添加, 每处一个<code>match</code>子句, 用来处理<i>Value</i>和<i>Effect</i>上下文中的非尾调用.</p>
+    <h3 id="flatten-set">第4.3节 <code>flatten-set!</code></h3>
+    <p>这一趟需要两处简单的添加, 每处一个<code>match</code>子句, 用来处理<i>Value</i>和<i>Effect</i>上下文中的非尾调用.</p>
+    <p>这一趟的输出的文法如下.
+      <table style="margin: auto">
+        <tr>
+          <td><i>Program</i></td>
+          <td>&#x27F6;</td>
+          <td><span><span style="font-family: Iosevka">(letrec ([</span><i>label</i><span style="font-family: Iosevka"> (lambda (</span><span><i>uvar</i><sup>*</sup></span><span style="font-family: Iosevka">) </span><i>Body</i><span style="font-family: Iosevka">)]</span><sup>*</sup><span style="font-family: Iosevka">) </span><i>Body</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Body</i></td>
+          <td>&#x27F6;</td>
+          <td><span><span style="font-family: Iosevka">(locals (</span><span><i>uvar</i><sup>*</sup></span><span style="font-family: Iosevka">) </span><i>Tail</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Tail</i></td>
+          <td>&#x27F6;</td>
+          <td><i>Triv</i></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(</span><i>binop</i> <i>Triv</i> <i>Triv</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(</span><i>Triv</i> <span><i>Triv</i><sup>*</sup></span><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(if </span><i>Pred</i> <i>Tail</i> <i>Tail</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(begin </span><span><i>Effect</i><sup>*</sup></span> <i>Tail</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Pred</i></td>
+          <td>&#x27F6;</td>
+          <td><span style="font-family: Iosevka">(true)</span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span style="font-family: Iosevka">(false)</span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(</span><i>relop</i> <i>Triv</i> <i>Triv</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(if </span><i>Pred</i> <i>Pred</i> <i>Pred</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(begin </span><span><i>Effect</i><sup>*</sup></span> <i>Pred</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Effect</i></td>
+          <td>&#x27F6;</td>
+          <td><span style="font-family: Iosevka">(nop)</span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(set! </span><i>uvar</i> <i>Triv</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(set! </span><i>uvar</i><span style="font-family: Iosevka"> (</span><i>binop</i> <i>Triv</i> <i>Triv</i><span style="font-family: Iosevka">))</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(set! </span><i>uvar</i><span style="font-family: Iosevka"> (</span><i>Triv</i> <span><i>Triv</i><sup>*</sup></span><span style="font-family: Iosevka">))</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(</span><i>Triv</i> <span><i>Triv</i><sup>*</sup></span><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(if </span><i>Pred</i> <i>Effect</i> <i>Effect</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(begin </span><span><i>Effect</i><sup>*</sup></span> <i>Effect</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Triv</i></td>
+          <td>&#x27F6;</td>
+          <td><span><i>uvar</i> | <i>int</i> | <i>label</i></span></td>
+        </tr>
+      </table>
+    </p>
+    <h3 id="impose-calling-conventions">第4.4节 <code>impose-calling-conventions</code></h3>
+    <p>这一趟同样需要两处添加, 每处一个<code>match</code>子句, 用来处理非尾调用; 此外, 它还必须为它找到的非尾调用记录下传出的帧变量的列表. (如果你的这一趟还不处理<i>Pred</i>和<i>Effect</i>表达式, 那么现在就得处理了.)</p>
+    <p>对于<i>Effect</i>上下文中的非尾调用, 这一趟应当进行如下的变换:<pre><code>(<i>proc</i> <span><i>e</i><sub>0</sub></span> ... <span><i>e</i><sub><span><i>n</i>&minus;1</span></sub></span> <span><i>e</i><sub><i>n</i></sub></span> ... <span><i>e</i><sub><span><i>n</i>+<i>k</i>&minus;1</span></sub></span>)
+  &rArr;  (return-point <i>rp-label</i>
+        (begin
+          (set! <span><i>nfv</i><sub>0</sub></span> <span><i>e</i><sub><i>n</i></sub></span>)
+          ...
+          (set! <span><i>nfv</i><sub><span><i>k</i>&minus;1</span></sub></span> <span><i>e</i><sub><span><i>n</i>+<i>k</i>&minus;1</span></sub></span>)
+          (set! <span><i>p</i><sub>0</sub></span> <span><i>e</i><sub>0</sub></span>)
+          ...
+          (set! <span><i>p</i><sub><span><i>n</i>&minus;1</span></sub></span> <span><i>e</i><sub><span><i>n</i>&minus;1</span></sub></span>)
+          (set! <i>ra</i> <i>rp-label</i>)
+          (<i>proc</i> <i>fp</i> <i>ra</i> <span><i>p</i><sub>0</sub></span> ... <span><i>p</i><sub><span><i>n</i>&minus;1</span></sub></span> <span><i>nfv</i><sub>0</sub></span> ... <span><i>nfv</i><sub><span><i>k</i>&minus;1</span></sub></span>)))</code></pre>其中变量<span><i>nfv</i><sub>0</sub></span>到<span><i>nfv</i><sub><span><i>k</i>&minus;1</span></sub></span>是新鲜的唯一变量, 而<i>rp-label</i>是一个新鲜的标签. {译注: 原文最后一行写作<code>... <span><i>fv</i><sub><span><i>k</i>&minus;1</span></sub></span></code>, 应为<code>... <span><i>nfv</i><sub><span><i>k</i>&minus;1</span></sub></span></code>的笔误.}</p>
+    <p>变量的列表<code>(<span><i>nfv</i><sub>0</sub></span> ... <span><i>nfv</i><sub><span><i>k</i>&minus;1</span></sub></span>)</code>还必须作为新帧之一记录在包在主体外面的<code>new-frames</code>形式 (见下面的文法) 中. 最容易的做法是把它们加到一个不断增长的列表上, 这个列表存放在<code>Body</code>辅助函数的一个局部变量中. 其他的辅助函数也都需要塞进<code>Body</code>里面.</p>
+    <p>我们使用新帧变量而非帧变量, 是因为我们还不知道传出的帧会位于何处, 也就是说, 还不知道调用者的帧有多大. 这将由新的趟<code>assign-new-frame</code>决定.</p>
+    <p>新帧变量的赋值之间的相对顺序无关紧要, 寄存器变量的赋值之间的顺序也是如此. 不过, 所有新帧变量的赋值都应当出现在所有寄存器赋值之前, 以限制参数寄存器的活跃范围.</p>
+    <p>对于出现在赋值右侧的非尾调用, 这一趟应当进行与上面本质上相同的变换, 只不过要在<code>return-point</code>形式之后跟上一个赋值, 把返回值寄存器赋给左侧的变量, 被调用者会把它的值留在这个寄存器中.<pre><code>(set! <i>uvar</i>
+  (<i>proc</i> <span><i>e</i><sub>0</sub></span> ... <span><i>e</i><sub><span><i>n</i>&minus;1</span></sub></span> <span><i>e</i><sub><i>n</i></sub></span> ... <span><i>e</i><sub><span><i>n</i>+<i>k</i>&minus;1</span></sub></span>))
+  &rArr;  (begin
+        <i>如上的return-point代码</i>
+        (set! <i>uvar</i> <i>rv</i>))</code></pre></p>
+    <p>最简单的做法是回调<code>Effect</code>辅助函数来处理这个调用, 然后用赋值构建<code>begin</code>表达式, 所用的<code>match</code>子句类似下面这样.<pre><code>[(set! ,var (,rator ,rand* ...))
+ (make-begin
+   `(,(Effect `(,rator ,rand* ...))
+     (set! ,var ,return-value-register)))]</code></pre></p>
+    <p>包在主体外面的新的<code>new-frames</code>形式为主体中找到的每个帧 (按顺序) 列出新帧变量. 例如:<pre><code>(new-frames ((nfv.17 nfv.18 nfv.19) (nfv.20)) <i>tail</i>)</code></pre>声明了<i>tail</i>包含两个<code>return-point</code>形式, 其中一个有三个传出的新帧参数 (<i>nfv.17</i>, <i>nfv.18</i>和<i>nfv.19</i>), 另一个有一个新帧参数 (<i>nfv.20</i>). 这些列表不必按任何特定的顺序出现, 但在每个列表之内, 第一个传出参数必须列在第一位, 第二个其次, 依此类推.</p>
+    <p>这一趟还必须做一件事, 那就是把每个新帧变量都包括在<code>locals</code>形式中. 如果不这样做, <code>uncover-frame-conflict</code>就不会知道要在冲突表中为它们建立关联.</p>
+    <p>这一趟的输出的文法如下.
+      <table style="margin: auto">
+        <tr>
+          <td><i>Program</i></td>
+          <td>&#x27F6;</td>
+          <td><span><span style="font-family: Iosevka">(letrec ([</span><i>label</i><span style="font-family: Iosevka"> (lambda () </span><i>Body</i><span style="font-family: Iosevka">)]</span><sup>*</sup><span style="font-family: Iosevka">) </span><i>Body</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Body</i></td>
+          <td>&#x27F6;</td>
+          <td><span><span style="font-family: Iosevka">(locals (</span><span><i>uvar</i><sup>*</sup></span><span style="font-family: Iosevka">)</span><br/><span style="padding-left: 1em"><span style="font-family: Iosevka">(new-frames (</span><span><i>Frame</i><sup>*</sup></span><span style="font-family: Iosevka">) </span><i>Tail</i><span style="font-family: Iosevka">))</span></span></span></td>
+        </tr>
+        <tr>
+          <td><i>Frame</i></td>
+          <td>&#x27F6;</td>
+          <td><span><span style="font-family: Iosevka">(</span><span><i>uvar</i><sup>*</sup></span><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Tail</i></td>
+          <td>&#x27F6;</td>
+          <td><span><span style="font-family: Iosevka">(</span><i>Triv</i> <span><i>Loc</i><sup>*</sup></span><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(if </span><i>Pred</i> <i>Tail</i> <i>Tail</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(begin </span><span><i>Effect</i><sup>*</sup></span> <i>Tail</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Pred</i></td>
+          <td>&#x27F6;</td>
+          <td><span style="font-family: Iosevka">(true)</span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span style="font-family: Iosevka">(false)</span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(</span><i>relop</i> <i>Triv</i> <i>Triv</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(if </span><i>Pred</i> <i>Pred</i> <i>Pred</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(begin </span><span><i>Effect</i><sup>*</sup></span> <i>Pred</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Effect</i></td>
+          <td>&#x27F6;</td>
+          <td><span style="font-family: Iosevka">(nop)</span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(set! </span><i>Var</i> <i>Triv</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(set! </span><i>Var</i><span style="font-family: Iosevka"> (</span><i>binop</i> <i>Triv</i> <i>Triv</i><span style="font-family: Iosevka">))</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(return-point </span><i>label</i><span style="font-family: Iosevka"> (</span><i>Triv</i> <span><i>Loc</i><sup>*</sup></span><span style="font-family: Iosevka">))</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(if </span><i>Pred</i> <i>Effect</i> <i>Effect</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(begin </span><span><i>Effect</i><sup>*</sup></span> <i>Effect</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Loc</i></td>
+          <td>&#x27F6;</td>
+          <td><span><i>reg</i> | <i>fvar</i></span></td>
+        </tr>
+        <tr>
+          <td><i>Var</i></td>
+          <td>&#x27F6;</td>
+          <td><span><i>uvar</i> | <i>Loc</i></span></td>
+        </tr>
+        <tr>
+          <td><i>Triv</i></td>
+          <td>&#x27F6;</td>
+          <td><span><i>Var</i> | <i>int</i> | <i>label</i></span></td>
+        </tr>
+      </table>
+    </p>
+    <h3 id="uncover-frame-conflict">第4.5节 <code>uncover-frame-conflict</code></h3>
+    <p>这一趟需要添加一个<code>match</code>子句来处理非尾调用, 即<code>return-point</code>形式. 此外, 它还必须确定<em>跨调用活跃</em>的变量和帧位置的集合. 如果一个变量或帧位置跨越某个调用仍然活跃, 也就是说, 在该调用的返回点上它的值可能仍会被用到, 那么它就是跨调用活跃的.</p>
+    <p><code>call-live</code>变量和帧位置的集合记录在一个新的<code>call-live</code>主体包装中, 供<code>assign-new-frame</code>使用. 跨调用活跃变量 (但不包括帧位置) 的集合另外记录在一个<code>spills</code>包装中, 供<code>pre-assign-frame</code>使用.</p>
+    <p>实际上, 跨调用活跃的变量和帧位置就是在某个<code>return-point</code>形式之后活跃的那些. 收集跨调用活跃变量的整个集合, 最容易的做法是让处理<code>return-point</code>形式的<code>Effect</code>辅助函数把它们加到一个不断增长的集合上, 这个集合存放在<code>Body</code>辅助函数的一个局部变量中. 其他的辅助函数也都需要塞进<code>Body</code>里面.</p>
+    <p>在进入<code>return-point</code>形式时活跃的变量和帧位置的集合, 既包括在离开<code>return-point</code>形式时活跃的那些 (即跨调用活跃的变量和帧位置), 也包括在进入塞在<code>return-point</code>形式里面的<i>Tail</i>表达式时活跃的那些; 这个<i>Tail</i>表达式应当像其他任何<i>Tail</i>表达式一样处理.</p>
+    <p>这一趟的输出中只有<i>Body</i>的文法不同. 区别在于加入了<code>spills</code>, <code>call-live</code>以及 (和以前一样的) <code>frame-conflict</code>包装.
+      <table style="margin: auto">
+        <tr>
+          <td><i>Body</i></td>
+          <td>&#x27F6;</td>
+          <td><span><span style="font-family: Iosevka">(locals (</span><span><i>uvar</i><sup>*</sup></span><span style="font-family: Iosevka">)</span><br/><span style="padding-left: 1em"><span style="font-family: Iosevka">(new-frames (</span><span><i>Frame</i><sup>*</sup></span><span style="font-family: Iosevka">)</span></span><br/><span style="padding-left: 2em"><span style="font-family: Iosevka">(spills (</span><span><i>uvar</i><sup>*</sup></span><span style="font-family: Iosevka">)</span></span><br/><span style="padding-left: 3em"><span style="font-family: Iosevka">(frame-conflict </span><i>conflict-graph</i></span><br/><span style="padding-left: 4em"><span style="font-family: Iosevka">(call-live (</span><span><i>uvar/fvar</i><sup>*</sup></span><span style="font-family: Iosevka">) </span><i>Tail</i><span style="font-family: Iosevka">)))))</span></span></span></td>
+        </tr>
+      </table>
+    </p>
+    <h3 id="pre-assign-frame">第4.6节 <code>pre-assign-frame</code></h3>
+    <p>这一趟为<code>spills</code>列表中列出的变量找到帧中的归宿. 它与<code>assign-frame</code>的区别仅在于输入和输出的<i>Body</i>形式的结构. 与<code>assign-frame</code>一样, 它消去<code>spills</code>形式, 但留下其他形式. 它还加入<code>locate</code>形式, 这个形式在它的输入中并不存在. 所以输出的<i>Body</i>文法如下所示.
+      <table style="margin: auto">
+        <tr>
+          <td><i>Body</i></td>
+          <td>&#x27F6;</td>
+          <td><span><span style="font-family: Iosevka">(locals (</span><span><i>uvar</i><sup>*</sup></span><span style="font-family: Iosevka">)</span><br/><span style="padding-left: 1em"><span style="font-family: Iosevka">(new-frames (</span><span><i>Frame</i><sup>*</sup></span><span style="font-family: Iosevka">)</span></span><br/><span style="padding-left: 2em"><span style="font-family: Iosevka">(locate ([</span><i>uvar</i> <i>fvar</i><span style="font-family: Iosevka">]</span><sup>*</sup><span style="font-family: Iosevka">)</span></span><br/><span style="padding-left: 3em"><span style="font-family: Iosevka">(frame-conflict </span><i>conflict-graph</i></span><br/><span style="padding-left: 4em"><span style="font-family: Iosevka">(call-live (</span><span><i>uvar/fvar</i><sup>*</sup></span><span style="font-family: Iosevka">) </span><i>Tail</i><span style="font-family: Iosevka">)))))</span></span></span></td>
+        </tr>
+      </table>
+    </p>
+    <h3 id="assign-new-frame">第4.7节 <code>assign-new-frame</code></h3>
+    <p>对于每个主体, 这一趟根据<code>call-live</code>列表中的变量和帧变量的位置, 确定该主体的帧的大小. 然后, 它为<code>new-frames</code>形式中列出的每个新帧变量选择归宿, 并重写主体的代码, 把被调用者的帧放在紧挨着主体的帧之上的地方.</p>
+    <p>帧的大小就是跨调用活跃的变量或帧变量的帧位置的最大下标加一. 帧变量的下标可以直接通过<code>helpers.ss</code>中的过程<code>frame-var->index</code>{译注: 原文排版成了<q>frame-var-¿index</q>, 这是排版错误.} 确定, 而确定一个变量的下标, 首先要通过<code>locate</code>形式找到它被指派到的帧变量.</p>
+    <p>一旦确定了帧的大小<i>n</i>, 每个传出的新帧变量序列就被指派到帧位置<span><i>fv</i><sub><i>n</i></sub></span>, <span><i>fv</i><sub><i>n</i>+1</sub></span>, 等等. 这些指派与前一趟已经在<code>locate</code>形式中做出的指派一起记录在那里. 此外, 每个<code>return-point</code>形式都被重写, 使帧指针寄存器递增和递减该过程的帧中<i>n</i>个项所代表的字节数<i>nb</i>.<pre><code>(return-point <i>rp-label</i> <i>tail</i>)  &rArr;
+  (begin
+    (set! <i>fp</i> (+ <i>fp</i> <i>nb</i>))
+    (return-point <i>rp-label</i> <i>tail</i>)
+    (set! <i>fp</i> (- <i>fp</i> <i>nb</i>)))</code></pre></p>
+    <p><i>nb</i>可以通过把<i>n</i>左移<code>helpers.ss</code>中的变量<code>align-shift</code>的值来计算.</p>
+    <p>例如, 考虑下面的<i>Body</i>.<pre><code>(locals (nfv.17 nfv.18 nfv.19 nfv.20 <i>local</i> ...)
+  (new-frames ((nfv.17 nfv.18 nfv.19) (nfv.20))
+    (locate ([rp.12 fv0] [x.3 fv2])
+      (frame-conflict <i>conflict-table</i>
+        (call-live (rp.12 x.3 fv1)
+          <i>tail</i>)))))</code></pre>帧的大小是3, 因为跨调用活跃的变量和帧变量的位置的最大下标是2. (<code>rp.12</code>的下标是0, <code>x.3</code>的下标是2, <code>fv1</code>的下标是1. 0, 2和1中的最大值是2.) 因此, 指派给每个帧变量序列的位置都从<code>fv3</code>开始, 如下面的输出所示.<pre><code>(locals (<i>local</i> ...)
+  (ulocals ()
+    (locate ([rp.12 fv0] [x.3 fv2]
+             [nfv.17 fv3] [nfv.18 fv4] [nfv.19 fv5]
+             [nfv.20 fv3])
+      (frame-conflict <i>conflict-table</i>
+        <i>tail</i>))))</code></pre>{译注: 原文这两段代码中写作<code>frame-confict</code>, 输出中还写作<code>[hfv.17 fv3]</code>, 应分别为<code>frame-conflict</code>和<code>[nfv.17 fv3]</code>的笔误.}</p>
+    <p>不再需要的<code>new-frames</code>和<code>call-live</code>形式已被去掉. 此外, 新帧变量也已从<code>locals</code>形式中移除, 这只需从传入的局部变量集合中减去<code>new-frames</code>形式中列出的所有新帧变量即可.</p>
+    <p>多出了一个形式: 以前由<code>introduce-allocation-forms</code>插入的<code>ulocals</code>形式; 现在我们可以从编译器中丢弃那一趟了.</p>
+    <p>在上面例子的<i>tail</i>中, 帧指针在每个<code>return-point</code>形式前后递增和递减的量是3按<code>align-shift</code>放大后的值, 在<code>helpers.ss</code>中<code>align-shift</code>的标准值3之下, 就是24.</p>
+    <p>理想情况下, 我们会在每个非尾调用处独立地确定帧的大小, 而不是采用<q>一刀切</q>的做法, 那样可能在某些调用处产生过大的帧. 这需要<code>uncover-frame-conflict</code>留下更详细的<code>call-live</code>信息, 也会使<code>assign-new-frame</code>复杂得多. 我们决定还是把复杂度压下来.</p>
+    <h3 id="introduce-allocation-forms">第4.8节 <code>introduce-allocation-forms</code></h3>
+    <p>这一趟不复存在了, 也就是说, 它不再出现在通过<code>compiler-passes</code>参数声明的趟的集合中. 它以前引入的<code>locate</code>形式现在由<code>pre-assign-frame</code>引入, 而<code>ulocals</code>形式现在由<code>assign-new-frame</code>引入.</p>
+    <h3 id="select-instructions">第4.9节 <code>select-instructions</code></h3>
+    <p>这一趟需要添加一个简单的<code>match</code>子句, 用来处理<i>Effect</i>上下文中的<code>return-point</code>形式.</p>
+    <h3 id="uncover-register-conflict">第4.10节 <code>uncover-register-conflict</code></h3>
+    <p>这一趟需要添加一个简单的<code>match</code>子句, 用来处理<i>Effect</i>上下文中的<code>return-point</code>形式.</p>
+    <p>非尾调用是对所有调用者保存的寄存器的隐式赋值. 对于<code>uncover-frame-conflict</code>, 我们不关心涉及寄存器的冲突. 对于<code>uncover-register-conflict</code>, 在调用之后只有寄存器可能是活跃的 (因为所有跨调用活跃的变量都已被溢出), 而我们不关心寄存器与寄存器之间的冲突. 因此, 我们不必操心非尾调用是一个隐式赋值这件事, 不过我们可以验证在<code>return-point</code>形式之后, 除了帧指针寄存器和返回值寄存器之外, 没有其他寄存器是活跃的.</p>
+    <h3 id="finalize-frame-locations">第4.11节 <code>finalize-frame-locations</code></h3>
+    <p>这一趟需要添加一个简单的<code>match</code>子句, 用来处理<i>Effect</i>上下文中的<code>return-point</code>形式. 它还需要处理每个调用中列出的活跃位置的集合, 就像它们是任意的<i>Triv</i>表达式一样, 以防活跃位置的集合中出现新帧变量. 例如,<pre><code>(<i>proc rbp r15 r8 r9 nfv.20</i>)</code></pre>应当被转换成<pre><code>(<i>proc rbp r15 r8 r9 fv3</i>)</code></pre>如果<code>nfv.20</code>已被指派到帧变量<code>fv3</code>的话.</p>
+    <p>如果不这样做, <code>uncover-register-conflict</code>在它的活跃集中遇到<i>nfv.20</i>时就会出错.</p>
+    <h3 id="discard-call-live">第4.12节 <code>discard-call-live</code></h3>
+    <p>这一趟现在必须处理<i>Effect</i>和<i>Pred</i>表达式, 以寻找非尾调用, 而以前所有的调用都处在<i>Tail</i>上下文中.</p>
+    <h3 id="finalize-locations">第4.13节 <code>finalize-locations</code></h3>
+    <p>这一趟需要添加一个简单的<code>match</code>子句, 用来处理<i>Effect</i>上下文中的<code>return-point</code>形式.</p>
+    <h3 id="expose-frame-var">第4.14节 <code>expose-frame-var</code></h3>
+    <p>这一趟现在必须是流敏感的, 以跟踪帧指针寄存器的变化. 这是必要的, 因为我们现在在每个<code>return-point</code>形式之前递增帧指针, 而帧变量可能出现在<code>return-point</code>形式之内. 出现在受这些帧指针递增之一影响的代码中的帧变量, 其下标必须按递增的量加以调整. 为了使这一点完全一般化, 这一趟应当能够处理帧指针递增和递减的任意放置, 以防某个优化趟以某种方式移动或改变了它们, 例如, 在两个或更多非尾调用相继出现时让帧指针保持原位.</p>
+    <p>这一趟所用的每个辅助函数都需要被告知帧指针当前的偏移量. 它还需要把最终的偏移量作为一个额外的返回值返回, 即同时返回变换后的表达式和最终的帧指针偏移量. <code>Effect</code>辅助函数需要识别帧指针的递增和递减, 并相应地调整偏移量. 对于<i>if</i>表达式, <code>then</code>部分和<i>else</i>部分应当以相同的偏移量开始, 即从<i>test</i>部分出来时的偏移量, 而且最好验证一下<i>then</i>部分和<i>else</i>部分结束时的偏移量是相同的.</p>
+    <h3 id="expose-basic-blocks">第4.15节 <code>expose-basic-blocks</code></h3>
+    <p>这一趟需要添加一个<code>match</code>子句, 用来处理<i>Effect</i>上下文中的<code>(return-point <i>rp-label</i> <i>tail</i>)</code>形式.</p>
+    <p>它应当把<q>其余的</q>表达式 (那些跟在<code>return-point</code>形式后面的) 打包进一个<code>lambda</code>表达式, 并把<i>rp-label</i>绑定到这个<code>lambda</code>表达式; 像处理其他任何<i>Tail</i>表达式一样处理被封装的<i>tail</i>表达式; 并像处理其他任何<i>Effect</i>表达式一样处理<q>之前的</q>表达式 (同一个<code>begin</code>表达式中位于<code>return-point</code>形式之前的那些, 如果有的话).</p>
+    <h3 id="iterating">第4.16节 迭代</h3>
+    <p>由于有些变量 (跨调用活跃的变量) 在迭代开始之前就被赋予了帧中的归宿, 我们需要对迭代做一处简单的改动, 即把<code>finalize-frame-locations</code>从迭代的底部 (在那里它只在<code>assign-frame</code>之后运行) 移到迭代的顶部, 在那里它每次都会运行. 它需要在迭代开始时运行, 以最终确定由<code>pre-assign-frame</code>和<code>assign-new-frame</code>指派的位置. 有了这一改动, 再加上新的趟, <code>compiler-passes</code>参数设置如下.<pre><code>(compiler-passes '(
+  verify-scheme
+  remove-complex-opera*
+  flatten-set!
+  impose-calling-conventions
+  uncover-frame-conflict
+  pre-assign-frame
+  assign-new-frame
+  (iterate
+    finalize-frame-locations
+    select-instructions
+    uncover-register-conflict
+    assign-registers
+    (break when everybody-home?)
+    assign-frame)
+  discard-call-live
+  finalize-locations
+  expose-frame-var
+  expose-basic-blocks
+  flatten-program
+  generate-x86-64
+))</code></pre></p>
+    <h2 id="boilerplate">第5章 样板代码与运行时代码</h2>
+    <p>样板代码和运行时代码没有变化.</p>
+    <h2 id="testing">第6章 测试</h2>
+    <p>这次作业的一小集不合法的和合法的测试已经发布在<code>tests7.ss</code>中. 你应当确保你的编译器的各趟至少在这集测试上能正常工作.</p>
+    <h2 id="hints">第7章 编码提示</h2>
+    <p>在开始之前, 先研究一下在线编译器对若干例子的输出.</p>
+  </body>
+</html>

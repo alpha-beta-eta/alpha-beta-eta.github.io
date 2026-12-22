@@ -1,0 +1,247 @@
+<html>
+  <head>
+    <meta charset="utf-8"/>
+    <title>P523 作业11</title>
+    <link href="styles.css" rel="stylesheet"/>
+  </head>
+  <body>
+    <h1>P523 作业11</h1>
+    <p>R. Kent Dybvig和Andy Keep (Indiana University). 原文为Indiana University的编译器课程P523 (2009年春季) 的<q>Assignment 11</q>讲义, 写于2009年3月29日. <a href="p523.html">返回作业索引</a>.</p>
+    <h2>翻译术语对照</h2>
+    <table style="margin: auto">
+      <tr>
+        <td>英文</td>
+        <td>中文</td>
+      </tr>
+      <tr>
+        <td>pass</td>
+        <td>趟</td>
+      </tr>
+      <tr>
+        <td>verifier</td>
+        <td>验证器</td>
+      </tr>
+      <tr>
+        <td>primitive</td>
+        <td>原语</td>
+      </tr>
+      <tr>
+        <td>value/predicate/effect primitive</td>
+        <td>值/谓词/效应原语</td>
+      </tr>
+      <tr>
+        <td>context (value/effect/predicate)</td>
+        <td>值/效应/谓词上下文</td>
+      </tr>
+      <tr>
+        <td>unique variable (uvar)</td>
+        <td>唯一变量</td>
+      </tr>
+      <tr>
+        <td>label</td>
+        <td>标签</td>
+      </tr>
+      <tr>
+        <td>free variable</td>
+        <td>自由变量</td>
+      </tr>
+      <tr>
+        <td>jump</td>
+        <td>跳转</td>
+      </tr>
+      <tr>
+        <td>consequent / alternative</td>
+        <td>后件 / 替代</td>
+      </tr>
+      <tr>
+        <td>association list</td>
+        <td>关联列表</td>
+      </tr>
+      <tr>
+        <td>boilerplate code</td>
+        <td>样板代码</td>
+      </tr>
+      <tr>
+        <td>run-time code</td>
+        <td>运行时代码</td>
+      </tr>
+    </table>
+    <h2 id="background">第1章 背景</h2>
+    <p>在这次作业中, 我们去掉对原语调用, 过程调用和quote常量可以出现的位置的限制, 并为出现在<q>反常</q>上下文中的这些表达式赋予含义, 例如值上下文中的谓词原语调用, 或者效应上下文中的值原语调用. 我们还推广了语言, 允许<code>letrec</code>表达式出现在任何地方, 而不只是在顶层, 尽管我们仍然不允许<code>lambda</code>表达式含有自由变量.</p>
+    <p>最后, 我们添加一个优化趟, 它消除<code>expose-basic-blocks</code>在某些情况下产生的跳转到跳转的跳转.</p>
+    <h2 id="subset">第2章 Scheme子集11</h2>
+    <p>下面是本周我们要处理的Scheme子集的文法:
+      <table style="margin: auto">
+        <tr>
+          <td><i>Program</i></td>
+          <td>&#x27F6;</td>
+          <td><i>Expr</i></td>
+        </tr>
+        <tr>
+          <td><i>Expr</i></td>
+          <td>&#x27F6;</td>
+          <td><i>label</i></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><i>uvar</i></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(quote </span><i>Immediate</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(if </span><i>Expr</i> <i>Expr</i> <i>Expr</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(begin </span><i>Expr</i><sup>*</sup> <i>Expr</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(let ([</span><i>uvar</i> <i>Expr</i><span style="font-family: Iosevka">]</span><sup>*</sup><span style="font-family: Iosevka">) </span><i>Expr</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(letrec ([</span><i>label</i><span style="font-family: Iosevka"> (lambda (</span><i>uvar</i><sup>*</sup><span style="font-family: Iosevka">) </span><i>Expr</i><span style="font-family: Iosevka">)]</span><sup>*</sup><span style="font-family: Iosevka">) </span><i>Expr</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(</span><i>prim</i> <i>Expr</i><sup>*</sup><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(</span><i>Expr</i> <i>Expr</i><sup>*</sup><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Immediate</i></td>
+          <td>&#x27F6;</td>
+          <td><span><i>fixnum</i> | <span style="font-family: Iosevka">()</span> | <span style="font-family: Iosevka">#t</span> | <span style="font-family: Iosevka">#f</span></span></td>
+        </tr>
+      </table>
+    </p>
+    <p>在同一个<i>Program</i>中, 由<code>letrec</code>表达式绑定的每个<i>label</i>都必须有唯一的后缀, 由<code>lambda</code>或<code>let</code>表达式绑定的每个<i>uvar</i>也都必须有唯一的后缀.</p>
+    <p><i>label</i>在绑定它的<code>letrec</code>表达式中处处可见. <i>uvar</i>在绑定它的<code>let</code>或<code>lambda</code>体中处处可见, 但嵌套的<code>lambda</code>表达式之内除外. 因此, <i>label</i>可以自由出现在<code>lambda</code>表达式之内, 但<i>uvar</i>不可以.</p>
+    <p><i>fixnum</i>是一个处于机器相关的范围之内的精确整数, 这个范围可以由helpers.ss中的<code>fixnum-bits</code>确定.</p>
+    <p>原语的集合<i>prim</i>是<a href="p523_assign10.html">作业10</a>中给出的值原语, 谓词原语和效应原语的集合的并.</p>
+    <h2 id="things-to-do">第3章 要做的事</h2>
+    <p>我们需要重写程序, 使之处于<a href="p523_assign10.html">作业10</a>的源语言之中, 这意味着我们需要把所有的<code>letrec</code>表达式移到顶层, 并把代码重新组织为分开的<i>Value</i>, <i>Pred</i>和<i>Effect</i>上下文. 我们通过两个新的趟<code>lift-letrec</code>和<code>normalize-context</code>来实现这一点. 我们还必须添加一个优化趟<code>optimize-jumps</code>, 它在<code>expose-basic-blocks</code>之后运行, 以消除<code>expose-basic-blocks</code>可能留下的跳转到跳转的跳转.</p>
+    <h3 id="verify-scheme">第3.1节 <code>verify-scheme</code></h3>
+    <p>这一趟必须更新以反映语言的变化.</p>
+    <h3 id="lift-letrec">第3.2节 <code>lift-letrec</code></h3>
+    <p>这一趟只是把所有的<code>letrec</code>绑定从它们出现的地方移到一个包在最外层表达式外面的<code>letrec</code>表达式中, 并在此过程中去掉所有内部的<code>letrec</code>表达式.</p>
+    <h3 id="normalize-context">第3.3节 <code>normalize-context</code></h3>
+    <p>在这一趟的输入中, 任何表达式都可以出现在三种上下文中的任何一种之中:
+      <ul>
+        <li><i>效应</i>上下文, 其中结果值是不需要的, 例如<code>begin</code>中除最后一个以外的所有子表达式;</li>
+        <li><i>谓词</i>上下文, 其中表达式决定控制流, 例如<code>if</code>的测试部分; 以及</li>
+        <li><i>值</i>上下文, 其中值是需要的, 例如<code>let</code>的右手边.</li>
+      </ul>
+    </p>
+    <p>由于任何表达式都可以出现在这三种上下文中的任何一种之中, <cite>第<a href="#subset">2</a>章</cite>给出的文法甚至不区分这些上下文.</p>
+    <p>然而, 有些表达式在某些上下文中是没有意义的, 例如效应上下文中的常量. 另一些则在我们朝着语言无关的代码前进时会成为问题. 在编译器的机器无关部分中, 当<code>(&lt; 3 4)</code>出现在值上下文中时, 编译器不能 (也不应该!) 知道要为它返回什么值. 应该返回<code>#t</code>吗? 那就不是语言无关的了. 像C那样返回<code>1</code>怎么样? 那也不是语言无关的. <code>(- 17 17)</code>求值为真值还是假值? 过程调用返回的值中哪些是真, 哪些是假? 编译器的语言无关部分没有办法知道.</p>
+    <p>这一趟的目标是识别出上面三种不同的上下文, 并重写代码, 使每种表达式只出现在适合该表达式的上下文中.</p>
+    <p>伴随上下文的这种划分而来的是原语的划分. 对谓词原语 (例如<code>&lt;</code>) 的调用只允许出现在谓词上下文中. 对值原语 (例如<code>+</code>) 的调用只允许出现在值上下文中. 对效应原语 (例如<code>set-car!</code>) 的调用只允许出现在效应上下文中. 我们的每个原语都属于这些类别之一.</p>
+    <p>在输入语言中, Scheme原语<code>void</code>既可以用作一个值 (表示未指明的值), 也可以用作<q>no-op</q> (无操作) 占位符, 例如在把单臂<code>if</code>表达式表示为双臂<code>if</code>表达式时. 在<code>normalize-context</code>的输出中, 对于后一种用途, 用<code>(nop)</code>代替对<code>void</code>的调用.</p>
+    <p>除了原语调用之外, 在这一趟的输出中还有其他几种表达式被限制在特定的上下文中
+      <ul>
+        <li>常量, 即<code>quote</code>表达式, 只允许出现在值上下文中. 它们在效应上下文中是不必要的, 在该上下文中直接丢弃, 即替换为<code>(nop)</code>. 在谓词上下文中, <code>#f</code>被替换为<code>(false)</code>, 所有非假的常量被替换为<code>(true)</code>.</li>
+        <li>变量引用和<code>label</code>表达式只在值上下文中合法.</li>
+        <li>过程调用在值上下文和效应上下文中都合法, 但在谓词上下文中不合法.</li>
+      </ul>
+    </p>
+    <p><code>if</code>, <code>begin</code>或<code>let</code>表达式可以出现在三种上下文中的任何一种之中.</p>
+    <p>上下文的划分以及对每种上下文中可以出现什么的限制, 都反映在这一趟的输出的文法中, 它就是<a href="p523_assign10.html">作业10</a>的源语言的文法.</p>
+    <p>下面这个人为构造的输入程序展示了<code>normalize-context</code>的作用.<pre><code>(letrec ()
+  (let ([x.1 '1] [y.2 '2] [a.3 '3] [b.4 '4] [p.5 (cons '#f '#t)])
+    (begin
+      (* (begin (set-car! p.5 '#t) x.1) y.2)
+      (if (if (car p.5) (if (&lt; x.1 y.2) '#f '#t) '17)
+          (if (= a.3 b.4) '#f '#t)
+          (&lt;= y.2 x.1)))))</code></pre></p>
+    <p>这个程序有好几处违反了<code>normalize-context</code>所要强制实施的限制. 对<code>&lt;</code>的调用被恰当地用来指挥交通, 决定其两臂中的哪一臂应当继续, 而对<code>&lt;=</code>的调用却处在值上下文中. 对<code>*</code>的调用出现在效应上下文中, 它在那里是无用的, 对<code>x.1</code>和<code>y.2</code>的引用也是如此. 对<code>car</code>的调用出现在谓词上下文中, 但<code>car</code>更适合被当作值原语. 最后, 表达式<code>'17</code>出现在谓词上下文中, 几个quote的布尔常量也是如此.</p>
+    <p>下面是<code>normalize-context</code>为这个程序产生的结果.<pre><code>(letrec ()
+  (let ([x.1 '1] [y.2 '2] [a.3 '3] [b.4 '4] [p.5 (cons '#f '#t)])
+    (begin
+      (set-car! p.5 '#t)
+      (if (if (if (eq? (car p.5) '#f) (false) (true))
+              (if (&lt; x.1 y.2) (false) (true))
+              (true))
+          (if (= a.3 b.4) '#f '#t)
+          (if (&lt;= y.2 x.1) '#t '#f)))))</code></pre></p>
+    <p>对<code>&lt;=</code>的调用被替换成了一个等价的<code>if</code>表达式, 它显式地计算出布尔值, 从而使所得的调用处于谓词上下文中. 对<code>*</code>的调用以及对<code>x.1</code>和<code>y.2</code>的变量引用都被消除了. {译注: 原文此处写作<code>y.1</code>, 应为<code>y.2</code>的笔误.} 对<code>car</code>的调用被替换成了<code>(if (eq? (car p.5) '#f) (false) (true))</code>, 显式地测试其布尔值. 最后, 出现在谓词上下文中的常量都被相应地替换成了<code>(true)</code>或<code>(false)</code>.</p>
+    <p>每种变换都是直接的, 并且一般地适用于类似种类的表达式. 谓词上下文中的任何常量都可以转换为<code>(true)</code>或<code>(false)</code>. 谓词上下文中任何其他产生值的表达式<i>expr</i>都可以转换为<pre><code>(if (eq? <i>expr</i> '#f) (false) (true))</code></pre>值上下文中的任何谓词表达式<i>expr</i>都可以转换为<pre><code>(if <i>expr</i> '#t '#f)</code></pre></p>
+    <p>在效应上下文中, 常量, 变量和标签引用都可以转换为<code>(nop)</code>, 但对于值原语和谓词原语的调用必须小心. 尽管调用本身可以丢弃, 但其操作数必须为了其可能具有的效应而被求值. 这可以通过在效应上下文中处理操作数, 并把所得的代码包在一个<code>begin</code>表达式中来实现. 不必要的<code>(nop)</code>应当用一个辅助函数<code>make-nopless-begin</code>去掉.<pre><code>(define (make-nopless-begin x*)
+  (let ([x* (remove '(nop) x*)])
+    (if (null? x*)
+        '(nop)
+        (make-begin x*))))</code></pre></p>
+    <p>输入表达式的集合很小, 但我们必须在三种上下文的每一种中考虑每种表达式, 而且必须识别三种不同类别的原语. 对于每种上下文, 我们必须查找每种表达式, 并以适合该上下文的方式处理它, 使输出语言符合上面所示的文法. 因此, 这一趟的结构必然像我们已经写过的许多趟一样, 对<i>Value</i>, <i>Pred</i>和<i>Effect</i>上下文分别有各自的处理函数. 一般来说, 一个趟的高层结构通常反映输出文法的结构, 尽管它必须处理的表达式的集合是由输入文法的结构决定的.</p>
+    <h3 id="optimize-jumps">第3.4节 <code>optimize-jumps</code></h3>
+    <p>当我们把<code>expose-basic-blocks</code>加入编译器时, 我们决定不对后件或替代为<code>(nop)</code>, <code>(true)</code>或<code>(false)</code>的<code>if</code>表达式作特殊处理, 尽管如果我们那样做了, 这一趟会生成更好的代码. 我们这样做有两个原因: (1) 为了避免让一个已经很复杂的趟更加复杂, (2) 因为我们一般希望在专门执行优化的趟中进行优化. 我们把优化放在专门的趟中, 是为了让它们可以在测试时被选择性地禁用, 并让程序员在程序开发期间可以用运行时性能换取编译速度.</p>
+    <p>在每一处我们本可以对<code>if</code>表达式作特殊处理的地方, <code>expose-basic-blocks</code>都会生成一个<code>letrec</code>绑定, 绑定到一个只是跳转到另一个块的过程. 尽管这些额外的块不影响所生成代码的正确性, 但它们确实会影响所生成代码的大小, 可能还有性能. 新的优化趟<code>optimize-jumps</code>在<code>expose-basic-blocks</code>之后运行, 消除这些不必要的跳转.</p>
+    <p>例如, 假设我们有这样的程序:<pre><code>(letrec ()
+  (let ([x.1 '5])
+    (if (if (= x.1 '6) (true) (if (= x.1 '5) (true) (= x.1 '4)))
+        (+ x.1 x.1)
+        (* x.1 2))))</code></pre></p>
+    <p><code>expose-basic-blocks</code>为这个程序生成类似下面的代码:<pre><code>(letrec ([c$9 (lambda () (c$5))]
+         [a$10 (lambda () (if (= rax 40) (c$7) (a$8)))]
+         [c$7 (lambda () (c$5))]
+         [a$8 (lambda () (if (= rax 32) (c$5) (a$6)))]
+         [c$5 (lambda () (begin (set! rax (+ rax rax)) (r15)))]
+         [a$6 (lambda () (begin (set! rax (* rax 2)) (r15)))])
+  (begin (set! rax 40) (if (= rax 48) (c$5) (a$10))))</code></pre></p>
+    <p>其中两个<code>lambda</code>体只由跳转组成. 经过<code>optimize-jumps</code>之后, 这些<code>lambda</code>体的绑定就不再出现了.<pre><code>(letrec ([a$10 (lambda () (if (= rax 40) (c$5) (a$8)))]
+         [a$8 (lambda () (if (= rax 32) (c$5) (a$6)))]
+         [c$5 (lambda () (begin (set! rax (+ rax rax)) (r15)))]
+         [a$6 (lambda () (begin (set! rax (* rax 2)) (r15)))])
+  (begin (set! rax 40) (if (= rax 48) (c$5) (a$10))))</code></pre></p>
+    <p>除了删除绑定之外, 这一趟还把到<code>c$7</code>和<code>c$9</code>的跳转替换为到<code>c$5</code>的跳转, 后者恰好是这两种情况下的最终目标.</p>
+    <p>这一趟可以分三个逻辑步骤进行这项优化:
+      <ul>
+        <li>建立一个关联列表, 把每个体为跳转的<code>lambda</code>表达式的标签映射到其目标标签; 并且</li>
+        <li>删除体为跳转的<code>lambda</code>表达式的绑定; 并且</li>
+        <li>在其余的体中, 把每个到这些<code>lambda</code>表达式之一的跳转的目标替换为直接跳到最终目标.</li>
+      </ul>
+    </p>
+    <p>第一和第二个逻辑步骤可以同时进行, 但我们需要先建立关联列表, 才能进行最后一步.</p>
+    <p>用上面的例子走一遍:<pre><code>(letrec ([c$9 (lambda () (c$5))]
+         [a$10 (lambda () (if (= rax 40) (c$7) (a$8)))]
+         [c$7 (lambda () (c$5))]
+         [a$8 (lambda () (if (= rax 32) (c$5) (a$6)))]
+         [c$5 (lambda () (begin (set! rax (+ rax rax)) (r15)))]
+         [a$6 (lambda () (begin (set! rax (* rax 2)) (r15)))])
+  (begin (set! rax 40) (if (= rax 48) (c$5) (a$10))))</code></pre></p>
+    <p>同时进行第一和第二步, 我们消除了<code>c$9</code>和<code>c$7</code>的<code>letrec</code>绑定, 同时生成一个关联列表, 把<code>c$9</code>映射到<code>c$5</code>, 把<code>c$7</code>也映射到<code>c$5</code>. 于是, 我们的程序现在是:<pre><code>(letrec ([a$10 (lambda () (if (= rax 40) (c$7) (a$8)))]
+         [a$8 (lambda () (if (= rax 32) (c$5) (a$6)))]
+         [c$5 (lambda () (begin (set! rax (+ rax rax)) (r15)))]
+         [a$6 (lambda () (begin (set! rax (* rax 2)) (r15)))])
+  (begin (set! rax 40) (if (= rax 48) (c$5) (a$10))))</code></pre>而关联列表是:<pre><code>((c$9 . c$5) (c$7 . c$5))</code></pre></p>
+    <p>接下来我们递归地遍历其余的体, 按照关联列表的指示重写跳转目标, 得到下面的最终结果.<pre><code>(letrec ([a$10 (lambda () (if (= rax 40) (c$5) (a$8)))]
+         [a$8 (lambda () (if (= rax 32) (c$5) (a$6)))]
+         [c$5 (lambda () (begin (set! rax (+ rax rax)) (r15)))]
+         [a$6 (lambda () (begin (set! rax (* rax 2)) (r15)))])
+  (begin (set! rax 40) (if (= rax 48) (c$5) (a$10))))</code></pre></p>
+    <p>在建立关联列表和删除绑定的时候, 这一趟必须小心, 不要把参与一个环的跳转全部删除. 例如, 如果<code>expose-basic-blocks</code>的输出<pre><code>(letrec ([f$1 (lambda () (f$2))]
+         [f$2 (lambda () (f$1))])
+  (f$1))</code></pre>被传给<code>optimize-jumps</code>, 它一定不能把两个绑定都消除, 尽管它可以删除两者之一, 产生<pre><code>(letrec ([f$2 (lambda () (f$2))]) (f$2))</code></pre>或者同构的<pre><code>(letrec ([f$1 (lambda () (f$1))]) (f$1))</code></pre></p>
+    <p>这一趟应当加在你的编译器中紧跟在<code>expose-basic-blocks</code>之后的位置. <code>optimize-jumps</code>的文法与<code>expose-basic-blocks</code>的输出文法相同. 一般来说, 我们应当能够随意启用或禁用任何优化趟, 所以它的输入文法和输出文法必须相同.</p>
+    <h2 id="boilerplate">第4章 样板代码与运行时代码</h2>
+    <p>样板代码和运行时代码没有变化.</p>
+    <h2 id="testing">第5章 测试</h2>
+    <p>这次作业的一小集不合法的和合法的测试已经发布在<code>tests11.ss</code>中. 你应当确保你的编译器的各趟至少在这集测试上能正常工作.</p>
+    <h2 id="hints">第6章 编码提示</h2>
+    <p>开始之前, 先研究在线编译器对若干例子的输出.</p>
+    <p>使用<code>make-begin</code>或<code>make-nopless-begin</code>来避免嵌套的<code>begin</code>表达式.</p>
+  </body>
+</html>

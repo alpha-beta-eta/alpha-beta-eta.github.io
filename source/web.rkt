@@ -276,13 +276,25 @@
          "generalization.rkt"
          "type_theory_and_category_theory.rkt"
          "functorial_semantics.rkt"
+         "p523.rkt"
+         "p523_assign1.rkt"
+         "p523_assign2.rkt"
+         "p523_assign3.rkt"
+         "p523_assign4.rkt"
+         "p523_assign5.rkt"
+         "p523_assign6.rkt"
+         "p523_assign7.rkt"
+         "p523_assign8.rkt"
+         "p523_assign9.rkt"
+         "p523_assign10.rkt"
+         "p523_assign11.rkt"
+         "p523_assign13.rkt"
+         "p523_assign14.rkt"
+         "p523_assign15.rkt"
          "dsh.rkt"
          "dsh0.rkt"
          "dsh1.rkt"
          "dsh2.rkt"
-         "dsh3.rkt"
-         "dsh4.rkt"
-         "dsh5.rkt"
          "ai.rkt"
          "context_OS.rkt"
          "pl0.rkt"
@@ -292,6 +304,8 @@
          "cordis_paper_zh.rkt"
          "cht.rkt"
          "nondet_paper.rkt"
+         "freer_monads.rkt"
+         "seemingly_impossible_functional_programs.rkt"
          "evaluators_abstract_machines.rkt"
          "mystery_tower.rkt"
          "datatypes.rkt"
@@ -321,6 +335,9 @@
     (emitXml pl_reading.html "../pl_reading.html")
     (emitXml datatypes.html "../datatypes.html")
     (emitXml-thunk thunk:nondet_paper.html "../nondet_paper.html")
+    (emitXml-thunk thunk:freer_monads.html "../freer_monads.html")
+    (emitXml seemingly_impossible_functional_programs.html
+             "../seemingly_impossible_functional_programs.html")
     (emitXml-thunk thunk:evaluators_abstract_machines.html
                    "../evaluators_abstract_machines.html")
     (emitXml-thunk thunk:mystery_tower.html "../mystery_tower.html")
@@ -332,9 +349,6 @@
     (emitXml pl0.html "../pl0.html")
     (emitXml context_OS.html "../context_OS.html")
     (emitXml ai.html "../ai.html")
-    (emitXml dsh5.html "../dsh5.html")
-    (emitXml dsh4.html "../dsh4.html")
-    (emitXml dsh3.html "../dsh3.html")
     (emitXml dsh2.html "../dsh2.html")
     (emitXml dsh1.html "../dsh1.html")
     (emitXml dsh0.html "../dsh0.html")
@@ -713,6 +727,21 @@
   (emitXml type_theory_and_category_theory.html
            "../type_theory_and_category_theory.html")
   (emitXml functorial_semantics.html "../functorial_semantics.html")
+  (emitXml p523.html "../p523.html")
+  (emitXml p523_assign1.html "../p523_assign1.html")
+  (emitXml p523_assign2.html "../p523_assign2.html")
+  (emitXml p523_assign3.html "../p523_assign3.html")
+  (emitXml p523_assign4.html "../p523_assign4.html")
+  (emitXml p523_assign5.html "../p523_assign5.html")
+  (emitXml p523_assign6.html "../p523_assign6.html")
+  (emitXml p523_assign7.html "../p523_assign7.html")
+  (emitXml p523_assign8.html "../p523_assign8.html")
+  (emitXml p523_assign9.html "../p523_assign9.html")
+  (emitXml p523_assign10.html "../p523_assign10.html")
+  (emitXml p523_assign11.html "../p523_assign11.html")
+  (emitXml p523_assign13.html "../p523_assign13.html")
+  (emitXml p523_assign14.html "../p523_assign14.html")
+  (emitXml p523_assign15.html "../p523_assign15.html")
   )
 #;
 (time (emit-web))

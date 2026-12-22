@@ -1,0 +1,293 @@
+<html>
+  <head>
+    <meta charset="utf-8"/>
+    <title>P523 作业13</title>
+    <link href="styles.css" rel="stylesheet"/>
+  </head>
+  <body>
+    <h1>P523 作业13</h1>
+    <p>R. Kent Dybvig和Andy Keep (Indiana University). 原文为Indiana University的编译器课程P523 (2009年春季) 的<q>Assignment 13</q>讲义, 写于2009年4月12日. <a href="p523.html">返回作业索引</a>.</p>
+    <h2>翻译术语对照</h2>
+    <table style="margin: auto">
+      <tr>
+        <td>英文</td>
+        <td>中文</td>
+      </tr>
+      <tr>
+        <td>pass</td>
+        <td>趟</td>
+      </tr>
+      <tr>
+        <td>boilerplate code</td>
+        <td>样板代码</td>
+      </tr>
+      <tr>
+        <td>run-time code</td>
+        <td>运行时代码</td>
+      </tr>
+      <tr>
+        <td>optimization</td>
+        <td>优化</td>
+      </tr>
+      <tr>
+        <td>anonymous lambda</td>
+        <td>匿名lambda</td>
+      </tr>
+      <tr>
+        <td>direct call</td>
+        <td>直接调用</td>
+      </tr>
+      <tr>
+        <td>indirect call</td>
+        <td>间接调用</td>
+      </tr>
+      <tr>
+        <td>anonymous call</td>
+        <td>匿名调用</td>
+      </tr>
+      <tr>
+        <td>known call</td>
+        <td>已知调用</td>
+      </tr>
+      <tr>
+        <td>known procedure</td>
+        <td>已知过程</td>
+      </tr>
+      <tr>
+        <td>call site</td>
+        <td>调用点</td>
+      </tr>
+      <tr>
+        <td>callee</td>
+        <td>被调用者</td>
+      </tr>
+      <tr>
+        <td>operator position</td>
+        <td>运算符位置</td>
+      </tr>
+      <tr>
+        <td>macro expander</td>
+        <td>宏展开器</td>
+      </tr>
+      <tr>
+        <td>closure</td>
+        <td>闭包</td>
+      </tr>
+      <tr>
+        <td>closed procedure</td>
+        <td>封闭过程</td>
+      </tr>
+      <tr>
+        <td>free variable</td>
+        <td>自由变量</td>
+      </tr>
+      <tr>
+        <td>unique variable (uvar)</td>
+        <td>唯一变量</td>
+      </tr>
+      <tr>
+        <td>continuation</td>
+        <td>延续</td>
+      </tr>
+      <tr>
+        <td>heap allocation</td>
+        <td>堆分配</td>
+      </tr>
+      <tr>
+        <td>jump</td>
+        <td>跳转</td>
+      </tr>
+      <tr>
+        <td>label</td>
+        <td>标签</td>
+      </tr>
+      <tr>
+        <td>location</td>
+        <td>位置</td>
+      </tr>
+      <tr>
+        <td>primitive</td>
+        <td>原语</td>
+      </tr>
+      <tr>
+        <td>sound</td>
+        <td>可靠的</td>
+      </tr>
+    </table>
+    <h2 id="background">第1章 背景</h2>
+    <p>在这次作业中, 我们推广我们的语言, 允许<code>lambda</code>表达式出现在其他表达式可以出现的任何地方, 也就是说, 不再只是作为<code>letrec</code>绑定的右边.</p>
+    <p>我们还添加两个优化趟, 一个把直接的<code>lambda</code>应用转换为<code>let</code>表达式, 另一个在被调用者已知的调用点把间接调用替换为对标签的直接调用.</p>
+    <h2 id="subset">第2章 Scheme子集13</h2>
+    <p>下面是我们本周要处理的Scheme子集的文法:
+      <table style="margin: auto">
+        <tr>
+          <td><i>Program</i></td>
+          <td>&#x27F6;</td>
+          <td><span><i>Expr</i></span></td>
+        </tr>
+        <tr>
+          <td><i>Expr</i></td>
+          <td>&#x27F6;</td>
+          <td><span><i>uvar</i></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(quote </span><i>Immediate</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(if </span><i>Expr</i> <i>Expr</i> <i>Expr</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(begin </span><i>Expr</i><sup>*</sup> <i>Expr</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><i>Lambda</i></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(let ([</span><i>uvar</i> <i>Expr</i><span style="font-family: Iosevka">]</span><sup>*</sup><span style="font-family: Iosevka">) </span><i>Expr</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(letrec ([</span><i>uvar</i> <i>Lambda</i><span style="font-family: Iosevka">]</span><sup>*</sup><span style="font-family: Iosevka">) </span><i>Expr</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(</span><i>prim</i> <i>Expr</i><sup>*</sup><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(</span><i>Expr</i> <i>Expr</i><sup>*</sup><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Lambda</i></td>
+          <td>&#x27F6;</td>
+          <td><span><span style="font-family: Iosevka">(lambda (</span><i>uvar</i><sup>*</sup><span style="font-family: Iosevka">) </span><i>Expr</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Immediate</i></td>
+          <td>&#x27F6;</td>
+          <td><span><i>fixnum</i> | () | <span style="font-family: Iosevka">#t</span> | <span style="font-family: Iosevka">#f</span></span></td>
+        </tr>
+      </table>
+    </p>
+    <p>原语的集合以及对唯一变量和fixnum的约束都不变.</p>
+    <h2 id="things-to-do">第3章 要做的事</h2>
+    <p>在作业12的源语言中, <code>lambda</code>表达式只能出现在<code>letrec</code>绑定的右边, 因此本周的趟必须设法保证这一点. 我们分两步来做: 先给每个匿名的<code>lambda</code>一个名字 (<code>remove-anonymous-lambda</code>), 然后把右边是<code>lambda</code>表达式的<code>let</code>绑定转换为<code>letrec</code>绑定 (<code>sanitize-binding-forms</code>).</p>
+    <p>我们在<code>optimize-direct-call</code>和<code>optimize-known-call</code>中进行直接调用优化和已知调用优化.</p>
+    <h3 id="verify-scheme">第3.1节 <code>verify-scheme</code></h3>
+    <p>这一趟必须更新, 以反映语言的变化, 也就是说, 允许<code>lambda</code>表达式出现在其他表达式可以出现的任何地方.</p>
+    <h3 id="optimize-direct-call">第3.2节 <code>optimize-direct-call</code></h3>
+    <p>在消除匿名的<code>lambda</code>表达式之前, 我们有机会优化那些出现在应用的运算符位置上的<code>lambda</code>表达式. 这些直接的<code>lambda</code>应用常常是由宏展开器引入的, 宏展开器在编译之前把程序从丰富的源语言翻译成由编译器本体处理的更简单的核心语言. 直接调用也可能产生于编译器较早的变换.</p>
+    <p>例如, <code>let</code>表达式常常被宏展开器翻译成如下形式.<pre><code>(let ((<i>x</i> <i>e</i>) ...) <i>body</i>)  &rarr;  ((lambda (<i>x</i> ...) <i>body</i>) <i>e</i> ...)</code></pre></p>
+    <p>这一趟进行相反的变换. 例如,<pre><code>((lambda (x.1) x.1) '3)  &rarr;  (let ([x.1 '3]) x.1)</code></pre></p>
+    <p>这就把原本会是对匿名<code>lambda</code>的匿名调用替换成了一个简单的<code>let</code>表达式. 从实际效果上说, 这个变换避免了一次不必要的堆分配, 一次间接跳转, 以及 (当体中有自由变量时) 一些额外的间接内存访问. 如果这个表达式被频繁求值, 这个几乎平凡的优化所带来的节省可能相当可观.</p>
+    <p>进行这个优化很简单, 只需识别出直接应用的模式并把它转换为<code>let</code>. 只有当<code>lambda</code>表达式的形式参数的个数与外围调用的实际参数的个数相符时, 才应当进行这个变换.</p>
+    <h3 id="remove-anonymous-lambda">第3.3节 <code>remove-anonymous-lambda</code></h3>
+    <p>这一趟为每个不作为<code>let</code>或<code>letrec</code>表达式的右边出现的<code>lambda</code>表达式引入一个唯一的名字. 它通过下面的变换做到这一点.<pre><code>(lambda (<i>formal</i> ...) <i>body</i>)  &rarr;
+  (letrec ([<i>anon</i> (lambda (<i>formal</i> ...) <i>body</i>)])
+    <i>anon</i>)</code></pre>其中<i>anon</i>是一个新的唯一变量.</p>
+    <p>例如:<pre><code>(let ([f.3 (lambda (x.1)
+             (lambda (y.2)
+               (+ x.1 y.2)))])
+  ((f.3 '3) '8))</code></pre>变为<pre><code>(let ([f.3 (lambda (x.1)
+             (letrec ([anon.4 (lambda (y.2) (+ x.1 y.2))])
+               anon.4))])
+  ((f.3 '3) '8))</code></pre></p>
+    <p>尽管在这一趟之前运行的<code>optimize-direct-call</code>会消除出现在运算符位置上的匿名<code>lambda</code>表达式, 我们在这里并不依赖这一点, 因为<code>optimize-direct-call</code>是一个优化趟, 有可能没有启用.</p>
+    <h3 id="sanitize-binding-forms">第3.4节 <code>sanitize-binding-forms</code></h3>
+    <p>到这里, 所有的<code>lambda</code>表达式都有了名字, 这是朝着最终目标迈出的重要一步, 最终目标是用一个带标签的代码块来表示每个过程的代码. 然而, 为了产生一个用编译器其余部分所接受的语言写成的程序, 这些名字必须全部由<code>letrec</code>给出, 也就是说, <code>lambda</code>表达式必须只作为<code>letrec</code>绑定的右边出现, 而绝不能作为<code>let</code>绑定的右边出现.</p>
+    <p>为此, 我们把每个<code>let</code>表达式的绑定划分为两个集合: 绑定<code>lambda</code>表达式的绑定, 以及不绑定<code>lambda</code>表达式的绑定. 我们把绑定<code>lambda</code>表达式的那些绑定提升出来, 放进一个<code>letrec</code>表达式, 这个<code>letrec</code>表达式包在<code>let</code>表达式剩下的部分外面. 例如,<pre><code>(let ([x.4 '0] [f.2 (lambda (x.1) x.1)] [y.3 '1])
+  (+ x.4 (f.2 y.3)))</code></pre>变为<pre><code>(letrec ([f.2 (lambda (x.1) x.1)])
+  (let ([x.4 '0] [y.3 '1])
+    (+ x.4 (f.2 y.3))))</code></pre></p>
+    <p>如果变量不是唯一命名的, 这个变换就不可靠, 因为提升出来的<code>letrec</code>绑定可能会不恰当地捕获<code>letrec</code>和<code>let</code>的右边中的自由引用. 此外, 在存在<code>call/cc</code>和赋值的情况下, 它也是不可靠的, 因为它们可以被用来揭示这样一个事实: 对每个生成的<code>letrec</code>绑定只创建了一个位置, 而不是每次调用<code>let</code>右边的一个延续时都创建一个位置.</p>
+    <p>把<code>letrec</code>表达式放在<code>let</code>表达式里面, 对于我们的中间语言也行得通.<pre><code>(let ([x.4 '0] [y.3 '1])
+  (letrec ([f.2 (lambda (x.1) x.1)])
+    (+ x.4 (f.2 y.3))))</code></pre></p>
+    <p>为了避免输出杂乱, 这一趟应当避免产生不绑定任何变量的<code>let</code>和<code>letrec</code>表达式. 也就是说, 如果上述变换所产生的<code>let</code>或<code>letrec</code>表达式不绑定任何变量, 就应当把它略去. 类似地, 这一趟的输入中的<code>let</code>和<code>letrec</code>表达式如果不绑定任何变量, 也不妨消除掉. 因此, 这一趟在重新构建<code>let</code>和<code>letrec</code>绑定时, 应当进行下面这些简单的变换.<pre><code>(let () <i>Body</i>)  &rarr;  <i>Body</i></code></pre><pre><code>(letrec () <i>Body</i>)  &rarr;  <i>Body</i></code></pre></p>
+    <p>和<code>make-begin</code>对<code>begin</code>表达式的展平 (它在这一趟中也很有用) 一样, 这样做只是为了方便, 我们并不认为这是语言的改变. 在后面的趟中, 我们不假定绑定列表非空, 正如我们不假定<code>begin</code>表达式已被展平.</p>
+    <p>这一趟的输出语言与作业12的输入语言相同.</p>
+    <p>在同时包含<code>call/cc</code>和变量赋值的源语言中, 这一趟所进行的变换是不可靠的. 即使我们决定添加<code>call/cc</code>, 在这个时刻进行这个变换也是安全的, 因为我们没有变量赋值.</p>
+    <h3 id="optimize-known-call">第3.5节 <code>optimize-known-call</code></h3>
+    <p>对于程序中的每个过程调用, 我们假定其运算符求值为一个过程, 这个过程表示为一个闭包. 为一个调用生成的代码一般必须从闭包中取出封闭过程的地址, 然后跳转到取出的地址. 这被称为<em>间接调用</em>: 代码并不直接调用封闭过程, 而是通过闭包间接地调用. 这适用于<em>匿名调用</em>, 也就是在调用点并不确切知道被调用的是哪个过程的调用. 然而, 对于<em>已知</em>过程的调用, 直接调用封闭过程会更高效.</p>
+    <p>因此, <code>optimize-known-call</code>的目标是, 当<i>e</i><sub>0</sub>求值得到的那个<code>lambda</code>表达式的标签可以确定时, 把每个形如<pre><code>(<i>e</i><sub>0</sub> <i>e</i><sub>1</sub> ...)</code></pre>的匿名调用转换为<pre><code>(<i>label</i> <i>e</i><sub>1</sub> ...)</code></pre>前者既需要一次内存间接访问 (在<code>introduce-procedure-primitives</code>中通过使用<code>procedure-code</code>而显式化), 又需要一次间接跳转, 两者的代价都很高, 而后者只涉及一次直接的 (无条件的) 跳转.</p>
+    <p>这一趟在<code>convert-closures</code>之后, <code>introduce-procedure-primitives</code>之前运行; 在这个时刻, 每个由<code>letrec</code>绑定的过程都是一个显式地带有标签的封闭过程, 它期望其第一个参数是一个闭包, 这个闭包包含着它的 (原先的) 自由变量的值. 每个由<code>closures</code>绑定的过程都是一个闭包, 它同时封装了一个指向相应封闭过程的指针以及该过程的自由变量的值.</p>
+    <p>尽管可以用一种精细的分析来确定已知过程, 但就我们的目的而言, 一个过程在某个调用点是已知的, 当且仅当过程表达式是一个变量, 且这个变量由一个<code>closures</code>形式绑定.</p>
+    <p>因此, 这一趟把对由<code>closures</code>绑定的变量的调用转换为对相应封闭过程的直接调用. 如果<i>f</i>.<i>n</i>是一个由<code>closures</code>绑定的变量, 而<i>f</i>$<i>n</i>是相应封闭过程的标签, 那么调用<pre><code>(<i>f</i>.<i>n</i> <i>e</i><sub>1</sub> ...)</code></pre>就简单地变为<pre><code>(<i>f</i>$<i>n</i> <i>e</i><sub>1</sub> ...)</code></pre></p>
+    <p>在下面的Scheme程序中, 对<code>f</code>的调用是匿名的, 而对<code>map</code>和<code>mulx</code>的调用是对已知过程的调用.<pre><code>(letrec ([map (lambda (f ls)
+                (if (null? ls)
+                    '()
+                    (cons (f (car ls))
+                          (map f (cdr ls)))))])
+  (let ([mulx (lambda (x)
+                (lambda (y)
+                  (* x y)))])
+    (map (mulx 7)
+         (map (lambda (z) (+ z 1))
+              (cons 1 (cons 2 '()))))))</code></pre></p>
+    <p>把它转换到我们的语言 (把变量替换为唯一变量), 并运行直到<code>convert-closures</code>为止的所有趟之后, <code>optimize-known-call</code>的输入中出现的是下面的程序:<pre><code>(letrec ([map$1 (lambda (cp.13 f.3 ls.2)
+                  (bind-free (cp.13 map.1)
+                    (if (null? ls.2)
+                        '()
+                        (cons
+                          (f.3 f.3 (car ls.2))
+                          (map.1 map.1 f.3 (cdr ls.2))))))])
+  (closures ([map.1 map$1 map.1])
+    (letrec ([mulx$6 (lambda (cp.12 x.4)
+                       (bind-free (cp.12)
+                         (letrec ([anon$9 (lambda (cp.11 y.5)
+                                            (bind-free (cp.11 x.4)
+                                              (* x.4 y.5)))])
+                           (closures ([anon.9 anon$9 x.4]) anon.9))))])
+      (closures ([mulx.6 mulx$6])
+        (map.1 map.1
+          (mulx.6 mulx.6 '7)
+          (map.1 map.1
+            (letrec ([anon$8 (lambda (cp.10 z.7)
+                               (bind-free (cp.10) (+ z.7 '1)))])
+              (closures ([anon.8 anon$8]) anon.8))
+            (cons '1 (cons '2 '()))))))))</code></pre>而<code>optimize-known-call</code>产生的是下面的程序.<pre><code>(letrec ([map$1 (lambda (cp.13 f.3 ls.2)
+                  (bind-free (cp.13 map.1)
+                    (if (null? ls.2)
+                        '()
+                        (cons
+                          (f.3 f.3 (car ls.2))
+                          (map$1 map.1 f.3 (cdr ls.2))))))])
+  (closures ([map.1 map$1 map.1])
+    (letrec ([mulx$6 (lambda (cp.12 x.4)
+                       (bind-free (cp.12)
+                         (letrec ([anon$9 (lambda (cp.11 y.5)
+                                            (bind-free (cp.11 x.4)
+                                              (* x.4 y.5)))])
+                           (closures ([anon.9 anon$9 x.4]) anon.9))))])
+      (closures ([mulx.6 mulx$6])
+        (map$1 map.1
+          (mulx$6 mulx.6 '7)
+          (map$1 map.1
+            (letrec ([anon$8 (lambda (cp.10 z.7)
+                               (bind-free (cp.10) (+ z.7 '1)))])
+              (closures ([anon.8 anon$8]) anon.8))
+            (cons '1 (cons '2 '()))))))))</code></pre></p>
+    <p>唯一的变化在于对<code>map.1</code>和<code>mulx.6</code>的调用, 其中运算符被替换成了<code>map$1</code>和<code>mulx$6</code>.</p>
+    <p>因为这是一个优化趟, 所以输入语言和输出语言是相同的. 这一趟有可能被禁用, 而编译器的其余部分必须能够为程序的未优化形式或优化形式产生正确的代码.</p>
+    <p>在编写这一趟时, 有必要把<code>letrec</code>和<code>closures</code>形式识别为单个复合表达式, 这样这一趟所进行的优化才能既在<code>closures</code>形式的体内进行, 又在<code>letrec</code>的右边表达式中进行. 否则, 优化器会错过一些应用这个优化的机会. 例如, 如果你不在相应的<code>letrec</code>的右边表达式中寻找并替换对由<code>closures</code>绑定的uvar的调用, 那么在上面的程序中, <code>map.1</code>内部对<code>map.1</code>的递归调用就不会被优化, 大部分好处也就丧失了.</p>
+    <h2 id="boilerplate">第4章 样板代码与运行时代码</h2>
+    <p>样板代码和运行时代码不变.</p>
+    <h2 id="testing">第5章 测试</h2>
+    <p>这次作业的一小集不合法的和合法的测试已经发布在<code>tests13.ss</code>中. 你应当确保你的编译器的各趟至少在这集测试上能正常工作.</p>
+    <h2 id="hints">第6章 编码提示</h2>
+    <p>在开始之前, 先研究在线编译器对若干例子的输出.</p>
+  </body>
+</html>

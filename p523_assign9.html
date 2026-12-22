@@ -1,0 +1,255 @@
+<html>
+  <head>
+    <meta charset="utf-8"/>
+    <title>P523 作业9</title>
+    <link href="styles.css" rel="stylesheet"/>
+  </head>
+  <body>
+    <h1>P523 作业9</h1>
+    <p>R. Kent Dybvig和Andy Keep (Indiana University). 原文为Indiana University的编译器课程P523 (2009年春季) 的<q>Assignment 9</q>讲义, 写于2009年3月9日. <a href="p523.html">返回作业索引</a>.</p>
+    <h2>翻译术语对照</h2>
+    <table style="margin: auto">
+      <tr>
+        <td>英文</td>
+        <td>中文</td>
+      </tr>
+      <tr>
+        <td>pass</td>
+        <td>趟</td>
+      </tr>
+      <tr>
+        <td>language-dependent portion</td>
+        <td>依赖于语言的部分</td>
+      </tr>
+      <tr>
+        <td>front-end</td>
+        <td>前端</td>
+      </tr>
+      <tr>
+        <td>unique variable (uvar)</td>
+        <td>唯一变量</td>
+      </tr>
+      <tr>
+        <td>label</td>
+        <td>标签</td>
+      </tr>
+      <tr>
+        <td>suffix</td>
+        <td>后缀</td>
+      </tr>
+      <tr>
+        <td>machine constraint</td>
+        <td>机器约束</td>
+      </tr>
+      <tr>
+        <td>form</td>
+        <td>形式</td>
+      </tr>
+      <tr>
+        <td>live</td>
+        <td>活跃</td>
+      </tr>
+      <tr>
+        <td>frame</td>
+        <td>帧</td>
+      </tr>
+      <tr>
+        <td>boilerplate code</td>
+        <td>样板代码</td>
+      </tr>
+      <tr>
+        <td>run-time code</td>
+        <td>运行时代码</td>
+      </tr>
+    </table>
+    <h2 id="background">第1章 背景</h2>
+    <p>在这次作业中, 我们开始编写编译器中依赖于语言的部分, 即编译器中把Scheme程序转换成UIL程序的部分. 我们的第一个任务很简单: 实现一个Scheme子集, 它与UIL很像, 但以<code>let</code>代替了<code>locals</code>和<code>set!</code>. 我们通过编写两个趟来把新子集中的程序转换成UIL, 其中一个趟把由let约束的变量的集合记录在一个<code>locals</code>形式中, 另一个趟把<code>let</code>表达式替换为<code>set!</code>表达式.</p>
+    <h2 id="subset">第2章 Scheme子集9</h2>
+    <p>下面是我们这周要处理的Scheme子集的文法:
+      <table style="margin: auto">
+        <tr>
+          <td><i>Program</i></td>
+          <td>&#x27F6;</td>
+          <td><span><span style="font-family: Iosevka">(letrec ([</span><i>label</i><span style="font-family: Iosevka"> (lambda (</span><span><i>uvar</i><sup>*</sup></span><span style="font-family: Iosevka">) </span><i>Tail</i><span style="font-family: Iosevka">)]</span><sup>*</sup><span style="font-family: Iosevka">) </span><i>Tail</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Tail</i></td>
+          <td>&#x27F6;</td>
+          <td><i>Triv</i></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(</span><i>binop</i> <i>Value</i> <i>Value</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(alloc </span><i>Value</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(</span><i>Value</i> <span><i>Value</i><sup>*</sup></span><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(if </span><i>Pred</i> <i>Tail</i> <i>Tail</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(begin </span><span><i>Effect</i><sup>*</sup></span> <i>Tail</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(let ([</span><i>uvar</i> <i>Value</i><span style="font-family: Iosevka">]</span><sup>*</sup><span style="font-family: Iosevka">) </span><i>Tail</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Pred</i></td>
+          <td>&#x27F6;</td>
+          <td><span style="font-family: Iosevka">(true)</span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span style="font-family: Iosevka">(false)</span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(</span><i>relop</i> <i>Value</i> <i>Value</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(if </span><i>Pred</i> <i>Pred</i> <i>Pred</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(begin </span><span><i>Effect</i><sup>*</sup></span> <i>Pred</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(let ([</span><i>uvar</i> <i>Value</i><span style="font-family: Iosevka">]</span><sup>*</sup><span style="font-family: Iosevka">) </span><i>Pred</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Effect</i></td>
+          <td>&#x27F6;</td>
+          <td><span style="font-family: Iosevka">(nop)</span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(mset! </span><i>Value</i> <i>Value</i> <i>Value</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(</span><i>Value</i> <span><i>Value</i><sup>*</sup></span><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(if </span><i>Pred</i> <i>Effect</i> <i>Effect</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(begin </span><span><i>Effect</i><sup>*</sup></span> <i>Effect</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(let ([</span><i>uvar</i> <i>Value</i><span style="font-family: Iosevka">]</span><sup>*</sup><span style="font-family: Iosevka">) </span><i>Effect</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Value</i></td>
+          <td>&#x27F6;</td>
+          <td><i>Triv</i></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(</span><i>binop</i> <i>Value</i> <i>Value</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(alloc </span><i>Value</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(</span><i>Value</i> <span><i>Value</i><sup>*</sup></span><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(if </span><i>Pred</i> <i>Value</i> <i>Value</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(begin </span><span><i>Effect</i><sup>*</sup></span> <i>Value</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(let ([</span><i>uvar</i> <i>Value</i><span style="font-family: Iosevka">]</span><sup>*</sup><span style="font-family: Iosevka">) </span><i>Value</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Triv</i></td>
+          <td>&#x27F6;</td>
+          <td><span><i>uvar</i> | <i>int</i> | <i>label</i></span></td>
+        </tr>
+      </table>
+    </p>
+    <p>唯一变量 (<i>uvar</i>), 标签 (<i>label</i>), 整数 (<i>int</i>), 二元运算符 (<i>binop</i>) 和关系运算符 (<i>relop</i>) 与UIL中的相同. 整数值上的机器约束也沿用UIL的.</p>
+    <p>在一个<i>Program</i>中, 由<code>letrec</code>表达式约束的每个<i>label</i>都必须有唯一的后缀, 由<code>lambda</code>或<code>let</code>表达式约束的每个<i>uvar</i>也都必须有唯一的后缀. (这比UIL更严格, UIL允许一个<i>Body</i>中的<i>uvar</i>与另一个<i>Body</i>中的<i>uvar</i>有相同的后缀.)</p>
+    <h2 id="things-to-do">第3章 要做的事</h2>
+    <p>为了处理新的源语言, 我们需要添加三个新的趟:
+      <ul>
+        <li><code>verify-scheme</code>,</li>
+        <li><code>uncover-locals</code>, 以及</li>
+        <li><code>remove-let</code>.</li>
+      </ul>
+    </p>
+    <p>我们将在编译器中保留<code>verify-uil</code>, 作为对依赖于语言的前端的检查, 所以我们编译器的前四个趟将是<code>verify-scheme</code>, <code>uncover-locals</code>, <code>remove-let</code>和<code>verify-uil</code>.</p>
+    <p>新的趟在<cite>第<a href="#verify-scheme">3.1</a>节</cite>到<cite>第<a href="#remove-let">3.3</a>节</cite>中描述.</p>
+    <h3 id="verify-scheme">第3.1节 <code>verify-scheme</code></h3>
+    <p>这一趟与<code>verify-uil</code>类似, 但必须反映语言的变化, 即添加了<code>let</code>, 并去掉了<code>locals</code>和<code>set!</code>.</p>
+    <h3 id="uncover-locals">第3.2节 <code>uncover-locals</code></h3>
+    <p>这一趟扫描每个<code>lambda</code>体或<code>letrec</code>体, 找出该体中由<code>let</code>表达式约束的所有变量, 并把这些变量记录在一个包在该体外面的<code>locals</code>形式中.</p>
+    <p>文法唯一的变化是引入了<code>locals</code>形式.
+      <table style="margin: auto">
+        <tr>
+          <td><i>Program</i></td>
+          <td>&#x27F6;</td>
+          <td><span><span style="font-family: Iosevka">(letrec ([</span><i>label</i><span style="font-family: Iosevka"> (lambda (</span><span><i>uvar</i><sup>*</sup></span><span style="font-family: Iosevka">) </span><i>Body</i><span style="font-family: Iosevka">)]</span><sup>*</sup><span style="font-family: Iosevka">) </span><i>Body</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Body</i></td>
+          <td>&#x27F6;</td>
+          <td><span><span style="font-family: Iosevka">(locals (</span><span><i>uvar</i><sup>*</sup></span><span style="font-family: Iosevka">) </span><i>Tail</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+      </table>
+    </p>
+    <p>由于体中的代码没有变化, 每个文法辅助过程 (例如<code>Tail</code>) 只需返回在该体中的<code>let</code>表达式左边找到的唯一变量的列表.</p>
+    <h3 id="remove-let">第3.3节 <code>remove-let</code></h3>
+    <p>这一趟把输入程序中的每个<code>let</code>表达式替换为<code>set!</code>表达式, 即进行类似下面这样的转换:<pre><code>(let ([<i>x</i> <i>e</i>] ...) <i>body</i>)  &rarr;  (begin (set! <i>x</i> <i>e</i>) ... <i>new-body</i>)</code></pre>其中<i>new-body</i>是递归处理<i>body</i>的结果.</p>
+    <p>由于<code>let</code>的各个右边的求值顺序是未指定的, 你可以考虑一下如何重新排列上面的变换所产生的赋值, 使最终的汇编代码更短和/或更高效. 例如, 通过重新排列赋值, 你也许能产生这样一个程序, 其中跨越调用而活跃, 因而必须保存在帧中的变量更少.</p>
+    <p>这一趟的输出属于UIL, 它的文法在<a href="p523_assign8.html">作业8</a>中给出.</p>
+    <h2 id="boilerplate">第4章 样板代码与运行时代码</h2>
+    <p>样板代码和运行时代码没有变化.</p>
+    <h2 id="testing">第5章 测试</h2>
+    <p>这次作业的一小集不合法的和合法的测试已经发布在<code>tests9.ss</code>中. 你应当确保你的编译器的各趟至少在这集测试上能正常工作.</p>
+    <h2 id="hints">第6章 编码提示</h2>
+    <p>在开始之前, 研究一下在线编译器对几个例子的输出.</p>
+    <p>在<code>remove-let</code>中使用<code>make-begin</code>, 以避免嵌套的<code>begin</code>表达式.</p>
+  </body>
+</html>

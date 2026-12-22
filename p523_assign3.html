@@ -1,0 +1,474 @@
+<html>
+  <head>
+    <meta charset="utf-8"/>
+    <title>P523 作业3</title>
+    <link href="styles.css" rel="stylesheet"/>
+  </head>
+  <body>
+    <h1>P523 作业3</h1>
+    <p>R. Kent Dybvig和Andy Keep (Indiana University). 原文为Indiana University的编译器课程P523 (2009年春季) 的<q>Assignment 3</q>讲义, 写于2009年1月25日. <a href="p523.html">返回作业索引</a>.</p>
+    <h2>翻译术语对照</h2>
+    <table style="margin: auto">
+      <tr>
+        <td>英文</td>
+        <td>中文</td>
+      </tr>
+      <tr>
+        <td>pass</td>
+        <td>趟</td>
+      </tr>
+      <tr>
+        <td>verifier</td>
+        <td>验证器</td>
+      </tr>
+      <tr>
+        <td>code generator</td>
+        <td>代码生成器</td>
+      </tr>
+      <tr>
+        <td>boilerplate code</td>
+        <td>样板代码</td>
+      </tr>
+      <tr>
+        <td>run-time code</td>
+        <td>运行时代码</td>
+      </tr>
+      <tr>
+        <td>driver</td>
+        <td>驱动程序</td>
+      </tr>
+      <tr>
+        <td>jump table</td>
+        <td>跳转表</td>
+      </tr>
+      <tr>
+        <td>unique variable (uvar)</td>
+        <td>唯一变量</td>
+      </tr>
+      <tr>
+        <td>location</td>
+        <td>位置</td>
+      </tr>
+      <tr>
+        <td>alias</td>
+        <td>别名</td>
+      </tr>
+      <tr>
+        <td>live</td>
+        <td>活跃</td>
+      </tr>
+      <tr>
+        <td>predicate</td>
+        <td>谓词</td>
+      </tr>
+      <tr>
+        <td>nullary operator</td>
+        <td>零元运算符</td>
+      </tr>
+      <tr>
+        <td>relational operator</td>
+        <td>关系运算符</td>
+      </tr>
+      <tr>
+        <td>tail / predicate / effect context</td>
+        <td>尾 / 谓词 / 效应上下文</td>
+      </tr>
+      <tr>
+        <td>running example</td>
+        <td>贯穿始终的例子</td>
+      </tr>
+      <tr>
+        <td>tree walk</td>
+        <td>树遍历</td>
+      </tr>
+      <tr>
+        <td>basic block</td>
+        <td>基本块</td>
+      </tr>
+      <tr>
+        <td>two-way conditional jump</td>
+        <td>双路条件跳转</td>
+      </tr>
+      <tr>
+        <td>join point</td>
+        <td>汇合点</td>
+      </tr>
+      <tr>
+        <td>compare-and-branch instruction</td>
+        <td>比较并分支指令</td>
+      </tr>
+      <tr>
+        <td>extended quasiquote</td>
+        <td>扩展的准引用</td>
+      </tr>
+    </table>
+    <h2 id="background">第1章 背景</h2>
+    <p>直到现在, 我们在代码中都不得不使用像<code>rax</code>, <code>r12</code>和<code>fv3</code>这样的变量名. 这些名字很难说是易记的. 我们还不得不避免提出问题, 或者使用某种动态构造的跳转表来提问, 就像<code>tests2.ss</code>中递归的阶乘例子那样. 这次作业通过增加一个新的<code>locate</code>形式部分地解决了前一个问题, 并通过增加<code>if</code>表达式完全解决了后一个问题.</p>
+    <h2 id="subset">第2章 Scheme子集3</h2>
+    <p>下面是我们本周要处理的扩充后的Scheme子集的文法.
+      <table style="margin: auto">
+        <tr>
+          <td><i>Program</i></td>
+          <td>&#x27F6;</td>
+          <td><span><span style="font-family: Iosevka">(letrec ([</span><i>label</i><span style="font-family: Iosevka"> (lambda () </span><i>Body</i><span style="font-family: Iosevka">)]</span><sup>*</sup><span style="font-family: Iosevka">) </span><i>Body</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Body</i></td>
+          <td>&#x27F6;</td>
+          <td><span><span style="font-family: Iosevka">(locate ([</span><i>uvar</i> <i>Loc</i><span style="font-family: Iosevka">]</span><sup>*</sup><span style="font-family: Iosevka">) </span><i>Tail</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Tail</i></td>
+          <td>&#x27F6;</td>
+          <td><span><span style="font-family: Iosevka">(</span><i>Triv</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(if </span><i>Pred</i> <i>Tail</i> <i>Tail</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(begin </span><i>Effect</i><sup>*</sup> <i>Tail</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Pred</i></td>
+          <td>&#x27F6;</td>
+          <td><span style="font-family: Iosevka">(true)</span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span style="font-family: Iosevka">(false)</span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(</span><i>relop</i> <i>Triv</i> <i>Triv</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(if </span><i>Pred</i> <i>Pred</i> <i>Pred</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(begin </span><i>Effect</i><sup>*</sup> <i>Pred</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Effect</i></td>
+          <td>&#x27F6;</td>
+          <td><span style="font-family: Iosevka">(nop)</span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(set! </span><i>Var</i> <i>Triv</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(set! </span><i>Var</i><span style="font-family: Iosevka"> (</span><i>binop</i> <i>Triv</i> <i>Triv</i><span style="font-family: Iosevka">))</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(if </span><i>Pred</i> <i>Effect</i> <i>Effect</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(begin </span><i>Effect</i><sup>*</sup> <i>Effect</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Loc</i></td>
+          <td>&#x27F6;</td>
+          <td><span><i>reg</i> | <i>fvar</i></span></td>
+        </tr>
+        <tr>
+          <td><i>Var</i></td>
+          <td>&#x27F6;</td>
+          <td><span><i>uvar</i> | <i>Loc</i></span></td>
+        </tr>
+        <tr>
+          <td><i>Triv</i></td>
+          <td>&#x27F6;</td>
+          <td><span><i>Var</i> | <i>int</i> | <i>label</i></span></td>
+        </tr>
+      </table>
+    </p>
+    <p>唯一变量<i>uvar</i>是一个带有后缀的Scheme变量, 其后缀与标签的后缀类似, 只不过后缀以<q><code>.</code></q>而不是<q><code>$</code></q>标记. 也就是说, 唯一变量是一个名字形如<i>prefix</i><code>.</code><i>suffix</i>的符号, 其中<i>suffix</i>是一个非空的数字序列, 且没有不必要的前导零, 例如<code>f.0</code>, <code>minimal?.3</code>或<code>destroy-instance!.50</code>. 在同一个<i>Body</i>中, 每个uvar都必须有唯一的后缀, 但前缀不必唯一, 所以<code>f.1</code>和<code>f.2</code>可以在同一个<i>Body</i>中使用, 但<code>f.1</code>和<code>g.1</code>不行. <i>Body</i>中的每个uvar都应当恰好被<code>locate</code>的一个绑定所绑定.</p>
+    <p>寄存器 (<i>reg</i>), 帧变量 (<i>fvar</i>), 标签 (<i>label</i>), 整数 (<i>int</i>) 和二元运算符 (<i>binop</i>) 与上一个子集相同.</p>
+    <p>文法中的表达式仍然受到x86_64目标架构的约束的限制, 这些约束如<a href="p523_assign2.html">作业2</a>中所述; 此外, 这一架构对新的关系运算符也隐含着类似的约束.</p>
+    <h2 id="semantics">第3章 语义</h2>
+    <p>在我们的新子集中, <code>locate</code>表达式看起来很像<code>let</code>表达式, 但它并不像<code>let</code>那样创建新的位置, 而是创建从左边的变量名到右边的位置的别名. 换言之, 它说明了每个变量存放在哪里. 每个变量都必须被指派单一的位置, 所以它在一个给定的<code>locate</code>形式中至多只能作为左边出现一次. 另一方面, 多个变量可以被指派到同一个位置, 也就是说, <code>x</code>和<code>y</code>可以都位于寄存器<code>rbx</code>中. 当然, 程序员应当确保这种情况只在这些变量不同时活跃时发生, 或者在已知这些变量同时活跃时持有相同的值时发生. (一个变量在它还可能被引用时是<em>活跃</em>的.)</p>
+    <p>在我们的新子集中, <code>if</code>表达式的工作方式与Scheme中的<code>if</code>表达式一样, 只是谓词表达式的集合受到一定限制. 谓词可以是零元运算符<code>(true)</code>, 零元运算符<code>(false)</code>, 一个二元关系运算符, 一个then部分和else部分都是谓词的<code>if</code>表达式, 或者一个最后的子表达式是谓词的<code>begin</code>表达式.</p>
+    <p>谓词不能是变量引用或过程调用. 原因很简单: 我们希望我们的中间语言独立于原来的源语言, 因而独立于真值和假值的任何特定表示. 要让谓词位置上的变量引用或过程调用有意义, 我们就不得不确定这样一种表示.</p>
+    <h2 id="things-to-do">第4章 要做的事</h2>
+    <p>为了处理新的源语言, 我们需要更新验证器; 增加一个新的趟, 把每个uvar的出现替换为相应的位置; 更新<code>expose-frame-var</code>, 使它能处理<code>if</code>表达式, 谓词表达式, 以及效应上下文中的<code>begin</code>表达式; 增加一个新的趟<code>expose-basic-blocks</code>, 它重写程序, 以恢复跳转只出现在尾上下文中这一性质; 并修改<code>flatten-program</code>和代码生成器, 使它们能处理条件跳转. 这些新的和修改过的趟在<cite>第<a href="#verify-scheme">4.1</a>节</cite>至<cite>第<a href="#generate-x86-64">4.6</a>节</cite>中描述.</p>
+    <h3 id="verify-scheme">第4.1节 <code>verify-scheme</code></h3>
+    <p>这一趟必须加以修改, 以反映新的Scheme子集的结构.</p>
+    <h3 id="finalize-locations">第4.2节 <code>finalize-locations</code></h3>
+    <p>这一趟把每个<code>locate</code>形式的体中<i>uvar</i>的每次出现替换为相应的<code>Loc</code>. 它还会丢弃<code>locate</code>形式. 这一趟的输出的文法如下所示.
+      <table style="margin: auto">
+        <tr>
+          <td><i>Program</i></td>
+          <td>&#x27F6;</td>
+          <td><span><span style="font-family: Iosevka">(letrec ([</span><i>label</i><span style="font-family: Iosevka"> (lambda () </span><i>Tail</i><span style="font-family: Iosevka">)]</span><sup>*</sup><span style="font-family: Iosevka">) </span><i>Tail</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Tail</i></td>
+          <td>&#x27F6;</td>
+          <td><span><span style="font-family: Iosevka">(</span><i>Triv</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(if </span><i>Pred</i> <i>Tail</i> <i>Tail</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(begin </span><i>Effect</i><sup>*</sup> <i>Tail</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Pred</i></td>
+          <td>&#x27F6;</td>
+          <td><span style="font-family: Iosevka">(true)</span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span style="font-family: Iosevka">(false)</span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(</span><i>relop</i> <i>Triv</i> <i>Triv</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(if </span><i>Pred</i> <i>Pred</i> <i>Pred</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(begin </span><i>Effect</i><sup>*</sup> <i>Pred</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Effect</i></td>
+          <td>&#x27F6;</td>
+          <td><span style="font-family: Iosevka">(nop)</span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(set! </span><i>Loc</i> <i>Triv</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(set! </span><i>Loc</i><span style="font-family: Iosevka"> (</span><i>binop</i> <i>Triv</i> <i>Triv</i><span style="font-family: Iosevka">))</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(if </span><i>Pred</i> <i>Effect</i> <i>Effect</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(begin </span><i>Effect</i><sup>*</sup> <i>Effect</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Loc</i></td>
+          <td>&#x27F6;</td>
+          <td><span><i>reg</i> | <i>fvar</i></span></td>
+        </tr>
+        <tr>
+          <td><i>Triv</i></td>
+          <td>&#x27F6;</td>
+          <td><span><i>Loc</i> | <i>int</i> | <i>label</i></span></td>
+        </tr>
+      </table>
+    </p>
+    <p>例子: 源程序<pre><code>(letrec ([f$1 (lambda ()
+                (locate ([x.1 r8] [y.2 r9])
+                  (if (if (= x.1 1) (true) (> y.2 1000))
+                      (begin (set! rax y.2) (r15))
+                      (begin
+                        (set! y.2 (* y.2 2))
+                        (set! rax x.1)
+                        (set! rax (logand rax 1))
+                        (if (= rax 0) (set! y.2 (+ y.2 1)) (nop))
+                        (set! x.1 (sra x.1 1))
+                        (f$1)))))])
+  (locate () (begin (set! r8 3) (set! r9 10) (f$1))))</code></pre>被转换为如下代码.<pre><code>(letrec ([f$1 (lambda ()
+                (if (if (= r8 1) (true) (> r9 1000))
+                    (begin (set! rax r9) (r15))
+                    (begin
+                      (set! r9 (* r9 2))
+                      (set! rax r8)
+                      (set! rax (logand rax 1))
+                      (if (= rax 0) (set! r9 (+ r9 1)) (nop))
+                      (set! r8 (sra r8 1))
+                      (f$1))))])
+  (begin (set! r8 3) (set! r9 10) (f$1)))</code></pre></p>
+    <p>这个例子是特意构造的, 除了一个非空的<code>locate</code>形式之外, 它还在<code>if</code>表达式合法的全部三种上下文中都包含了<code>if</code>表达式: <i>Tail</i>, <i>Pred</i>和<i>Effect</i>. 对于新的以及有重大更新的趟, 我们将把它用作贯穿始终的例子.</p>
+    <h3 id="expose-frame-var">第4.3节 <code>expose-frame-var</code></h3>
+    <p>取决于你如何编写这一趟, 它可能需要加以修改, 以反映<code>finalize-locations</code>的输出的文法结构. 它<em>不</em>需要处理<code>locate</code>形式, 因为它们已被上一趟丢弃.</p>
+    <p>如果你把这一趟写成了一个独立于文法结构的简单树遍历, 你应该不需要做任何改动.</p>
+    <h3 id="expose-basic-blocks">第4.4节 <code>expose-basic-blocks</code></h3>
+    <p>这一趟的目标是把语言归约为与上周<code>flatten-program</code>的输入语言基本相同的语言, 只是增加了尾上下文中一种受限形式的<code>if</code>表达式, 它们相当于双路条件跳转. 在此过程中, 它必须引入新的标签来处理条件控制流, 并在顶层的<code>letrec</code>中把这些标签绑定到过程, 这些过程表示每个跳转的目标处要执行的代码.</p>
+    <p>下面的文法描述了这一趟输出的程序的中间语言.
+      <table style="margin: auto">
+        <tr>
+          <td><i>Program</i></td>
+          <td>&#x27F6;</td>
+          <td><span><span style="font-family: Iosevka">(letrec ([</span><i>label</i><span style="font-family: Iosevka"> (lambda () </span><i>Tail</i><span style="font-family: Iosevka">)]</span><sup>*</sup><span style="font-family: Iosevka">) </span><i>Tail</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Tail</i></td>
+          <td>&#x27F6;</td>
+          <td><span><span style="font-family: Iosevka">(</span><i>Triv</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(if (</span><i>relop</i> <i>Triv</i> <i>Triv</i><span style="font-family: Iosevka">) (,label) (,label))</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(begin </span><i>Effect</i><sup>*</sup> <i>Tail</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Effect</i></td>
+          <td>&#x27F6;</td>
+          <td><span><span style="font-family: Iosevka">(set! </span><i>Loc</i> <i>Triv</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(set! </span><i>Loc</i><span style="font-family: Iosevka"> (</span><i>binop</i> <i>Triv</i> <i>Triv</i><span style="font-family: Iosevka">))</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Loc</i></td>
+          <td>&#x27F6;</td>
+          <td><span><i>reg</i> | <i>disp-opnd</i></span></td>
+        </tr>
+        <tr>
+          <td><i>Triv</i></td>
+          <td>&#x27F6;</td>
+          <td><span><i>Loc</i> | <i>int</i> | <i>label</i></span></td>
+        </tr>
+      </table>
+    </p>
+    <p>把这个文法与上一个文法比较, 你会看到以下几点.
+      <ul>
+        <li><i>Tail</i>表达式发生了微妙的变化: <code>if</code>表达式的then部分和else部分不再是任意的<i>Tail</i>表达式, 而是对标签的调用 (跳转).</li>
+        <li><i>Pred</i>表达式消失了. 唯一幸存的残余是<code>if</code>表达式的测试部分中的<i>relop</i>调用.</li>
+        <li><i>Effect</i>表达式被简化回两种形式的赋值.</li>
+      </ul>
+    </p>
+    <p>我们之所以把这一趟叫做<code>expose-basic-blocks</code>, 是因为这一趟实际上把含有任意嵌套的<code>if</code>和<code>begin</code>表达式的输入代码转换为只含有<em>基本块</em>的代码, 基本块是只从顶部进入, 只从底部退出的代码序列. 利用基本块可以做好几种有趣的优化, 我们不久就会着手做其中的一两种.</p>
+    <p>下面是贯穿始终的例子程序在经过<code>expose-basic-blocks</code>之后的代码应有的样子:<pre><code>(letrec ([f$1 (lambda () (if (= r8 1) (c$8) (a$9)))]
+         [c$8 (lambda () (c$6))]
+         [a$9 (lambda () (if (> r9 1000) (c$6) (a$7)))]
+         [c$6 (lambda () (begin (set! rax r9) (r15)))]
+         [a$7 (lambda ()
+                (begin
+                  (set! r9 (* r9 2))
+                  (set! rax r8)
+                  (set! rax (logand rax 1))
+                  (if (= rax 0) (c$3) (a$4))))]
+         [c$3 (lambda () (begin (set! r9 (+ r9 1)) (j$5)))]
+         [a$4 (lambda () (j$5))]
+         [j$5 (lambda () (begin (set! r8 (sra r8 1)) (f$1)))])
+  (begin (set! r8 3) (set! r9 10) (f$1)))</code></pre></p>
+    <p>仔细研究这段代码, 并向你自己证明它 (a) 执行与输入程序相同的计算, 并且 (b) 具有输出文法所要求的形式.</p>
+    <p>这样, 我们知道了这一趟的输入程序是什么样子, 也知道了从这一趟输出的程序应当是什么样子. 挑战一如既往, 在于如何在保持输入程序的语义的同时, 从上一个文法得到新的文法. 我们将在课堂上讨论这一点, 不过下面的建议应当能帮助你入门.
+      <ul>
+        <li>处理<i>Tail</i>, <i>Pred</i>和<i>Effect</i>表达式的每个辅助函数都可能创建新的标签绑定, 所以每个辅助函数除了输出表达式之外, 还需要返回一个绑定的列表. 代码可以用<code>values</code>过程返回这两个值, 并用<code>match</code>的<q>cata</q>句法或<code>let-values</code>来接收它们. 标签应当用<code>helpers.ss</code>中的过程<code>unique-label</code>来创建.</li>
+        <li>调用<i>Pred</i>辅助函数时需要传给它<q>真</q>标签和<q>假</q>标签. 如果<i>Pred</i>辅助函数遇到对关系运算符的调用, 它应当生成一个到这两个标签的双路条件跳转. 如果它遇到<code>(true)</code>或<code>(false)</code>, 它可以做一些简单得多的事.</li>
+        <li>调用<i>Effect</i>辅助函数时需要传给它一个由跟在它后面的输出表达式组成的列表, 这样, 如果这个效应表达式是一个<code>if</code>表达式, 它就可以把后面的代码打包起来并加上标签, 用作<code>if</code>表达式的then部分和else部分的<q>汇合</q>点.</li>
+      </ul>
+    </p>
+    <h3 id="flatten-program">第4.5节 <code>flatten-program</code></h3>
+    <p>这一趟必须加以扩展, 以处理尾上下文中的双路条件 (<code>if</code>) 表达式以及无条件跳转, 把它们转换为相当于汇编语言中单标签的比较并分支指令的东西. 它还应当加以修改, 把下一个letrec绑定 (如果有的话) 的标签考虑在内, 从而不产生不必要的跳转.</p>
+    <p>新的跳转应当是以下两种形式之一.<pre><code>(if (<i>relop</i> <i>Triv</i> <i>Triv</i>) (<i>label</i>))
+(if (not (<i>relop</i> <i>Triv</i> <i>Triv</i>)) (<i>label</i>))</code></pre></p>
+    <p><code>flatten-program</code>应当根据跳转的目标来选择使用哪种形式. 如果其中一个目标与下一个要处理的<code>letrec</code>绑定的标签是同一个标签, <code>flatten-program</code>就应当产生一个到另一个目标的条件跳转, 必要时 (即跳转到<q>假</q>标签时) 在关系运算符调用外面加上<code>not</code>包装. 如果两个目标都与下一个要处理的<code>letrec</code>绑定的标签不同, 它就应当产生一个到其中一个目标的条件跳转, 后面跟着一个到另一个目标的绝对跳转. 例如, 如果<code>l$2</code>是下一个<code>letrec</code>绑定的标签, <code>(if (&lt; rax 3) (l$1) (l$2))</code>应当产生<pre><code>(if (&lt; rax 3) (jump l$1))</code></pre>而如果<code>l$1</code>是下一个<code>letrec</code>绑定的标签, 则应当产生<pre><code>(if (not (&lt; rax 3)) (jump l$2))</code></pre>如果<code>l$1</code>和<code>l$2</code>都不是下一个<code>letrec</code>绑定的标签, 它应当产生<pre><code>(if (&lt; rax 3) (jump l$1))
+(jump l$2)</code></pre>或者<pre><code>(if (not (&lt; rax 3)) (jump l$2))
+(jump l$1)</code></pre>两者之一.</p>
+    <p>处理无条件跳转的代码也应当把它的跳转目标与下一个要处理的<code>letrec</code>绑定的标签比较. 如果两者相同, 它就应当省略这个跳转, 以避免像下面这样的代码序列.<pre><code>(jump l$7)
+l$7</code></pre></p>
+    <p>标签不应当被省略, 因为它可能是另一个跳转的目标.</p>
+    <p>在某些情况下, 这会导致输出中出现两个连续的标签, 我们仍然可能得到像下面这样的代码:<pre><code>(jump l$7)
+l$6
+l$7</code></pre></p>
+    <p>这没有关系&mdash;&mdash;我们很快就会增加一个优化趟, 它应当能防止这种情况出现.</p>
+    <p>例子: 贯穿始终的例子的<code>flatten-program</code>输出如下所示.<pre><code>(code
+  (set! r8 3)
+  (set! r9 10)
+  f$1
+  (if (not (= r8 1)) (jump a$9))
+  c$8
+  (jump c$6)
+  a$9
+  (if (not (> r9 1000)) (jump a$7))
+  c$6
+  (set! rax r9)
+  (jump r15)
+  a$7
+  (set! r9 (* r9 2))
+  (set! rax r8)
+  (set! rax (logand rax 1))
+  (if (not (= rax 0)) (jump a$4))
+  c$3
+  (set! r9 (+ r9 1))
+  (jump j$5)
+  a$4
+  j$5
+  (set! r8 (sra r8 1))
+  (jump f$1))</code></pre></p>
+    <h3 id="generate-x86-64">第4.6节 <code>generate-x86-64</code></h3>
+    <p>这一趟必须加以修改, 以处理<code>flatten-program</code>现在产生的条件跳转形式, 为此要使用<code>cmpq</code>以及条件跳转指令<code>je</code>, <code>jne</code>, <code>jl</code>, <code>jle</code>, <code>jg</code>和<code>jge</code>.</p>
+    <p>例子: 贯穿始终的例子的<code>generate-x86-64</code>输出如下所示, 其中省略了样板代码. {译注: 原文此处写作<code>flatten-program</code>, 应为笔误.}<pre><code>    movq $3, %r8
+    movq $10, %r9
+L1:
+    cmpq $1, %r8
+    jne L9
+L8:
+    jmp L6
+L9:
+    cmpq $1000, %r9
+    jle L7
+L6:
+    movq %r9, %rax
+    jmp *%r15
+L7:
+    imulq $2, %r9
+    movq %r8, %rax
+    andq $1, %rax
+    cmpq $0, %rax
+    jne L4
+L3:
+    addq $1, %r9
+    jmp L5
+L4:
+L5:
+    sarq $1, %r8
+    jmp L1</code></pre></p>
+    <h2 id="boilerplate">第5章 样板代码与运行时代码</h2>
+    <p>样板代码和运行时代码没有变化.</p>
+    <h2 id="hints">第6章 编码提示</h2>
+    <p>我们再次强烈建议你使用<code>match</code>. 看看发布的部分<a href="p523_assign2.html">作业2</a>解答, 从中获得一些想法, 了解如何利用<code>match</code>的<q>cata</q>和扩展的准引用, 来避免你在作业2的解答中可能做过的一些显式的映射和拼接.</p>
+    <h2 id="testing">第7章 测试</h2>
+    <p>这次作业的一小集不合法的和合法的测试已经发布在<code>tests3.ss</code>中. 你应当确保你的编译器的各趟至少在这集测试上能正常工作.</p>
+    <p>我们强烈建议你使用发布的驱动程序来自动化你的测试过程.</p>
+  </body>
+</html>

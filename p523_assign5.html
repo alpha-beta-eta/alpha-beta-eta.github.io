@@ -1,0 +1,475 @@
+<html>
+  <head>
+    <meta charset="utf-8"/>
+    <title>P523 作业5</title>
+    <link href="styles.css" rel="stylesheet"/>
+  </head>
+  <body>
+    <h1>P523 作业5</h1>
+    <p>R. Kent Dybvig和Andy Keep (Indiana University). 原文为Indiana University的编译器课程P523 (2009年春季) 的<q>Assignment 5</q>讲义, 写于2009年2月12日. <a href="p523.html">返回作业索引</a>.</p>
+    <h2>翻译术语对照</h2>
+    <table style="margin: auto">
+      <tr>
+        <td>英文</td>
+        <td>中文</td>
+      </tr>
+      <tr>
+        <td>pass</td>
+        <td>趟</td>
+      </tr>
+      <tr>
+        <td>verifier</td>
+        <td>验证器</td>
+      </tr>
+      <tr>
+        <td>driver</td>
+        <td>驱动程序</td>
+      </tr>
+      <tr>
+        <td>register allocation</td>
+        <td>寄存器分配</td>
+      </tr>
+      <tr>
+        <td>register assignment</td>
+        <td>寄存器指派</td>
+      </tr>
+      <tr>
+        <td>frame allocation</td>
+        <td>帧分配</td>
+      </tr>
+      <tr>
+        <td>frame variable</td>
+        <td>帧变量</td>
+      </tr>
+      <tr>
+        <td>frame location</td>
+        <td>帧位置</td>
+      </tr>
+      <tr>
+        <td>frame pointer</td>
+        <td>帧指针</td>
+      </tr>
+      <tr>
+        <td>spill / spilled</td>
+        <td>溢出 / 被溢出的</td>
+      </tr>
+      <tr>
+        <td>spillable / unspillable</td>
+        <td>可溢出的 / 不可溢出的</td>
+      </tr>
+      <tr>
+        <td>home</td>
+        <td>归宿</td>
+      </tr>
+      <tr>
+        <td>temporary</td>
+        <td>临时变量</td>
+      </tr>
+      <tr>
+        <td>calling conventions</td>
+        <td>调用约定</td>
+      </tr>
+      <tr>
+        <td>nontail call</td>
+        <td>非尾调用</td>
+      </tr>
+      <tr>
+        <td>call-live</td>
+        <td>跨调用活跃</td>
+      </tr>
+      <tr>
+        <td>conflict graph</td>
+        <td>冲突图</td>
+      </tr>
+      <tr>
+        <td>live analysis</td>
+        <td>活跃分析</td>
+      </tr>
+      <tr>
+        <td>unique variable (uvar)</td>
+        <td>唯一变量</td>
+      </tr>
+      <tr>
+        <td>machine constraint</td>
+        <td>机器约束</td>
+      </tr>
+      <tr>
+        <td>instruction selection</td>
+        <td>指令选择</td>
+      </tr>
+      <tr>
+        <td>simplify / select phase</td>
+        <td>简化 / 选择阶段</td>
+      </tr>
+      <tr>
+        <td>move related</td>
+        <td>传送相关</td>
+      </tr>
+      <tr>
+        <td>stub</td>
+        <td>桩</td>
+      </tr>
+    </table>
+    <h2 id="background">第1章 背景</h2>
+    <p>寄存器与帧分配器的目标是: 尽可能把局部变量放进寄存器, 否则就放进帧位置. 被放进帧位置的变量称为<em>被溢出的变量</em>, 或者简称为<em>溢出</em>, 因为它们放不进寄存器集合. 被溢出的变量不再是寄存器的候选者, 但每当一个被溢出的变量被放进帧位置时, 可能需要添加额外的局部变量, 作为这些被溢出的变量的加载和存储用的临时变量. 例如, 在x86_64上, 如果x和y在<pre><code>(set! x (+ x y))</code></pre>中都被溢出了, 那么就必须为x或y引入一个临时变量, 即<pre><code>(set! u y)
+(set! x (+ x u))</code></pre></p>
+    <p>这样的临时变量称为<em>不可溢出的</em>变量, 因为它们必须被指派到寄存器. 同一时刻活跃的不可溢出变量不会多于可用寄存器的数目, 所以总是可以做到这一点. 必要时可以被溢出的变量称为<em>可溢出的</em>变量.</p>
+    <p>在寄存器分配结束时, 一部分原有的局部变量和所有不可溢出的变量都有了寄存器归宿, 而其余原有的局部变量则有了帧归宿.</p>
+    <p>寄存器与帧分配器的主体是一个迭代过程, 它反复尝试把尽可能多的变量指派到寄存器, 并溢出那些放不下的变量.</p>
+    <p>在迭代过程之前, 要先进行几项准备工作.
+      <ol>
+        <li>改写程序以反映目标架构和运行时系统的调用约定, 例如, 使寄存器参数和帧参数变得显式. 在这个过程中, 传出的非尾调用帧参数的位置不作指定, 因为此时还无法确定非尾调用处的帧大小.</li>
+        <li>{译注: 原文此处的编号误作1.} 构建一个帧冲突图, 把每个局部变量与同它冲突的其他局部变量和帧位置的列表关联起来. 在这一阶段, 所有的局部变量都被悲观地假定为注定要放进帧中, 所以这些集合把局部变量彼此联系起来, 并把它们与固定的帧位置联系起来. 构建冲突集合需要用到活跃分析.</li>
+        <li>跨越非尾调用而活跃的变量 (称为<q>跨调用活跃</q>的变量) 被认定为溢出, 并且每个都被指派一个特定的帧位置.</li>
+        <li>根据跨调用活跃变量的位置, 确定每一块非尾调用帧参数的位置. 每一块都放在跨越相应调用而活跃的那些变量之上. 在调用前后帧指针必须增加和减少的量也在这时确定.</li>
+      </ol>
+    </p>
+    <p>迭代过程本身由四项任务组成.
+      <ol start="5">
+        <li>确定每个运算所要使用的指令, 并在必要处引入不可溢出的变量, 例如, 在要求使用寄存器的地方用寄存器替换内存操作数. 可溢出的变量和不可溢出的变量都被乐观地假定为寄存器.</li>
+        <li>构建一个寄存器冲突图, 把每个变量与同它冲突的变量和寄存器的列表关联起来.</li>
+        <li>尝试把每个不可溢出的和可溢出的变量指派到一个寄存器. 如果成功, 迭代就终止, 编译器继续进行寄存器/帧分配之后的各趟. 否则, 一部分可溢出的变量被溢出, 迭代继续进行帧分配.</li>
+        <li>使用迭代开始之前建立的帧冲突集合和传送集合, 把每个溢出指派到一个帧位置. 过程从第5步继续.</li>
+      </ol>
+    </p>
+    <p>我们的新趟执行任务2, 5和8. 我们在上一个作业中处理了任务6和7. 实际上, 我们在编写测试用例时是在手工完成任务1, 3和4, 但在后续的作业中我们会修改编译器, 让它接管这些任务.</p>
+    <h2 id="subset">第2章 Scheme子集5</h2>
+    <p>本周我们要处理的Scheme子集的文法与上周的文法相同:
+      <table style="margin: auto">
+        <tr>
+          <td><i>Program</i></td>
+          <td>&#x27F6;</td>
+          <td><span><span style="font-family: Iosevka">(letrec ([</span><i>label</i><span style="font-family: Iosevka"> (lambda () </span><i>Body</i><span style="font-family: Iosevka">)]</span><sup>*</sup><span style="font-family: Iosevka">) </span><i>Body</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Body</i></td>
+          <td>&#x27F6;</td>
+          <td><span><span style="font-family: Iosevka">(locals (</span><span><i>uvar</i><sup>*</sup></span><span style="font-family: Iosevka">) </span><i>Tail</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Tail</i></td>
+          <td>&#x27F6;</td>
+          <td><span><span style="font-family: Iosevka">(</span><i>Triv</i> <i>Loc</i><sup>*</sup><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(if </span><i>Pred</i> <i>Tail</i> <i>Tail</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(begin </span><i>Effect</i><sup>*</sup> <i>Tail</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Pred</i></td>
+          <td>&#x27F6;</td>
+          <td><span style="font-family: Iosevka">(true)</span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span style="font-family: Iosevka">(false)</span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(</span><i>relop</i> <i>Triv</i> <i>Triv</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(if </span><i>Pred</i> <i>Pred</i> <i>Pred</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(begin </span><i>Effect</i><sup>*</sup> <i>Pred</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Effect</i></td>
+          <td>&#x27F6;</td>
+          <td><span style="font-family: Iosevka">(nop)</span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(set! </span><i>Var</i> <i>Triv</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(set! </span><i>Var</i><span style="font-family: Iosevka"> (</span><i>binop</i> <i>Triv</i> <i>Triv</i><span style="font-family: Iosevka">))</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(if </span><i>Pred</i> <i>Effect</i> <i>Effect</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(begin </span><i>Effect</i><sup>*</sup> <i>Effect</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Loc</i></td>
+          <td>&#x27F6;</td>
+          <td><span><i>reg</i> | <i>fvar</i></span></td>
+        </tr>
+        <tr>
+          <td><i>Var</i></td>
+          <td>&#x27F6;</td>
+          <td><span><i>uvar</i> | <i>Loc</i></span></td>
+        </tr>
+        <tr>
+          <td><i>Triv</i></td>
+          <td>&#x27F6;</td>
+          <td><span><i>Var</i> | <i>int</i> | <i>label</i></span></td>
+        </tr>
+      </table>
+    </p>
+    <p>唯一变量 (<i>uvar</i>), 寄存器 (<i>reg</i>), 帧变量 (<i>fvar</i>), 标签 (<i>label</i>), 整数 (<i>int</i>), 二元运算符 (<i>binop</i>) 和关系运算符 (<i>relop</i>) 都与上一个子集相同.</p>
+    <p>唯一的区别是, 在这个子集中, 文法表达式不再受x86_64目标架构的所有约束的限制, 因为我们新的指令选择趟会在必要时改写代码, 使之遵守其中的大部分约束.</p>
+    <p>不过, 仍有两条约束保留了下来: <code>sra</code>的第二个操作数仍然必须是一个精确整数常量<math><mi>k</mi></math>, <math><mrow><mn>0</mn><mo>&le;</mo><mi>k</mi><mo>&le;</mo><mn>63</mn></mrow></math>, 而其他每个整数常量都必须是一个精确整数<math><mi>n</mi></math>, <math><mrow><mrow><mo>&minus;</mo><msup><mn>2</mn><mn>63</mn></msup></mrow><mo>&le;</mo><mi>n</mi><mo>&le;</mo><mrow><msup><mn>2</mn><mn>63</mn></msup><mo>&minus;</mo><mn>1</mn></mrow></mrow></math>.</p>
+    <h2 id="things-to-do">第3章 要做的事</h2>
+    <p>为了处理新的源语言, 我们需要更新验证器 (去掉对大多数目标机器约束的检查), 对下面这一趟作表面上的修改:<pre><code>uncover-register-conflict</code></pre>对下面这些趟作少量修改:<pre><code>assign-registers
+finalize-locations</code></pre>并添加几个新的趟:<pre><code>uncover-frame-conflict
+introduce-allocation-forms
+select-instructions
+assign-frame
+finalize-frame-locations</code></pre></p>
+    <p>这看起来要做的事情很多, 但幸运的是, 新的趟中除了两个以外都是对现有的趟的改编. 两个全新的趟是<code>introduce-allocation-forms</code>和<code>select-instructions</code>. 前者是平凡的, 而后者颇具挑战性. 对现有的趟的修改都很直接.</p>
+    <p><cite>第<a href="#iterating">3.1</a>节</cite>描述这些趟如何协同完成迭代式的寄存器与帧分配过程, 新的和修改过的趟在<cite>第<a href="#verify-scheme">3.2</a>节</cite>至<cite>第<a href="#finalize-locations">3.10</a>节</cite>中描述.</p>
+    <h3 id="iterating">第3.1节 迭代</h3>
+    <p>如果寄存器分配器未能把所有变量都指派到寄存器, 它就把其中一些溢出到帧中. 这些变量被赋予帧归宿, 必要时引入不可溢出的变量来加载和存储这些溢出, 然后重新运行寄存器分配器. 这个过程不断重复, 直到寄存器分配成功为止. 虽然这通常需要一次或三次迭代, 但实际的迭代次数是不定的.</p>
+    <p>到目前为止, 我们一直能够用一个扁平的趟的列表来向驱动程序描述编译器的结构. 然而现在, 我们必须表达寄存器分配趟和帧分配趟的迭代. 为此, 我们要用上<code>compiler-passes</code>参数的全部一般性, 它的调用方式如下所示.<pre><code>(compiler-passes '(<i>spec</i> ...))</code></pre>每个<i>spec</i>必须取下列形式之一.
+      <ul>
+        <li><i>pass-name</i>: 这告诉驱动程序在前一趟的输出上运行所指名的趟, 以产生中间代码的一个新版本. 这是我们到目前为止唯一使用过的形式.</li>
+        <li><code>(iterate <i>spec</i> ...)</code>: 这告诉驱动程序反复运行<i>spec</i> ..., 每次重新运行<i>spec</i> ...时, 都把最后一个<i>spec</i>的输出用作第一个<i>spec</i>的输入.</li>
+        <li><code>(break when <i>predicate</i>)</code>: 这告诉驱动程序, 如果<i>predicate</i>应用于当前的中间程序时返回真, 就跳出当前的迭代 (如果不在<code>iterate</code>形式之内, 就跳出编译器).</li>
+      </ul>
+    </p>
+    <p>例如,<pre><code>(compiler-passes '(a (iterate b (break when c?) d) e))</code></pre>使驱动程序在输入上运行<code>a</code>, 并把它的输出交给<code>b</code>. 如果<code>c?</code>应用于<code>b</code>的输出为真, 驱动程序就把<code>b</code>的输出交给<code>e</code>; 否则, 驱动程序把<code>b</code>的输出交给<code>d</code>, 把<code>d</code>的输出交给<code>b</code>, 然后再次在<code>b</code>的输出上测试<code>c?</code>, 如此等等.</p>
+    <p>在我们的编译器中, 需要一直迭代, 直到每个<code>lambda</code>表达式都完成为止, 即它的所有变量都被指派了寄存器位置或帧位置. 有可能一个程序中某些<code>lambda</code>表达式的变量在一趟之后就有了归宿, 另一些在两趟之后才有, 还有一些要在两趟以上之后才有. 要查看是否所有的<code>lambda</code>表达式都已完成, 我们可以使用下面的谓词<code>everybody-home?</code>.<pre><code>(define-who everybody-home?
+  (define all-home?
+    (lambda (body)
+      (match body
+        [(locals (,local* ...)
+           (ulocals (,ulocal* ...)
+             (spills (,spill* ...)
+               (locate (,home* ...)
+                 (frame-conflict ,ct ,tail))))) #f]
+        [(locate (,home* ...) ,tail) #t]
+        [,x (error who "invalid Body ~s" x)])))
+  (lambda (x)
+    (match x
+       [(letrec ([,label* (lambda () ,body*)] ...) ,body)
+        (andmap all-home? `(,body ,body* ...))]
+       [,x (error who "invalid Program ~s" x)])))</code></pre></p>
+    <p>当<code>assign-registers</code>成功地把寄存器指派给所有 (剩余的) 变量时, 它把寄存器归宿, 连同其中已经记录的帧归宿, 一起记录在<code>locate</code>形式中. 由于不再需要, 它还会丢掉<code>locals</code>, <code>ulocals</code>, <code>frame-conflict</code>和<code>register-conflict</code>形式, 只留下包在主体外面的<code>locate</code>形式.</p>
+    <p>因此, <code>everybody-home?</code>谓词只需查看这些其他形式是否出现在任何<code>lambda</code>主体或<code>letrec</code>主体中, 如果没有出现, 就宣布大家确实都有了归宿.</p>
+    <p>有了这个谓词, 我们就可以像下面这样为驱动程序定义编译器的各趟.<pre><code>(compiler-passes '(
+  verify-scheme
+  uncover-frame-conflict
+  introduce-allocation-forms
+  (iterate
+    select-instructions
+    uncover-register-conflict
+    assign-registers
+    (break when everybody-home?)
+    assign-frame
+    finalize-frame-locations)
+  discard-call-live
+  finalize-locations
+  expose-frame-var
+  expose-basic-blocks
+  flatten-program
+  generate-x86-64
+))</code></pre></p>
+    <h3 id="verify-scheme">第3.2节 <code>verify-scheme</code></h3>
+    <p>这一趟必须修改, 去掉或调整那些验证输入满足机器约束的检查.</p>
+    <h3 id="uncover-frame-conflict">第3.3节 <code>uncover-frame-conflict</code></h3>
+    <p>这一趟为每个变量记录同它冲突的其他变量和帧位置 (帧变量) 的集合. 这一趟和<code>uncover-register-conflict</code>很相似. 就主体表达式的处理而言, 唯一的区别是, 在<code>uncover-register-conflict</code>用<code>register?</code>寻找寄存器的地方, <code>uncover-frame-conflict</code>用<code>frame-var?</code>寻找帧变量. 你也许希望把发现冲突的代码从这个谓词中抽象出来, 创建一个两者都能使用的辅助函数.</p>
+    <p>帧冲突记录在一个包在主体外面的新的<code>frame-conflict</code>形式中. 因此, 文法中唯一的变化在于非终结符<i>Body</i>, 它现在如下所示.
+      <table style="margin: auto">
+        <tr>
+          <td style="vertical-align: top"><i>Body</i></td>
+          <td style="vertical-align: top">&#x27F6;</td>
+          <td style="vertical-align: top">
+            <div>
+              <div style="padding-left: 0em"><span style="font-family: Iosevka">(locals (</span><span><i>uvar</i><sup>*</sup></span><span style="font-family: Iosevka">)</span></div>
+              <div style="padding-left: 1em"><span style="font-family: Iosevka">(frame-conflict </span><i>conflict-graph</i> <i>Tail</i><span style="font-family: Iosevka">))</span></div>
+            </div>
+          </td>
+        </tr>
+      </table>
+    </p>
+    <h3 id="introduce-allocation-forms">第3.4节 <code>introduce-allocation-forms</code></h3>
+    <p>在寄存器与帧分配的每次迭代中, 指令选择趟把不可溢出的变量添加到需要寄存器归宿的变量集合中, 而帧分配器为被溢出的变量指派位置. 前者记录在一个<code>ulocals</code>形式中, 后者记录在一个<code>locate</code>形式中. {译注: 原文本节两处写作<code>ulocal</code>, 根据文法应为<code>ulocals</code>.}</p>
+    <p>由于这些形式在第二次及以后的迭代中都存在, 让它们在第一次迭代中也存在会比较方便. 因此, <code>introduce-allocation-forms</code>只是用一个带有空的不可溢出变量列表的<code>ulocals</code>形式和一个带有空的绑定列表的<code>locate</code>形式把每个主体包起来. 这只影响文法的非终结符<i>Body</i>, 如下所示.
+      <table style="margin: auto">
+        <tr>
+          <td style="vertical-align: top"><i>Body</i></td>
+          <td style="vertical-align: top">&#x27F6;</td>
+          <td style="vertical-align: top">
+            <div>
+              <div style="padding-left: 0em"><span style="font-family: Iosevka">(locals (</span><span><i>uvar</i><sup>*</sup></span><span style="font-family: Iosevka">)</span></div>
+              <div style="padding-left: 1em"><span style="font-family: Iosevka">(ulocals ()</span></div>
+              <div style="padding-left: 2em"><span style="font-family: Iosevka">(locate ()</span></div>
+              <div style="padding-left: 3em"><span style="font-family: Iosevka">(frame-conflict </span><i>conflict-graph</i> <i>Tail</i><span style="font-family: Iosevka">))))</span></div>
+            </div>
+          </td>
+        </tr>
+      </table>
+    </p>
+    <p>这是一个平凡的趟, 它只在每个<i>Body</i>上作表面的操作, 而不深入到<i>Body</i>内部的<i>Tail</i>表达式中.</p>
+    <h3 id="select-instructions">第3.5节 <code>select-instructions</code></h3>
+    <p>计算机架构对常量操作数的大小以及常量或内存操作数可以出现的上下文都有限制, 偶尔还会限制在特定的上下文中可以使用哪些寄存器. 这些限制决不应当影响高级源语言所能表达的东西, 所以编译器必须在某个时候改写输入的代码, 使之遵守目标架构的限制. 在某些情况下, 改写过程要求编译器引入必须被指派到寄存器的临时变量, 所以这个过程合乎逻辑的发生位置是在寄存器分配之前.</p>
+    <p>虽然实际的指令要到代码生成器运行时才会生成, 但把代码改写成遵守目标架构的限制, 实质上就是在选择指令, 所以这个过程通常称为<em>指令选择</em>.</p>
+    <p>这一趟应当假定每个唯一变量<i>uvar</i>都会得到一个寄存器. 如果结果并非如此, 那么在寄存器分配器所溢出的变量被替换为固定的帧变量之后, 这一趟会再次运行.</p>
+    <p>这一趟的输出语言文法与输入语言文法相同, 但我们在上一个作业的源语言中去掉的所有架构限制, 在这一趟之后都重新生效.</p>
+    <p>这一趟可能没有什么优雅的写法, 因为它必然反映出x86_64架构的种种怪癖. 我们建议你让每个辅助函数返回两个值: 改写后的表达式, 以及插入到改写后的代码中的不可溢出变量的集合. 用helpers.ss中的过程<code>unique-name</code>创建新的不可溢出变量. 在我们的实现中, 我们使用<code>(unique-name 't)</code>, 这样每个不可溢出变量看起来都像<code>t.<i>n</i></code>, 但实际的名字并不重要, 只要它们是<i>uvar</i>就行. 此外, 凡是你的趟可能需要创建<code>begin</code>表达式的地方, 都使用helpers.ss中的过程<code>make-begin</code>, 这样就不会产生不必要的或嵌套的<code>begin</code>表达式.</p>
+    <p>你也许希望在可能时考虑运算符<code>+</code>, <code>*</code>, <code>logand</code>和<code>logor</code>的交换律, 以避免引入不必要的不可溢出变量. 例如, 如果遇到<code>(set! x.5 (- 3 x.5))</code>, 你必须把它转换成类似下面这样的代码:<pre><code>(begin
+  (set! t.6 3)
+  (set! t.6 (- t.6 x.5))
+  (set! x.5 t.6))</code></pre>其中<code>t.6</code>是一个新的不可溢出变量. 然而, 对于<code>(set! x.5 (+ 3 x.5))</code>, 你只需交换操作数即可:<pre><code>(set! x.5 (+ x.5 3))</code></pre>{译注: 原文此处写作<code>(set! x (+ x 3))</code>, 应为笔误.}</p>
+    <p>类似地, 对于某些关系运算符的调用, 你可以通过交换操作数并把比较的方向反过来, 避免不必要的不可溢出变量, 例如<code>(&lt; 3 x.5)</code>变成<code>(> x.5 3)</code>.</p>
+    <p>上周的<code>verify-scheme</code>趟对于<code>select-instructions</code>必须进行的某些检查来说, 可能是一个很好的参考.</p>
+    <p>这一趟的输入语言文法与<code>introduce-allocation-forms</code>的输出语言文法略有不同, 因为这一趟的输入也可能来自寄存器分配器的前一次迭代. 在这种情况下, 一个或多个主体的寄存器与帧分配还没有完成, 但其他主体的可能已经完成了, 因为任意两个主体所需的迭代次数可能不同. 此外, <code>ulocals</code>形式中的不可溢出变量列表和<code>locate</code>形式中的绑定列表可能非空. 这反映在<i>Body</i>的句法中.
+      <table style="margin: auto">
+        <tr>
+          <td style="vertical-align: top"><i>Body</i></td>
+          <td style="vertical-align: top">&#x27F6;</td>
+          <td style="vertical-align: top">
+            <div>
+              <div style="padding-left: 0em"><span style="font-family: Iosevka">(locals (</span><span><i>uvar</i><sup>*</sup></span><span style="font-family: Iosevka">)</span></div>
+              <div style="padding-left: 1em"><span style="font-family: Iosevka">(ulocals (</span><span><i>uvar</i><sup>*</sup></span><span style="font-family: Iosevka">)</span></div>
+              <div style="padding-left: 2em"><span style="font-family: Iosevka">(locate ([</span><i>uvar</i> <i>fvar</i><span style="font-family: Iosevka">]</span><sup>*</sup><span style="font-family: Iosevka">)</span></div>
+              <div style="padding-left: 3em"><span style="font-family: Iosevka">(frame-conflict </span><i>conflict-graph</i> <i>Tail</i><span style="font-family: Iosevka">))))</span></div>
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td style="vertical-align: top"></td>
+          <td style="vertical-align: top">|</td>
+          <td style="vertical-align: top"><span><span style="font-family: Iosevka">(locate ([</span><i>uvar</i> <i>Loc</i><span style="font-family: Iosevka">]</span><sup>*</sup><span style="font-family: Iosevka">) </span><i>Tail</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+      </table>
+    </p>
+    <p><i>Body</i>的第一种形式是<em>未完成的</em>形式, 用于仍需寄存器与帧分配器进一步处理的主体; 第二种形式是<em>已完成的</em>形式, 用于其变量都已被赋予位置的主体. 对于后者, 这一趟只需在输出中原样重现该主体形式.</p>
+    <p>这一趟的输出语言文法与输入语言文法相同. 不过, 如上所述, 这一趟输出的程序的实际句法反映了x86_64架构的约束.</p>
+    <h3 id="uncover-register-conflict">第3.6节 <code>uncover-register-conflict</code></h3>
+    <p>与上一个作业一样, 这一趟的目标是记录每个变量与同它冲突的变量和寄存器之间的冲突. 这个版本只在表面上有所不同, 即现在<i>Body</i>表达式外面有了更多的包装, 如上面给出的<i>Body</i>的文法所反映的那样.</p>
+    <p>对于一个已完成的主体, 即只有一个<code>locate</code>包装的主体, 这一趟只需在输出中原样重现该主体形式. 对于一个未完成的主体, 它应当处理<i>Tail</i>表达式, 并像前一个版本那样插入<code>register-conflict</code>形式. 输出语言文法与输入语言文法的区别仅在于未完成的<i>Body</i>的句法中出现了<code>register-conflict</code>形式.
+      <table style="margin: auto">
+        <tr>
+          <td style="vertical-align: top"><i>Body</i></td>
+          <td style="vertical-align: top">&#x27F6;</td>
+          <td style="vertical-align: top">
+            <div>
+              <div style="padding-left: 0em"><span style="font-family: Iosevka">(locals (</span><span><i>uvar</i><sup>*</sup></span><span style="font-family: Iosevka">)</span></div>
+              <div style="padding-left: 1em"><span style="font-family: Iosevka">(ulocals (</span><span><i>uvar</i><sup>*</sup></span><span style="font-family: Iosevka">)</span></div>
+              <div style="padding-left: 2em"><span style="font-family: Iosevka">(locate ([</span><i>uvar</i> <i>fvar</i><span style="font-family: Iosevka">]</span><sup>*</sup><span style="font-family: Iosevka">)</span></div>
+              <div style="padding-left: 3em"><span style="font-family: Iosevka">(frame-conflict </span><i>conflict-graph</i></div>
+              <div style="padding-left: 4em"><span style="font-family: Iosevka">(register-conflict </span><i>conflict-graph</i> <i>Tail</i><span style="font-family: Iosevka">)))))</span></div>
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td style="vertical-align: top"></td>
+          <td style="vertical-align: top">|</td>
+          <td style="vertical-align: top"><span><span style="font-family: Iosevka">(locate ([</span><i>uvar</i> <i>Loc</i><span style="font-family: Iosevka">]</span><sup>*</sup><span style="font-family: Iosevka">) </span><i>Tail</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+      </table>
+    </p>
+    <h3 id="assign-registers">第3.7节 <code>assign-registers</code></h3>
+    <p>这一趟与上一个作业相比有三处变化.
+      <ul>
+        <li><i>Body</i>的句法的变化基本上与<code>uncover-register-conflict</code>相同,</li>
+        <li>寄存器指派算法必须考虑<code>ulocals</code>形式中列出的不可溢出变量.</li>
+        <li>当有变量被溢出时, 它应当使用一个新的<code>spills</code>包装, 在输出中产生一个溢出的列表, 而不是报错中止.</li>
+      </ul>
+    </p>
+    <p>输入文法与<code>uncover-register-conflict</code>的输出文法相同. 同样, 这一趟应当在输出中原样重现所有已完成的主体.</p>
+    <p>对于未完成的主体, 它产生什么取决于它是否能为<code>locals</code>和<code>ulocals</code>形式中列出的所有可溢出和不可溢出变量找到寄存器. 如果能, 它应当产生一个已完成的主体, 其中只有<code>locate</code>形式, 列出原有的帧位置和新的寄存器位置. 否则, 它应当产生一个未完成的主体, 并在一个<code>spills</code>形式中给出被溢出的变量的列表. 它<em>不得</em>记录它已经能够作出的指派, 因为这些指派在下一次迭代中很可能必须改变. 不过, 它<em>必须</em>把被溢出的变量从<code>locals</code>形式中去掉, 因为它们不再是寄存器的候选者. 溢出的集合与可溢出变量的集合应当不相交, 并且它们的并应当与原来的可溢出变量的集合相同. 不可溢出变量的列表不应改变. 这一趟还必须丢掉<code>register-conflict</code>形式, 因为它在下一次迭代中肯定会改变. 因此, 输出语言文法如下.
+      <table style="margin: auto">
+        <tr>
+          <td style="vertical-align: top"><i>Body</i></td>
+          <td style="vertical-align: top">&#x27F6;</td>
+          <td style="vertical-align: top">
+            <div>
+              <div style="padding-left: 0em"><span style="font-family: Iosevka">(locals (</span><span><i>uvar</i><sup>*</sup></span><span style="font-family: Iosevka">)</span></div>
+              <div style="padding-left: 1em"><span style="font-family: Iosevka">(ulocals (</span><span><i>uvar</i><sup>*</sup></span><span style="font-family: Iosevka">)</span></div>
+              <div style="padding-left: 2em"><span style="font-family: Iosevka">(spills (</span><span><i>uvar</i><sup>*</sup></span><span style="font-family: Iosevka">)</span></div>
+              <div style="padding-left: 3em"><span style="font-family: Iosevka">(locate ([</span><i>uvar</i> <i>fvar</i><span style="font-family: Iosevka">]</span><sup>*</sup><span style="font-family: Iosevka">)</span></div>
+              <div style="padding-left: 4em"><span style="font-family: Iosevka">(frame-conflict </span><i>conflict-graph</i> <i>Tail</i><span style="font-family: Iosevka">)))))</span></div>
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td style="vertical-align: top"></td>
+          <td style="vertical-align: top">|</td>
+          <td style="vertical-align: top"><span><span style="font-family: Iosevka">(locate ([</span><i>uvar</i> <i>Loc</i><span style="font-family: Iosevka">]</span><sup>*</sup><span style="font-family: Iosevka">) </span><i>Tail</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+      </table>
+    </p>
+    <p>这一趟必须把<code>ulocals</code>形式中列出的不可溢出变量包括在它试图为之寻找寄存器归宿的变量集合中. 当被迫从图中移除一个高度数的结点时, 它还必须避免选择不可溢出的变量, 因为不可溢出的变量<em>必须</em>得到寄存器. 只要提供哪怕少数几个寄存器, 这就保证可行, 因为不可溢出的变量的活跃范围很短, 因而只与很少的其他不可溢出变量冲突.</p>
+    <h3 id="assign-frame">第3.8节 <code>assign-frame</code></h3>
+    <p>如果<code>assign-registers</code>未能为所有局部变量找到寄存器归宿, 就调用这一趟. 必须为之指派帧位置的集合由<code>assign-registers</code>产生的<code>spills</code>包装给出.</p>
+    <p>帧分配与寄存器分配相似, 但更简单, 因为所有结点都是低度数的, 这是由于帧位置的数目实际上是无限的. 这意味着不会发生任何相当于溢出的事情. 这也意味着我们可以立即从图中简化掉所有结点, 即我们可以跳过简化, 直接进入选择.</p>
+    <p>另一方面, 寄存器分配器的简化阶段可以看作一种把变量排序的方式, 与随机的顺序相比, 这个顺序旨在增加被指派到寄存器的变量的数目, 即减少溢出的数目. 在帧分配器的输入上对变量排序可能也是值得的, 你也许希望试验不同的策略, 看看哪种效果最好. 例如, 如果我们记录了变量之间的传送, 我们就会希望先为那些直接或间接地与固定帧位置传送相关的溢出选择位置. 这减少了这样的可能性: 一个对该帧位置并无特别需要的冲突变量反而被指派到了该位置.</p>
+    <p>选择阶段把溢出列表中的第一个变量指派到一个相容的帧位置 (帧变量). 如果变量<math><mi>x</mi></math>不 (在帧冲突集合中) 直接与帧变量<math><mi mathvariant="italic">fv</mi></math>冲突, 并且<math><mi>x</mi></math>不与先前被指派到<math><mi mathvariant="italic">fv</mi></math>的变量<math><mi>y</mi></math>冲突, 那么<math><mi>x</mi></math>就与<math><mi mathvariant="italic">fv</mi></math>相容. 在作后一项判断时, 必须考虑在先前的迭代中指派给帧变量的归宿, 它们记录在传入的<code>locate</code>形式中.</p>
+    <p>找到一个相容位置的简单办法是, 先确定<math><mi>x</mi></math>不能被指派到的帧变量的集合, 然后从<code>fv0</code>开始遍历帧变量, 找到一个不在该集合中的帧变量. helpers.ss中的过程<code>index->frame-var</code>应当能简化这项工作.</p>
+    <p>这一趟作出的指派应当添加到<code>locate</code>形式中已有的指派里. 输出文法与<code>assign-registers</code>的输出文法相同, 只是去掉了<code>spills</code>形式.
+      <table style="margin: auto">
+        <tr>
+          <td style="vertical-align: top"><i>Body</i></td>
+          <td style="vertical-align: top">&#x27F6;</td>
+          <td style="vertical-align: top">
+            <div>
+              <div style="padding-left: 0em"><span style="font-family: Iosevka">(locals (</span><span><i>uvar</i><sup>*</sup></span><span style="font-family: Iosevka">)</span></div>
+              <div style="padding-left: 1em"><span style="font-family: Iosevka">(ulocals (</span><span><i>uvar</i><sup>*</sup></span><span style="font-family: Iosevka">)</span></div>
+              <div style="padding-left: 2em"><span style="font-family: Iosevka">(locate ([</span><i>uvar</i> <i>fvar</i><span style="font-family: Iosevka">]</span><sup>*</sup><span style="font-family: Iosevka">)</span></div>
+              <div style="padding-left: 3em"><span style="font-family: Iosevka">(frame-conflict </span><i>conflict-graph</i> <i>Tail</i><span style="font-family: Iosevka">))))</span></div>
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td style="vertical-align: top"></td>
+          <td style="vertical-align: top">|</td>
+          <td style="vertical-align: top"><span><span style="font-family: Iosevka">(locate ([</span><i>uvar</i> <i>Loc</i><span style="font-family: Iosevka">]</span><sup>*</sup><span style="font-family: Iosevka">) </span><i>Tail</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+      </table>
+    </p>
+    <h3 id="finalize-frame-locations">第3.9节 <code>finalize-frame-locations</code></h3>
+    <p>这一趟在<code>assign-frame</code>之后调用, 根据<code>locate</code>形式, 把被分配到帧的变量的每次出现替换为相应的帧变量. 它与<code>finalize-locations</code>基本相同, 只是这里的<i>Body</i>形式同样分为已完成和未完成两种, 而原来那一趟的<i>Body</i>形式总是已完成的形式. 此外, 这一趟不丢弃<code>locate</code>形式, 因为如果有更多变量被溢出, 寄存器与帧分配各趟在本次迭代中指派给帧变量的位置需要在下一次迭代中被考虑. 因此, 这一趟的输出语言文法与前一趟的输出语言文法相同.</p>
+    <p>这一趟还必须再作一处修改, 即它必须识别出它何时会产生如下形式的赋值:<pre><code>(set! fv<i>i</i> fv<i>i</i>)</code></pre>当它会产生这样的赋值时, 它应当改为产生<code>(nop)</code>, 因为这个赋值毫无用处. 这些<code>nop</code>稍后会被<code>expose-basic-blocks</code>清除掉.</p>
+    <h3 id="finalize-locations">第3.10节 <code>finalize-locations</code></h3>
+    <p>这一趟唯一的变化是避免产生从一个位置到它自身的传送, 即如下形式的赋值:<pre><code>(set! <i>loc</i><sub>1</sub> <i>loc</i><sub>2</sub>)</code></pre>其中在完成所有替换之后, <i>loc</i><sub>1</sub>和<i>loc</i><sub>2</sub>是同一个位置. 所以, 例如, 如果<code>x</code>已被指派到<code>rax</code>, 那么<pre><code>(begin
+  (set! x 15)
+  (set! x (+ x 5))
+  (set! x rax)
+  (r15))</code></pre>会变成:<pre><code>(begin
+  (set! rax 15)
+  (set! rax (+ rax 5))
+  (nop)
+  (r15))</code></pre></p>
+    <p>即使<code>locate</code>形式可能为某些变量列出了帧位置, 所有的帧替换也都应当已经在迭代式的寄存器与帧分配过程中由<code>finalize-frame-locations</code>完成了, 所以在这一趟中实际应当发生的替换只有寄存器替换. 这不必影响代码的写法, 不过你可以利用这一事实, 创建一个只包含寄存器指派的环境.</p>
+    <h2 id="boilerplate">第4章 样板代码与运行时代码</h2>
+    <p>样板代码和运行时代码没有变化.</p>
+    <h2 id="testing">第5章 测试</h2>
+    <p>本作业的一小集不合法的和合法的测试已发布在<code>tests5.ss</code>中. 你应当确保你的编译器的各趟至少在这集测试上能正常工作.</p>
+    <h2 id="hints">第6章 编码提示</h2>
+    <p>在开始之前, 研究一下在线编译器对若干例子的输出, 包括含有多个主体的例子, 其中一些主体需要寄存器与帧分配趟的不止一次迭代. 下面就是这样一个例子:<pre><code>(letrec ([f$1 (lambda ()
+                (locals (x.1 y.2 z.3)
+                  (begin
+                    (set! x.1 1)
+                    (set! y.2 2)
+                    (set! rax (+ x.1 y.2))
+                    (r15 rax rcx rdx rbx rbp rdi rsi r8 r9 r10
+                         r11 r12 r13 r14))))])
+  (locals () (f$1 rbp r15)))</code></pre></p>
+    <p>我们建议你不要一下子处理所有的修改, 而是先对现有的趟作所需的修改; 添加<code>introduce-allocation-forms</code>; 并放入<code>uncover-frame-conflict</code>, <code>select-instructions</code>, <code>assign-frame</code>和<code>finalize-frame-locations</code>的桩版本. 然后用不需要新的趟做任何事情的程序来测试, 即不违反架构约束, 也不溢出任何变量的程序. 上一个作业中任何合法的测试都可以.</p>
+    <p>一旦这些能够工作, 你就可以把桩版本逐个替换为能工作的版本. 你也许希望把<code>select-instructions</code>留到最后, 因为其他的一切都相对直接, 但要注意, 一个看起来没有违反架构约束的源程序, 在一些变量被溢出之后可能就违反了.</p>
+  </body>
+</html>

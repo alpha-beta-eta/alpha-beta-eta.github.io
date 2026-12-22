@@ -383,6 +383,10 @@
       " (arXiv:2608.25512v1) 的第3章和第4章, 并以插件运行时Cordis及其在deepseek harness中的使用为背景. "
       "这不是翻译: 定义和定理的形状按本文的需要重新安排, 论文的说法只在对照时提到. "
       "目标是验证插件的生命周期性质, 插件的业务逻辑不在范围之内.")
+   (P "文中的Cordis有两份. " (B "上游") "指cordiverse/cordis的主线, 按2026-12-21的提交8dece7f (v4.0.0-rc.16之后一个提交) 核对; "
+      (B "dsh带的Cordis") "指deepseek harness源码里vendored的那份, 按2026-12-17的提交9e7a095 (与发布版0.3.0-rc.4相同) 核对, "
+      "它是上游v4.0.0-rc.12加上dsh自己的补丁. 只写Cordis而不加限定时, 说的事对两份都成立; 两份不同的地方分开写. "
+      "cordis#358这样的编号都指上游仓库的issue或PR.")
    (P "出发点是: 插件卸载时, 它对共享状态做过的每件事都必须撤销, "
       "所以每个改动共享状态的操作都要给出它的逆; 逆可以依赖于操作作用前的状态, "
       "比如" (Q "把" $x "设为5") "的逆是" (Q "把" $x "改回原来的值")
@@ -411,12 +415,10 @@
        (Li "附录A给出单个组件的语义 (论文3.1节的对应物), 附录B说明服务的等价关系应该怎样取, "
            "附录C逐条对照论文, 附录D列出各定理在Rocq形式化中的对应. 正文的定理不依赖附录; "
            "论文中本文的论证用不到的部分不再复述, 只在对照表中列出.")
-       (Li "后续笔记: 模型的三项扩展 (可选依赖, 编排者, 交集生命期) 见" (A "笔记1" #:attr* '((href "dsh1.html")))
-           ", 键的卫生 (默认私有, 显式导出) 见" (A "笔记2" #:attr* '((href "dsh2.html")))
-           ", 错误处理 (失败按视图记录, 接纳队列, 外部读取与资源) 见" (A "笔记3" #:attr* '((href "dsh3.html")))
-           ", 共享服务上的贡献键, 受限的操作库与分层见" (A "笔记4" #:attr* '((href "dsh4.html")))
-           "; 演算与运行时实现, 可逆计算等相邻框架的对照见"
-           (A "笔记5" #:attr* '((href "dsh5.html"))) ". 本文是对核心演算的完整描述, 核心本身的结果都收在这里."))
+       (Li "后续笔记: " (A "笔记1" #:attr* '((href "dsh1.html"))) "收集核心之外的扩展: 三项扩展 (可选依赖, 编排者, 交集生命期) 与局部回卷, "
+           "键的卫生 (默认私有, 显式导出), 错误处理 (失败按视图记录, 接纳队列, 外部读取与资源), "
+           "共享服务上的贡献键, 受限的操作库与分层, 以及它们的组合; 演算与运行时实现, 可逆计算等相邻框架的对照见"
+           (A "笔记2" #:attr* '((href "dsh2.html"))) ". 本文是对核心演算的完整描述, 核心本身的结果都收在这里."))
    (P "主要结果是四条保证, 各有自己的最小前提. 其中的术语在正文中定义.")
    (Ul (Li (B "安全") ": 无条件成立. 良构性被每条规则保持, 提供者比依赖者活得久 (" (Ref "thm-safety") ").")
        (Li (B "活性") ": 组件表有秩, 并且秩有上界时 (有限的组件表总是如此), 不会卡住, 也没有无限的生命周期执行 (" (Ref "thm-liveness") ").")
@@ -424,6 +426,9 @@
            "等于同一次执行中略去它的全部操作所得的结果 (" (Ref "thm-sum-recovery") ").")
        (Li (B "合流") ": 服务可合流, 组件表有秩且相遇受控时, 不同调度到达的干净终态在重命名意义下一致 ("
            (Ref "thm-sum-confluence") ")."))
+   (P "这四条性质论文中都有: 保持性与顺序 (论文的定理64, 70) 对应安全, 进展 (定理73) 对应活性, 恢复精确性 (定理68) 对应恢复, 合流 (定理80) 对应合流. "
+      "论文第4章约定每个键上的操作两两可交换 (定义46), 各定理都在这个约定之下; 进展另设依赖关系无环 (定义72), 程序长度有界, 名字有限, 合流另设组件完整提供 (定义76). "
+      "本文重新陈述这些性质, 并把前提拆开, 每条只带自己需要的那部分, 逐条的差别见" (Ref "sec-compare") ".")
    (P "活性与恢复互不需要对方的前提; 合流也要求有秩, 只是不要秩的上界, 比活性的前提还弱一点, 但它不需要恢复的可撤销. 所以这些前提排不成一条链, "
       "而是构成一个格 (" (Ref "sec-summary") "中的图). 无毛刺, 波及范围, 局部保证, 可替换性与事件投递不在四层之内, "
       "它们与四层一起收进" (Ref "thm-unified") ", 每个条款只带它需要的前提, 其中有些不要前提.")
@@ -467,7 +472,7 @@
     "以令牌" $t "注册回调" $f ": 若表中已有令牌为" $t "的钩子, 注册失败; 否则在表尾加入" (tu0 $t $f) ", 逆是删去令牌为" $t
     "的钩子. 分发按顺序返回回调的列表, 逆是恒等. 两次注册不可交换, 因为分发看得到顺序 ("
     (Ref "sec-observe") "说明不论取哪个等价关系都是如此). "
-    "令牌用在逆上: Cordis的旧做法按回调注销, 即删去第一个回调为" $f "的钩子; 若" $f
+    "令牌用在逆上: Cordis的旧做法 (上游#242之前, dsh带的Cordis在提交841f76d及以前; 现在两份都按钩子本身注销) 按回调注销, 即删去第一个回调为" $f "的钩子; 若" $f
     "已经注册过一次, 撤销第二次注册删掉的是第一次的钩子, 所以它不是精确的逆. "
     "去掉分发并忽略顺序, 就得到监听器注册: 状态是回调的列表, 按多重集比较, "
     "注册的逆是删去第一个" $f ". 在多重集的意义下删去哪一个" $f "都一样, 所以这里不需要令牌. "
@@ -562,11 +567,11 @@
            "; 由" (Q "绑定有提供者") ", " (&dom $B) "中的键都属于" (&dom $F)
            "中某个fiber的组件可能提供的键, 而每个" (app $p $c) "都有限; 视图的定义域是有限集"
            (app $d $c) ".")
-       (Li "四个生命周期状态代替Cordis的七个: " (Code "PENDING") "就是" (Inactive $ok) ", "
+       (Li "四个生命周期状态代替Cordis的状态 (dsh带的Cordis六个, 上游八个): " (Code "PENDING") "就是" (Inactive $ok) ", "
            (Code "FAILED") "就是" (Inactive $xi) ", " (Code "DISPOSED") "就是条目不存在, "
-           (Code "LOADING") ", " (Code "ACTIVE") ", " (Code "UNLOADING") "与同名状态对应. 第七个值"
-           (Code "UPDATING") "是Cordis新近加入的, 表示原地应用配置更新; 本文的组件表固定, "
-           "也没有配置, 所以它没有对应物; 最接近的是" $O-Restart ", 即卸载后重新加载.")
+           (Code "LOADING") ", " (Code "ACTIVE") ", " (Code "UNLOADING") "与同名状态对应. 上游多出的两个是新近加入的: "
+           (Code "UPDATING") "表示原地应用配置更新, " (Code "VALIDATING") "表示加载前等待异步的配置校验; 本文的组件表固定, "
+           "也没有配置, 所以它们没有对应物; 与" (Code "UPDATING") "最接近的是" $O-Restart ", 即卸载后重新加载.")
        (Li "累加器是" (Ref "sec-effects") "中复合给出的逆, "
            "只是拆成撤销项的列表, 以便逐项撤销. "
            $UOp "项记下操作用的令牌, 这是恢复精确性的证明所需要的.")
@@ -747,7 +752,8 @@
                   (app $reacts c_n) "的第" $i "项为" $c ", 且" $c "不冲突")
                "插入子fiber " (tupa0 $c $n $false (Inactive $ok)) ", 名为"
                (&:= $m $next) ", 并令" (&<- θ_n (Active (Cons (appl $USpawn $m) $acc) $omega)) "."))
-   (P $O-Reset "对应Cordis在失败后用" (Code "update") "重试; "
+   (P $O-Reset "对应Cordis在失败后用" (Code "update") "重试 (dsh带的Cordis里只有" (Code "update")
+      "清除失败; 上游另有" (Code "restart") " (#419起), 换组件与" (Code "dispose") " (#400起) 也清除); "
       $O-Restart "对应" (Code "restart") ", 卸载后由" $L-Begin "重新加载; "
       $O-React "把一次事件反应建模为子fiber, 反应的操作就是子fiber的操作, "
       "构成一个运行期效应, 单独撤销就是对子fiber执行" $O-Dispose ".")
@@ -839,7 +845,7 @@
        (Li (B "守卫作用于整个卸载") ": 只在" $UProv "这一项上设守卫也能保证提供本身比依赖者活得久, "
            "但提供者会在依赖者离开之前先撤掉提供之后登记的效应, 依赖者卸载时看到的是被拆了一部分的服务. "
            "Cordis先等全部依赖者再启动disposer, 本文照此处理.")
-       (Li (B "LIFO串行") ": Cordis用" (Code "Promise.all") "并发执行disposer. "
+       (Li (B "LIFO串行") ": Cordis只在单个效应内部按后进先出撤销, 同一fiber的不同效应用" (Code "Promise.all") "并发执行disposer. "
            "后登记的效应往往依赖先登记的, LIFO不需要任何额外假设就是对的.")
        (Li (B "放弃与落地") ": 每个服务操作是原子步. " $target "偏离视图后, 步与步之间都可以"
            $L-Divert ", 也可以先让剩下的迭代落地, 只有收尾的" $Done "要求" $target
@@ -1376,7 +1382,7 @@
     "第1, 2条是" (Ref "thm-progress") "证明中的两种情形. 第3条: 取" $S "中秩最大的元素, 它等待的元素秩更高, 矛盾; "
     "一般地对良基关系归纳. 第4条: 由第2条, 静止时Unloading的fiber组成的集合满足第3条的前提: "
     "被等待的" $m "已安装且目标为" $bottom ", 静止时它不可能处于Loading或Active, 只能处于Unloading.")
-   (P "第1条对守卫的情形, 就是把论文的原则5写成不变式: 一个绑定唯一的所有者引用是它的提供项, "
+   (P "第1条对守卫的情形, 就是把Jacobs与Balzer关于高阶锁的工作 (" (I "Higher-Order Leak and Deadlock Free Locks") ", POPL 2023) 中的原则5写成不变式: 一个绑定唯一的所有者引用是它的提供项, "
       "每个客户引用都来自秩更高的fiber. 第3条是按优先级证明无死锁的论证 (Kobayashi, Padovani), 在这里只陈述一次.")
    (P "稳定的状态里, 一个没有失败, 没有被请求移除, 却停在" (Inactive $ok) "的fiber, 总能说出它为什么没有运行.")
    ((Theorem #:id "thm-blame")
@@ -1436,11 +1442,12 @@
            (&- $N (: (Mo "|") $acc (Mo "|"))) "是还能落地的步数. 后一项不能省: 它可能含" $D
            ", 所以总量不是" (&- (&+ (: $3 $N) $1) (: (Mo "|") $acc (Mo "|"))) "."))
    ((Theorem #:id "thm-termination")
-    "设有以" $M "为界的秩" $r ", 并且组件表以" $N "为界 (" (Ref "def-rank")
+    "设有以" $M "为界的秩" $r " (" (Ref "def-rank")
     "). 那么从任何可达状态 (" (Ref "def-reach") ") 出发, 都不存在无限的执行"
     (MB (: (Step $gamma_0 (_ $ell $1) $gamma_1) (^^ $--> (_ $ell $2)) $..c) ",")
     "其中每个" (_ $ell $i) "都是生命周期标签.")
    ((proof)
+    "先设组件表以" $N "为界, 用" (Ref "def-measure") "的度量; 一般情形见证明之后的说明. "
     (B "思路") ": 每个fiber的度量在它自己走一步时严格下降; 别的fiber走一步不改变它的度量, "
     "只可能让秩更高的fiber的度量增加, 比如新spawn出的子fiber. 所以按秩分层, "
     "低秩的层优先, 按字典序比较, 每一步生命周期步都使" $Phi "严格下降. "
@@ -1463,10 +1470,14 @@
         (Li "新出现的fiber (spawn的子fiber) 的秩高于" $i "."))
     "于是" (app $Phi $gamma) "的第" $i "个分量严格下降, 更低的分量不变, 更高的分量可能增加, "
     "整体按字典序严格下降. 良基序上没有无限下降链, 所以没有无限的执行.")
-   (P "组件表以" $N "为界这一前提其实可以去掉. 把度量中按" $N "计数的部分换成程序的子项序 "
-      "(" (app $kappa $o) "是" (Con $Call $k $a $kappa) "的子项; 程序是良基的, 见" (Ref "sec-programs") "), 按秩分层的论证不变, 字典序仍是良基的. "
-      "所以只要有以" $M "为界的秩, 生命周期执行就终止, 程序路径不必有界. 按" $N
-      "计数的度量另有用处: 它给出步数的数值界 (" (Ref "thm-cost") ").")
+   (P "组件表以" $N "为界这一前提可以去掉, 定理因此只要秩. 把度量中按" $N "计数的部分换成程序的子项序 "
+      "(" (app $kappa $o) "是" (Con $Call $k $a $kappa) "的子项; 程序是良基的, 见" (Ref "sec-programs") "): "
+      "fiber的度量改为三元组 (档次, 程序, 计数), 按字典序比较. 第3档是目标已转向的加载, 第2档是将要重新开始加载的fiber (计数是还要撤销的项), "
+      "第1档是朝当前目标的加载 (程序是剩下的部分), 其余为第0档. 一层的度量改为这一层各fiber的度量按名字排成的表, "
+      $n "的一步把自己的那一项换成更小的或删去, 不动秩不高于它的其他项; 状态的度量仍是按秩排列的向量, 按字典序比较. "
+      "按" $N "计数时需要" $N "的地方是: 目标转向的加载要为撤销它已做的部分付账, 而这部分随它每走一步增长; "
+      "在这里由档次的下降付账. 按秩分层的论证不变, 字典序仍是良基的, 所以只要有以" $M "为界的秩, 生命周期执行就终止, 程序路径不必有界. "
+      "形式证明走的是这一条; 按" $N "计数的度量另有用处: 它给出步数的数值界 (" (Ref "thm-cost") ").")
    (H3. "合流" #:id "sec-confluence")
    (P "合流分四层证明, 每层建立在前一层的基础上: 控制层 (" (Ref "thm-control") "), 服务状态 ("
       (Ref "thm-state") "), 带spawn (" (Ref "thm-spawn") "), 编排与生命周期交错 (" (Ref "thm-dynamic")
@@ -1615,7 +1626,7 @@
     "终态中留下的就是起点上没有被请求移除的fiber.")
    (P "预测的只是控制层, 不包括服务状态. 含spawn时, 最终在场的子fiber取决于操作的结果, 所以只有第1条适用. "
       "两条都要求没有失败, 失败的情形见" (Ref "sec-reach") ". 检查器按真实宿主的服务图预测了28个插件, "
-      "再装到真实的Cordis上 (宿主服务是桩) 对照. 其中3个不在比较之内: 一个不是Cordis插件, "
+      "再装到真实的Cordis上 (宿主服务是桩; 当时是dsh带的Cordis的提交fcc0ad4, Core是上游v4.0.0-rc.11) 对照. 其中3个不在比较之内: 一个不是Cordis插件, "
       "一个加载不了, 一个在宿主桩上因配置无效而失败, 而预测要求没有失败. "
       "其余25个全部一致, 包括一个预测停下, 实际也停在" (Inactive $ok) "的插件.")
    ((Theorem #:id "thm-state")
@@ -2102,7 +2113,7 @@
     $O-Reset "; " $L-Remove "要求已被请求移除, 而没有移除请求的根不会被标记.")
    (P "第3条是说, 是否运行只取决于现在装着哪些没有失败的插件; 哪些插件失败, 与之前发生过什么有关. 所以缺的提供者装上了, "
       "失败的提供者重置了, 下一个稳定状态里依赖者就在运行, 用户不必重装它. 第4条是这条承诺的边界: "
-      "核心演算不重试失败, 重试是编排输入, 可以由监督者发出 (笔记1). 错误处理的演算 (笔记3) "
+      "核心演算不重试失败, 重试是编排输入, 可以由监督者发出 (笔记1). 错误处理的演算 (笔记1的错误处理一章) "
       "把失败连同它遇到的视图一起记下, 视图变了就清除并重试, 所以在那里因依赖而起的失败也会自己恢复.")
    (P "例如插件A声明键0, 提供键1, 插件B声明键1. 只装A和B时, 两者都停下, B的原因链是"
       (Q "B等键1, 键1由A提供; A等键0, 没有插件提供") ". 再装上提供键0的插件, 不碰A和B, "
@@ -2178,6 +2189,11 @@
    (P "这把" (Ref "thm-sum-recovery") "对整个服务的要求收窄到" $n "碰得到的键, 并把" (Ref "thm-recdep")
       "的例外合并进来. " $X "之外逐字相等的原因是" $n "从不在那里做操作, 撤回它的贡献不会在那里造成差别. "
       "撤销项随执行变化, 这里取它的静态上界, 即" $c "可能操作的键.")
+   (P "同样可以撤回一组fiber (例如一个插件连同它的子fiber): 取一个可判定的组件集合, 组内每个fiber的组件都在其中, "
+      $X "包含这些组件可能操作的每个键, 对其中每个组件都要求上面关于" $c "的那条撤销独立. "
+      "组内的fiber都不再持有待撤销操作时, 存储在" $simeq "下等于跳过整组fiber的操作与撤销的影子存储, 在" $X
+      "之外逐字相等. 组内不同的fiber彼此也算" (Q "对方") ", 所以不必另加条件; 组只有" $n "一个fiber时就是上面的定理. "
+      "前提里同样没有静止, 无失败或活性的义务. 这是" (A "笔记2" #:attr* '((href "dsh2.html"))) "中一组fiber的恢复与本定理的合并.")
    (P "最后是插件集合增长时的检查. 对组件的列表" $L ", 称" $L (B "通过检查") ", 如果其中的组件都完整提供 ("
       (Ref "thm-provok") "中逐个组件的检查), 在" $L "内有秩, 并且" $L "中两个组件可能相遇的操作对都在" $G "内. "
       "称列表" $P (B "相容于") $S ", 如果" $S "的组件既不依赖" $P "的新组件可能提供的键, 也不由它们spawn, 并且"
@@ -2434,10 +2450,10 @@
    ((Theorem #:id "thm-unified")
     (B "[统一陈述]: ") "对任意服务与组件表, 下列条款在所列的前提下成立."
     (Ul (Li (B "不要前提") ": 安全 (" (Ref "thm-safety") "); 无毛刺 (" (Ref "thm-glitch")
-            ", 以及笔记5中每段生命只读一个版本, 在开始加载处串行化); 可替换性与迁移 (" (Ref "thm-subst") "第1, 2条, "
+            ", 以及笔记2中每段生命只读一个版本, 在开始加载处串行化); 可替换性与迁移 (" (Ref "thm-subst") "第1, 2条, "
             (Ref "thm-migrate") "); 按闭包的活跃 (" (Ref "thm-cloc") "第1条, 它对集合的前提写在条款里); 一次输入的波及范围 ("
             (Ref "thm-reach") ").")
-        (Li (B "有秩") ": 至多重新开始一次 (" (Ref "thm-once") "第1, 5条, 情形写在条款里); 笔记5中上游的新鲜.")
+        (Li (B "有秩") ": 至多重新开始一次 (" (Ref "thm-once") "第1, 5条, 情形写在条款里); 笔记2中上游的新鲜.")
         (Li (B "有以某个" $M "为界的秩") ": 终止 (" (Ref "thm-liveness") "的前一半).")
         (Li (B $prec "没有无限上升链") ": 静止即稳定 (" (Ref "thm-liveness") "的后一半); 卸干净 (" (Ref "thm-clean") ").")
         (Li (B "服务相对" (_ $G $1) "可撤销, 组件表相对" (_ $G $1) "相遇受控") ": 恢复 (" (Ref "thm-sum-recovery") ").")
@@ -2636,7 +2652,7 @@
       "这是被迫的, 而不是随意的选择.")
 
    (Appendix "C" #:id "sec-compare" "与论文的对照")
-   (P "对照的是arXiv:2608.25512v1, 下文的编号都按这一版. "
+   (P "对照的是本站收录的论文全文 (" (A "cordis_paper" #:attr* '((href "cordis_paper.html"))) "), 下文的定义, 定理, 式子与章节编号都按它. "
       "关系一栏: 忠实指与论文的陈述一致; 改写指对应物形式不同; "
       "更强, 更弱指结论或假设比论文强或弱; 部分指只对应其中一部分; 新增指论文中没有对应物; "
       "无对应指本文的论证路线用不到它们.")
@@ -2657,7 +2673,7 @@
         (Row "定义24–25" (Ref "sec-meta-derived") "改写: 键重命名")
         (Row "定义33" (Ref "sec-effects") "部分: 只取全部键上的等价")
         (Row "定义31, 引理32" (Ref "sec-observe") "改写: 论文以不可区分定义等价关系, 本文证明可容许的等价关系都包含于不可区分")
-        (Row "定义34–37, 引理35, 38" (Ref "sec-effects") "部分: 只需全部键上复合与绑定的封闭性")
+        (Row "定义34–37, 引理35, 38, 39" (Ref "sec-effects") "部分: 只需全部键上复合与绑定的封闭性")
         (Row "定义30" (Ref "sec-programs") "改写: 按键集索引的归纳类型")
         (Row "定义44"
              (Span (Ref "def-revert-indep") ", " (Ref "def-confhyps"))
@@ -2666,6 +2682,7 @@
         (Row "定义46" -- "无对应: 论文要求每个键都可交换, 本文只对可能相遇的操作对提出假设")
         (Row "定理45, 47" -- "无对应: 演算直接以操作级的假设陈述")
         (Row "4.1–4.2节" (Span (Ref "sec-state") ", " (Ref "sec-rules")) "改写")
+        (Row "定义55–56, 引理57" (Ref "sec-programs") "改写: 程序是归纳类型, 只能操作声明或提供的键, 局限性由构造保证, 不需要单独的引理")
         (Row "4.4节Asynchrony" (Ref "sec-rules")
              (Span "更强: 覆盖的执行更多. 落地由" $L-Step "承担, 可以落地任意多步, 论文的异步宿主只落地一次迭代"))
         (Row "4.4节Failure" (Span (Ref "sec-rules") ", " (Ref "thm-fail"))
@@ -2695,8 +2712,8 @@
            "需要多种服务时取和. 操作的形状也与论文的式(30)不同. 式(30)里有两个部分函数: "
            "操作本身, 以及它给出的逆. 本文只保留外层的部分性, 用" $Maybe "表示; 逆的类型是"
            (&= (&End $St) (&-> $St $St)) ", 是全函数. 另外, 论文的参数类型"
-           $X_a "在本文中并进了操作类型" $Op ". 论文5.1.1节说, 逆是否撤销了它所伴随的效应, "
-           "键上发布的操作是否可交换 (定义46的见证), 都是作者的义务, 运行时不检查; "
+           $X_a "在本文中并进了操作类型" $Op ". 论文在定义46之后 (3.4.2节) 说, 两种见证 (返回的逆确实撤销了它所伴随的效应, "
+           "键上的操作两两可交换) 都在写定义的地方给出, 不在使用处检查, 义务落在提供这个键的组件一侧; "
            "本文同样把它们作为服务的规格, 落在服务作者一侧, 不在演算中检查.")
        (Li (Ref "sec-programs") ": 论文的定义30把经上下文的迭代器刻画为"
            (Q "每一段执行一个操作或一次提供, 再根据结果选择后续") "的闭包, 本文直接做成归纳类型.")
@@ -2710,7 +2727,7 @@
            (appl $USpawn $m) "时等待子fiber被移除, 论文中父fiber不等待 (定义52); "
            "卸载的守卫按fiber整体判断, 与论文的守卫 (定义54) 一样, 只是" (Q "是否仍被依赖")
            "按提供编号判断. 相同的一处是" $O-Insert ": 它要求新组件不冲突, 与论文" $O-Insert
-           "的最后一个前提相同 (定义48, 4.2.1节), Cordis则到提供时才报冲突.")
+           "的最后一个前提相同 (4.2.1节), Cordis则到提供时才报冲突.")
        (Li (Ref "sec-derived") ": " $target "就是论文定义53的目标视图, 只是视图记录提供编号而非提供者. "
            "论文第4章的规则同样以视图与目标视图的比较为前提; 定义22的notify (把迁移分类为activating, deactivating, neutral) "
            "只出现在3.2.2节, 本文不需要它.")
@@ -2726,12 +2743,12 @@
            "论文的定理68在" $n "的episode中途比较, 把" $n "当前的累加器施加于当前状态, 与略去" $n
            "的步骤后从episode起点执行其他步骤所得的状态相比; 本文要求终点" $n
            "没有待撤销操作, 比较的影子存储只略去" $n "的服务操作及其撤销, 保留它的提供及撤销提供.")
-       (Li (Ref "thm-termination") ": 论文的定理73假设执行涉及的名字集合有限, 并给出每个fiber的步数的定量界; "
+       (Li (Ref "thm-termination") ": 论文的定理73假设" $prec "无环 (定义72), 每个组件的程序长度有界, 并且执行涉及的名字集合有限, 并给出每个fiber的步数的定量界; "
            "本文以有界的秩和程序的子项序证明生命周期执行终止, 不要求程序路径有界, 也不用定量的界; 按fiber的定量界在" (Ref "thm-cost") "第1条, 常数比论文大, 原因见那里.")
        (Li (Ref "thm-control") ": 关于" $Done "路径的前提是论文的定义76. 论文的引理75, 77 (支持集) "
            "只在无spawn的控制层有对应, 有spawn时由规范名对应.")
        (Li (Ref "thm-dynamic") ": 论文的定理80(1)构造了一个规范执行: 支持集中的每个fiber取一个episode (一次从加载到卸载的生命期), "
-           "按支持关系 (提供与注册) 的线性化排列; "
+           "按支持关系 (父fiber与提供者, 定义74) 的线性化排列; "
            "本文只断言终态与静态组装一致, 并把静态组装能否到达干净的状态作为前提. "
            "论文的合流同样排除失败的fiber (4.4节).")
        (Li (Ref "sec-meta-derived") ": 隔离不需要论文定义24的领域表, 与论文4.4节把键读成 (键, 领域) 对是同一思路. "
@@ -2740,116 +2757,12 @@
    (Appendix "D" #:id "sec-rocq" "Rocq形式化")
    (P "本文的演算和各定理在Rocq中形式化 (" (Code "theories") "目录), 其中没有" (Code "Admitted")
       ". 形式化引入了函数外延性, 但只有" (Code "EffectFun.v") "和" (Code "Twisted.v")
-      "中几个关于论文3.1节其余构造 (扭曲复合, 效应函数变换等) 的引理依赖它, 正文不用这些构造, 下表列出的定理都不依赖任何公理. "
-      "定理的前提写成节变量或显式参数. 正文的证明是这些形式证明的概要, 下表给出对应关系.")
-   (Tab (HRow "本文" "Rocq" "文件")
-        (Row (Ref "thm-preservation") (Code "preservation, wf_reachable") (Code "Preservation.v"))
-        (Row (Ref "thm-outlive") (Code "provider_outlives") (Code "Ordering.v"))
-        (Row (Ref "thm-ordering") (Code "begin_requires_deps, unload_waits, …") (Code "Ordering.v"))
-        (Row (Ref "thm-moves") (Code "value_moves, decl_reachable") (Code "Ordering.v"))
-        (Row (Ref "thm-glitch")
-             (Code "closure_bound, closure_coherent, view_coherent, glitch_free, settled_current, activation_current")
-             (Code "Glitch.v"))
-        (Row (Ref "thm-noreuse") (Code "no_use_after_withdraw, disposed_stays") (Code "NoReuse.v"))
-        (Row (Ref "thm-nesting") (Code "installed_closed, gone_forever, popped_child_gone") (Code "Structured.v"))
-        (Row (Ref "thm-omission") (Code "omission") (Code "Service.v"))
-        (Row (Ref "thm-recovery") (Code "recovery, recovery_exact, recovery_from_init")
-             (Code "Recovery.v"))
-        (Row (Ref "cor-runtime") (Code "effect_exact, effect_exact_inactive") (Code "Runtime.v"))
-        (Row (Ref "thm-recdep") (Code "recovery_dep, recovery_from_init_dep, summary_recovery_dep") (Code "RecoveryDep.v"))
-        (Row (Ref "thm-recafter") (Code "remove_owned, shift_at_sinv, comm_at_sinv, hind_hra, recovery_after, recovery_from_init_after, recovery_exact_after, summary_recovery_after, frozen_recovery, listeners_recovery, ex_not_hind, ex_not_hind_dep, ex_recovery") (Code "RecoveryAfter.v"))
-        (Row (Ref "cor-nomig") (Code "opsrc_reachable, withdraw_initial, withdraw_initial_reachable") (Code "NoMigration.v"))
-        (Row (Ref "thm-progress") (Code "progress, quiet_settled, down_stuck") (Code "Progress.v"))
-        (Row (Ref "thm-waits") (Code "waits_above, client_above, blocked_waits, rank_progress, quiet_settled_by_waits") (Code "Waits.v"))
-        (Row (Ref "thm-blame") (Span (Code "inactive_missing") "; " (Code "blame_chain, blame_chain_reachable"))
-             (Span (Code "Glitch.v") ", " (Code "Structured.v")))
-        (Row (Ref "thm-explain") (Code "explain_rank, no_silent_failure, explain_sound, no_silent_failure_root, explains_blame, why_b, b_explained")
-             (Span (Code "Explain.v") ", " (Code "Examples/ExplainEx.v")))
-        (Row (Ref "thm-termination") (Code "termination, phi_drop, no_infinite_run, NoInfiniteRun")
-             (Code "Termination.v"))
-        (Row (Ref "thm-control") (Code "control_confluence") (Code "Confluence.v"))
-        (Row (Ref "thm-predict") (Code "predict_settled, predict_static") (Code "Predict.v"))
-        (Row (Ref "thm-state") (Code "state_confluence") (Code "StateConf.v"))
-        (Row (Ref "thm-spawn") (Code "spawn_confluence") (Code "SpawnConf.v"))
-        (Row (Ref "thm-dynamic") (Code "dynamic_confluence, static_assembly") (Code "Dynamic.v"))
-        (Row (Ref "cor-restart") (Code "restart_invisible, back_to_old") (Code "Dynamic.v"))
-        (Row (Ref "thm-compose") (Code "sum_hyps, service_confluence") (Code "Compose.v"))
-        (Row (Ref "thm-react") (Code "pinv_stepR, final_agreeR, react_agree, react_confluence, react_static") (Code "ReactConf.v"))
-        (Row (Ref "thm-react-two") (Span (Code "survive_no_hit, hit_loses, react_survival") "; " (Code "two_survive, two_agree"))
-             (Span (Code "ReactSurv.v") ", " (Code "ReactTwo.v")))
-        (Row (Ref "ex-race") (Code "upstream_race, two_survive_U") (Code "ReactRace.v"))
-        (Row (Ref "thm-scoped")
-             (Code "scoped_bounded, scoped_total, scoped_above, scoped_rank, scoped_nospawn, scoped_copair")
-             (Code "Derived.v"))
-        (Row (Ref "cor-scoped") (Code "scoped_ind") (Code "Derived.v"))
-        (Row (Ref "thm-checked") (Code "checked_bounded, checked_total") (Code "Derived.v"))
-        (Row (Ref "thm-provok")
-             (Code "provok_total, provinv_reachable, checked_no_self_fail, summary_confluence_checked, summary_static_checked")
-             (Code "ProvCheck.v"))
-        (Row (Ref "thm-fail-local") (Code "fail_step_local, unload_local, retire_local") (Code "Structured.v"))
-        (Row (Ref "thm-reach")
-             (Span (Code "reach_L1, reach_changed") "; " (Code "state_frame, reach_L2_L3, measure_frame")
-                   "; " (Code "reach_L1_multi, reach_L1_unsettled") "; " (Code "reach_L1_react, reach_react")
-                   "; " (Code "reach_L2_L3_react"))
-             (Span (Code "Reach.v") ", " (Code "ReachState.v") ", " (Code "ReachMulti.v") ", "
-                   (Code "ReachReact.v") ", " (Code "ReachStateR.v")))
-        (Row (Ref "thm-tight") (Span (Code "reach_L5, cone_actual_in") "; " (Code "reach_L5_react"))
-             (Span (Code "ReachTight.v") ", " (Code "ReachTightR.v")))
-        (Row (Ref "thm-mono")
-             (Code "act_mono, add_keeps, remove_only_off, add_frame, remove_frame, impact_exact, settled_frame")
-             (Code "Locality.v"))
-        (Row (Ref "thm-cost") (Span (Code "fiber_bound, fiber_pre") "; " (Code "cost_bound, reach_L3_bound"))
-             (Span (Code "ReachFiber.v") ", " (Code "ReachCost.v")))
-        (Row (Ref "thm-once")
-             (Span (Code "reach_L4, reach_L4_react") "; " (Code "reach_L4_exists, reach_L4_reachable, reach_L4_tfirst")
-                   "; " (Code "reach_L4_rank, reach_L4_lowest") "; " (Code "reach_L4_patient, patient_exists, reach_L4_exists_spawn")
-                   "; " (Code "reach_L4_safe, reach_L4_nofail, reach_L4_react_safe"))
-             (Span (Code "ReachOnce.v") ", " (Code "ReachExists.v") ", " (Code "ReachRank.v") ", "
-                   (Code "ReachPatient.v") ", " (Code "ReachSafe.v")))
-        (Row (Ref "ex-twice")
-             (Span (Code "two_inputs") "; " (Code "twice, twice_rank") "; " (Code "twice_unsafe, twice_not_patient, twice_rank_not_patient"))
-             (Span (Code "ReachTwice.v") ", " (Code "ReachSpawn.v") ", " (Code "ReachSafe.v") ", " (Code "ReachPatient.v")))
-        (Row (Ref "thm-fail") (Code "predict_failed, fail_absent, fail_two, fail_dependent") (Code "FailAbsent.v"))
-        (Row (Ref "thm-recover") (Code "root_stays, recover_visible, active_iff_visible, root_predict, root_predict_rank, recover_auto, failed_step, failed_stays, b_recovers")
-             (Span (Code "Explain.v") ", " (Code "Examples/ExplainEx.v")))
-        (Row (Ref "thm-cloc")
-             (Span (Code "closure_agree, closure_binds, closure_agree_run") "; "
-                   (Code "predict_failed_loc, fail_absent_loc, fail_two_loc, fail_dependent_loc, failok_global") "; "
-                   (Code "closure_state, closure_stateR, closure_quiet"))
-             (Span (Code "ClosureLoc.v") ", " (Code "FailLoc.v") ", " (Code "ClosureProj.v")))
-        (Row (Ref "thm-liveloc") (Code "finitely_many_U, local_progress, eventually_settled, eventually_settled_wf, settles_for_good") (Code "LiveLoc.v"))
-        (Row (Ref "thm-recloc") (Code "summary_recovery_loc, recovery_loc_from_init, recovery_loc_present") (Code "RecoveryLoc.v"))
-        (Row (Ref "thm-open") (Code "open_confluence, open_static, link_checked, link_confluence, incremental") (Code "OpenWorld.v"))
-        (Row (Ref "thm-subst")
-             (Span (Code "step_rel, run_rel, rel_quiet, rel_settled, rel_nofailed, rel_indist, subst_one, subst_midrun") "; "
-                   (Code "subst_skip, subst_skip_back, subst_one_skip, catch_up, subst_skip_quiet") "; "
-                   (Code "summary_live_subst, summary_recovery_subst, summary_confluence_subst") "; "
-                   (Code "drun_back, settled_back, confluence_back"))
-             (Span (Code "Subst.v") ", " (Code "SubstSkip.v") ", " (Code "SubstSummary.v") ", " (Code "SubstConclude.v")))
-        (Row (Ref "ex-subst") (Span (Code "subst_prepend") "; " (Code "subst_handles") "; " (Code "subst_counter, subst_bare, bare_conclusions, bare_instance"))
-             (Span (Code "Examples/SubstOn.v") ", " (Code "Examples/SubstHandle.v") ", " (Code "Examples/SubstCounter.v")))
-        (Row (Ref "thm-migrate") (Span (Code "rel_migrate, migrate_midrun, migrate_one, migrate_observe") "; " (Code "handles_migrate"))
-             (Span (Code "Migrate.v") ", " (Code "Examples/MigrateHandle.v")))
-        (Row (Ref "thm-events")
-             (Span (Code "hook_exact, reg_holder_unique, emit_exact, emit_only_active, emit_runs, emit_runs_reachable") "; "
-                   (Code "bus_react_survival, emit_survival, emit_survival_quiet") "; "
-                   (Code "emit_order, emit_fifo, begin_any_order, retired_never_runs") "; " (Code "late_processing, emit_always_runs"))
-             (Span (Code "Events.v") ", " (Code "EventsSurv.v") ", " (Code "EventsOrder.v") ", " (Code "Examples/EmitInFlight.v")))
-        (Row (Ref "thm-safety") (Code "summary_wf") (Code "Summary.v"))
-        (Row (Ref "thm-liveness") (Code "summary_live") (Code "Summary.v"))
-        (Row (Ref "thm-sum-recovery") (Code "summary_recovery") (Code "Summary.v"))
-        (Row (Ref "thm-sum-confluence") (Code "summary_confluence, summary_static") (Code "Summary.v"))
-        (Row (Ref "thm-clean") (Code "summary_clean0") (Code "Summary.v"))
-        (Row (Ref "thm-unified") (Span (Code "unified_clauses, unified") "; " (Code "store_clauses, store_no_contract"))
-             (Span (Code "Unified.v") ", " (Code "Examples/UnifiedStore.v")))
-        (Row (Ref "thm-closure")
-             (Code "witnessed_submonoid, pdiamond_witnessed, pbind_witnessed")
-             (Span (Code "EffectFun.v") ", " (Code "Bridge.v")))
-        (Row (Ref "thm-denote") (Code "denote_witnessed") (Code "Bridge.v"))
-        (Row (Ref "thm-lone") (Code "lone_denote") (Code "Bridge.v"))
-        (Row (Ref "sec-observe")
-             (Code "indist_admissible, admissible_indist, wb_indist, bus_no_commute")
-             (Code "Observe.v")))
+      "中几个关于论文3.1节其余构造 (扭曲复合, 效应函数变换等) 的引理依赖它, 正文不用这些构造, 正文各定理的形式版本都不依赖任何公理. "
+      "定理的前提写成节变量或显式参数. 正文的证明是这些形式证明的概要.")
+   (P "各定理在Rocq中的名字与文件见cordis-rocq仓库的"
+      (A (Code "docs/calculus/THEOREMS.md") #:attr* '((href "https://github.com/alpha-beta-eta/cordis-rocq/blob/main/docs/calculus/THEOREMS.md")))
+      ". 那张表的第一列是本文定理的标签 (即本页的锚点, 如" (Code "thm-recovery") "), 由仓库中的脚本对照形式化检查; "
+      "演算的文字描述以仓库中的" (Code "docs/calculus/RULES.md") "为准, 本文随后跟上, 所以表只在仓库中维护一份.")
    (P "几点说明.")
    (Ul (Li "恢复精确性证明中的两个不变式在Rocq中分别是" (Code "R") "和" (Code "Prov")
            "; 把撤销独立的两条 (" (Q "不在乎撤销") "和" (Q "逆可交换") ") 推广到一串逆的引理是"
@@ -2857,7 +2770,8 @@
        (Li "合流假设 (" (Ref "def-confhyps") ") 是" (Code "Compose.v") "中的" (Code "ConfHyps")
            ", " (Q "相关可交换") "中的状态集合是" (Code "ServiceSeq.v") "中归纳定义的" (Code "After") ".")
        (Li "终止证明中的度量 (" (Ref "def-measure") ") 是" (Code "Termination.v") "中的" (Code "mu") "和" (Code "Phi")
-           ", 字典序是" (Code "lexR") ".")
+           ", 字典序是" (Code "lexR") "; 不要求组件表有界的度量是" (Code "TermWF.v") "中的" (Code "muW") "和" (Code "PhiW")
+           ", 定理本身由后者证明.")
        (Li "服务状态合流证明中的理想轨迹是" (Code "Episode.v") "中的" (Code "Tr") ".")
        (Li (Code "Bridge.v") "还证明了: 论文的定义44蕴涵本文的假设(H) (" (Code "paper_hind")
            "); 定义44加上合流假设中的" (Q "良好") ", " (Q "逆与状态无关") "和" (Q "令牌无关")
@@ -2869,9 +2783,9 @@
            ". 正文按键集索引的程序是其特例: 对它们, 操作的键总在" (&union $d $p)
            "中, 提供的键总在" $p "中.")
        (Li "进展, 终止和合流的形式证明以可达状态满足的若干不变式为前提 ("
-           (Code "Inv2") ", " (Code "TInv") ", " (Code "CInv") ", " (Code "PInv") ", " (Code "SLInv")
+           (Code "Inv2") ", " (Code "TInvW") ", " (Code "CInv") ", " (Code "PInv") ", " (Code "SLInv")
            "), 正文直接陈述为可达状态; 对应的推论是" (Code "progress_reachable")
-           ", " (Code "termination_reachable") ", " (Code "no_infinite_run_reachable") ", 以及" (Code "Dynamic.v") "中的" (Code "drun_inv") ".")
+           ", " (Code "no_infinite_run_reachable_wf") ", 以及" (Code "Dynamic.v") "中的" (Code "drun_inv") ".")
        (Li (Ref "cor-scoped") "的第2条在Rocq中是" (Code "scoped_ind") "; 第3条 (合流假设的传递) 只在正文中证明.")
        (Li "形式化的覆盖范围与正文一致: " (Ref "thm-control") "到" (Ref "thm-dynamic") "不含" $O-React
            ", 含反应的合流在" (Ref "sec-react") "; 比较两次执行的合流结果都只允许对根fiber用" $O-Dispose

@@ -1,0 +1,1545 @@
+<html>
+  <head>
+    <meta charset="utf-8"/>
+    <title>P523 作业4</title>
+    <link href="styles.css" rel="stylesheet"/>
+  </head>
+  <body>
+    <h1>P523 作业4</h1>
+    <p>R. Kent Dybvig和Andy Keep (Indiana University). 原文为Indiana University的编译器课程P523 (2009年春季) 的<q>Assignment 4</q>讲义, 写于2009年2月2日. <a href="p523.html">返回作业索引</a>.</p>
+    <h2>翻译术语对照</h2>
+    <table style="margin: auto">
+      <tr>
+        <td>英文</td>
+        <td>中文</td>
+      </tr>
+      <tr>
+        <td>pass</td>
+        <td>趟</td>
+      </tr>
+      <tr>
+        <td>verifier</td>
+        <td>验证器</td>
+      </tr>
+      <tr>
+        <td>register allocation</td>
+        <td>寄存器分配</td>
+      </tr>
+      <tr>
+        <td>register assignment</td>
+        <td>寄存器指派</td>
+      </tr>
+      <tr>
+        <td>graph-coloring register allocator</td>
+        <td>图着色寄存器分配器</td>
+      </tr>
+      <tr>
+        <td>conflict</td>
+        <td>冲突</td>
+      </tr>
+      <tr>
+        <td>conflict graph</td>
+        <td>冲突图</td>
+      </tr>
+      <tr>
+        <td>live analysis</td>
+        <td>活跃分析</td>
+      </tr>
+      <tr>
+        <td>live / live set</td>
+        <td>活跃 / 活跃集</td>
+      </tr>
+      <tr>
+        <td>kill</td>
+        <td>杀死</td>
+      </tr>
+      <tr>
+        <td>consequent / alternative</td>
+        <td>后件 / 替代</td>
+      </tr>
+      <tr>
+        <td>predicate context</td>
+        <td>谓词上下文</td>
+      </tr>
+      <tr>
+        <td>tail call</td>
+        <td>尾调用</td>
+      </tr>
+      <tr>
+        <td>frame variable</td>
+        <td>帧变量</td>
+      </tr>
+      <tr>
+        <td>unique variable</td>
+        <td>唯一变量</td>
+      </tr>
+      <tr>
+        <td>location</td>
+        <td>位置</td>
+      </tr>
+      <tr>
+        <td>spill / spillable / unspillable</td>
+        <td>溢出 / 可溢出的 / 不可溢出的</td>
+      </tr>
+      <tr>
+        <td>low-degree</td>
+        <td>低度数</td>
+      </tr>
+      <tr>
+        <td>optimistic register allocation</td>
+        <td>乐观寄存器分配</td>
+      </tr>
+      <tr>
+        <td>association list</td>
+        <td>关联列表</td>
+      </tr>
+      <tr>
+        <td>boilerplate code</td>
+        <td>样板代码</td>
+      </tr>
+    </table>
+    <h2 id="background">第1章 背景</h2>
+    <p>在本次作业中, 我们把为局部变量分配寄存器的工作交给编译器, 同时仍然允许我们自己显式地对寄存器和帧变量进行赋值和引用. 编译器将使用一个图着色寄存器分配器.</p>
+    <p>图着色寄存器分配基于这样一个问题: 给图中直接相连的结点涂上不同的颜色, 就像我们可能会给地图上相邻的地理区域涂上不同的颜色一样. 对于图着色寄存器分配器来说, 图的结点是变量和寄存器, 结点之间的连线表示变量和寄存器之间的冲突, 而颜色是具体的寄存器, 例如<code>rax</code>或<code>r12</code>. 所以, 我们的想法是尽量给相互冲突的变量指派不同的寄存器, 而在可能的情况下把互不冲突的变量放到一起, 以便把尽可能多的变量放在寄存器中.</p>
+    <p>两个变量之间的冲突意味着我们不能把它们指派到同一个寄存器, 而一个变量和一个寄存器之间的冲突意味着我们不能把该变量指派到该寄存器. 算法的第一步是确定哪里存在冲突. 我们通过活跃分析来做到这一点.</p>
+    <h3 id="live-analysis">第1.1节 活跃分析</h3>
+    <p>两个变量, 或者一个变量和一个寄存器, 在满足以下条件时<em>冲突</em>:
+      <ol type="a">
+        <li>其中一个在另一个被赋值的某处正在使用中 (活跃)</li>
+        <li>该赋值不是从一个到另一个的简单移动</li>
+      </ol>
+    </p>
+    <p>要明白为什么是这样, 想象我们正在考虑把两个变量<math><mi>x</mi></math>和<math><mi>y</mi></math>指派到同一个寄存器. 如果在<math><mi>x</mi></math>正在使用中的那段指令里没有对<math><mi>y</mi></math>的赋值, 那么我们就知道把<math><mi>y</mi></math>放在同一个寄存器中不会抹掉<math><mi>x</mi></math>. 然而, 如果<math><mi>y</mi></math>在<math><mi>x</mi></math>正在使用中的那段指令里被赋值, 该赋值就有可能抹掉<math><mi>x</mi></math>中的值, 除非恰好存入<math><mi>y</mi></math>的值与已经存在<math><mi>x</mi></math>中的值相同, 而一般来说只有当该赋值是把<math><mi>x</mi></math>直接赋给<math><mi>y</mi></math>时, 我们才知道情况如此.</p>
+    <p>在任一给定的点上, 如果程序可能还需要一个变量或寄存器的值, 它在该点上就处于使用中, 或者说<em>活跃</em>. 一般来说, 这是一个不可判定的性质, 所以我们保守地假定, 只要不能证明变量不活跃, 它就是活跃的. 我们使用的传统的保守近似是: 如果沿着从给定的点出发的任何一条控制流, 在变量被中间的某个对它的赋值<em>杀死</em> (覆写) 之前出现了对它的引用, 该变量在该点上就是活跃的.</p>
+    <p>考虑下面的例子.<pre><code>(begin
+  (set! a r8)
+  (set! b fv0)
+  (set! c (+ a 2))
+  (if (&lt; c 0) (nop) (set! c (+ c b)))
+  (set! rax (+ c 1))
+  (r15 rax rbp))</code></pre></p>
+    <p>在<code>a</code>被赋值的点上, <code>b</code>和<code>c</code>都不活跃. 这些变量中的值 (如果有的话) 不可能被用到, 因为在任何引用出现之前它们就被赋值覆写了. 在<code>b</code>被赋值的点上, <code>a</code>是活跃的, 因为在该点之后它被引用了, 但<code>c</code>不活跃. 在<code>c</code>被赋值的点上, <code>b</code>是活跃的, 但<code>a</code>不是.</p>
+    <p>由于<code>a</code>在<code>b</code>被赋值处是活跃的, 而且这不是把<code>b</code>直接赋给<code>a</code>, 所以<code>a</code>和<code>b</code>冲突. 类似地, <code>b</code>和<code>c</code>冲突, 因为<code>c</code>在<code>b</code>活跃的地方被赋值. 但<code>a</code>和<code>c</code>不冲突, 因为它们都不在对方被赋值的地方活跃. 因此, 可以把<code>a</code>和<code>c</code>放在同一个寄存器中, 但不能这样放<code>a</code>和<code>b</code>, 或者<code>b</code>和<code>c</code>.</p>
+    <p>由于变量的活跃性取决于它是否还可能被引用, 活跃分析是从计算的叶子开始, 沿着控制流向后进行的. 我们每次对一个过程进行活跃分析, 所以在我们的情形中叶子就是尾调用, 尾调用现在会列出在调用点被认为活跃的位置的集合. 分析从尾调用开始向后进行时, 每看到对变量和寄存器的引用就把它们加进来, 每看到对它们的赋值就把它们去掉. 处理<code>if</code>表达式时, 它分别为后件和替代计算活跃集. 由于我们不知道哪一个会被执行, 在任意一个中活跃的变量都应当被视为在测试表达式的出口处活跃, 所以自然的做法是先把两个集合并在一起, 再在测试部分沿着控制流向上继续. (我们可以做得比这更聪明一点, 后面会讨论.)</p>
+    <p>假设上面的例子是一个过程的整个体, 活跃分析自下而上地进行如下.</p>
+    <p>1. 活跃集被初始化为<span>{<code>rax</code>,<code>rbp</code>}</span>, 这是尾调用中列为活跃的变量的集合.
+      <table style="margin: auto; border-collapse: collapse">
+        <tr>
+          <td style="border-top: 1px solid"></td>
+          <td style="border-top: 1px solid">指令</td>
+          <td style="border-top: 1px solid; border-left: 1px solid; padding: 0 0.5em">指令之后的活跃集</td>
+          <td style="border-top: 1px solid; border-left: 1px solid; padding: 0 0.5em">右侧之后的活跃集</td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(set! a r8)</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(set! b fv0)</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(set! c (+ a 2))</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(if (&lt; c 0)</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><span style="padding-left: 2em"><code>(nop)</code></span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><span style="padding-left: 2em"><code>(set! c (+ c b)))</code></span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(set! rax (+ c 1))</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em">&rarr;</td>
+          <td style="padding-right: 1em"><code>(r15 rax rbp))</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rax</code>,<code>rbp</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td colspan="4" style="border-top: 1px solid; border-bottom: 1px solid"><span>冲突集: <code>a</code>: <span>{}</span>, <code>b</code>: <span>{}</span>, <code>c</code>: <span>{}</span></span></td>
+        </tr>
+      </table>
+    </p>
+    <p>2. 向其中加入<code>r15</code>, 因为它被尾调用引用.
+      <table style="margin: auto; border-collapse: collapse">
+        <tr>
+          <td style="border-top: 1px solid"></td>
+          <td style="border-top: 1px solid">指令</td>
+          <td style="border-top: 1px solid; border-left: 1px solid; padding: 0 0.5em">指令之后的活跃集</td>
+          <td style="border-top: 1px solid; border-left: 1px solid; padding: 0 0.5em">右侧之后的活跃集</td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(set! a r8)</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(set! b fv0)</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(set! c (+ a 2))</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(if (&lt; c 0)</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><span style="padding-left: 2em"><code>(nop)</code></span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><span style="padding-left: 2em"><code>(set! c (+ c b)))</code></span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(set! rax (+ c 1))</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rax</code>,<code>rbp</code>,<code>r15</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em">&rarr;</td>
+          <td style="padding-right: 1em"><code>(r15 rax rbp))</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rax</code>,<code>rbp</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td colspan="4" style="border-top: 1px solid; border-bottom: 1px solid"><span>冲突集: <code>a</code>: <span>{}</span>, <code>b</code>: <span>{}</span>, <code>c</code>: <span>{}</span></span></td>
+        </tr>
+      </table>
+    </p>
+    <p>3. 对<code>rax</code>的赋值杀死了<code>rax</code>, 把它从在该赋值之后活跃的变量和寄存器的集合中去掉. 此处没有加入任何冲突, 因为左侧是一个寄存器, 而且活跃集中没有出现变量.
+      <table style="margin: auto; border-collapse: collapse">
+        <tr>
+          <td style="border-top: 1px solid"></td>
+          <td style="border-top: 1px solid">指令</td>
+          <td style="border-top: 1px solid; border-left: 1px solid; padding: 0 0.5em">指令之后的活跃集</td>
+          <td style="border-top: 1px solid; border-left: 1px solid; padding: 0 0.5em">右侧之后的活跃集</td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(set! a r8)</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(set! b fv0)</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(set! c (+ a 2))</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(if (&lt; c 0)</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><span style="padding-left: 2em"><code>(nop)</code></span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><span style="padding-left: 2em"><code>(set! c (+ c b)))</code></span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em">&rarr;</td>
+          <td style="padding-right: 1em"><code>(set! rax (+ c 1))</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rax</code>,<code>rbp</code>,<code>r15</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>}</span></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(r15 rax rbp))</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rax</code>,<code>rbp</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td colspan="4" style="border-top: 1px solid; border-bottom: 1px solid"><span>冲突集: <code>a</code>: <span>{}</span>, <code>b</code>: <span>{}</span>, <code>c</code>: <span>{}</span></span></td>
+        </tr>
+      </table>
+    </p>
+    <p>4. 由于该赋值的右侧引用了<code>c</code>, 我们把<code>c</code>加入集合. 这个集合同时用于<code>if</code>的后件和替代.
+      <table style="margin: auto; border-collapse: collapse">
+        <tr>
+          <td style="border-top: 1px solid"></td>
+          <td style="border-top: 1px solid">指令</td>
+          <td style="border-top: 1px solid; border-left: 1px solid; padding: 0 0.5em">指令之后的活跃集</td>
+          <td style="border-top: 1px solid; border-left: 1px solid; padding: 0 0.5em">右侧之后的活跃集</td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(set! a r8)</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(set! b fv0)</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(set! c (+ a 2))</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(if (&lt; c 0)</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><span style="padding-left: 2em"><code>(nop)</code></span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>c</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><span style="padding-left: 2em"><code>(set! c (+ c b)))</code></span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>c</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em">&rarr;</td>
+          <td style="padding-right: 1em"><code>(set! rax (+ c 1))</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rax</code>,<code>rbp</code>,<code>r15</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>}</span></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(r15 rax rbp))</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rax</code>,<code>rbp</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td colspan="4" style="border-top: 1px solid; border-bottom: 1px solid"><span>冲突集: <code>a</code>: <span>{}</span>, <code>b</code>: <span>{}</span>, <code>c</code>: <span>{}</span></span></td>
+        </tr>
+      </table>
+    </p>
+    <p>5. 替代中的赋值杀死了<code>c</code>. <code>r15</code>和<code>rbp</code>在这里, 即<code>c</code>被赋值的地方, 是活跃的, 所以我们记录下<code>c</code>与<code>r15</code>和<code>rbp</code>冲突.
+      <table style="margin: auto; border-collapse: collapse">
+        <tr>
+          <td style="border-top: 1px solid"></td>
+          <td style="border-top: 1px solid">指令</td>
+          <td style="border-top: 1px solid; border-left: 1px solid; padding: 0 0.5em">指令之后的活跃集</td>
+          <td style="border-top: 1px solid; border-left: 1px solid; padding: 0 0.5em">右侧之后的活跃集</td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(set! a r8)</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(set! b fv0)</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(set! c (+ a 2))</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(if (&lt; c 0)</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><span style="padding-left: 2em"><code>(nop)</code></span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>c</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em">&rarr;</td>
+          <td style="padding-right: 1em"><span style="padding-left: 2em"><code>(set! c (+ c b)))</code></span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>c</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>}</span></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(set! rax (+ c 1))</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rax</code>,<code>rbp</code>,<code>r15</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>}</span></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(r15 rax rbp))</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rax</code>,<code>rbp</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td colspan="4" style="border-top: 1px solid; border-bottom: 1px solid"><span>冲突集: <code>a</code>: <span>{}</span>, <code>b</code>: <span>{}</span>, <code>c</code>: <span>{<code>r15</code>,<code>rbp</code>}</span></span></td>
+        </tr>
+      </table>
+    </p>
+    <p>6. 右侧把<code>c</code>加了回来, 同时还加入了<code>b</code>.
+      <table style="margin: auto; border-collapse: collapse">
+        <tr>
+          <td style="border-top: 1px solid"></td>
+          <td style="border-top: 1px solid">指令</td>
+          <td style="border-top: 1px solid; border-left: 1px solid; padding: 0 0.5em">指令之后的活跃集</td>
+          <td style="border-top: 1px solid; border-left: 1px solid; padding: 0 0.5em">右侧之后的活跃集</td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(set! a r8)</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(set! b fv0)</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(set! c (+ a 2))</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(if (&lt; c 0)</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><span style="padding-left: 2em"><code>(nop)</code></span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>c</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><i>替代之前:</i></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>c</code>,<code>b</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em">&rarr;</td>
+          <td style="padding-right: 1em"><span style="padding-left: 2em"><code>(set! c (+ c b)))</code></span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>c</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>}</span></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(set! rax (+ c 1))</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rax</code>,<code>rbp</code>,<code>r15</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>}</span></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(r15 rax rbp))</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rax</code>,<code>rbp</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td colspan="4" style="border-top: 1px solid; border-bottom: 1px solid"><span>冲突集: <code>a</code>: <span>{}</span>, <code>b</code>: <span>{}</span>, <code>c</code>: <span>{<code>r15</code>,<code>rbp</code>}</span></span></td>
+        </tr>
+      </table>
+    </p>
+    <p>7. <code>nop</code>既不去掉也不加入任何东西, 所以后件之前的集合与之后的集合相同.
+      <table style="margin: auto; border-collapse: collapse">
+        <tr>
+          <td style="border-top: 1px solid"></td>
+          <td style="border-top: 1px solid">指令</td>
+          <td style="border-top: 1px solid; border-left: 1px solid; padding: 0 0.5em">指令之后的活跃集</td>
+          <td style="border-top: 1px solid; border-left: 1px solid; padding: 0 0.5em">右侧之后的活跃集</td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(set! a r8)</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(set! b fv0)</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(set! c (+ a 2))</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(if (&lt; c 0)</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><i>后件之前:</i></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>c</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em">&rarr;</td>
+          <td style="padding-right: 1em"><span style="padding-left: 2em"><code>(nop)</code></span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>c</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><i>替代之前:</i></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>c</code>,<code>b</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><span style="padding-left: 2em"><code>(set! c (+ c b)))</code></span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>c</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>}</span></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(set! rax (+ c 1))</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rax</code>,<code>rbp</code>,<code>r15</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>}</span></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(r15 rax rbp))</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rax</code>,<code>rbp</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td colspan="4" style="border-top: 1px solid; border-bottom: 1px solid"><span>冲突集: <code>a</code>: <span>{}</span>, <code>b</code>: <span>{}</span>, <code>c</code>: <span>{<code>r15</code>,<code>rbp</code>}</span></span></td>
+        </tr>
+      </table>
+    </p>
+    <p>8. 后件和替代的集合的并用于<code>&lt;</code>调用.
+      <table style="margin: auto; border-collapse: collapse">
+        <tr>
+          <td style="border-top: 1px solid"></td>
+          <td style="border-top: 1px solid">指令</td>
+          <td style="border-top: 1px solid; border-left: 1px solid; padding: 0 0.5em">指令之后的活跃集</td>
+          <td style="border-top: 1px solid; border-left: 1px solid; padding: 0 0.5em">右侧之后的活跃集</td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(set! a r8)</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(set! b fv0)</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(set! c (+ a 2))</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(if (&lt; c 0)</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>c</code>,<code>b</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em">&rarr;</td>
+          <td style="padding-right: 1em"><i>后件之前:</i></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>c</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><span style="padding-left: 2em"><code>(nop)</code></span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>c</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em">&rarr;</td>
+          <td style="padding-right: 1em"><i>替代之前:</i></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>c</code>,<code>b</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><span style="padding-left: 2em"><code>(set! c (+ c b)))</code></span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>c</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>}</span></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(set! rax (+ c 1))</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rax</code>,<code>rbp</code>,<code>r15</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>}</span></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(r15 rax rbp))</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rax</code>,<code>rbp</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td colspan="4" style="border-top: 1px solid; border-bottom: 1px solid"><span>冲突集: <code>a</code>: <span>{}</span>, <code>b</code>: <span>{}</span>, <code>c</code>: <span>{<code>r15</code>,<code>rbp</code>}</span></span></td>
+        </tr>
+      </table>
+    </p>
+    <p>9. 谓词加入了<code>c</code>, 但<code>c</code>已经在集合中了, 所以集合没有变化.
+      <table style="margin: auto; border-collapse: collapse">
+        <tr>
+          <td style="border-top: 1px solid"></td>
+          <td style="border-top: 1px solid">指令</td>
+          <td style="border-top: 1px solid; border-left: 1px solid; padding: 0 0.5em">指令之后的活跃集</td>
+          <td style="border-top: 1px solid; border-left: 1px solid; padding: 0 0.5em">右侧之后的活跃集</td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(set! a r8)</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(set! b fv0)</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(set! c (+ a 2))</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>c</code>,<code>b</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em">&rarr;</td>
+          <td style="padding-right: 1em"><code>(if (&lt; c 0)</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>c</code>,<code>b</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><span style="padding-left: 2em"><code>(nop)</code></span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>c</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><span style="padding-left: 2em"><code>(set! c (+ c b)))</code></span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>c</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>}</span></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(set! rax (+ c 1))</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rax</code>,<code>rbp</code>,<code>r15</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>}</span></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(r15 rax rbp))</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rax</code>,<code>rbp</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td colspan="4" style="border-top: 1px solid; border-bottom: 1px solid"><span>冲突集: <code>a</code>: <span>{}</span>, <code>b</code>: <span>{}</span>, <code>c</code>: <span>{<code>r15</code>,<code>rbp</code>}</span></span></td>
+        </tr>
+      </table>
+    </p>
+    <p>10. 该赋值杀死了<code>c</code>. <code>r15</code>, <code>rbp</code>和<code>b</code>在这里, 即<code>c</code>被赋值的地方, 是活跃的. 我们已经知道<code>c</code>与<code>r15</code>和<code>rbp</code>冲突, 但现在我们还知道<code>c</code>与<code>b</code>冲突, 以及<code>b</code>与<code>c</code>冲突.
+      <table style="margin: auto; border-collapse: collapse">
+        <tr>
+          <td style="border-top: 1px solid"></td>
+          <td style="border-top: 1px solid">指令</td>
+          <td style="border-top: 1px solid; border-left: 1px solid; padding: 0 0.5em">指令之后的活跃集</td>
+          <td style="border-top: 1px solid; border-left: 1px solid; padding: 0 0.5em">右侧之后的活跃集</td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(set! a r8)</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(set! b fv0)</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em">&rarr;</td>
+          <td style="padding-right: 1em"><code>(set! c (+ a 2))</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>c</code>,<code>b</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>b</code>}</span></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(if (&lt; c 0)</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>c</code>,<code>b</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><span style="padding-left: 2em"><code>(nop)</code></span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>c</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><span style="padding-left: 2em"><code>(set! c (+ c b)))</code></span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>c</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>}</span></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(set! rax (+ c 1))</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rax</code>,<code>rbp</code>,<code>r15</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>}</span></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(r15 rax rbp))</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rax</code>,<code>rbp</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td colspan="4" style="border-top: 1px solid; border-bottom: 1px solid"><span>冲突集: <code>a</code>: <span>{}</span>, <code>b</code>: <span>{<code>c</code>}</span>, <code>c</code>: <span>{<code>b</code>,<code>r15</code>,<code>rbp</code>}</span></span></td>
+        </tr>
+      </table>
+    </p>
+    <p>11. 右侧加入了<code>a</code>.
+      <table style="margin: auto; border-collapse: collapse">
+        <tr>
+          <td style="border-top: 1px solid"></td>
+          <td style="border-top: 1px solid">指令</td>
+          <td style="border-top: 1px solid; border-left: 1px solid; padding: 0 0.5em">指令之后的活跃集</td>
+          <td style="border-top: 1px solid; border-left: 1px solid; padding: 0 0.5em">右侧之后的活跃集</td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(set! a r8)</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(set! b fv0)</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>b</code>,<code>a</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em">&rarr;</td>
+          <td style="padding-right: 1em"><code>(set! c (+ a 2))</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>c</code>,<code>b</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>b</code>}</span></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(if (&lt; c 0)</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>c</code>,<code>b</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><span style="padding-left: 2em"><code>(nop)</code></span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>c</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><span style="padding-left: 2em"><code>(set! c (+ c b)))</code></span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>c</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>}</span></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(set! rax (+ c 1))</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rax</code>,<code>rbp</code>,<code>r15</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>}</span></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(r15 rax rbp))</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rax</code>,<code>rbp</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td colspan="4" style="border-top: 1px solid; border-bottom: 1px solid"><span>冲突集: <code>a</code>: <span>{}</span>, <code>b</code>: <span>{<code>c</code>}</span>, <code>c</code>: <span>{<code>b</code>,<code>r15</code>,<code>rbp</code>}</span></span></td>
+        </tr>
+      </table>
+    </p>
+    <p>12. 该赋值杀死了<code>b</code>. <code>r15</code>, <code>rbp</code>和<code>a</code>在这里, 即<code>b</code>被赋值的地方, 是活跃的, 所以我们记录下<code>b</code>与<code>r15</code>, <code>rbp</code>和<code>a</code>冲突, 以及<code>a</code>与<code>b</code>冲突.
+      <table style="margin: auto; border-collapse: collapse">
+        <tr>
+          <td style="border-top: 1px solid"></td>
+          <td style="border-top: 1px solid">指令</td>
+          <td style="border-top: 1px solid; border-left: 1px solid; padding: 0 0.5em">指令之后的活跃集</td>
+          <td style="border-top: 1px solid; border-left: 1px solid; padding: 0 0.5em">右侧之后的活跃集</td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(set! a r8)</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em">&rarr;</td>
+          <td style="padding-right: 1em"><code>(set! b fv0)</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>b</code>,<code>a</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>a</code>}</span></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(set! c (+ a 2))</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>c</code>,<code>b</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>b</code>}</span></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(if (&lt; c 0)</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>c</code>,<code>b</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><span style="padding-left: 2em"><code>(nop)</code></span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>c</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><span style="padding-left: 2em"><code>(set! c (+ c b)))</code></span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>c</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>}</span></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(set! rax (+ c 1))</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rax</code>,<code>rbp</code>,<code>r15</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>}</span></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(r15 rax rbp))</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rax</code>,<code>rbp</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td colspan="4" style="border-top: 1px solid; border-bottom: 1px solid"><span>冲突集: <code>a</code>: <span>{<code>b</code>}</span>, <code>b</code>: <span>{<code>r15</code>,<code>rbp</code>,<code>a</code>,<code>c</code>}</span>, <code>c</code>: <span>{<code>b</code>,<code>r15</code>,<code>rbp</code>}</span></span></td>
+        </tr>
+      </table>
+    </p>
+    <p>13. 右侧没有加入任何东西, 因为我们忽略帧变量.
+      <table style="margin: auto; border-collapse: collapse">
+        <tr>
+          <td style="border-top: 1px solid"></td>
+          <td style="border-top: 1px solid">指令</td>
+          <td style="border-top: 1px solid; border-left: 1px solid; padding: 0 0.5em">指令之后的活跃集</td>
+          <td style="border-top: 1px solid; border-left: 1px solid; padding: 0 0.5em">右侧之后的活跃集</td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(set! a r8)</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>a</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em">&rarr;</td>
+          <td style="padding-right: 1em"><code>(set! b fv0)</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>b</code>,<code>a</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>a</code>}</span></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(set! c (+ a 2))</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>c</code>,<code>b</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>b</code>}</span></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(if (&lt; c 0)</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>c</code>,<code>b</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><span style="padding-left: 2em"><code>(nop)</code></span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>c</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><span style="padding-left: 2em"><code>(set! c (+ c b)))</code></span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>c</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>}</span></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(set! rax (+ c 1))</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rax</code>,<code>rbp</code>,<code>r15</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>}</span></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(r15 rax rbp))</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rax</code>,<code>rbp</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td colspan="4" style="border-top: 1px solid; border-bottom: 1px solid"><span>冲突集: <code>a</code>: <span>{<code>b</code>}</span>, <code>b</code>: <span>{<code>r15</code>,<code>rbp</code>,<code>a</code>,<code>c</code>}</span>, <code>c</code>: <span>{<code>b</code>,<code>r15</code>,<code>rbp</code>}</span></span></td>
+        </tr>
+      </table>
+    </p>
+    <p>14. 该赋值杀死了<code>a</code>. <code>r15</code>和<code>rbp</code>在这里, 即<code>a</code>被赋值的地方, 是活跃的, 所以我们记录下<code>a</code>与<code>r15</code>和<code>rbp</code>冲突.
+      <table style="margin: auto; border-collapse: collapse">
+        <tr>
+          <td style="border-top: 1px solid"></td>
+          <td style="border-top: 1px solid">指令</td>
+          <td style="border-top: 1px solid; border-left: 1px solid; padding: 0 0.5em">指令之后的活跃集</td>
+          <td style="border-top: 1px solid; border-left: 1px solid; padding: 0 0.5em">右侧之后的活跃集</td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em">&rarr;</td>
+          <td style="padding-right: 1em"><code>(set! a r8)</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>a</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>}</span></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(set! b fv0)</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>b</code>,<code>a</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>a</code>}</span></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(set! c (+ a 2))</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>c</code>,<code>b</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>b</code>}</span></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(if (&lt; c 0)</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>c</code>,<code>b</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><span style="padding-left: 2em"><code>(nop)</code></span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>c</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><span style="padding-left: 2em"><code>(set! c (+ c b)))</code></span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>c</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>}</span></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(set! rax (+ c 1))</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rax</code>,<code>rbp</code>,<code>r15</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>}</span></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(r15 rax rbp))</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rax</code>,<code>rbp</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td colspan="4" style="border-top: 1px solid; border-bottom: 1px solid"><span>冲突集: <code>a</code>: <span>{<code>r15</code>,<code>rbp</code>,<code>b</code>}</span>, <code>b</code>: <span>{<code>r15</code>,<code>rbp</code>,<code>a</code>,<code>c</code>}</span>, <code>c</code>: <span>{<code>b</code>,<code>r15</code>,<code>rbp</code>}</span></span></td>
+        </tr>
+      </table>
+    </p>
+    <p>15. 右侧加入了<code>r8</code>, 所以入口处的活跃集包含<code>rbp</code>, <code>r15</code>, <code>r8</code>. 如果它包含寄存器以外的任何东西, 就说明我们的源程序中有bug.
+      <table style="margin: auto; border-collapse: collapse">
+        <tr>
+          <td style="border-top: 1px solid"></td>
+          <td style="border-top: 1px solid">指令</td>
+          <td style="border-top: 1px solid; border-left: 1px solid; padding: 0 0.5em">指令之后的活跃集</td>
+          <td style="border-top: 1px solid; border-left: 1px solid; padding: 0 0.5em">右侧之后的活跃集</td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><i>入口处</i></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>r8</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em">&rarr;</td>
+          <td style="padding-right: 1em"><code>(set! a r8)</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>a</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>}</span></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(set! b fv0)</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>b</code>,<code>a</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>a</code>}</span></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(set! c (+ a 2))</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>c</code>,<code>b</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>b</code>}</span></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(if (&lt; c 0)</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>c</code>,<code>b</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><span style="padding-left: 2em"><code>(nop)</code></span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>c</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><span style="padding-left: 2em"><code>(set! c (+ c b)))</code></span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>,<code>c</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>}</span></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(set! rax (+ c 1))</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rax</code>,<code>rbp</code>,<code>r15</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rbp</code>,<code>r15</code>}</span></td>
+        </tr>
+        <tr>
+          <td style="padding-right: 1em"></td>
+          <td style="padding-right: 1em"><code>(r15 rax rbp))</code></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"><span>{<code>rax</code>,<code>rbp</code>}</span></td>
+          <td style="border-left: 1px solid; padding: 0 0.5em"></td>
+        </tr>
+        <tr>
+          <td colspan="4" style="border-top: 1px solid; border-bottom: 1px solid"><span>冲突集: <code>a</code>: <span>{<code>r15</code>,<code>rbp</code>,<code>b</code>}</span>, <code>b</code>: <span>{<code>r15</code>,<code>rbp</code>,<code>a</code>,<code>c</code>}</span>, <code>c</code>: <span>{<code>b</code>,<code>r15</code>,<code>rbp</code>}</span></span></td>
+        </tr>
+      </table>
+    </p>
+    <p>活跃分析现在完成了, 我们得到了最终的冲突集:
+      <table style="margin: auto">
+        <tr>
+          <td><span><code>a</code>:</span></td>
+          <td><span>{<code>r15</code>,<code>b</code>}</span></td>
+        </tr>
+        <tr>
+          <td><span><code>b</code>:</span></td>
+          <td><span>{<code>c</code>,<code>r15</code>,<code>a</code>}</span></td>
+        </tr>
+        <tr>
+          <td><span><code>c</code>:</span></td>
+          <td><span>{<code>r15</code>,<code>b</code>}</span></td>
+        </tr>
+      </table>
+      {译注: 原文这里列出的最终冲突集中都没有<code>rbp</code>, 与上面的表格以及<cite>第<a href="#conflict-graph-representation">1.4</a>节</cite>中的冲突图不一致.}</p>
+    <p>有几件重要的事情需要注意:
+      <ul>
+        <li>一个变量永远不会出现在它自己的冲突集中. 要出现的话, 它就必须在自己活跃的地方被赋值, 但它一被赋值就死了. 所以, 通过使用在赋值右侧的计算与赋值本身之间的那段区间上的活跃集, 我们就不必为去掉自冲突做任何特殊的事情. 例如, 处理赋值<code>(set! c (+ c b))</code>时, 我们先从当前的活跃集中去掉<code>c</code>, 然后记录<code>c</code>与活跃集中剩下的任何寄存器和变量之间的冲突, 再把<code>c</code>加回来, 同时加入<code>b</code>.</li>
+        <li>我们不为寄存器维护冲突集. 寄存器是固定的; 例如, 我们不能决定把<code>r8</code>放在<code>rax</code>中. 所以寄存器分配器永远不需要询问一个寄存器与哪些其他寄存器和变量冲突.</li>
+        <li>在上面的例子中, 碰巧在<code>a</code>被赋值为<code>r8</code>的点上<code>r8</code>不活跃. 即使<code>r8</code>是活跃的, 我们也不会把<code>r8</code>加入<code>a</code>的冲突集, 因为该赋值是从一个到另一个的直接移动.</li>
+        <li>我们在一个赋值处记录的冲突集只取决于左侧的变量, 以及恰好在该赋值发生之前活跃的变量的集合. 确定冲突时, 右侧引用的变量的集合是<em>无关的</em>. 所以当我们看到<code>(set! c (+ c b))</code>时, 我们<em>没有</em>加入<code>b</code>和<code>c</code>之间的冲突, 尽管如果<code>b</code>在该点活跃的话, 我们是会加入的.</li>
+        <li>一个变量有可能在它不活跃的某个点上被赋值. 如果发生这种情况, 我们可以丢弃该赋值, 并忽略该赋值右侧对任何变量和寄存器的引用. 这样做的话, 我们通常会得到更少的冲突. 然而我们不这样费事, 而是假定某个较早的, 可能是可选的优化趟已经丢弃了无用的赋值. 一般来说, 我们不想通过进行优化来使必需的趟变得复杂, 而且我们希望让编译器的用户来选择是否启用优化.</li>
+      </ul>
+    </p>
+    <p>虽然在处理<code>if</code>表达式的谓词之前简单地把后件和替代的活跃集并起来是可行的, 但在存在布尔常量<code>(true)</code>和<code>(false)</code>的情况下, 我们可以通过在谓词上下文中分别维护真活跃集和假活跃集来收集更精确的活跃信息. 对于所有的<code>if</code>表达式, 我们把两个活跃集传给谓词处理程序: 一个真活跃集 (来自后件表达式) 和一个假活跃集 (来自替代表达式). 处理程序把这两个集合传播到任何嵌套的<code>if</code>表达式的后件和替代, 以及任何嵌套的<code>begin</code>表达式的最后一个子表达式. 如果它遇到<code>(true)</code>或<code>(false)</code>, 就相应地返回真活跃集或假活跃集. 在仅剩的另一种情形, 即谓词原语调用中, 它必须在处理该调用之前把两个集合并起来, 因为原语调用的布尔值是未知的.</p>
+    <p>当整个测试表达式是常量, 因而变量引用出现在死代码中时, 这种做法就有了回报, 即在下面这些情形中.<pre><code>(if (true) <span><i>e</i><sub>1</sub></span> <span><i>e</i><sub>2</sub></span>)
+(if (false) <span><i>e</i><sub>1</sub></span> <span><i>e</i><sub>2</sub></span>)</code></pre></p>
+    <p>在第一种情形中, 只有在<span><i>e</i><sub>1</sub></span>的入口处活跃的变量才会被显示为在<code>if</code>表达式的入口处活跃, 而在第二种情形中, 只有在<span><i>e</i><sub>2</sub></span>的入口处活跃的变量才会被显示为在<code>if</code>表达式的入口处活跃.</p>
+    <p>如果这是唯一的好处, 我们就不会费这个事了, 因为我们假定这样的表达式 (如果需要的话) 会被某个较早的优化趟化简掉. 然而, 它在像下面这样更微妙的情形中也有回报.<pre><code>(if (if <span><i>e</i><sub>1</sub></span>
+        (begin <span><i>e</i><sub>2</sub></span> (false))
+        <span><i>e</i><sub>3</sub></span>)
+    <span><i>e</i><sub>4</sub></span>
+    <span><i>e</i><sub>5</sub></span>)</code></pre></p>
+    <p>由于从经过<span><i>e</i><sub>2</sub></span>的代码不可能到达<span><i>e</i><sub>4</sub></span>, 在<span><i>e</i><sub>2</sub></span>之后活跃的变量的集合只包括那些进入<span><i>e</i><sub>5</sub></span>时活跃的变量. 通过对紧跟在<span><i>e</i><sub>2</sub></span>之后出现的<code>(false)</code>只返回假活跃集, 我们确保了只有这些变量能通过.</p>
+    <h3 id="register-assignment">第1.2节 寄存器指派</h3>
+    <p>寄存器指派算法接受两个输入: 一个变量列表和一个冲突表. 它返回一个为全部或部分变量给出的寄存器指派的列表. 它最容易递归地描述如下.
+      <ul>
+        <li>如果变量列表为空, 返回一个空的寄存器指派列表.</li>
+        <li>如果存在低度数的变量 (可溢出的或不可溢出的均可), 就从变量列表中挑选一个. 否则挑选任意一个可溢出的变量. 低度数的变量是指在当前的冲突表中与少于<math><mi>k</mi></math>个变量或寄存器冲突的变量.</li>
+        <li>进行递归, 把挑选出的变量从变量列表中去掉, 并把挑选出的变量从冲突表中其他变量的冲突列表中去掉. (因此, 我们期望递归调用为一个短了一个元素的列表指派寄存器, 其冲突图的冲突可能更少.) 递归调用应当返回为剩余变量 (中的至少一部分) 给出的寄存器指派的列表.</li>
+        <li>尝试为挑选出的变量选择一个寄存器, 避开挑选出的变量与之冲突的任何寄存器, 以及在递归调用返回的寄存器指派列表中, 与之冲突的变量被指派到的任何寄存器. 如果挑选出的是低度数的变量, 这一步就会成功, 否则可能成功也可能不成功. 如果成功, 就把这个指派加入寄存器指派列表, 并返回更新后的列表. 否则返回未更新的列表.</li>
+      </ul>
+    </p>
+    <p>这个算法改编自Preston Briggs等人在<q>Improvements to graph coloring register allocation</q> (ACM TOPLAS 16:3, 1994) 中描述的乐观寄存器分配. {译注: 原文此处写作<q>ACM TOPLAS 6:3</q>, 该文实际发表于TOPLAS第16卷第3期, 应为笔误.}</p>
+    <p>如果寄存器分配器返回的寄存器指派列表为原来的变量集合中的每个变量都包含一个指派, 寄存器分配器就成功了. 否则, 寄存器分配器失败, 列表<em>不</em>包含其指派的那些变量的集合必须被溢出, 即指派到帧位置. 我们目前不处理帧分配, 所以如果发生这种情况, 寄存器分配器只需以适当的信息报错.</p>
+    <h3 id="live-set-representation">第1.3节 活跃集的表示</h3>
+    <p>在Scheme中, 活跃集最容易表示为一个没有重复元素的变量和寄存器的列表. 集合还有更高效的表示, 在产品级的编译器中我们会想使用其中一种, 但对于我们的目的来说列表就够了. 处理集合的过程在最新版本的<code>helpers.ss</code>中: <code>set-cons</code>, 它把单个元素加入一个集合; <code>union</code>, 它求两个或更多集合的并; <code>intersect</code>, 它求两个或更多集合的交; 以及<code>difference</code>, 它返回两个集合的差.</p>
+    <h3 id="conflict-graph-representation">第1.4节 冲突图的表示</h3>
+    <p>在Scheme中, 冲突图最容易表示为一个关联列表, 它把每个变量映射到与之冲突的变量和寄存器的列表. 例如,<pre><code>((a r15 rbp b)
+ (b r15 rbp a c)
+ (c b r15 rbp))</code></pre>表示为上一节中的例子推导出的冲突集. 这种表示是冗余的, 因为两个变量之间的冲突被列出两次, 每个变量各一次, 但由此能够高效地确定某个特定变量的冲突, 这一好处远远抵得过维护冗余信息的代价.</p>
+    <p>集合运算可以与<code>assq</code>和<code>set-cdr!</code>一起使用, 来操作以这种方式表示的冲突图.</p>
+    <p>同样, 在产品级的编译器中我们大概会选择一种更高效 (也更复杂) 的表示, 但对于我们的目的来说这种表示就够了.</p>
+    <h2 id="subset">第2章 Scheme子集4</h2>
+    <p>下面是我们本周要处理的扩充后的Scheme子集的文法.
+      <table style="margin: auto">
+        <tr>
+          <td><i>Program</i></td>
+          <td>&#x27F6;</td>
+          <td><span><span style="font-family: Iosevka">(letrec ([</span><i>label</i><span style="font-family: Iosevka"> (lambda () </span><i>Body</i><span style="font-family: Iosevka">)]</span><sup>*</sup><span style="font-family: Iosevka">) </span><i>Body</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Body</i></td>
+          <td>&#x27F6;</td>
+          <td><span><span style="font-family: Iosevka">(locals (</span><i>uvar</i><sup>*</sup><span style="font-family: Iosevka">) </span><i>Tail</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Tail</i></td>
+          <td>&#x27F6;</td>
+          <td><span><span style="font-family: Iosevka">(</span><i>Triv</i> <i>Loc</i><sup>*</sup><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(if </span><i>Pred</i> <i>Tail</i> <i>Tail</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(begin </span><i>Effect</i><sup>*</sup> <i>Tail</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Pred</i></td>
+          <td>&#x27F6;</td>
+          <td><span style="font-family: Iosevka">(true)</span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span style="font-family: Iosevka">(false)</span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(</span><i>relop</i> <i>Triv</i> <i>Triv</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(if </span><i>Pred</i> <i>Pred</i> <i>Pred</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(begin </span><i>Effect</i><sup>*</sup> <i>Pred</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Effect</i></td>
+          <td>&#x27F6;</td>
+          <td><span style="font-family: Iosevka">(nop)</span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(set! </span><i>Var</i> <i>Triv</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(set! </span><i>Var</i><span style="font-family: Iosevka"> (</span><i>binop</i> <i>Triv</i> <i>Triv</i><span style="font-family: Iosevka">))</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(if </span><i>Pred</i> <i>Effect</i> <i>Effect</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(begin </span><i>Effect</i><sup>*</sup> <i>Effect</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Loc</i></td>
+          <td>&#x27F6;</td>
+          <td><span><i>reg</i> | <i>fvar</i></span></td>
+        </tr>
+        <tr>
+          <td><i>Var</i></td>
+          <td>&#x27F6;</td>
+          <td><span><i>uvar</i> | <i>Loc</i></span></td>
+        </tr>
+        <tr>
+          <td><i>Triv</i></td>
+          <td>&#x27F6;</td>
+          <td><span><i>Var</i> | <i>int</i> | <i>label</i></span></td>
+        </tr>
+      </table>
+    </p>
+    <p>仅有的改变是: (1) <code>locate</code>形式被替换为一个<code>locals</code>形式, 它列出唯一变量但不列出位置; (2) 每个尾调用现在都包含一个位置的列表<i>Loc</i><sup>*</sup>.</p>
+    <p>唯一变量 (<i>uvar</i>), 寄存器 (<i>reg</i>), 帧变量 (<i>fvar</i>), 标签 (<i>label</i>), 整数 (<i>int</i>) 和二元运算符 (<i>binop</i>) 与上一个子集相比没有变化.</p>
+    <p><i>Body</i>中的每个<i>uvar</i>都应当在<code>locals</code>列表中恰好出现一次.</p>
+    <p>文法中的表达式仍然受到x86_64目标架构的约束的限制, 如之前的作业中所述.</p>
+    <h2 id="semantics">第3章 语义</h2>
+    <p><code>locals</code>形式与<code>locate</code>形式相似, 都声明一个唯一变量的集合. 不过, 它不指定位置的集合, 因为为<code>locals</code>列表中的变量指派位置是编译器的责任.</p>
+    <p>每个调用中列出的位置<i>Loc</i><sup>*</sup>指定了被认为在跳转目标处需要的位置的集合. 对于表示返回的调用, 它通常会包括返回值寄存器<code>rax</code>. 对于表示尾调用的调用, 它会包括参数的位置. 在这两种情况下, 还应当列出<code>rbp</code>, 除非整个程序都没有用到帧变量. 列表中位置的顺序并不重要.</p>
+    <h2 id="things-to-do">第4章 要做的事</h2>
+    <p>为了处理新的源语言, 我们需要更新验证器, 并添加三个新的趟: 第一个进行活跃分析并构建<em>冲突图</em>, 第二个指派寄存器, 第三个丢弃每个调用中包含的<i>Loc</i><sup>*</sup>列表. 这三个新的趟跟在<code>verify-scheme</code>之后, 在<code>finalize-locations</code>之前. 这些新增的和修改过的趟在<cite>第<a href="#verify-scheme">4.1</a>节</cite>到<cite>第<a href="#discard-call-live">4.4</a>节</cite>中描述.</p>
+    <h3 id="verify-scheme">第4.1节 <code>verify-scheme</code></h3>
+    <p>这一趟必须加以修改, 以反映新的Scheme子集的结构.</p>
+    <h3 id="uncover-register-conflict">第4.2节 <code>uncover-register-conflict</code></h3>
+    <p>这一趟在输出中插入一个冲突图, 它为<code>locals</code>列表中的每个<i>uvar</i>列出与之冲突, 即不能与之共享寄存器的其他唯一变量和寄存器的列表. 它不对程序做任何其他改变.</p>
+    <p>这一趟的输出的文法如下.
+      <table style="margin: auto">
+        <tr>
+          <td><i>Program</i></td>
+          <td>&#x27F6;</td>
+          <td><span><span style="font-family: Iosevka">(letrec ([</span><i>label</i><span style="font-family: Iosevka"> (lambda () </span><i>Body</i><span style="font-family: Iosevka">)]</span><sup>*</sup><span style="font-family: Iosevka">) </span><i>Body</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Body</i></td>
+          <td>&#x27F6;</td>
+          <td><span><span style="font-family: Iosevka">(locals (</span><i>uvar</i><sup>*</sup><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td></td>
+          <td><span style="padding-left: 2em"><span style="font-family: Iosevka">(register-conflict </span><i>conflict-graph</i> <i>Tail</i><span style="font-family: Iosevka">))</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Tail</i></td>
+          <td>&#x27F6;</td>
+          <td><span><span style="font-family: Iosevka">(</span><i>Triv</i> <i>Loc</i><sup>*</sup><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(if </span><i>Pred</i> <i>Tail</i> <i>Tail</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(begin </span><i>Effect</i><sup>*</sup> <i>Tail</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Pred</i></td>
+          <td>&#x27F6;</td>
+          <td><span style="font-family: Iosevka">(true)</span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span style="font-family: Iosevka">(false)</span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(</span><i>relop</i> <i>Triv</i> <i>Triv</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(if </span><i>Pred</i> <i>Pred</i> <i>Pred</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(begin </span><i>Effect</i><sup>*</sup> <i>Pred</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Effect</i></td>
+          <td>&#x27F6;</td>
+          <td><span style="font-family: Iosevka">(nop)</span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(set! </span><i>Var</i> <i>Triv</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(set! </span><i>Var</i><span style="font-family: Iosevka"> (</span><i>binop</i> <i>Triv</i> <i>Triv</i><span style="font-family: Iosevka">))</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(if </span><i>Pred</i> <i>Effect</i> <i>Effect</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(begin </span><i>Effect</i><sup>*</sup> <i>Effect</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Loc</i></td>
+          <td>&#x27F6;</td>
+          <td><span><i>reg</i> | <i>fvar</i></span></td>
+        </tr>
+        <tr>
+          <td><i>Var</i></td>
+          <td>&#x27F6;</td>
+          <td><span><i>uvar</i> | <i>Loc</i></span></td>
+        </tr>
+        <tr>
+          <td><i>Triv</i></td>
+          <td>&#x27F6;</td>
+          <td><span><i>Var</i> | <i>int</i> | <i>label</i></span></td>
+        </tr>
+      </table>
+      {译注: 原文的文法中此处写作<code>register-rconflict</code>, 应为笔误; 正文和后面的趟中都写作<code>register-conflict</code>.}</p>
+    <p><i>conflict-graph</i>应当是一个关联列表, 它把<code>locals</code>列表中的每个变量映射到与之冲突的变量和寄存器的列表, 如<cite>第<a href="#conflict-graph-representation">1.4</a>节</cite>所述.</p>
+    <p>使用在线编译器来生成示例.</p>
+    <h3 id="assign-registers">第4.3节 <code>assign-registers</code></h3>
+    <p>这一趟尝试使用<cite>第<a href="#register-assignment">1.2</a>节</cite>描述的寄存器指派算法, 为<code>locals</code>列表中的每个<i>uvar</i>指派寄存器. 可用寄存器的集合由<code>helpers.ss</code>中定义的<code>registers</code>列表给出.</p>
+    <p>如果成功, 它就把寄存器指派记录在输出的<code>locate</code>形式中, 并去掉<code>locals</code>和<code>register-conflict</code>形式. 它不对程序做任何其他改变.</p>
+    <p>这一趟的输出的文法与作业3的源语言的文法几乎相同. 仅有的区别是每个调用中包含的<i>Loc</i><sup>*</sup>列表 (它会被下一个趟丢弃), 以及<code>locate</code>绑定右侧的任意位置<i>Loc</i>被替换成了寄存器.
+      <table style="margin: auto">
+        <tr>
+          <td><i>Program</i></td>
+          <td>&#x27F6;</td>
+          <td><span><span style="font-family: Iosevka">(letrec ([</span><i>label</i><span style="font-family: Iosevka"> (lambda () </span><i>Body</i><span style="font-family: Iosevka">)]</span><sup>*</sup><span style="font-family: Iosevka">) </span><i>Body</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Body</i></td>
+          <td>&#x27F6;</td>
+          <td><span><span style="font-family: Iosevka">(locate ([</span><i>uvar</i> <i>reg</i><span style="font-family: Iosevka">]</span><sup>*</sup><span style="font-family: Iosevka">) </span><i>Tail</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Tail</i></td>
+          <td>&#x27F6;</td>
+          <td><span><span style="font-family: Iosevka">(</span><i>Triv</i> <i>Loc</i><sup>*</sup><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(if </span><i>Pred</i> <i>Tail</i> <i>Tail</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(begin </span><i>Effect</i><sup>*</sup> <i>Tail</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Pred</i></td>
+          <td>&#x27F6;</td>
+          <td><span style="font-family: Iosevka">(true)</span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span style="font-family: Iosevka">(false)</span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(</span><i>relop</i> <i>Triv</i> <i>Triv</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(if </span><i>Pred</i> <i>Pred</i> <i>Pred</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(begin </span><i>Effect</i><sup>*</sup> <i>Pred</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Effect</i></td>
+          <td>&#x27F6;</td>
+          <td><span style="font-family: Iosevka">(nop)</span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(set! </span><i>Var</i> <i>Triv</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(set! </span><i>Var</i><span style="font-family: Iosevka"> (</span><i>binop</i> <i>Triv</i> <i>Triv</i><span style="font-family: Iosevka">))</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(if </span><i>Pred</i> <i>Effect</i> <i>Effect</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(begin </span><i>Effect</i><sup>*</sup> <i>Effect</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Loc</i></td>
+          <td>&#x27F6;</td>
+          <td><span><i>reg</i> | <i>fvar</i></span></td>
+        </tr>
+        <tr>
+          <td><i>Var</i></td>
+          <td>&#x27F6;</td>
+          <td><span><i>uvar</i> | <i>Loc</i></span></td>
+        </tr>
+        <tr>
+          <td><i>Triv</i></td>
+          <td>&#x27F6;</td>
+          <td><span><i>Var</i> | <i>int</i> | <i>label</i></span></td>
+        </tr>
+      </table>
+    </p>
+    <p>使用在线编译器来生成示例.</p>
+    <h3 id="discard-call-live">第4.4节 <code>discard-call-live</code></h3>
+    <p>这一趟丢弃每个调用中包含的<i>Loc</i><sup>*</sup>列表. 这一趟的输出的文法与作业3的源语言的文法基本相同. 唯一的区别是<code>locate</code>形式的右侧是寄存器, 而不是<i>Loc</i> (寄存器或帧变量). 这一微小的区别不应当引起在它之后的趟的任何改变. {译注: 原文此处漏掉了<q>passes</q>一词.}
+      <table style="margin: auto">
+        <tr>
+          <td><i>Program</i></td>
+          <td>&#x27F6;</td>
+          <td><span><span style="font-family: Iosevka">(letrec ([</span><i>label</i><span style="font-family: Iosevka"> (lambda () </span><i>Body</i><span style="font-family: Iosevka">)]</span><sup>*</sup><span style="font-family: Iosevka">) </span><i>Body</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Body</i></td>
+          <td>&#x27F6;</td>
+          <td><span><span style="font-family: Iosevka">(locate ([</span><i>uvar</i> <i>reg</i><span style="font-family: Iosevka">]</span><sup>*</sup><span style="font-family: Iosevka">) </span><i>Tail</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Tail</i></td>
+          <td>&#x27F6;</td>
+          <td><span><span style="font-family: Iosevka">(</span><i>Triv</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(if </span><i>Pred</i> <i>Tail</i> <i>Tail</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(begin </span><i>Effect</i><sup>*</sup> <i>Tail</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Pred</i></td>
+          <td>&#x27F6;</td>
+          <td><span style="font-family: Iosevka">(true)</span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span style="font-family: Iosevka">(false)</span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(</span><i>relop</i> <i>Triv</i> <i>Triv</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(if </span><i>Pred</i> <i>Pred</i> <i>Pred</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(begin </span><i>Effect</i><sup>*</sup> <i>Pred</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Effect</i></td>
+          <td>&#x27F6;</td>
+          <td><span style="font-family: Iosevka">(nop)</span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(set! </span><i>Var</i> <i>Triv</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(set! </span><i>Var</i><span style="font-family: Iosevka"> (</span><i>binop</i> <i>Triv</i> <i>Triv</i><span style="font-family: Iosevka">))</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(if </span><i>Pred</i> <i>Effect</i> <i>Effect</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(begin </span><i>Effect</i><sup>*</sup> <i>Effect</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Loc</i></td>
+          <td>&#x27F6;</td>
+          <td><span><i>reg</i> | <i>fvar</i></span></td>
+        </tr>
+        <tr>
+          <td><i>Var</i></td>
+          <td>&#x27F6;</td>
+          <td><span><i>uvar</i> | <i>Loc</i></span></td>
+        </tr>
+        <tr>
+          <td><i>Triv</i></td>
+          <td>&#x27F6;</td>
+          <td><span><i>Var</i> | <i>int</i> | <i>label</i></span></td>
+        </tr>
+      </table>
+    </p>
+    <h2 id="boilerplate">第5章 样板代码与运行时代码</h2>
+    <p>样板代码和运行时代码没有变化.</p>
+    <h2 id="testing">第6章 测试</h2>
+    <p>本次作业的一小集不合法的和合法的测试已经发布在<code>tests4.ss</code>中. 你应当确保你的编译器的各趟至少在这集测试上能正常工作.</p>
+    <h2 id="hints">第7章 编码提示</h2>
+    <p>下面是一些简短的提示:
+      <ul>
+        <li>如果你以破坏性的方式向冲突表中加入冲突, 即在找到相应的关联之后使用<code>set-cdr!</code>, 那么<code>uncover-register-conflict</code>的辅助函数只需返回一个值, 即活跃变量的集合. 它们不需要返回表达式, 因为体的代码不会改变. (唯一的改变是加上了<code>register-conflict</code>形式.)</li>
+        <li><code>assign-registers</code>没有必要深入到体的代码中; 它只使用<code>locals</code>列表和<code>register-conflict</code>表, 而且除了用<code>locate</code>形式包裹代码并丢弃其他包装之外, 它不对代码做任何改变.</li>
+        <li>虽然<code>discard-call-live</code>确实需要深入到<i>Tail</i>表达式中, 但它不需要深入到<i>Effect</i>和<i>Pred</i>表达式中.</li>
+      </ul>
+    </p>
+  </body>
+</html>

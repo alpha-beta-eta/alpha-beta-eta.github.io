@@ -1,0 +1,166 @@
+<html>
+  <head>
+    <meta charset="utf-8"/>
+    <title>P523 作业1</title>
+    <link href="styles.css" rel="stylesheet"/>
+  </head>
+  <body>
+    <h1>P523 作业1</h1>
+    <p>R. Kent Dybvig和Andy Keep (Indiana University). 原文为Indiana University的编译器课程P523 (2009年春季) 的<q>Assignment 1</q>讲义, 写于2009年1月15日. <a href="p523.html">返回作业索引</a>.</p>
+    <h2>翻译术语对照</h2>
+    <table style="margin: auto">
+      <tr>
+        <td>英文</td>
+        <td>中文</td>
+      </tr>
+      <tr>
+        <td>pass</td>
+        <td>趟</td>
+      </tr>
+      <tr>
+        <td>verifier</td>
+        <td>验证器</td>
+      </tr>
+      <tr>
+        <td>code generator</td>
+        <td>代码生成器</td>
+      </tr>
+      <tr>
+        <td>boilerplate code</td>
+        <td>样板代码</td>
+      </tr>
+      <tr>
+        <td>run-time system</td>
+        <td>运行时系统</td>
+      </tr>
+      <tr>
+        <td>driver</td>
+        <td>驱动程序</td>
+      </tr>
+    </table>
+    <h2 id="background">第1章 背景</h2>
+    <p>在这门课程中, 我们将编写一个Scheme子集的编译器, 它为64位的x86_64架构产生汇编语言代码. 实际上, 我们在这学期的每一周 (包括本周) 都要做这件事, 只不过随着学期的推进, 这个Scheme子集会越来越大. 编译器也会在其他方面变得更加精巧, 主要是为了生成更高效的代码.</p>
+    <p>本周的作业是为<cite>第<a href="#subset">2</a>章</cite>给出的Scheme子集实现一个编译器. 这个编译器应当由两趟组成:
+      <ul>
+        <li>一个验证器</li>
+        <li>一个代码生成器</li>
+      </ul>
+    </p>
+    <p>验证器应当接受任意Scheme值作为参数, 但在该值不表示当前Scheme子集中的程序时报错 (并给出描述性的信息). 代码生成器应当接受一个已知属于当前Scheme子集的程序, 并为该程序生成等价的x86_64代码. 生成的代码应当打印到当前输出端口.</p>
+    <p>验证器应当叫做<code>verify-scheme</code>, 代码生成器应当叫做<code>generate-x86-64</code>. 你应当能够用类似下面这样的简单驱动程序把它们一起运行在一个Scheme程序上:<pre><code>(define driver
+  (lambda (program)
+    (with-output-to-file "t.s"
+      (lambda ()
+        (generate-x86-64 (verify-scheme program))))))</code></pre>它把输出留在文件<code>t.s</code>中.</p>
+    <p>要产生的代码的结构在<cite>第<a href="#boilerplate">3</a>章</cite>中给出. <cite>第<a href="#runtime">4</a>章</cite>给出了一个平凡的运行时系统的C代码, 它调用生成的Scheme程序并打印其结果; <cite>第<a href="#assembly">5</a>章</cite>描述了如何用gcc汇编生成的代码, 编译运行时系统, 把两者链接在一起, 并运行所得的程序. <cite>第<a href="#hints">6</a>章</cite>和<cite>第<a href="#testing">7</a>章</cite>给出了编码提示和测试编译器的说明.</p>
+    <p>我们需要了解的X86_64架构和指令集的知识在<i>X86_64 Primer</i>中描述.</p>
+    <h2 id="subset">第2章 初始的Scheme子集</h2>
+    <p>下面是我们要处理的初始的Scheme子集:
+      <table style="margin: auto">
+        <tr>
+          <td><i>Program</i></td>
+          <td>&#x27F6;</td>
+          <td><span><span style="font-family: Iosevka">(begin </span><i>Statement</i><sup>+</sup><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Statement</i></td>
+          <td>&#x27F6;</td>
+          <td><span><span style="font-family: Iosevka">(set! </span><span><i>Var</i><sub>1</sub></span> <i>int64</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(set! </span><span><i>Var</i><sub>1</sub></span> <span><i>Var</i><sub>2</sub></span><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(set! </span><span><i>Var</i><sub>1</sub></span><span style="font-family: Iosevka"> (</span><i>Binop</i> <span><i>Var</i><sub>1</sub></span> <i>int32</i><span style="font-family: Iosevka">))</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(set! </span><span><i>Var</i><sub>1</sub></span><span style="font-family: Iosevka"> (</span><i>Binop</i> <span><i>Var</i><sub>1</sub></span> <span><i>Var</i><sub>2</sub></span><span style="font-family: Iosevka">))</span></span></td>
+        </tr>
+        <tr>
+          <td><i>Var</i></td>
+          <td>&#x27F6;</td>
+          <td><span style="font-family: Iosevka">rax | rcx | rdx | rbx | rbp | rsi | rdi</span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span style="font-family: Iosevka">r8 | r9 | r10 | r11 | r12 | r13 | r14 | r15</span></td>
+        </tr>
+        <tr>
+          <td><i>Binop</i></td>
+          <td>&#x27F6;</td>
+          <td><span style="font-family: Iosevka">+ | - | *</span></td>
+        </tr>
+      </table>
+    </p>
+    <p>注意: 在最后两种语句形式中, <code>set!</code>左边的变量和二元运算符的第一个操作数必须是同一个变量, 例如, <code>(set! rdx (+ rdx r11))</code>是可以的, 但<code>(set! rdx (+ r11 rdx))</code>不行.</p>
+    <p><i>Int32</i>和<i>int64</i>是32位和64位的精确整数, 即<math><mrow><mrow><mo>&minus;</mo><msup><mn>2</mn><mn>31</mn></msup></mrow><mo>&le;</mo><mi mathvariant="italic">int32</mi><mo>&le;</mo><mrow><msup><mn>2</mn><mn>31</mn></msup><mo>&minus;</mo><mn>1</mn></mrow></mrow></math>和<math><mrow><mrow><mo>&minus;</mo><msup><mn>2</mn><mn>63</mn></msup></mrow><mo>&le;</mo><mi mathvariant="italic">int64</mi><mo>&le;</mo><mrow><msup><mn>2</mn><mn>63</mn></msup><mo>&minus;</mo><mn>1</mn></mrow></mrow></math>.</p>
+    <p>这些运算符受限的句法, 以及变量名受限的选择, 是由x86_64架构的寄存器和指令集所决定的. 我们很快就会解除这两个限制.</p>
+    <h2 id="boilerplate">第3章 样板代码</h2>
+    <p>生成的代码必须包在一个包装里, 这个包装使入口点对C运行时系统可见, 并在生成的代码运行完之后返回到C. 样板代码如下, 其中<i>生成的代码</i>表示要由生成的代码填充的空洞.<pre><code>.globl _scheme_entry
+_scheme_entry:
+        <i>生成的代码</i>
+        ret</code></pre></p>
+    <p>生成的代码必须把<code>rax</code>设置为最终计算出的值. 例如, 程序<pre><code>(begin
+  (set! rax 8)
+  (set! rcx 3)
+  (set! rax (- rax rcx)))</code></pre>可能产生如下的汇编代码:<pre><code>.globl _scheme_entry
+_scheme_entry:
+        movq $8, %rax
+        movq $3, %rcx
+        subq %rcx, %rax
+        ret</code></pre>它通过把5留在<code>rax</code>寄存器中来返回值5.</p>
+    <h2 id="runtime">第4章 运行时系统</h2>
+    <p>运行时系统由一个主例程和一个打印器组成; 目前两者都是平凡的.<pre><code>#include &lt;stdlib.h>
+#include &lt;stdio.h>
+
+#ifdef __APPLE__ /* MacOS */
+#define SCHEME_ENTRY scheme_entry
+#else
+#define SCHEME_ENTRY _scheme_entry
+#endif
+
+extern long SCHEME_ENTRY(void);
+
+void print(long x) {
+  printf("%ld\n", x);
+}
+
+int main(int argc, char **argv) {
+
+ /* no arguments at this point */
+  if (argc != 1) {
+    fprintf(stderr, "usage: %s\n", argv[0]);
+    exit(1);
+  }
+
+  print(SCHEME_ENTRY());
+
+  return 0;
+}</code></pre></p>
+    <p>之所以要对<code>scheme_entry</code>作特殊处理, 是因为MacOS会隐式地在<code>scheme_entry</code>前面加上一个下划线, 而我们不希望它认为这个名字以两个下划线开头.</p>
+    <p>把运行时系统的代码放在文件<code>runtime.c</code>中. 你可以选择别的名字, 但如果这样做, 就要相应地调整 (下面描述的) C编译器的调用.</p>
+    <h2 id="assembly">第5章 汇编说明</h2>
+    <p>你必须运行一个64位的x86_64 (AMD或Intel) Linux或MacOS系统, 才能构建并运行包含生成的汇编代码的可执行程序. 如果你自己没有这样的系统可用, 就使用<code>hulk.cs.indiana.edu</code>.</p>
+    <p>生成的汇编代码必须被汇编 (翻译) 成机器码, 处理器才能运行它. 类似地, C运行时代码也必须被编译成机器码. 两者必须链接在一起, 形成单个可执行文件. 这三步可以通过一次GNU C编译器的调用完成, 它知道如何处理汇编文件 (以<code>.s</code>文件扩展名标识) 以及C文件. 假设生成的汇编代码 (塞在<cite>第<a href="#boilerplate">3</a>章</cite>描述的样板代码里) 在文件<code>t.s</code>中, 而运行时系统在文件<code>runtime.c</code>中, 那么在shell (例如bash或tcsh) 中键入下面的命令就能完成这项工作.<pre><code>hulk% cc -m64 -o t t.s runtime.c</code></pre>其中<code>hulk%</code>是shell的提示符.</p>
+    <p><code>-m64</code>选项指明我们使用的是x86_64指令集, 它可能是也可能不是默认的. <code>-o</code> <i>filename</i>选项指明产出的可执行文件的名字, 在这里是<code>t</code>. 其余的参数是要汇编或编译的文件.</p>
+    <p>所得的可执行文件<code>t</code>只需在shell中键入<code>./t</code>就能运行, 如下所示.<pre><code>hulk% ./t</code></pre>如果你的路径中有<code>"."</code>, 你可以只键入<code>t</code>而不是<code>./t</code>.</p>
+    <p>因此, 对于<cite>第<a href="#boilerplate">3</a>章</cite>中给出的例子, 与shell的构建并运行的交互可能如下所示.<pre><code>hulk% cc -m64 -o t t.s runtime.c
+hulk% ./t
+5</code></pre></p>
+    <p><b>Windows用户: </b>这门课不能使用Microsoft C编译器和汇编器. 它的汇编句法不同, 而我们没有准备好用GNU工具所接受的句法之外的任何句法来测试或评分代码. 我们尝试过在64位版本的Windows上安装Cygwin工具, 包括gcc编译器, 但Cygwin安装的编译器不支持64位编译. 如果你运行的是64位版本的Windows, 你应该能够建立一个Linux虚拟机, 例如使用vmware, 但最简单的办法是使用hulk.cs.indiana.edu.</p>
+    <h2 id="hints">第6章 编码提示</h2>
+    <p>为了让你能够使用像<code>Statement</code>这样的名字的辅助函数来反映文法的结构, 我们建议你把参数<code>case-sensitive</code>设为真, 方法是在你的文件开头加上下面的代码:<pre><code>(case-sensitive #t)</code></pre></p>
+    <p>如果你使用Chez Scheme的<code>format</code>和/或<code>printf</code>过程, <code>generate-x86-64</code>的编写会更顺利. 定义一些辅助工具 (过程或句法形式) 来格式化操作数, 输出指令和输出标签, 现在以及在以后的作业中大概都会让你受益.</p>
+    <p>尽管这些趟短到可以用<code>if</code>和<code>cond</code>写出来, 但如果你使用<code>match</code>, 你的代码会更加干净和健壮; <code>match</code>定义在文件<code>match.ss</code>中, 并在<i>Using match</i>中有简要描述.</p>
+    <p>如果你使用<code>optimize-level</code> 2, 你的编译器会运行得更快, 你也可能得到更好的反馈; 方法是在你的文件开头加上下面的代码:<pre><code>(optimize-level 2)</code></pre>这告诉系统, 它可以假定像<code>cons</code>这样的原语的名字不会被重新定义或赋值. 缺点是, 如果你确实重新定义或赋值了一个原语的名字 (包括通过<code>trace</code>), 这对你的代码不会有任何效果.</p>
+    <h2 id="testing">第7章 测试</h2>
+    <p>文件<code>tests.ss</code>中有一小集简短的测试程序, 包括合法的和不合法的程序. 你应当确保你的编译器的各趟至少在这集测试上能正常工作.</p>
+  </body>
+</html>

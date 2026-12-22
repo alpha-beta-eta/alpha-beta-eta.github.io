@@ -6,196 +6,59 @@
   </head>
   <body>
     <h1>deepseek harness笔记2</h1>
-    <p><a href="dsh0.html">笔记0</a>的核心模型里, 键是一个全局的名字: 组件静态地声明它提供哪些键, 插入和spawn都要求在场的fiber提供的键两两不交, 依赖按名字解析到唯一的绑定. 这带来一系列问题, 它们在审计和差分测试中都出现过:</p>
+    <p><a href="dsh0.html">笔记0</a>是对核心演算的完整描述, 核心本身的结果都收在那里; 在核心之外加的扩展收在笔记1. 本文把演算放进相邻的框架里对照: 运行时的实现, 可逆计算, 以及事务与动态更新文献中的一致性. 它们不改规则, 也不加扩展. 原先在本文的静态检查, 无死锁的引理, 执行的结构, 终态预测, 依赖者对提供者的恢复, 卸载后没有要迁移的状态, 都已并入笔记0. 每一节的定理都在单独的Rocq文件里, 笔记0的定理都不依赖它们. 术语和记号沿用笔记0, 对应关系见<cite>第<a href="#sec-rocq">4</a>章</cite>.</p>
+    <h2 id="sec-twophase">第1章 两段式运行时模拟演算</h2>
+    <p>服务操作要先等外部数据时, 实现不能把它作为一个原子步执行: 先准备 (等待), 再在一个同步片段里提交. 两者之间什么都可能发生: 别的fiber走步, 编排者移除, fiber的目标转向. 提交时有两种策略:</p>
     <ul>
-      <li>不同的插件用了同一个内部服务名就会冲突, 而冲突只能在插入或<code>provide</code>时报告, cordis#358就是一例: 重载提供者时旧实例还在卸载, 新实例永久FAILED.</li>
-      <li>同一个插件只要提供了键, 就不能同时有两个实例.</li>
-      <li>子组件提供键时spawn可能冲突, 为此合流不得不加上关于spawn的额外义务.</li>
-      <li>子fiber不经<code>inject</code>就能沿父链读到父fiber的服务, 它不在依赖者之列, 父fiber卸载时不等它 (Cordis上已由测试确认).</li>
-      <li><code>ctx.get</code>可以读任何服务, 在dsh的非测试代码中有368处.</li>
-      <li>两个插件都提供<code>dshRemote</code>, 这是键本身的冲突.</li>
+      <li><b>落地</b>: 照样提交, fiber在下一次检查时转向. 这就是论文的惯性宿主, 也是演算允许在途的一步在目标转向之后落地的原因.</li>
+      <li><b>放弃</b>: 若目标已经离开所依据的视图, 就丢掉准备好的操作, 立刻转向 (Trio的<q>取消即没有发生</q>).</li>
     </ul>
-    <p>第1, 2, 3, 6条来自<q>每个键都在一个全局命名空间里</q>, 第4, 5条来自<q>读服务不必声明</q>. 本文给出一个扩展, 按下面几条原则重新安排键:</p>
-    <ol>
-      <li><b>默认私有</b>: fiber提供的键只在它的子树 (它spawn出的子孙) 中可见.</li>
-      <li><b>显式导出</b>: 要给子树之外用, 组件必须声明导出这个名字.</li>
-      <li><b>私有键按实例区分</b>: 同一组件的两个实例的私有键互不相干.</li>
-      <li><b>导出名的冲突是值, 不是失败</b>: 多个提供者导出同一个名字时, 解析的结果只取决于在场的提供者集合, 与次序无关.</li>
-      <li><b>依赖必须声明</b>: 私有的和导出的都一样, 没有隐式的读取.</li>
-      <li><b>保守</b>: 所有名字都导出, 每个名字至多一个提供者, 没有私有依赖, 并且父组件为子树声明导出依赖 (<cite>定义<a href="#def-ksub">1.3.2</a></cite>) 时, 就是核心; 确切的说法见<cite>定理<a href="#thm-kcons">3.1</a></cite>.</li>
-    </ol>
-    <p>做法与<a href="dsh1.html">笔记1</a>相同: 扩展的每一步都归约为核心在某张组件表下的一步, 核心不改. 不同的是, 这里的作用域是运行时的实例, 不是静态的标签, 所以它不能归约为笔记0中用键重命名表达的隔离. 扩展在Rocq中形式化 (cordis-rocq仓库的<code>keys/theories/</code>), 对应关系见<cite>第<a href="#sec-rocq">11</a>章</cite>.</p>
-    <h2 id="sec-model">第1章 模型</h2>
-    <h3>第1.1节 名字, 作用域与键</h3>
-    <p>关键的一步是: <em>运行时的键总是带实例的</em>, 名字到键的映射是一次解析. 程序和组件声明里写的是名字<math><mi>x</mi></math>; 键是<math><mrow><mo stretchy="false">(</mo><mrow><mi>s</mi><mo>,</mo><mi>x</mi></mrow><mo stretchy="false">)</mo></mrow></math>, 即作用域为<math><mi>s</mi></math>的fiber提供的名字<math><mi>x</mi></math>. 每个fiber有自己的作用域, 所以<em>绑定永远不冲突</em>: fiber中的<code>provide x</code>写的是键<math><mrow><mo stretchy="false">(</mo><mrow><mrow><mi>scope</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>n</mi><mo stretchy="false">)</mo></mrow></mrow><mo>,</mo><mi>x</mi></mrow><mo stretchy="false">)</mo></mrow></math>, 别的fiber碰不到它.</p>
-    <div class="definition" id="def-scope"><b>定义1.1.1. </b>作用域是一条规范路径, 由段组成:
-      <ul>
-        <li>编排者以实例id <math><mi>i</mi></math> 插入的根fiber, 作用域是<math><mrow><mo stretchy="false">[</mo><mrow><mi mathvariant="normal">Rt</mi><mspace width="2ex"/><mi>i</mi></mrow><mo stretchy="false">]</mo></mrow></math>;</li>
-        <li>作用域为<math><mi>s</mi></math>的fiber, 程序中第<math><mi>j</mi></math>个spawn出的子fiber, 作用域是<math><mrow><mrow><mi mathvariant="normal">Sp</mi><mspace width="2ex"/><mi>j</mi></mrow><mo>::</mo><mi>s</mi></mrow></math>;</li>
-        <li>它的第<math><mi>i</mi></math>个反应处理器的一次触发若创建名为<math><mi>t</mi></math>的fiber, 作用域是<math><mrow><mrow><mi mathvariant="normal">Re</mi><mspace width="2ex"/><mi>i</mi><mspace width="2ex"/><mi>t</mi></mrow><mo>::</mo><mi>s</mi></mrow></math>.</li>
-      </ul>
-    </div>
-    <p>spawn的作用域静态可算; 反应的作用域靠盖戳: 反应之前先把父fiber的戳设为下一个fiber名, 再走核心的<math><mi>O-React</mi></math>. 根的作用域由实例id给出, 而不是由根fiber的运行时名字给出. 运行时名字随调度变化 (生命周期步也会推进计数器), 如果用它, 同样的输入换一种交错, 同一个根就有不同的作用域和键. 实例id相当于Cordis的配置项, 由编排者给出. 反应作用域中的<math><mi>t</mi></math>却是运行时的fiber名, 随调度变化: 它保证新造的作用域唯一, 不保证同一个反应在不同调度下有同一个作用域. 合流本来不含运行期的反应 (见<cite>第<a href="#sec-kconf">5</a>章</cite>), 所以这不影响下文的结论.</p>
-    <div class="definition" id="def-kcomp"><b>定义1.1.2. </b>组件声明
-      <ul>
-        <li>私有地提供的名字, 与导出的名字 (两者都是它提供的名字);</li>
-        <li>导出名的优先级<math><mi>prio</mi></math>;</li>
-        <li>依赖, 每个依赖是<math><mrow><mi mathvariant="normal">Local</mi><mspace width="2ex"/><mi>x</mi></mrow></math> (私有依赖) 或<math><mrow><mi mathvariant="normal">Global</mi><mspace width="2ex"/><mi>x</mi></mrow></math> (导出依赖);</li>
-        <li>实例id <math><mrow><mi>inst</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>c</mi><mo stretchy="false">)</mo></mrow></mrow></math>;</li>
-        <li>以及与核心相同的启动程序和事件处理器.</li>
-      </ul>
-    </div>
-    <h3>第1.2节 解析</h3>
-    <p>一个fiber的依赖在开始加载时解析成键, 记进视图.</p>
-    <ul>
-      <li><b><math><mrow><mi mathvariant="normal">Local</mi><mspace width="2ex"/><mi>x</mi></mrow></math></b>: 沿父链向上, 找最近的, 私有地提供<math><mi>x</mi></math>的祖先, 解析为它作用域上的键. 这是词法作用域, 与Cordis现在沿父链的查找一致, 区别是必须声明. 没有这样的祖先时, 该依赖解析为一个永远不可见的键, 安全地等待.</li>
-      <li><b><math><mrow><mi mathvariant="normal">Global</mi><mspace width="2ex"/><mi>x</mi></mrow></math></b>: 在导出名空间里解析, 见下面的定义.</li>
-    </ul>
-    <div class="definition" id="def-select"><b>定义1.2.1. </b>导出名<math><mi>x</mi></math>的<b>候选</b>是所有导出<math><mi>x</mi></math>且键<math><mrow><mo stretchy="false">(</mo><mrow><mrow><mi>scope</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>n</mi><mo stretchy="false">)</mo></mrow></mrow><mo>,</mo><mi>x</mi></mrow><mo stretchy="false">)</mo></mrow></math>可见 (已绑定, 提供者Active) 的fiber <math><mi>n</mi></math>. <math><mrow><mi>select</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></mrow></math>是候选中优先级唯一最高者; 没有候选, 或者最高优先级并列时为<math><mi mathvariant="normal">None</mi></math>, 并列时<math><mrow><mi>tied</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></mrow></math>为真, 作为诊断报告.</div>
-    <p>所以导出名的冲突不会使任何fiber失败: 依赖它的fiber只是目标为⊥, 等着, 与依赖缺失同样处理. 冲突的一方离开, 或者更高优先级者出现, 解析就落到唯一的一方, 依赖者照常加载. 规则本身可以换, 例如<q>都不生效并报告</q>; 唯一的要求是<em>只取决于候选集合</em>. 候选只算Active的: Unloading的提供者不参与解析. 代价是依赖者可能先绑到低优先级者, 再改绑到高优先级者; 好处是卡住的候选挡不住别人, 而终止定理保证改绑不会无限进行.</p>
-    <p>这样cordis#358的情形部分消失: 新提供者若是另一个实例 (例如换了版本的插件), 旧提供者已被请求移除, 正在卸载, 不再是候选; 新提供者Active之后就是唯一候选, 依赖者绑定到它, 不需要排队. 但重新插入的若是同一个实例, 实例id仍被正在卸载的旧fiber占用, 插入被拒绝, 与核心相同.</p>
-    <h3>第1.3节 规则</h3>
-    <p>fiber的组件是一条记录: 基组件, 作用域, 祖先私有名的环境, 导出依赖的选择 (以及反应用的戳). 核心的组件表把这条记录读成键为<math><mrow><mo stretchy="false">(</mo><mrow><mi>s</mi><mo>,</mo><mi>x</mi></mrow><mo stretchy="false">)</mo></mrow></math>的组件: 提供<math><mi>x</mi></math>写<math><mrow><mo stretchy="false">(</mo><mrow><mrow><mi>scope</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>n</mi><mo stretchy="false">)</mo></mrow></mrow><mo>,</mo><mi>x</mi></mrow><mo stretchy="false">)</mo></mrow></math>; <math><mrow><mi mathvariant="normal">Local</mi><mspace width="2ex"/><mi>x</mi></mrow></math>在spawn时由环境定为某个祖先的作用域; <math><mrow><mi mathvariant="normal">Global</mi><mspace width="2ex"/><mi>x</mi></mrow></math>取选择给出的作用域.</p>
-    <div class="definition" id="def-krules"><b>定义1.3.1. </b>扩展的规则如下, 未列出的标签都是核心规则.
-      <ul>
-        <li><b><math><mi>X-Insert</mi></math></b>: 若没有在场的fiber占用作用域<math><mrow><mo stretchy="false">[</mo><mrow><mi mathvariant="normal">Rt</mi><mspace width="2ex"/><mrow><mi>inst</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>c</mi><mo stretchy="false">)</mo></mrow></mrow></mrow><mo stretchy="false">]</mo></mrow></math>, 则走核心的<math><mi>O-Insert</mi></math>, 否则拒绝.</li>
-        <li><b><math><mi>X-Begin</mi></math></b>: 若fiber是<math><mrow><mi>Inactive</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi mathvariant="normal">ok</mi><mo stretchy="false">)</mo></mrow></mrow></math>, 每个导出依赖都已解析, 则根fiber按当前的<math><mi>select</mi></math>选定, 子fiber检查它继承的选择仍是当前的; 再走核心的<math><mi>L-Begin</mi></math>.</li>
-        <li><b><math><mi>X-Step</mi></math></b>: 若选择仍是当前的, 则走核心的<math><mi>L-Step</mi></math>.</li>
-        <li><b><span><math><mi>X-Divert</mi></math>, <math><mi>X-Leave</mi></math></span></b>: 若核心的<math><mi>L-Divert</mi></math>或<math><mi>L-Leave</mi></math>可走, 或者fiber加载中或Active, 且选择已不是当前的, 则fiber进入Unloading (fiber被请求移除时是核心以空目标走的<math><mi>L-Divert</mi></math>或<math><mi>L-Leave</mi></math>, 选择变了时是核心的<math><mi>O-Restart</mi></math>).</li>
-        <li><b><math><mi>X-React</mi></math></b>: 若核心的<math><mi>O-React</mi></math>可走, 则先给父fiber盖戳, 再走核心的<math><mi>O-React</mi></math>.</li>
-      </ul>
-    </div>
-    <p>子fiber不自己选择导出依赖, 而是在spawn时从父fiber的选择里继承. 父fiber的选择过时时, 父fiber也过时, 经<math><mi>X-Divert</mi></math>或<math><mi>X-Leave</mi></math>重新加载, 带走整棵子树. 为此有一条新的静态义务:</p>
-    <div class="definition" id="def-ksub"><b>定义1.3.2. </b><b>kSub</b>: 子组件依赖的每个导出名, 父组件也声明依赖它. 也就是说, 父组件为它的子树声明导出依赖.</div>
-    <p>子fiber若自己选择, 它的组件就不再是父程序里spawn的那一个, 核心的理想轨迹不变式检查的正是这件事; 继承之后两者始终一致. 父fiber的选择只在它Inactive时改变, 那时它没有子fiber.</p>
-    <h3>第1.4节 卸载</h3>
-    <p>私有依赖是真正的依赖: 父fiber的私有键被子fiber解析时, 笔记0中卸载的守卫<math><mi>held</mi></math>让父fiber等子fiber退出之后才撤销这个服务. 这修正了开头的第4个问题 (子fiber异步清理时读不到父fiber的服务), 不需要额外的规则.</p>
-    <div class="theorem" id="thm-kcore"><b>定理1.4.1. </b>扩展的每一步是以下四者之一: 核心在上述组件表下的一步; 选定选择之后核心的<math><mi>L-Begin</mi></math>; 某个fiber的核心<math><mi>O-Restart</mi></math>; 盖戳之后核心的<math><mi>O-React</mi></math>. 选择未变时, <math><mi>X-Step</mi></math>, <math><mi>X-Divert</mi></math>, <math><mi>X-Leave</mi></math>就是核心的<math><mi>L-Step</mi></math>, <math><mi>L-Divert</mi></math>, <math><mi>L-Leave</mi></math>.</div>
-    <p>所以扩展执行保持核心的良构性, 因而笔记0中的顺序性质随之成立.</p>
-    <h2 id="sec-ksafety">第2章 安全</h2>
-    <p>不变式说的是作用域: 在场的fiber作用域两两不同; 作用域里的反应戳都小于下一个fiber名, 所以新造的作用域是新的; 作用域非空; 作用域为<math><mrow><mrow><mi mathvariant="normal">Sp</mi><mspace width="2ex"/><mi>j</mi></mrow><mo>::</mo><mi>s</mi></mrow></math>的fiber有作用域为<math><mi>s</mi></math>的在场父fiber, 它的选择等于从父fiber当前记录继承来的; 加载中的fiber下一次spawn的位置比它在场的子fiber都大.</p>
-    <div class="theorem" id="thm-ksafety"><b>定理2.1. </b>
+    <div class="theorem" id="thm-twophase"><b>定理1.1. </b>运行时的状态是演算的状态, 加上每个fiber的一个<q>已准备</q>标记. 准备和丢掉过期的标记不改演算的状态; 落地是<math><mi>L-Step</mi></math>; 放弃是<math><mi>L-Divert</mi></math>. 所以运行时的每次执行都投影成演算的一次执行, 两种策略下, 汇总定理的安全, 活性, 恢复三层对它到达的每个状态都成立.</div>
+    <p>活性这一层说的是运行时到达的状态: 从那里演算没有无穷执行, 并且静止即稳定. 它不说运行时自己会走到静止: 若某次准备永远等不到外部数据, 运行时就停在<q>已准备</q>, 而投影出的状态还有<math><mi>L-Step</mi></math>可走, 并不静止. 要运行时本身终止, 还需要假设每次准备最终都提交或放弃.</p>
+    <p>前提是提交时在当时的存储上计算操作. 准备时就算好结果, 之后再写回, 是检查器所抓的<q>读, 等待, 写</q>, 不是演算的一步. <a href="dsh1.html#part-err">笔记1</a>错误处理一章中外部资源的异步获取也按这个办法处理: 回答到达之前fiber既不转向也不重启.</p>
+    <h2 id="sec-reversible">第2章 恢复即因果一致</h2>
+    <p>Lanese, Phillips和Ulidowski用带独立关系的标号迁移系统的几条性质刻画可逆系统: <b>Loop Lemma</b> (前进一步再倒退一步回到原处), <b>Square Property</b> (两个独立的步可以按任一次序执行, 闭合成一个方块), 以及由它们推出的<b>因果一致</b>: 从同一状态出发, 因果等价的轨迹最终到达同一状态. 我们只需要其中恢复用到的那个方向, 而且精确到等价.</p>
+    <div class="theorem" id="thm-reversible"><b>定理2.1. </b>
       <ol>
-        <li>每个扩展步都保持这个不变式.</li>
-        <li>实例id未被占用时, 插入总是可行; 加载中的fiber将要spawn的组件不冲突; fiber Active, 未被请求移除, 有这个处理器时, 反应总是可行, 同一个处理器可以并发触发多次.</li>
-        <li>fiber自己作用域上的绑定属于它自己: <code>provide</code>只会与同一个fiber先前的同名提供相遇.</li>
+        <li>在抽象的确定性部分迁移系统上, 设互逆的步满足Loop Lemma, 在起点处独立的相邻两步满足Square Property. 则把一条能执行的轨迹改写 (交换独立的相邻两步, 或者让一步与它的逆相消) 之后, 新轨迹也能执行, 终点等价.</li>
+        <li>在一个服务上实例化: 配置是存储加每个线程的撤销栈, 前进一步执行一个操作并压入它的逆, 倒退一步弹出某个线程栈顶的逆并执行. 服务规格中的<q>见证</q>就是Loop Lemma, <q>撤销独立</q>的两半就是Square Property.</li>
+        <li>一个线程的操作, 之后是不碰它的栈, 并且与它撤销独立的别的步, 再之后是它的撤销, 这样的轨迹可以改写成只有别的步. 所以终点与从未执行这个操作的执行等价.</li>
       </ol>
     </div>
-    <p>插入和spawn时核心的冲突检查因此永不触发: 没有在场的fiber与之同作用域的组件不会冲突. <code>provide</code>仍可能与同一个fiber先前的同名提供相遇 (第3条), 这时与核心一样以冲突错误失败. 开头的前三个问题都消失了: 同一插件的两个实例是两个实例id不同的组件, 各自的私有键互不相干; spawn与插入不再因为键冲突. 同一实例插入两次则被拒绝. <a href="dsh3.html">笔记3</a>中为spawn冲突加的义务在这里是否可以去掉, 没有证明 (键只与<code>errors/</code>中的外部读取组合过, 没有与失败组合), 而键自己要求<cite>定义<a href="#def-ksub">1.3.2</a></cite>.</p>
-    <div class="example" id="ex-kbasic"><b>例子2.2. </b>Rocq中计算验证了几个小例子: 同一插件两个实例各自提供私有的<code>state</code>, 子fiber各读各的; 两个优先级相同的导出者并列, 依赖者等待, <math><mi>tied</mi></math>报告; 更高优先级者出现后依赖者绑定到它; 已绑定的依赖者在更好的候选Active之后离开并改绑; 同一反应处理器并发触发两次, 两个子fiber各自提供私有的<code>state</code>; 依赖<code>svc</code>的父组件spawn也依赖<code>svc</code>的子组件, 子fiber继承选择并加载.</div>
-    <h2 id="sec-kcons">第3章 保守性</h2>
-    <p>原则6要按运行时理解: 在场的fiber提供的名字两两不交. 静态的<q>每个名字至多一个组件导出</q>不够, 因为同一个组件的两次反应, 两个spawn位置都可能同时在场; 也不需要, 候选的唯一性来自运行时的不交.</p>
-    <div class="theorem" id="thm-kcons"><b>定理3.1. </b>设没有私有的名字, 没有私有依赖, 并且kSub成立. 把扩展的状态读成核心的状态 (键<math><mrow><mo stretchy="false">(</mo><mrow><mi>s</mi><mo>,</mo><mi>x</mi></mrow><mo stretchy="false">)</mo></mrow></math>都读成名字<math><mi>x</mi></math>).
+    <p>第3条就是笔记0中服务层的省略引理, 也是恢复精确性的形状, 在这里成为因果一致的一个实例: 影子存储算的, 正是去掉<math><mi>n</mi></math>的步之后那条因果等价的轨迹的终点. 下面把演算投影到这个迁移系统上, 从因果一致的角度重新读恢复精确性.</p>
+    <div class="theorem" id="thm-lpu"><b>定理2.2. </b>
       <ol>
-        <li>扩展的一步若使在场fiber提供的名字两两不交, 就是核心在基组件表上的一步; 每一步都满足这一点的扩展执行投影成核心的执行, 核心的定理因而对它成立.</li>
-        <li>反过来, 核心的一步除下面三种之外都是扩展的一步.</li>
+        <li>每个绑定带着一条轨迹: fiber在这个绑定上跑通一个操作是一个前进步, 撤销它是对应线程的倒退步, 别的规则不碰这条轨迹; 绑定被撤回时轨迹清空. 沿任意执行, 轨迹的终点等于绑定的状态 (相等, 不只是等价), 各线程的撤销栈逐项等于对应fiber的累加器在这个绑定上的待撤项.</li>
+        <li>一条轨迹若从好的配置出发, 线程<math><mi>n</mi></math>的栈起止都为空, 并且每个别的步遇到<math><mi>n</mi></math>的待撤项时与它撤销独立, 就可以用交换与相消改写成删去<math><mi>n</mi></math>的全部步骤的轨迹, 终点等价.</li>
+        <li>所以对从初始状态出发的执行, <math><mi>n</mi></math>不再安装时, 每个绑定的状态等价于删去它的步骤以后那条因果等价轨迹的终点. 前提与笔记0中从初始状态出发的恢复精确性相同, 没有加强.</li>
       </ol>
     </div>
-    <p>两者恰好在三处出现分歧, 都是设计使然:</p>
-    <table border="1" style="border-collapse: collapse; margin: auto;">
-      <tr>
-        <th>核心走而扩展不走 (或走法不同)</th>
-        <th>原因</th>
-      </tr>
-      <tr>
-        <td>插入时实例id已被占用</td>
-        <td>扩展拒绝; 核心只在提供的键冲突时拒绝</td>
-      </tr>
-      <tr>
-        <td>spawn遇到冲突, 核心以冲突错误失败</td>
-        <td>扩展的作用域按实例区分, spawn从不冲突</td>
-      </tr>
-      <tr>
-        <td>视图里某个提供者已不可见的fiber继续走它过时的一步</td>
-        <td><span>扩展要求选择是当前的, 改为重新加载 (<math><mi>X-Divert</mi></math>), 核心也可以这样走</span></td>
-      </tr>
-    </table>
-    <p>保守性用到核心已经引入的函数外延性.</p>
-    <h2 id="sec-klive">第4章 活性</h2>
-    <p>终止需要一个秩. 先按原始名字来定义:</p>
-    <div class="definition" id="def-kabove"><b>定义4.1. </b><b>按名字的秩</b>: 组件<math><mi>c</mi></math>提供 (私有或导出) 某个<math><msup><mi>c</mi><mo>&prime;</mo></msup></math>依赖 (<math><mi mathvariant="normal">Local</mi></math>或<math><mi mathvariant="normal">Global</mi></math>) 的名字, 或者<math><mi>c</mi></math>可能spawn <math><msup><mi>c</mi><mo>&prime;</mo></msup></math> (与笔记0相同, 含事件处理器列表中的组件) 时, 要求<math><msup><mi>c</mi><mo>&prime;</mo></msup></math>的秩严格大于<math><mi>c</mi></math>.</div>
-    <p>于是导出者低于它的<math><mi mathvariant="normal">Global</mi></math>依赖者, 改绑只由更低秩的步骤触发. 度量与笔记0同形, 只改两处: 加载中或Active的fiber算作<q>在目标上</q>, 要求选择仍是当前的, 且核心目标等于视图; 卸载将尽或Inactive的fiber会不会再开始, 看重新选择之后的目标. 关键的稳定性是: <math><mi>n</mi></math>的一步不改变秩不高于<math><mi>n</mi></math>的fiber所依赖的名字上的键的可见性, 也不改变这些名字的选择. 后者要用作用域唯一: 只有作用域为<math><mi>s</mi></math>的fiber在<math><mi>s</mi></math>上绑定.</p>
-    <div class="theorem" id="thm-klive"><b>定理4.2. </b>设秩有界且满足<cite>定义<a href="#def-kabove">4.1</a></cite>.
+    <p>第2条的证法是反复取<math><mi>n</mi></math>的第一个倒退步和它之前<math><mi>n</mi></math>的最后一个前进步, 把倒退步挪过中间的别的步, 再与前进步相消. 所需的撤销独立在投影时由笔记0的(H)收集, 撤销栈上记着操作本身, 所以改写之后条件照样成立. 与笔记0的证明对照: 那里不变式中<q>把待撤销的逆挪过别的fiber的操作或撤销</q>的两处, 就是Square Property的两种情形; <q>把待撤销的逆作用上去</q>就是Loop Lemma的相消; 不变式里尚未抵消的逆, 就是轨迹中还没改写的部分. 两个证明的影子也对得上: 笔记0的影子沿用实际执行算出的逆, 这里删去<math><mi>n</mi></math>之后的轨迹在自己的状态上重新算逆, 两者等价. 不过这一点的证明用到了笔记0的恢复精确性, 所以对影子存储的陈述而言, 这不是独立的第二个证明; 独立的是第3条本身, 它讲的是轨迹的终点. 只证了从初始状态出发的版本: 中途状态里已有的待撤项不记录操作本身, 造不出带操作的初始栈.</p>
+    <p>第3条只让一个线程的操作与它的撤销相消. 在演算一侧, 一组fiber的版本已经证明 (<code>RecoveryGroup.v</code>): 可判定的一组fiber都不再安装时, 真实存储在<q>≃</q>下等于跳过这组fiber的全部操作与撤销, 其余照做的影子存储. 组里的fiber可以按任意次序卸载, 与组外的步任意交错, 前提与笔记0中单个fiber的恢复精确性相同 (服务可撤销, 组件表被覆盖), 不要求活性的义务, 静止或者没有失败. 组取全体插件, 就是<q>能卸干净</q>在恢复一层的说法; 组取一个插件和它的子fiber, 就是<q>连同子fiber一起卸掉</q>. 按因果一致的读法, 这是让若干线程的操作各自与撤销相消. 它不能由单个fiber的定理对组的大小归纳得到: 那里的影子执行只是存储上的函数, 不是演算的执行, 不能再对它用一次定理. 所以不变式改为: 每个键上, 组内各fiber待撤销的逆按某种保持各自后进先出的交错作用于真实值, 得到影子值; 组内的fiber撤销时, 它最近的逆要越过别的fiber的逆移到最前, 用的正是第2条中的Square Property (同一键上不同fiber的逆可交换). 这条定理也有只在操作发生之后要求撤销独立的版本 (<code>RecoveryAfterGroup.v</code>), 与<a href="dsh0.html">笔记0</a>中单个fiber的那条对应: 服务一侧换成合流一档的条件 (逆与状态无关, 只在操作之后的状态上撤销独立), 组件表一侧仍只要求被覆盖. 它也可以只对组碰得到的键提要求 (<code>RecoveryGroupLoc.v</code>), 与<a href="dsh0.html">笔记0</a>中按fiber的恢复合起来: 组内fiber的组件落在一个可判定的集合里, 只要求这些组件的操作与外来的操作撤销独立, 结论在这些组件可能操作的键之外逐字相等. 一组fiber与<q>一个fiber加键集</q>这两份证明的逐步保持, 现在是同一个<q>一组fiber加键集</q>的不变式的实例.</p>
+    <h2 id="sec-consistency">第3章 一致性的几档</h2>
+    <p><a href="dsh0.html">笔记0</a>的无毛刺定理对应FRP的glitch freedom: 已安装的fiber的上游从不混用同一个键的两个版本 (提供编号); 稳定时, 以及fiber开始对外服务的那一刻, 上游是当前的. 动态软件更新与事务内存的文献要求更强的一致性: Neamtiu等的事务版本一致性 (TVC) 要求标出的代码块看起来整段运行在同一个版本上; Guerraoui与Kapałka的opacity要求每个事务, 不论提交, 中止还是仍在进行, 读到的都是某个串行历史上的同一个点; Drechsler等的线程安全响应式编程要求多个更新同时在途时, 每次计算看到的是某个更新前缀下的状态. 下面把fiber的一段生命 (从<math><mi>L-Begin</mi></math>到它不再安装) 读作事务: 视图是它读的版本, 累加器是它的迹, 到Active算提交, 卸载算中止. 这些定理都对核心演算陈述, 不改规则.</p>
+    <div class="theorem" id="thm-tvc"><b>定理3.1. </b><b>[每段生命只读一个版本]: </b>在任何可达状态中, fiber累加器里依赖键上的每个操作, 读的都是视图给这个键记下的编号. 所以同一段生命对一个依赖键的两次操作读同一个编号, 并且这个编号此刻仍是该键的绑定, 拥有者是别的fiber. 这对Loading, Active, Unloading的fiber都成立, 对服务没有任何假设.</div>
+    <p>这是TVC在演算中的形状, 粒度固定为一段生命, 不能由程序员缩小. Unloading的一段成立, 说的是被中止的事务也一致, 这正是opacity比可串行化多要求的部分. 证明的不变式每一步都保持: 依赖键上压入的操作是经视图解析的, 其余的步或者保持视图并保持或缩短累加器, 或者从空累加器重新开始.</p>
+    <div class="theorem" id="thm-serial"><b>定理3.2. </b><b>[在开始加载处串行化]: </b>设<math><mi>&gamma;</mi></math>可达, <math><mrow><mi>L-Begin</mi><mspace width="2ex"/><mi>n</mi></mrow></math>从<math><mi>&gamma;</mi></math>走到<math><msub><mi>&gamma;</mi><mn>1</mn></msub></math>. 则此刻<math><mi>n</mi></math>的视图<math><mi>&omega;</mi></math>就是它的目标, 其中每个键都在记下的编号下可见 (读到的每个提供都已提交且没有撤回); 并且从<math><msub><mi>&gamma;</mi><mn>1</mn></msub></math>起, 只要<math><mi>n</mi></math>一直安装着, 它的视图就一直是<math><mi>&omega;</mi></math>, <math><mi>&omega;</mi></math>中每个编号仍是该键的绑定, 拥有者不是<math><mi>n</mi></math>, 累加器里依赖键上的每个操作都读<math><mi>&omega;</mi></math>记下的编号.</div>
+    <p>这里的<q>读</q>指视图里记下的版本 (提供编号), 不是存储里的值. 操作作用于此刻的存储, 同一个键上别的fiber的操作可以穿插进来, 包括后来失败并被撤销的, 所以在值的层面会读到未提交的写. 值层面的opacity要靠服务的假设 (例如同一个键上的操作两两可交换), 没有证明. 在版本的层面, opacity要的那个点就是这段生命的<math><mi>L-Begin</mi></math>, 提交的, 中止的, 进行中的都一样. 别处让opacity变难的<q>读到一个点并一直保持</q>, 在这里由卸载的守卫<math><mi>held</mi></math>直接给出: 视图存在fiber里, 撤回要等所有读者先卸载.</p>
+    <div class="theorem" id="thm-cut"><b>定理3.3. </b><b>[每个输入在一个切换点生效]: </b>设<math><mi>&gamma;</mi></math>可达, 计数器为<math><mi>t</mi></math>, <math><mrow><mi>O-Restart</mi><mspace width="2ex"/><mi>o</mi></mrow></math>从<math><mi>&gamma;</mi></math>走到<math><msub><mi>&gamma;</mi><mn>1</mn></msub></math>, 之后任意执行到达<math><msub><mi>&gamma;</mi><mn>2</mn></msub></math>. 则以下两者之一成立:
       <ol>
-        <li><b>终止</b> (另设程序有界): 从任何可达状态出发, 扩展的生命周期步单独不能无限进行.</li>
-        <li><b>没有死锁</b> (另设<cite>定义<a href="#def-ksub">1.3.2</a></cite>): 从可达状态出发, 扩展的生命周期规则都不适用时, 没有fiber在加载或卸载; Active的fiber目标等于视图, 且选择是当前的; Inactive且没有错误的fiber未被请求移除, 并且重新选择之后没有目标. 没有目标的原因只有两种: 某个导出依赖没有唯一候选 (没有候选, 或者最高优先级并列, 由<math><mi>tied</mi></math>报告), 或者某个依赖的键不可见.</li>
+        <li><math><mi>o</mi></math>仍在卸载旧的一段生命: 它绑定的每个键的编号都小于<math><mi>t</mi></math>, <math><msub><mi>&gamma;</mi><mn>2</mn></msub></math>不稳定, 并且<math><mi>o</mi></math>此刻不能再被重启;</li>
+        <li><math><mi>o</mi></math>绑定的每个键的编号都不小于<math><mi>t</mi></math>, 并且此后一直如此.</li>
+      </ol>
+      重置, 插入, 反应中的spawn则立刻切换. 由此, 任一状态中, 任何fiber的上游对<math><mi>o</mi></math>的读要么全是旧的, 要么全是新的; 重启之后只要经过一个稳定状态, 此后的读都是新的.</div>
+    <p>由此可以论证一次执行内部的串行次序, 这是论证, 没有形式化: 输入的次序, 一段生命<q>看到</q>一个输入, 前缀, 都没有定义, 也没有把上面几条拼起来的定理; <cite>定理<a href="#thm-cut">3.3</a></cite>只管<math><mi>o</mi></math>自己绑定的键, 被连带重新加载的下游fiber何时切换没有陈述. 论证如下. 输入按切换点排, 段按<math><mi>L-Begin</mi></math>的时刻排. 切换只发生一次, 也不回退, 所以一段生命恰好看到在它开始之前切换了的输入 (限于它上游够得着的fiber), 并且由<cite>定理<a href="#thm-serial">3.2</a></cite>整段都不变; 中间隔着稳定状态的两个输入保持先后. 这是线程安全响应式编程的可串行化在演算中的历史形式. 没有覆盖的有两样: 移除 (它改变的是<math><mi>o</mi></math>在不在, 而不是读到哪个编号); 以及状态形式, 即把每段生命的视图与真实的串行执行到达的状态比较, 这要跨执行对应fiber名与编号.</p>
+    <p>最后是当前性. 称视图<math><mi>&omega;</mi></math><b>新鲜</b>, 若它的上游中每个键都在记下的编号下可见, 并且沿途每个提供者都是Active, 目标等于视图. 笔记0只对稳定状态和激活的那一刻说到一层; 新鲜要求整个上游都是当前的.</p>
+    <div class="theorem" id="thm-fresh"><b>定理3.4. </b>
+      <ol>
+        <li>设组件表有秩 (不要上界), 并且没有spawn. 从稳定状态施加一个输入之后, 在随后的生命周期执行中, fiber开始加载时依据的视图, 以及fiber激活时的视图, 都是新鲜的.</li>
+        <li>设组件表有秩, 秩有上界 (可以spawn), 不要求程序有界. 从可达状态出发, 不论有多少输入在途, 之前怎样调度, 一个fiber只要在没有别的生命周期步可走的状态上走<math><mi>L-Begin</mi></math>, 它开始加载时依据的视图就是新鲜的. 若调度是<b>耐心</b>的, 即只在没有别的生命周期步可走时才走<math><mi>L-Begin</mi></math>, 执行中开始过的fiber激活时, 它的视图也是新鲜的.</li>
+        <li>设组件表有秩 (不要上界, 可以spawn). 从稳定状态施加一个输入 (或一次反应) 之后, 在随后<b>安全</b>的生命周期执行中 (加载失败的fiber不持有spawn项; 没有加载失败的执行都安全), 不论怎样调度, fiber开始加载时依据的视图, 以及fiber激活时的视图, 都是新鲜的.</li>
       </ol>
     </div>
-    <p>进展不能像可选依赖那样经换表套用核心的定理: 过时的选择可能仍能解析, 核心的<math><mi>L-Begin</mi></math>可走而<math><mi>X-Begin</mi></math>被挡住, 扩展意义下静止的状态未必是核心意义下静止的. 证明照核心的写, 沿秩归纳.</p>
-    <h2 id="sec-kconf">第5章 合流</h2>
-    <p>不动点方程换了形式: 静止且没有失败的状态中, fiber是Active当且仅当重新选择之后有目标. 这个目标只读依赖名字上的键是否可见 (提供者秩更低) 和导出依赖的候选 (秩也更低), 所以两个终态的活跃性沿秩归纳一致, 其余随之而来.</p>
-    <div class="theorem" id="thm-kconf"><b>定理5.1. </b>设组件表满足<cite>定义<a href="#def-kabove">4.1</a></cite>的秩 (秩有上界) 和kSub, 服务满足笔记0的可合流规格 (第1条不需要服务的规格, 但另要组件完整提供). 三条都不要求程序有界.
-      <ol>
-        <li><b>控制层</b> (组件不spawn): 从同一状态出发的两次扩展生命周期执行, 若各自最终静止且不含失败的fiber, 就有同样的fiber, 基组件, 作用域, 私有环境; 同样的fiber是Active的; 每个键由同一个fiber绑定; 每个导出名的候选列表相同, 因而解析相同, 并列 (冲突诊断) 也相同; 每个Active的fiber的选择相同.</li>
-        <li><b>含spawn与服务状态</b>: 把Inactive的fiber过时的选择规范化之后, 按规范名对应: 同名的fiber组件 (作用域与选择在内) 与活跃性相同, 对应的fiber拥有每个键, 每个键上的服务状态<math><mo>&simeq;</mo></math>, 每个导出名的解析与并列都相同.</li>
-        <li><b>与编排交错</b>: 从初始状态出发, 两次执行的根编排输入 (<a href="dsh0.html">笔记0</a>的意义: 只编排根fiber, 不含运行期的反应) 留下同样的存活组件, 次序相同, 都最终静止且没有失败时, 规范化之后按标签对应, 每个导出名的解析与并列都相同; 特别地, 任何历史的终态都与只按次序插入存活组件的执行一致.</li>
-      </ol>
-    </div>
-    <p>含spawn时, 核心的秩归纳只改一处: 对应的根fiber除选择之外都相同, 选择相同由更低秩上的对应推出: 导出名的候选秩更低, 对应的候选作用域, 优先级与活跃性都相同, 两边的候选列表互为排列, 而解析与次序无关. 导出者可以是子fiber, 两次执行中名字不同, 所以需要排列, 而不是逐点相等. 原则4<q>冲突是值</q>说的就是第1条中<math><mi>tied</mi></math>的一致: 并列不是某次调度的偶然, 而是终态的确定属性.</p>
-    <p>为了确认第3条不是空真的, Rocq中对<cite>例子<a href="#ex-kbasic">2.2</a></cite>的组件表证明了它的全部前提 (秩, 有界, 完整提供, kSub, 服务的规格), 再代入两种交错的真实执行: 一次先加载并列的两个导出者, 依赖者等待并列解除, 一次先加载优先级更高的导出者和依赖者. 两次都静止且没有失败, fiber的名字不同, 但都给<code>svc</code>选中同一个导出者, 插件的子fiber都登记在插件的私有键上.</p>
-    <h2 id="sec-lexical">第6章 秩的问题与词法模拟</h2>
-    <p><cite>定义<a href="#def-kabove">4.1</a></cite>按原始名字匹配所有的提供与依赖, 这对私有键太粗. 原因在于核心的秩义务对组件表中的<em>全部</em>组件量化, 而这张表里有环境与选择任意的记录, 所以秩只能按名字算: 两个分支中同名的私有提供者, 在某个环境下都可能互为提供者与依赖者.</p>
-    <div class="example" id="ex-two-branch"><b>例子6.1. </b>组件0, 1是根, 0 spawn 2, 1 spawn 3. 组件2私有地提供名字1, 读祖先0的名字0; 组件3私有地提供名字0, 读祖先1的名字1. 实际运行时, 2只读到0, 3只读到1, 每个子fiber都能加载. 但按名字, 3提供0而2依赖0, 2提供1而3依赖1, 要求2和3的秩互相大于对方, 秩不存在. 更简单的一例: 两个不spawn的根, 0私有地提供0, 读<math><mrow><mi mathvariant="normal">Local</mi><mspace width="2ex"/><mn>1</mn></mrow></math>; 1私有地提供1, 读<math><mrow><mi mathvariant="normal">Local</mi><mspace width="2ex"/><mn>0</mn></mrow></math>. 根没有祖先, 两个私有依赖都落空, 按名字却有环.</div>
-    <p>补救的办法是换一张表, 再把结论搬回来.</p>
-    <ul>
-      <li><b>克隆表</b>: 每个组件按它所处的词法上下文 (祖先列表) 复制一份, 名字随之改写: 导出的名字统一编码为公开名, 只私有地提供的名字编码为<q>提供者加名字</q>, 未解析的私有依赖编码为空名. 同一个名字在不同分支的私有提供, 在克隆表中是不同的键.</li>
-      <li><b>词法秩</b>: 克隆表的秩只要求沿两种边递增: <math><mi>c</mi></math>创建<math><msup><mi>c</mi><mo>&prime;</mo></msup></math> (spawn, 或作为事件处理器), 或<math><mi>c</mi></math>导出某个名字而<math><msup><mi>c</mi><mo>&prime;</mo></msup></math>公开地使用它. 私有提供者与不是它后代的私有依赖者之间没有边; 同一个组件依赖<math><mrow><mi mathvariant="normal">Local</mi><mspace width="2ex"/><mi>y</mi></mrow></math>又私有地提供<math><mi>y</mi></math> (包装之后再遮蔽) 也不产生自环.</li>
-      <li><b>模拟</b>: 源表的状态与克隆表的状态之间有一个关系: fiber一一对应, 源记录是克隆记录的像, 生命周期对应, 克隆表规范键上的绑定一致. 从相关的可达状态出发, 两边的扩展步同时失败或同时成功, 并到达相关的状态. 静止, 没有失败, 终态的规范化与比较都沿这个关系对应.</li>
-    </ul>
-    <div class="theorem" id="thm-lexical"><b>定理6.2. </b>设秩沿词法秩的边递增且有界, 每个克隆的祖先是合法的上下文, kSub成立. 终止另要程序有界. 合流不要求程序有界, 另要服务的规格, 其中服务的规格对克隆表陈述 (同名的私有提供在那里是不同的键); 第4条中组件不spawn的那一半例外, 它不要服务的规格, 而要组件完整提供. 则对<em>源表</em>:
-      <ol>
-        <li>可达且静止的状态都是稳定的;</li>
-        <li>从可达状态出发, 生命周期步单独不能无限进行 (这一条不需要kSub);</li>
-        <li>与编排交错的两次执行, 存活组件次序相同, 都静止且没有失败时, 终态规范化之后对应, 解析与并列相同; 并与从头加载一致;</li>
-        <li>从源表一次编排执行的终点 (例如只插入根的前缀) 出发, 两次只走生命周期步的执行, 含spawn与服务状态时同<cite>定理<a href="#thm-kconf">5.1</a></cite>第2条的结论; 组件不spawn时同第1条的结论, 并且不需要服务的规格.</li>
-      </ol>
-    </div>
-    <p>第4条的起点限于编排执行的终点, 不是任意可达状态; 核心与<cite>定理<a href="#thm-kconf">5.1</a></cite>的起点同样要求不变式, 运行期反应之后的状态不在其内.</p>
-    <p>使用时不必自己写出克隆结构. 克隆可以取<q>组件加祖先列表</q>; 祖先列表不是真实的spawn路径时取空, 所以每个克隆都有合法的上下文; 使用者只要给出每个组件的子组件列表. 反过来, 定理的前提要求每个组件都有祖先为空的根克隆, 又要求每个克隆的祖先合法, 两者合起来迫使<q>是根</q>这一谓词覆盖全体组件: 看上去更一般的陈述, 实际只能这样用. 若没有组件对同一个名字既私有地提供又导出, 私有依赖就不会解析到导出者. 这时词法秩只剩spawn边与<q>导出者到<math><mi mathvariant="normal">Global</mi></math>依赖者</q>的边, 可以直接从组件表读出.</p>
-    <p><cite>例子<a href="#ex-two-branch">6.1</a></cite>的两张表都在Rocq中证明了全部前提: 第一张得到进展, 终止与合流; 第二张的词法秩为空, 控制层合流以秩0成立.</p>
-    <h2 id="sec-klimits">第7章 前提与限制</h2>
-    <p><b>相遇关系只有一半按作用域区分.</b> 服务的规格 (笔记0中相遇的操作满足的条件) 对核心组件表上可能相遇的一对组件陈述. 提供者一侧已经按作用域: 作用域相同, 都提供名字的两条记录 (例如同一个fiber先后的两条) 不相遇, 私有键上提供者不与自己相遇. 依赖者一侧仍按名字: 任何以<math><mrow><mi mathvariant="normal">Local</mi><mspace width="2ex"/><mi>y</mi></mrow></math>依赖的组件都算可能读到任何作用域上的私有键<math><mi>y</mi></math>, 因为记录的环境可以任意. 所以相遇的范围是<q>同名的依赖者与提供者, 同名的依赖者之间</q>, 比<q>解析到同一个导出键的依赖者</q>大. 克隆表上陈述的规格 (<cite>定理<a href="#thm-lexical">6.2</a></cite>) 在这一点上更细.</p>
-    <p><b>同一棵树里不能导出给自己用.</b> 由kSub与秩: 设<math><mi>p</mi></math>spawn <math><mi>e</mi></math>与<math><mi>u</mi></math>, <math><mi>e</mi></math>导出<math><mi>y</mi></math>, <math><mi>u</mi></math>以<math><mrow><mi mathvariant="normal">Global</mi><mspace width="2ex"/><mi>y</mi></mrow></math>依赖. 由kSub, <math><mi>p</mi></math>也声明<math><mrow><mi mathvariant="normal">Global</mi><mspace width="2ex"/><mi>y</mi></mrow></math>, 于是<math><mi>e</mi></math>的秩低于<math><mi>p</mi></math>; 又<math><mi>p</mi></math>spawn <math><mi>e</mi></math>, <math><mi>p</mi></math>的秩低于<math><mi>e</mi></math>, 矛盾. 沿kSub往上推, 导出者与它这个名字的<math><mi mathvariant="normal">Global</mi></math>依赖者不能有公共祖先. 这不只是证明上的限制, 也是运行时真会出现的问题: 若<math><mi>p</mi></math>以<math><mrow><mi mathvariant="normal">Global</mi><mspace width="2ex"/><mi>y</mi></mrow></math>依赖, 又spawn一个导出<math><mi>y</mi></math>且优先级更高的<math><mi>e</mi></math>, <math><mi>e</mi></math>一旦Active, <math><mi>p</mi></math>的选择就过时, <math><mi>p</mi></math>重新加载会撤掉<math><mi>e</mi></math>, 选择又回到原来的导出者, 如此往复 (这是推理, 没有在Rocq中检查). 所以一个插件包内部的服务只能由祖先私有地提供, 经<math><mi mathvariant="normal">Local</mi></math>依赖读取; 子插件导出的服务只给别的根树用. 这与Cordis中<q>一个插件包同时加载服务插件和使用它的插件</q>的写法不同.</p>
-    <p><b>保守性的限制.</b> <cite>定理<a href="#thm-kcons">3.1</a></cite>要求kSub; 第1条只覆盖每一步都两两不交的执行, 第2条只排除那三种步.</p>
-    <h2 id="sec-kcompose">第8章 与其他扩展的组合</h2>
-    <p>键, 外部读取, 可选依赖, 交集生命期都不是新的演算: 各自造一张核心组件表, 扩展的每一步都归约为核心的一步. 所以组合就是把造表的方式组合起来, 规格是: 组合的次序无关; 小语言的程序在大语言里意义不变.</p>
-    <ul>
-      <li><b>键与外部读取</b>: 先按世界展开再用键的构造, 与先把程序提升到带作用域的键再按世界展开, 给出同一张核心表, 因为展开与提升可交换. 于是两边的核心步相同, 两个扩展的定理 (都对任意组件表陈述) 对组合都成立; 不读世界的程序在任何世界下展开为自身. 表相等用到函数外延性. 组件的义务 (秩, kSub, 以及只有控制层合流要的完整提供) 写在扩展程序上一次给出, 于是任意世界下终止, 没有死锁, 控制层合流; 含spawn的合流对给定的世界成立, 因为服务的规格要看展开之后的操作.</li>
-      <li><b>键与可选依赖</b>: 可选依赖是导出名上的: 名字的解析有唯一胜出者即在场, 没有候选或并列都算作缺席. 两个扩展都把一个选择放进fiber的组件, 再检查它仍是当前的; 组合把两个选择都放进去. 子fiber照样不选择: 可选名在场与否, 解析到哪里, 都取父fiber的选择. 父fiber没有解析的可选名算作缺席; kSub也计入可选名, 即父组件要声明子组件依赖的每个导出名, 可选的也在内. 组合保持核心的良构性. 没有可选依赖时, 组合对每个标签序列与键给出同样的结果, 拒绝也一样. 设可选名不同时是必需依赖, 秩沿可选边也递增, 组合的生命周期步终止; 再设父组件把它所spawn的组件的必需导出名也声明为必需, 就没有死锁. 这里不能照搬键扩展的证明: 重选在场集会改fiber的基组件, 所以照笔记1换一张从状态读出的组件表. 在同样的前提下, 再设服务可合流, 合流也成立: 两次生命周期执行最终静止且不含失败的fiber时, 把每个Inactive的fiber (根和子fiber都在内) 换成它下一次开始加载时会作的选择之后, 两个终态在重命名意义下一致, 每个导出名的解析与并列也相同. 子组件也可以声明可选名. 键的合流论证固定fiber的基组件, 这里固定的只是它的第一个分量 (组件本身); 在静止的状态上, 在场集由可选名的解析读出, 而可选名的导出者秩更低, 所以秩归纳照走. 子fiber第一次开始加载时组件会换成带在场集的那个, 核心按完整组件比较的两处检查不再成立, 做法与笔记1中子组件的可选依赖相同: 换一张只在处理器列表上不同的组件表, 理想轨迹不变式在基组件上读. 反过来, 没有私有名, 依赖都是导出名时, 组合与笔记1的可选依赖在<cite>定理<a href="#thm-kcons">3.1</a></cite>的对应下走同样的步, 例外是<cite>定理<a href="#thm-kcons">3.1</a></cite>已有的三处, 再加一处: 子fiber的在场集取父fiber的选择, 可选依赖扩展取现在可见的. 对根两者总是一致; 对子fiber, 父fiber不声明子fiber的某个可选名, 或父fiber的选择已经过时时, 两者不同. 所以子组件不声明可选名时, 两个方向沿执行都成立, 例外只有<cite>定理<a href="#thm-kcons">3.1</a></cite>的那三处.</li>
-      <li><b>键与交集生命期</b>: 子fiber继承父fiber的选择, 而父fiber声明不了一个还不存在的agent的条目, 反应子fiber因此继承不到它, 永远不开始. 组合让反应子fiber自己选它没继承到的导出依赖; spawn出的子fiber照旧继承. 组合保持核心的良构性. 在<b>链接条件</b>下 (kSub也用到每个处理器实例上), 反应子fiber用到的导出依赖都从父fiber继承到, 自己选的那一步什么也不做; 于是处理器不看载荷时, 组合对每个标签序列与键结果相同, 并且生命周期步终止, 没有死锁. 合流不覆盖, 交集生命期自己就不覆盖.</li>
-      <li><b>三者同时</b>: 两种造表的次序给出同一张表; 组合保持良构性; 没有可选依赖时就是键与交集生命期的组合, 链接条件下处理器不看载荷时就是键与可选依赖的组合 (两者都对每个标签序列成立); 在两者的前提下终止, 没有死锁. 链接条件下三者组合的生命周期执行就是键与可选依赖的组合的生命周期执行, 所以上一条的合流直接适用, 被spawn的组件与处理器实例都可以声明可选名; 与核心一样, 合流不含运行期的反应. 外部读取没有写进三者的组合.</li>
-    </ul>
-    <p>以上各组合的终止, 没有死锁与合流, 秩都像<cite>定义<a href="#def-kabove">4.1</a></cite>那样按原始名字算, 所以<cite>第<a href="#sec-lexical">6</a>章</cite>开头说的限制在组合上原样存在: 两个分支各私有地提供对方所读的名字时 (<cite>例子<a href="#ex-two-branch">6.1</a></cite>), 按名字的秩不存在, 这些定理用不上. 词法模拟只对纯键的表做了, 还没有搬到组合上.</p>
-    <p>组合与可运行的原型 (EDSL的运行时) 逐步对拍: 可选依赖与交集生命期各一个组件库, 长度4的268600次与72424次运行全部一致. 对拍查出过两处分歧. 一处在演算: 起初的组合让子fiber自己取可选名的解析, 原型取父fiber的选择, 按<q>子fiber从不选择</q>改了演算. 一处在原型: 继承来的可选名的选择过时之后, 原型当作不在场, 子fiber照样开始, 演算要它等 (父fiber也过时, 带着子树重来), 改了原型. 另有一组测试把键, 核心, 可选依赖, 交集生命期的程序与组合锁步走遍有界的全部交错: 键的程序在两个组合里没有分歧, 其余的分歧都是上面规则的直接后果.</p>
-    <p>没有做的: 把词法秩与模拟搬到组合上; 不满足链接条件时反应子fiber自己选择的刻画; 外部读取进三者组合 (展开与两种造表方式都可交换, 但没有写出); 与<code>errors/</code>的失败合起来.</p>
-    <h2 id="sec-ksuggest">第9章 给Cordis的建议</h2>
-    <p>Cordis现在不这样做. 若照本文改, 插件的声明大致是:</p>
-    <pre><code>export const name = 'dsh-remote'
-export const provide = {
-  export: { dshRemote: { priority: 10 } },   // 导出名与优先级
-  private: ['state', 'dispatcher'],           // 只给自己的子插件
-}
-export const inject = ['webServer', 'local:state']   // 导出依赖与私有依赖</code></pre>
-    <ul>
-      <li>宿主按实例给私有键分作用域 (相当于自动的<code>isolate</code>), 插件不需要起全局唯一的名字;</li>
-      <li>导出名冲突时不抛错: 按优先级确定一个, 并列时各方都不生效, 宿主在诊断中报告;</li>
-      <li><code>ctx.get</code>只能读声明过的依赖; 子插件读父插件的服务要写<code>local:</code>, 宿主因此知道这条依赖, 卸载时会等它;</li>
-      <li>迁移: 旧插件的<code>provide</code>全部视为导出, 优先级相同; 新写法逐步采用.</li>
-    </ul>
-    <p>待定的有三处: 私有依赖取最近的祖先 (允许遮蔽, 与Cordis现在的查找一致) 还是要求唯一的提供者; 导出冲突的默认策略, 以及优先级由组件声明还是由用户配置覆盖; 一个组件能否对同一个名字既导出又私有地提供.</p>
-    <h2 id="sec-ktakeover">第10章 赢家离开, 另一方接手</h2>
-    <p><cite>定义<a href="#def-select">1.2.1</a></cite>之后说过: 冲突的一方离开, 解析就落到唯一的一方, 依赖者照常加载. 合流定理只比较两个终态, 没有直接说这件事. 下面把它写成沿执行的定理.</p>
-    <div class="theorem" id="thm-takeover"><b>定理10.1. </b>设秩有界且满足<cite>定义<a href="#def-kabove">4.1</a></cite>, kSub成立.
-      <ol>
-        <li><b>静止状态</b>: 在可达的静止状态中, 依赖导出名<math><mi>x</mi></math>的Active fiber, <math><mrow><mi>select</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></mrow></math>必有值, 它的选择在<math><mi>x</mi></math>上就是这个值; 优先级严格高于其余候选的那个被选中. 在场, 没有失败, 每个导出依赖<math><mi>x</mi></math>都有<math><mrow><mi>select</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></mrow></math>的值, 私有依赖的键都可见的fiber一定是Active的, 并且绑在选出的作用域上; 依赖一个没有选出值的导出名 (没有候选, 或最高优先级并列) 的fiber不是Active的.</li>
-        <li><b>根不会丢</b>: 执行中没有移除的根到终点仍在场, 基组件和作用域不变, 既没有被移除, 也没有被重新插入. 执行中被移除的fiber到静止的终点已经不在.</li>
-        <li><b>接手</b>: 从可达状态出发, 执行可以移除赢家或任何别的fiber, 只要不移除依赖者<math><mi>d</mi></math>, 并且停在静止状态. 则<math><mi>d</mi></math>仍在场; 若它在终点没有失败, 私有依赖可见, 并且每个导出依赖在终点都选出了值 (例如有一个优先级严格最高的候选), 那么<math><mi>d</mi></math>是Active的, 绑在选出的作用域上. 剩下的最高优先级并列时, <math><mi>d</mi></math>在场但不是Active的, 并列由<math><mi>tied</mi></math>报告.</li>
-      </ol>
-    </div>
-    <p>第2条要一条新的不变式: 子fiber的spawn撤销项只由它的父fiber持有. 这样退役子fiber碰不到根, 根只会因为自己被移除而离开. 第3条的条件 (终点上选出了值, 依赖者没有失败) 是关于终点的前提, 定理新给出的是依赖者还是原来那个fiber. 败者在自己的作用域下不因撞名而离开 (不同作用域不冲突), 但它是否要重新加载没有定理: 它若还依赖赢家导出的别的名字, 赢家离开时它也会重载. 实例: 导出者A的优先级是20, B是10, 依赖者先绑在A上; 移除A之后只走生命周期步, 依赖者离开, 卸载, 重新开始, 绑到B上, 这个例子里B全程Active. 全部前提由计算给出.</p>
-    <p>结论都在静止的终点上陈述, 依赖者最终会到达静止由<cite>定理<a href="#thm-klive">4.2</a></cite>的终止保证. 依赖者不是Active而另有原因 (失败, 私有键不可见) 时, 定理只给条件, 不另讲原因. 讲原因的是<a href="dsh0.html">笔记0</a>中不静默失败的那条定理, 它只对核心陈述, 没有搬到这里.</p>
-    <h2 id="sec-rocq">第11章 Rocq对应</h2>
-    <p>文件都在cordis-rocq仓库的<code>keys/theories/</code>下, 逻辑名<code>CordisKeys</code>, 核心不引用它们.</p>
+    <p>三条都是<a href="dsh0.html">笔记0</a>中至多重新开始一次的定理的对应: 证明沿用那里的不变式, 在fiber开始时它们给出<q>每个Active的fiber目标等于视图</q>, 键都可见的视图在这样的状态里就是新鲜的. 三条共用一条引理: 在这样的状态上开始加载或激活, 视图就是新鲜的; 各条只需说明调度类保证fiber开始时处在这样的状态. 第1条是第3条的特例: 没有spawn时, 每段执行都安全. 两个输入同时在途, 调度不加限制时, 这一条不成立. 反例 (<code>Counterexamples/ReachTwice.v</code>) 是一条链<math><mrow><mi>E</mi><mo>,</mo><mi>A</mi><mo>,</mo><mi>D</mi></mrow></math>: 先插入<math><mi>D</mi></math>, 再重启<math><mi>E</mi></math>; <math><mi>A</mi></math>的目标已是⊥却还是Active, <math><mi>D</mi></math>可以对着它开始加载, 这时视图不新鲜, 随后<math><mi>A</mi></math>离开, <math><mi>D</mi></math>转向重来. 那个调度不耐心: <math><mi>D</mi></math>开始加载时<math><mi>A</mi></math>还能走<math><mi>L-Leave</mi></math>. 注意这不是可串行化的反例: 依赖者开始加载时看到的旧实例是Active的, 那是某个输入前缀下的一致视图, 问题在于加载了两次. FRP的实现按拓扑序传播, 得到的就是新鲜; 在这里起同样作用的是对调度的限制. 第2条中<q>开始过</q>的前提去不掉: 起点上已经在加载的fiber, 可能在上游变了之后才走完加载.</p>
+    <h2 id="sec-rocq">第4章 Rocq对应</h2>
+    <p>文件都在cordis-rocq仓库的<code>theories/</code>下.</p>
     <table border="1" style="border-collapse: collapse; margin: auto;">
       <tr>
         <th>本文</th>
@@ -203,141 +66,71 @@ export const inject = ['webServer', 'local:state']   // 导出依赖与私有依
         <th>文件</th>
       </tr>
       <tr>
-        <td><cite>定理<a href="#thm-kcore">1.4.1</a></cite></td>
-        <td><code>kstep_core, kstep_fresh, kpreservation, kwf_reachable</code></td>
-        <td><code>Scoped.v</code></td>
+        <td><cite>定理<a href="#thm-twophase">1.1</a></cite></td>
+        <td><code>rstep_sim, rrun_reachable, rt_wf, rt_live, rt_recovery, abort_is_divert</code></td>
+        <td><code>TwoPhase.v</code></td>
       </tr>
       <tr>
-        <td><cite>定理<a href="#thm-ksafety">2.1</a></cite></td>
-        <td><code>si_reachable, insert_enabled, spawn_ok, react_enabled, provide_self, conflict_scope</code></td>
-        <td><span><code>ScopedSafety.v</code>, <code>Scoped.v</code></span></td>
+        <td><cite>定理<a href="#thm-reversible">2.1</a></cite></td>
+        <td><code>rews_cofinal, store_loop, store_square, store_cofinal, omission_lpu</code></td>
+        <td><code>Reversible.v</code></td>
       </tr>
       <tr>
-        <td><cite>例子<a href="#ex-kbasic">2.2</a></cite></td>
-        <td><code>twice_separate, tie_waits, tie_reported, single_leaves, fired_active, inherited_active, duplicate_rejected</code></td>
-        <td><code>Examples.v</code></td>
+        <td><cite>定理<a href="#thm-lpu">2.2</a></cite></td>
+        <td><code>Track, Track_step, erase_rews, erase_cofinal, recovery_lpu, shadows_agree</code></td>
+        <td><code>RecoveryLPU.v</code></td>
       </tr>
       <tr>
-        <td><cite>定理<a href="#thm-kcons">3.1</a></cite></td>
-        <td><code>sim_back, back_run, sim_fwd, fwd_run</code></td>
-        <td><code>ScopedCons.v</code></td>
+        <td><span><cite>第<a href="#sec-reversible">2</a>章</cite>中一组fiber的恢复</span></td>
+        <td><code>recoveryN_exact, summary_recovery_group, summary_recovery_group_after</code></td>
+        <td><span><code>RecoveryGroup.v</code>, <code>RecoveryAfterGroup.v</code></span></td>
       </tr>
       <tr>
-        <td><span><cite>定理<a href="#thm-klive">4.2</a></cite>的第1条</span></td>
-        <td><code>ktermination, kno_infinite_run, ktermination_reachable</code></td>
-        <td><code>ScopedTerm.v</code></td>
+        <td><span><cite>第<a href="#sec-reversible">2</a>章</cite>中一组fiber的局部恢复</span></td>
+        <td><code>recovery_gl, recovery_exact_gl, recovery_gl_from_init</code></td>
+        <td><code>RecoveryGroupLoc.v</code></td>
       </tr>
       <tr>
-        <td><span><cite>定理<a href="#thm-klive">4.2</a></cite>的第2条</span></td>
-        <td><code>kquiet_settled, kquiet_settled_reachable, bt_none_reason</code></td>
-        <td><code>ScopedProgress.v</code></td>
+        <td><cite>定理<a href="#thm-tvc">3.1</a></cite></td>
+        <td><code>tvc_step, tvc_reachable, single_version, tvc_bound</code></td>
+        <td><code>GlitchTVC.v</code></td>
       </tr>
       <tr>
-        <td><span><cite>定理<a href="#thm-kconf">5.1</a></cite>的第1条</span></td>
-        <td><code>kcontrol_confluence, kselect_confluence</code></td>
-        <td><code>ScopedConf.v</code></td>
+        <td><cite>定理<a href="#thm-serial">3.2</a></cite></td>
+        <td><code>episode_serial, view_const</code></td>
+        <td><code>GlitchSerial.v</code></td>
       </tr>
       <tr>
-        <td><span><cite>定理<a href="#thm-kconf">5.1</a></cite>的第2条</span></td>
-        <td><code>kspawn_confluence, select_corr, quiet_child_fresh</code></td>
-        <td><code>ScopedSpawn.v</code></td>
+        <td><cite>定理<a href="#thm-cut">3.3</a></cite></td>
+        <td><code>restart_cut, fresh_cut, restart_uniform, restart_settled</code></td>
+        <td><code>GlitchCut.v</code></td>
       </tr>
       <tr>
-        <td><span><cite>定理<a href="#thm-kconf">5.1</a></cite>的第3条</span></td>
-        <td><code>kdynamic_agree, kdynamic_confluence, kstatic_assembly</code></td>
-        <td><code>ScopedDynamic.v</code></td>
+        <td><span><cite>定理<a href="#thm-fresh">3.4</a></cite>共用的引理</span></td>
+        <td><code>fresh_of, fresh_begin_of, fresh_done_of</code></td>
+        <td><code>GlitchFresh.v</code></td>
       </tr>
       <tr>
-        <td><span><cite>定理<a href="#thm-kconf">5.1</a></cite>的实例</span></td>
-        <td><code>e2e, no_copair</code></td>
-        <td><code>ExamplesConf.v</code></td>
+        <td><span><cite>定理<a href="#thm-fresh">3.4</a></cite>第1条</span></td>
+        <td><code>dinv_safe, fresh_begin, fresh_done</code></td>
+        <td><code>GlitchSafe.v</code></td>
       </tr>
       <tr>
-        <td><cite>定理<a href="#thm-takeover">10.1</a></cite></td>
-        <td><code>quiet_sel, select_top, quiet_takeover, quiet_unresolved, SpawnParent, spp_step, step_fwd, root_persists, winner_gone, takeover, takeover_sel, takeover_tied, ex_takeover, ex_winner_gone</code></td>
-        <td><code>Takeover.v</code></td>
+        <td><span><cite>定理<a href="#thm-fresh">3.4</a></cite>第2条</span></td>
+        <td><code>fresh_begin_stuck, fresh_begin_patient, fresh_done_patient</code></td>
+        <td><code>GlitchPatient.v</code></td>
       </tr>
       <tr>
-        <td><cite>例子<a href="#ex-two-branch">6.1</a></cite></td>
-        <td><code>unqualified_rank_is_impossible, name_rank_impossible</code></td>
-        <td><span><code>ScopedLexicalExamples.v</code>, <code>ScopedLexicalSimExamples.v</code></span></td>
+        <td><span><cite>定理<a href="#thm-fresh">3.4</a></cite>第3条</span></td>
+        <td><code>fresh_begin_safe, fresh_done_safe, fresh_begin_react_safe, fresh_done_react_safe, fresh_begin_nofail, fresh_done_nofail</code></td>
+        <td><code>GlitchSafe.v</code></td>
       </tr>
       <tr>
-        <td><span><cite>第<a href="#sec-lexical">6</a>章</cite>的克隆表与词法秩</span></td>
-        <td><code>contextual_clones_terminate, lexical_above_disjoint</code></td>
-        <td><code>ScopedLexicalRank.v</code></td>
-      </tr>
-      <tr>
-        <td><cite>定理<a href="#thm-lexical">6.2</a></cite></td>
-        <td><code>sim_kstep, lexical_quiet_settled, lexical_termination, lexical_dynamic_agree, lexical_static_assembly, lexical_spawn_confluence, lexical_control_confluence, roots_total</code></td>
-        <td><code>ScopedLexicalSim.v</code></td>
-      </tr>
-      <tr>
-        <td><span><cite>第<a href="#sec-lexical">6</a>章</cite>的路径克隆</span></td>
-        <td><code>path_rank, path_quiet_settled, path_termination, path_dynamic_agree, path_spawn_confluence, path_control_confluence</code></td>
-        <td><code>ScopedLexicalPaths.v</code></td>
-      </tr>
-      <tr>
-        <td><span><cite>例子<a href="#ex-two-branch">6.1</a></cite>的前提</span></td>
-        <td><code>two_branch_progress, two_branch_termination, two_branch_confluence, two_roots_control</code></td>
-        <td><code>ScopedLexicalSimExamples.v</code></td>
-      </tr>
-      <tr>
-        <td><span><cite>第<a href="#sec-kcompose">8</a>章</cite>的外部读取</span></td>
-        <td><code>ka_tables, ka_step, ka_stable</code></td>
-        <td><code>KeysAsync.v</code></td>
-      </tr>
-      <tr>
-        <td><span><cite>第<a href="#sec-kcompose">8</a>章</cite>的外部读取: 活性与合流</span></td>
-        <td><code>ka_termination, ka_quiet_settled, ka_control_confluence, ka_spawn_confluence</code></td>
-        <td><code>KeysAsyncLive.v</code></td>
-      </tr>
-      <tr>
-        <td><span><cite>第<a href="#sec-kcompose">8</a>章</cite>的可选依赖</span></td>
-        <td><code>kostep_cases, kowf_reachable, kostep_conservative, unchosen_reachable, korun_conservative_init</code></td>
-        <td><code>KeysOptional.v</code></td>
-      </tr>
-      <tr>
-        <td><span><cite>第<a href="#sec-kcompose">8</a>章</cite>的可选依赖: 活性</span></td>
-        <td><code>kostep_cases', okinv_reachable, kotermination, koquiet_settled</code></td>
-        <td><code>KeysOptionalLive.v</code></td>
-      </tr>
-      <tr>
-        <td><span><cite>第<a href="#sec-kcompose">8</a>章</cite>的可选依赖: 合流</span></td>
-        <td><code>kocontrol_confluence, koselect_confluence, kospawn_confluence, kospawn_confluenceB, fill_root, fill_child</code></td>
-        <td><span><code>KeysOptionalConf.v</code>, <code>KeysOptionalSpawn.v</code>, <code>KeysOptionalSpawnB.v</code></span></td>
-      </tr>
-      <tr>
-        <td><span><cite>第<a href="#sec-kcompose">8</a>章</cite>的可选依赖: 保守性</span></td>
-        <td><code>oci_step, kosim, ko_back, ko_fwd, koback_run, koback_run_plain, kofwd_run</code></td>
-        <td><code>KeysOptionalCons.v</code></td>
-      </tr>
-      <tr>
-        <td><span><cite>第<a href="#sec-kcompose">8</a>章</cite>的交集生命期</span></td>
-        <td><code>kistep_cases, kiwf_reachable, kistep_conservative, resolved_reachable, kirun_conservative_init</code></td>
-        <td><code>KeysIntersect.v</code></td>
-      </tr>
-      <tr>
-        <td><span><cite>第<a href="#sec-kcompose">8</a>章</cite>的交集生命期: 活性</span></td>
-        <td><code>ikinv_reachable, kitermination, kiquiet_settled</code></td>
-        <td><code>KeysIntersectLive.v</code></td>
-      </tr>
-      <tr>
-        <td><span><cite>第<a href="#sec-kcompose">8</a>章</cite>的三者同时</span></td>
-        <td><code>tables_agree, ktstep_cases, ktwf_reachable, ktrun_intersect_init, ktrun_optional_init</code></td>
-        <td><code>KeysTriple.v</code></td>
-      </tr>
-      <tr>
-        <td><span><cite>第<a href="#sec-kcompose">8</a>章</cite>的三者同时: 活性</span></td>
-        <td><code>ttinv_reachable, kttermination, ktquiet_settled</code></td>
-        <td><code>KeysTripleLive.v</code></td>
-      </tr>
-      <tr>
-        <td><span><cite>第<a href="#sec-kcompose">8</a>章</cite>的三者同时: 合流</span></td>
-        <td><code>ktlrun_kolrun, ktspawn_confluence, ktspawn_confluence_init</code></td>
-        <td><code>KeysTripleConf.v</code></td>
+        <td><span><cite>定理<a href="#thm-fresh">3.4</a></cite>之后的反例</span></td>
+        <td><code>twice_not_fresh</code></td>
+        <td><code>GlitchFresh.v</code></td>
       </tr>
     </table>
-    <p>保守性 (<code>kstep_conservative</code>, <cite>定理<a href="#thm-kcons">3.1</a></cite>, 以及组合一侧的<code>kostep_conservative</code>, <code>kistep_conservative</code>和沿执行的版本, 以及可选依赖一侧的保守性<code>KeysOptionalCons.v</code>), 组合时的表相等 (<code>ka_tables</code>, <code>ka_step</code>, <code>ka_stable</code>, <code>tables_agree</code>), 以及交集生命期一侧和三者组合中依赖链接条件的结论 (含三者组合的合流) 用到函数外延性; 其余定理, 包括<code>KeysAsyncLive.v</code>, <code>KeysOptionalLive.v</code>以及键与可选依赖的合流的全部结论, 不依赖任何公理.</p>
+    <p>这些文件不依赖任何公理.</p>
   </body>
 </html>

@@ -1,0 +1,250 @@
+<html>
+  <head>
+    <meta charset="utf-8"/>
+    <title>P523 作业15</title>
+    <link href="styles.css" rel="stylesheet"/>
+  </head>
+  <body>
+    <h1>P523 作业15</h1>
+    <p>R. Kent Dybvig和Andy Keep (Indiana University). 原文为Indiana University的编译器课程P523 (2009年春季) 的<q>Assignment 15</q>讲义, 写于2009年4月19日. <a href="p523.html">返回作业索引</a>.</p>
+    <h2>翻译术语对照</h2>
+    <table style="margin: auto">
+      <tr>
+        <td>英文</td>
+        <td>中文</td>
+      </tr>
+      <tr>
+        <td>pass</td>
+        <td>趟</td>
+      </tr>
+      <tr>
+        <td>parser</td>
+        <td>句法分析器</td>
+      </tr>
+      <tr>
+        <td>unquoted / quoted</td>
+        <td>未被引用的 / 被引用的</td>
+      </tr>
+      <tr>
+        <td>datum</td>
+        <td>数据</td>
+      </tr>
+      <tr>
+        <td>empty list</td>
+        <td>空表</td>
+      </tr>
+      <tr>
+        <td>implicit begin</td>
+        <td>隐式的begin</td>
+      </tr>
+      <tr>
+        <td>one-armed if</td>
+        <td>单臂的if</td>
+      </tr>
+      <tr>
+        <td>primitive</td>
+        <td>原语</td>
+      </tr>
+      <tr>
+        <td>keyword</td>
+        <td>关键字</td>
+      </tr>
+      <tr>
+        <td>scope</td>
+        <td>作用域</td>
+      </tr>
+      <tr>
+        <td>binding / unbound</td>
+        <td>绑定 / 未绑定的</td>
+      </tr>
+      <tr>
+        <td>shadowing</td>
+        <td>遮蔽</td>
+      </tr>
+      <tr>
+        <td>unique variable (uvar)</td>
+        <td>唯一变量</td>
+      </tr>
+      <tr>
+        <td>well formed</td>
+        <td>良构的</td>
+      </tr>
+      <tr>
+        <td>fresh</td>
+        <td>新鲜的</td>
+      </tr>
+      <tr>
+        <td>helper</td>
+        <td>辅助函数</td>
+      </tr>
+      <tr>
+        <td>environment</td>
+        <td>环境</td>
+      </tr>
+      <tr>
+        <td>association list</td>
+        <td>关联列表</td>
+      </tr>
+      <tr>
+        <td>action procedure</td>
+        <td>动作过程</td>
+      </tr>
+      <tr>
+        <td>boilerplate code</td>
+        <td>样板代码</td>
+      </tr>
+      <tr>
+        <td>run-time code</td>
+        <td>运行时代码</td>
+      </tr>
+    </table>
+    <h2 id="background">第1章 背景</h2>
+    <p>在这一趟中, 我们通过把<code>verify-scheme</code>替换为一个Scheme句法分析器来完成我们的编译器 (耶!). 这个句法分析器识别一个更丰富的语言, 它允许:
+      <ul>
+        <li>未被引用的fixnum, 布尔和空表常量;</li>
+        <li>变量是任意的符号;</li>
+        <li><code>lambda</code>, <code>let</code>和<code>letrec</code>的主体是隐式的<code>begin</code>表达式;</li>
+        <li>单臂的<code>if</code>表达式;</li>
+        <li><code>or</code>和<code>and</code>;</li>
+        <li>对原语<code>not</code>的调用.</li>
+      </ul>
+    </p>
+    <p>在最终的源语言中, 一个变量可以被多个<code>lambda</code>, <code>let</code>和<code>letrec</code>表达式绑定, 其作用域按通常的Scheme规则确定. 没有保留的名字, 所以一个关键字或原语的名字在对该名字的<code>lambda</code>, <code>let</code>或<code>letrec</code>绑定的作用域内会失去其特殊含义. 例如,<pre><code>(let ([if (lambda (x y z) z)]) (if #t 0 1))</code></pre>是一个合法的程序, 它求值为1.</p>
+    <h2 id="subset">第2章 Scheme子集15</h2>
+    <p>下面是我们本周要处理的Scheme子集的文法:
+      <table style="margin: auto">
+        <tr>
+          <td><i>Program</i></td>
+          <td>&#x27F6;</td>
+          <td><i>Expr</i></td>
+        </tr>
+        <tr>
+          <td><i>Expr</i></td>
+          <td>&#x27F6;</td>
+          <td><i>constant</i></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><i>var</i></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(quote </span><i>datum</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(if </span><i>Expr</i> <i>Expr</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(if </span><i>Expr</i> <i>Expr</i> <i>Expr</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(and </span><span><i>Expr</i><sup>*</sup></span><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(or </span><span><i>Expr</i><sup>*</sup></span><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(begin </span><span><i>Expr</i><sup>*</sup></span> <i>Expr</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(lambda (</span><span><i>uvar</i><sup>*</sup></span><span style="font-family: Iosevka">) </span><span><i>Expr</i><sup>+</sup></span><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(let ([</span><i>var</i> <i>Expr</i><span style="font-family: Iosevka">]</span><sup>*</sup><span style="font-family: Iosevka">) </span><span><i>Expr</i><sup>+</sup></span><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(letrec ([</span><i>var</i> <i>Expr</i><span style="font-family: Iosevka">]</span><sup>*</sup><span style="font-family: Iosevka">) </span><span><i>Expr</i><sup>+</sup></span><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(set! </span><i>uvar</i> <i>Expr</i><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(</span><i>prim</i> <span><i>Expr</i><sup>*</sup></span><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+        <tr>
+          <td></td>
+          <td>|</td>
+          <td><span><span style="font-family: Iosevka">(</span><i>Expr</i> <span><i>Expr</i><sup>*</sup></span><span style="font-family: Iosevka">)</span></span></td>
+        </tr>
+      </table>
+      其中:
+      <ul>
+        <li><i>constant</i>是<code>#t</code>, <code>#f</code>, <code>()</code>或一个fixnum;</li>
+        <li>fixnum是一个精确整数;</li>
+        <li><i>datum</i>是一个常量, 由<i>datum</i>构成的序对, 或由<i>datum</i>构成的向量; 以及</li>
+        <li><i>var</i>是一个任意的符号.</li>
+      </ul>
+    </p>
+    <p>原语的集合现在包括单参数的<code>not</code>运算符, 除此之外没有变化. fixnum上的约束没有变化.</p>
+    <h2 id="things-to-do">第3章 要做的事</h2>
+    <p>这次作业我们有两件事要做:
+      <ul>
+        <li>把<code>verify-scheme</code>替换为一个新的趟<code>parse-scheme</code></li>
+        <li>确保整个编译器能正常工作.</li>
+      </ul>
+    </p>
+    <p>你必须上交你的每一趟的代码, 即<code>parse-scheme</code>以及把源程序编译成汇编语言程序所需的所有其他趟. 由于你的趟可能与我们的不同, 你提交的文件还应当适当地设置<code>compiler-passes</code>参数, 让我们能够运行你的编译器.</p>
+    <h3 id="parse-scheme">第3.1节 <code>parse-scheme</code></h3>
+    <p>这一趟要完成几项任务:
+      <ul>
+        <li>验证输入程序的句法是正确的;</li>
+        <li>验证没有未绑定的变量;</li>
+        <li>把所有变量转换成唯一变量, 并正确地处理标识符 (其他变量, 关键字名字和原语名字) 的遮蔽;</li>
+        <li>把未被引用的常量转换成被引用的常量;</li>
+        <li>验证每个常量和被引用的数据都是良构的, 其中每个fixnum都在fixnum的范围内;</li>
+        <li>用语言中的其他表达式改写<code>not</code>调用, <code>and</code>表达式和<code>or</code>表达式.</li>
+      </ul>
+    </p>
+    <p>大体上说, 这一趟必须识别源语言中的程序, 拒绝其他所有程序, 并把源语言中的程序替换成<a href="p523_assign14.html">作业14</a>的源语言中的程序.</p>
+    <p>这一趟应当按照下面的规约展开<code>not</code>调用, <code>and</code>表达式和<code>or</code>表达式:<pre><code>(not <i>e</i>)  &rarr;  (if <i>e</i> '#f '#t)</code></pre><pre><code>(and)  &rarr;  '#t
+(and <i>e</i>)  &rarr;  <i>e</i>
+(and <span><i>e</i><sub>1</sub></span> <span><i>e</i><sub>2</sub></span> <span><i>e</i><sub>3</sub></span> ...)  &rarr;
+  (if <span><i>e</i><sub>1</sub></span> (and <span><i>e</i><sub>2</sub></span> <span><i>e</i><sub>3</sub></span> ...) '#f)</code></pre><pre><code>(or)  &rarr;  '#f
+(or <i>e</i>)  &rarr;  <i>e</i>
+(or <span><i>e</i><sub>1</sub></span> <span><i>e</i><sub>2</sub></span> <span><i>e</i><sub>3</sub></span> ...)  &rarr;
+  (let ([<i>t</i> <span><i>e</i><sub>1</sub></span>]) (if <i>t</i> <i>t</i> (or <span><i>e</i><sub>2</sub></span> <span><i>e</i><sub>3</sub></span> ...)))</code></pre>其中<i>t</i>是一个新鲜的唯一变量, 并且嵌套的对<code>and</code>和<code>or</code>的调用会被递归地展开.</p>
+    <p>你也许会忍不住想对出现在<code>if</code>表达式的测试部分的<code>not</code>调用作特殊处理, 如下:<pre><code>(if (not <span><i>e</i><sub>1</sub></span>) <span><i>e</i><sub>2</sub></span> <span><i>e</i><sub>3</sub></span>)  &rarr;  (if <span><i>e</i><sub>1</sub></span> <span><i>e</i><sub>3</sub></span> <span><i>e</i><sub>2</sub></span>)</code></pre>但如果你的<code>optimize-jumps</code>趟工作正常, 这样做应当不会产生任何更好的汇编代码.</p>
+    <p>在我们的实现中, 我们给<code>Expr</code>辅助函数传递一个环境, 它表示为一个关联列表, 把标识符映射到动作过程. 每个动作过程接受一个环境和一个表达式, 并适当地变换它的输入表达式. 初始的环境包含每个关键字和原语名字的绑定. 例如, 我们的<code>and</code>动作过程匹配输入表达式的句法, 并按照上面给出的展开把它转换成嵌套的<code>if</code>表达式.<pre><code>(lambda (env x)
+  (match x
+    [(and ,[(Expr env) -> x*] ...)
+     (if (null? x*)
+         '(quote #t)
+         (let f ([x* x*])
+           (let ([x (car x*)] [x* (cdr x*)])
+             (if (null? x*)
+                 x
+                 `(if ,x ,(f x*) (quote #f))))))]
+    [,x (error who "invalid Expr ~s" x)]))</code></pre></p>
+    <p>当遇到一个变量绑定时, 就把一个从该变量到一个通用的<q>变量</q>动作过程的关联加到表示环境的关联列表的前端, 从而遮蔽任何已有的绑定.</p>
+    <p>不过, 你可以按你喜欢的任何方式组织你的代码.</p>
+    <h2 id="boilerplate">第4章 样板代码与运行时代码</h2>
+    <p>样板代码和运行时代码没有变化.</p>
+    <h2 id="testing">第5章 测试</h2>
+    <p>这次作业的一小集不合法的和合法的测试已经发布在<code>tests15.ss</code>中. 你应当确保你的编译器的各趟至少在这集测试上能正常工作.</p>
+    <p>本周一定要既测试合法的测试, 也测试不合法的测试, 因为你的<code>parse-scheme</code>趟负责拒绝不合法的输入.</p>
+    <h2 id="hints">第6章 编码提示</h2>
+    <p>在开始之前, 先研究一下在线编译器对若干例子的输出.</p>
+  </body>
+</html>

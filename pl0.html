@@ -12,12 +12,51 @@
     <p>最近我将Matthias Felleisen的Extensible Denotational Language Specifications以及Oleg Kiselyov的相关博客喂给了LLM进行阅读理解, 翻译, 以及编写Racket原型. 虽然听说它用到了mixin的时候我有点恐慌, 因为我从来都没严肃学习过各种OOP的机制. 不过, 稍加仔细地进行阅读, 我发现我其实还是能够理解程序的大意. 当然了, 我目前也没完全掌握细节, 所以也很难举一反三.</p>
     <p>首先, 我稍微理解了一下以下的程序.<pre><code>(struct Val (v) #:transparent)
 (struct FX (k a) #:transparent)
-(define (handle comp consume)
+(define (bind comp consume)
   (match comp
     [(Val v) (consume v)]
-    [(FX k a) (FX (λ (x) (handle (k x) consume)) a)]))</code></pre><code>Val</code>和<code>FX</code>都是<q>计算</q>的形式. <code>Val</code>代表这个计算已经是变成了一个值, 而<code>FX</code>则代表这个计算还有效应(没有处理). <code>FX</code>的参数<code>a</code>是一种请求, 或者说<q>效应</q>, 而<code>k</code>则是所谓的延续. <code>k</code>接受一个实际的值, 然后产生一个计算. <code>handle</code>的作用在于对计算进行分析, 如果计算已经是一个值了, 那么就把实际的值拆出来传给延续<code>consume</code>, 否则的话就将<code>consume</code>挂载到尾端, 当然此时仍然得到的是一个<code>FX</code>. <code>consume</code>作为延续和<code>k</code>是一致的, 都是接受一个实际的值而产生一个计算.</p>
-    <p>基于这套框架, 或许我们立即应该写下以下这些方便的函数.<pre><code>(define inVal Val)
-(define (inAc a)
-  (FX inVal a))</code></pre><code>in</code>前缀的意思是<q>注入</q>, 或者说<q>嵌入</q>, 或者说<q>包装</q>. <code>inVal</code>就是将一个值包装为一个计算, <code>inAc</code>是将一个请求, 或者说动作, 包装为一个计算, 而且该计算对于请求的回答立即将其包装返回.</p>
+    [(FX k a) (FX (λ (x) (bind (k x) consume)) a)]))</code></pre><code>Val</code>和<code>FX</code>都是<q>计算</q>的形式. <code>Val</code>代表这个计算已经是变成了一个值, 而<code>FX</code>则代表这个计算还有效应(没有处理). <code>FX</code>的参数<code>a</code>是一种请求, 或者说<q>效应</q>, 而<code>k</code>则是所谓的延续. <code>k</code>接受一个实际的值, 然后产生一个计算. <code>bind</code>的作用在于对计算进行分析, 如果计算已经是一个值了, 那么就把实际的值拆出来传给延续<code>consume</code>, 否则的话就将<code>consume</code>挂载到尾端, 当然此时仍然得到的是一个<code>FX</code>. <code>consume</code>作为延续和<code>k</code>是一致的, 都是接受一个实际的值而产生一个计算.</p>
+    <p>基于这套框架, 或许我们立即应该写下以下这些方便的函数.<pre><code>(define inV Val)
+(define (inA a)
+  (FX inV a))</code></pre><code>in</code>前缀的意思是<q>注入</q>, 或者说<q>嵌入</q>, 或者说<q>包装</q>. <code>inV</code>就是将一个值包装为一个计算, <code>inA</code>是将一个请求, 或者说动作, 包装为一个计算, 而且该计算对于请求的回答立即将其包装返回.</p>
+    <p>另外, 以下的宏<code>bind*</code>在某种意义上也是相当自然的.<pre><code>(define-syntax bind*
+  (syntax-rules ()
+    ((_ () body) body)
+    ((_ ((var comp) more ...) body)
+     (bind comp (λ (var) (bind* (more ...) body))))))</code></pre>其将计算串起来, 并且我们可以方便地为中间结果命名.</p>
+    <p>为了刻画这套框架, 我们先给出一个极其简单的例子.<pre><code>(struct choose (v*) #:transparent)
+(define (Choose* v*)
+  (inA (choose v*)))
+(define (Choose . v*)
+  (Choose* v*))
+(define (Fail) (Choose))
+(define (undet comp)
+  (match comp
+    ((Val v) (list v))
+    ((FX k (choose v*))
+     (append-map (compose undet k) v*))))</code></pre>这个例子里我们只有一种效应<code>choose</code>, 其是非确定计算的基本原语, 意即可以从这些分支中作出选择. <code>(Fail)</code>也就是没有选择. <code>undet</code>推进非确定的计算, 直到走到尽头, 得到所有可能的值, 作为一个值的列表.</p>
+    <p>以下是一个例子, 这个例子是从SICP第4章的非确定性计算的内容改编而来的.<pre><code>(define c0
+  (let ((C (Choose 1 2 3 4 5)))
+    (bind* ((baker C)
+            (cooper C)
+            (fletcher C)
+            (miller C)
+            (smith C))
+      (if (and (not (check-duplicates
+                     (list baker cooper fletcher miller smith)))
+               (not (= baker 5))
+               (not (= cooper 1))
+               (not (= fletcher 5))
+               (not (= fletcher 1))
+               (> miller cooper)
+               (not (= (abs (- smith fletcher)) 1))
+               (not (= (abs (- fletcher cooper)) 1)))
+          (inV `((baker ,baker)
+                 (cooper ,cooper)
+                 (fletcher ,fletcher)
+                 (miller ,miller)
+                 (smith ,smith)))
+          (Fail)))))</code></pre>然后运行一下.<pre><code>> (undet c0)
+'(((baker 3) (cooper 2) (fletcher 4) (miller 5) (smith 1)))</code></pre></p>
   </body>
 </html>

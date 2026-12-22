@@ -1,0 +1,41 @@
+<html>
+  <head>
+    <meta charset="utf-8"/>
+    <title>P523: 编译器课程作业</title>
+    <link href="styles.css" rel="stylesheet"/>
+  </head>
+  <body>
+    <h1>P523: 编译器课程作业</h1>
+    <p>P523是Indiana University的编译器课程, 下面是R. Kent Dybvig和Andy Keep为2009年春季学期编写的作业讲义的中文翻译. 这门课程从第一周起就要求写出一个完整的编译器: 它把一个Scheme子集编译成x86_64汇编代码, 而此后每一周都在前一周的基础上扩大源语言, 增加新的趟, 或者改进生成的代码. 因此, 这些作业连起来读就是一个以许多小趟 (nanopass) 组织起来的Scheme编译器的构造过程: 前半学期自底向上地建立起与源语言无关的中间语言UIL, 包括寄存器分配, 帧分配和调用约定; 后半学期自顶向下地实现Scheme特有的部分, 包括对象表示, 闭包转换, 赋值转换以及若干优化, 最后用句法分析器取代验证器.</p>
+    <h2><a href="p523_assign1.html">作业1: 初始的Scheme子集</a></h2>
+    <p>两趟: <code>verify-scheme</code>和<code>generate-x86-64</code>. 源语言只是对寄存器的<code>set!</code>; 运行时系统, 样板代码与汇编方法.</p>
+    <h2><a href="p523_assign2.html">作业2: 帧变量与标签</a></h2>
+    <p>加入帧变量, 标签和<code>letrec</code>; 新增<code>expose-frame-var</code>和<code>flatten-program</code>. 开头给出了整个学期的最终源语言.</p>
+    <h2><a href="p523_assign3.html">作业3: 条件表达式与唯一变量</a></h2>
+    <p>加入<code>if</code>表达式和<code>locate</code>形式; 新增<code>finalize-locations</code>和<code>expose-basic-blocks</code>.</p>
+    <h2><a href="p523_assign4.html">作业4: 活跃分析与图着色寄存器分配</a></h2>
+    <p>活跃分析, 冲突图, 寄存器指派; 新增<code>uncover-register-conflict</code>, <code>assign-registers</code>和<code>discard-call-live</code>.</p>
+    <h2><a href="p523_assign5.html">作业5: 溢出与帧分配</a></h2>
+    <p>把被溢出的变量放进帧, 迭代地进行寄存器分配; 新增<code>uncover-frame-conflict</code>, <code>select-instructions</code>, <code>assign-frame</code>等趟.</p>
+    <h2><a href="p523_assign6.html">作业6: 调用约定</a></h2>
+    <p>由编译器处理参数和返回值, 允许表达式任意嵌套; 新增<code>remove-complex-opera*</code>, <code>flatten-set!</code>和<code>impose-calling-conventions</code>.</p>
+    <h2><a href="p523_assign7.html">作业7: 非尾调用</a></h2>
+    <p>加入非尾调用及其对调用约定的影响; 新增<code>pre-assign-frame</code>和<code>assign-new-frame</code>.</p>
+    <h2><a href="p523_assign8.html">作业8: 通用中间语言UIL</a></h2>
+    <p>加入<code>alloc</code>, <code>mref</code>和<code>mset!</code>, 完成与源语言无关的中间语言UIL.</p>
+    <h2><a href="p523_assign9.html">作业9: let表达式</a></h2>
+    <p>编译器中依赖于语言的部分由此开始: 用<code>let</code>取代<code>locals</code>和<code>set!</code>; 新增<code>uncover-locals</code>和<code>remove-let</code>.</p>
+    <h2><a href="p523_assign10.html">作业10: 对象表示</a></h2>
+    <p>fixnum, 布尔值, 空表, 序对, 向量等Scheme数据类型及其原语; 新增<code>specify-representation</code>.</p>
+    <h2><a href="p523_assign11.html">作业11: 上下文规范化与跳转优化</a></h2>
+    <p>解除原语调用和常量出现位置的限制, 允许<code>letrec</code>出现在任意位置; 新增<code>lift-letrec</code>, <code>normalize-context</code>和<code>optimize-jumps</code>.</p>
+    <h2>作业12: 闭包转换</h2>
+    <p>没有这次作业的讲义. 从代码来看, 这次作业新增了<code>uncover-free</code>, <code>convert-closures</code>和<code>introduce-procedure-primitives</code>, 允许<code>lambda</code>表达式含有自由变量.</p>
+    <h2><a href="p523_assign13.html">作业13: 匿名lambda与已知调用优化</a></h2>
+    <p>允许<code>lambda</code>表达式出现在任意位置; 新增<code>optimize-direct-call</code>, <code>remove-anonymous-lambda</code>, <code>sanitize-binding-forms</code>和<code>optimize-known-call</code>.</p>
+    <h2><a href="p523_assign14.html">作业14: 复杂常量, letrec净化与赋值转换</a></h2>
+    <p>加入被引用的表和向量常量, 任意的<code>letrec</code>右侧和<code>set!</code>; 新增<code>convert-complex-datum</code>, <code>uncover-assigned</code>, <code>purify-letrec</code>和<code>convert-assignments</code>.</p>
+    <h2><a href="p523_assign15.html">作业15: 句法分析器</a></h2>
+    <p>用<code>parse-scheme</code>取代<code>verify-scheme</code>, 接受更丰富的源语言, 完成整个编译器.</p>
+  </body>
+</html>

@@ -7,6 +7,7 @@
   <body>
     <h1>deepseek harness笔记0</h1>
     <p>本文重新组织论文<i>A Programming Paradigm for Spatiotemporal Composability</i> (arXiv:2608.25512v1) 的第3章和第4章, 并以插件运行时Cordis及其在deepseek harness中的使用为背景. 这不是翻译: 定义和定理的形状按本文的需要重新安排, 论文的说法只在对照时提到. 目标是验证插件的生命周期性质, 插件的业务逻辑不在范围之内.</p>
+    <p>文中的Cordis有两份. <b>上游</b>指cordiverse/cordis的主线, 按2026-12-21的提交8dece7f (v4.0.0-rc.16之后一个提交) 核对; <b>dsh带的Cordis</b>指deepseek harness源码里vendored的那份, 按2026-12-17的提交9e7a095 (与发布版0.3.0-rc.4相同) 核对, 它是上游v4.0.0-rc.12加上dsh自己的补丁. 只写Cordis而不加限定时, 说的事对两份都成立; 两份不同的地方分开写. cordis#358这样的编号都指上游仓库的issue或PR.</p>
     <p>出发点是: 插件卸载时, 它对共享状态做过的每件事都必须撤销, 所以每个改动共享状态的操作都要给出它的逆; 逆可以依赖于操作作用前的状态, 比如<q>把<math><mi>x</mi></math>设为5</q>的逆是<q>把<math><mi>x</mi></math>改回原来的值</q>. 另一方面, 插件通过服务相互依赖, 提供者卸载时依赖者必须先停下.</p>
     <p>重构遵循以下几条原则.</p>
     <ol>
@@ -127,7 +128,7 @@
       <li>第2章: 生命周期规则与设计决定.</li>
       <li>第3章: 元理论; 每个定理需要的服务假设在它所在的节里引入.</li>
       <li>附录A给出单个组件的语义 (论文3.1节的对应物), 附录B说明服务的等价关系应该怎样取, 附录C逐条对照论文, 附录D列出各定理在Rocq形式化中的对应. 正文的定理不依赖附录; 论文中本文的论证用不到的部分不再复述, 只在对照表中列出.</li>
-      <li>后续笔记: 模型的三项扩展 (可选依赖, 编排者, 交集生命期) 见<a href="dsh1.html">笔记1</a>, 键的卫生 (默认私有, 显式导出) 见<a href="dsh2.html">笔记2</a>, 错误处理 (失败按视图记录, 接纳队列, 外部读取与资源) 见<a href="dsh3.html">笔记3</a>, 共享服务上的贡献键, 受限的操作库与分层见<a href="dsh4.html">笔记4</a>; 演算与运行时实现, 可逆计算等相邻框架的对照见<a href="dsh5.html">笔记5</a>. 本文是对核心演算的完整描述, 核心本身的结果都收在这里.</li>
+      <li>后续笔记: <a href="dsh1.html">笔记1</a>收集核心之外的扩展: 三项扩展 (可选依赖, 编排者, 交集生命期) 与局部回卷, 键的卫生 (默认私有, 显式导出), 错误处理 (失败按视图记录, 接纳队列, 外部读取与资源), 共享服务上的贡献键, 受限的操作库与分层, 以及它们的组合; 演算与运行时实现, 可逆计算等相邻框架的对照见<a href="dsh2.html">笔记2</a>. 本文是对核心演算的完整描述, 核心本身的结果都收在这里.</li>
     </ul>
     <p>主要结果是四条保证, 各有自己的最小前提. 其中的术语在正文中定义.</p>
     <ul>
@@ -136,6 +137,7 @@
       <li><b>恢复</b>: 服务可撤销且组件相遇受控时, 卸载一个fiber的结果, 等于同一次执行中略去它的全部操作所得的结果 (<cite>定理<a href="#thm-sum-recovery">3.12.6</a></cite>).</li>
       <li><b>合流</b>: 服务可合流, 组件表有秩且相遇受控时, 不同调度到达的干净终态在重命名意义下一致 (<cite>定理<a href="#thm-sum-confluence">3.12.7</a></cite>).</li>
     </ul>
+    <p>这四条性质论文中都有: 保持性与顺序 (论文的定理64, 70) 对应安全, 进展 (定理73) 对应活性, 恢复精确性 (定理68) 对应恢复, 合流 (定理80) 对应合流. 论文第4章约定每个键上的操作两两可交换 (定义46), 各定理都在这个约定之下; 进展另设依赖关系无环 (定义72), 程序长度有界, 名字有限, 合流另设组件完整提供 (定义76). 本文重新陈述这些性质, 并把前提拆开, 每条只带自己需要的那部分, 逐条的差别见<a href="#sec-compare">附录C</a>.</p>
     <p>活性与恢复互不需要对方的前提; 合流也要求有秩, 只是不要秩的上界, 比活性的前提还弱一点, 但它不需要恢复的可撤销. 所以这些前提排不成一条链, 而是构成一个格 (<cite>第<a href="#sec-summary">3.12</a>节</cite>中的图). 无毛刺, 波及范围, 局部保证, 可替换性与事件投递不在四层之内, 它们与四层一起收进<cite>定理<a href="#thm-unified">3.12.10</a></cite>, 每个条款只带它需要的前提, 其中有些不要前提.</p>
     <h2 id="sec-model">第1章 服务, 程序与状态</h2>
     <h3 id="sec-service">第1.1节 服务</h3>
@@ -167,7 +169,7 @@
       </ol>
     </div>
     <div class="example" id="ex-registry"><b>例子1.1.4. </b>按名字索引的注册表 (如<code>ctx.tools</code>): 状态是名字到可选值的映射, 逐点比较. <math><mrow><mi>Register</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mrow><mi>x</mi><mo>,</mo><mi>v</mi></mrow><mo stretchy="false">)</mo></mrow></mrow></math>在<math><mi>x</mi></math>已被占用时失败, 逆是删去<math><mi>x</mi></math>; <math><mrow><mi>Lookup</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></mrow></math>读出<math><mi>x</mi></math>处的值, 逆是恒等. 每个操作都良好. 名字不同的操作互不干扰; 同名的两次登记中后一次失败, 所以它们谁先谁后是看得出来的.</div>
-    <div class="example" id="ex-bus"><b>例子1.1.5. </b>有序事件总线 (如<code>ctx.on</code>): 状态是钩子的列表, 每个钩子是令牌和回调的对. 以令牌<math><mi>t</mi></math>注册回调<math><mi>f</mi></math>: 若表中已有令牌为<math><mi>t</mi></math>的钩子, 注册失败; 否则在表尾加入<math><mrow><mo stretchy="false">(</mo><mrow><mi>t</mi><mo>,</mo><mi>f</mi></mrow><mo stretchy="false">)</mo></mrow></math>, 逆是删去令牌为<math><mi>t</mi></math>的钩子. 分发按顺序返回回调的列表, 逆是恒等. 两次注册不可交换, 因为分发看得到顺序 (<a href="#sec-observe">附录B</a>说明不论取哪个等价关系都是如此). 令牌用在逆上: Cordis的旧做法按回调注销, 即删去第一个回调为<math><mi>f</mi></math>的钩子; 若<math><mi>f</mi></math>已经注册过一次, 撤销第二次注册删掉的是第一次的钩子, 所以它不是精确的逆. 去掉分发并忽略顺序, 就得到监听器注册: 状态是回调的列表, 按多重集比较, 注册的逆是删去第一个<math><mi>f</mi></math>. 在多重集的意义下删去哪一个<math><mi>f</mi></math>都一样, 所以这里不需要令牌. 带令牌的总线不满足合流假设, 原因不只是分发看得到顺序, 见<cite>定义<a href="#def-confhyps">3.5.4</a></cite>之后的说明.</div>
+    <div class="example" id="ex-bus"><b>例子1.1.5. </b>有序事件总线 (如<code>ctx.on</code>): 状态是钩子的列表, 每个钩子是令牌和回调的对. 以令牌<math><mi>t</mi></math>注册回调<math><mi>f</mi></math>: 若表中已有令牌为<math><mi>t</mi></math>的钩子, 注册失败; 否则在表尾加入<math><mrow><mo stretchy="false">(</mo><mrow><mi>t</mi><mo>,</mo><mi>f</mi></mrow><mo stretchy="false">)</mo></mrow></math>, 逆是删去令牌为<math><mi>t</mi></math>的钩子. 分发按顺序返回回调的列表, 逆是恒等. 两次注册不可交换, 因为分发看得到顺序 (<a href="#sec-observe">附录B</a>说明不论取哪个等价关系都是如此). 令牌用在逆上: Cordis的旧做法 (上游#242之前, dsh带的Cordis在提交841f76d及以前; 现在两份都按钩子本身注销) 按回调注销, 即删去第一个回调为<math><mi>f</mi></math>的钩子; 若<math><mi>f</mi></math>已经注册过一次, 撤销第二次注册删掉的是第一次的钩子, 所以它不是精确的逆. 去掉分发并忽略顺序, 就得到监听器注册: 状态是回调的列表, 按多重集比较, 注册的逆是删去第一个<math><mi>f</mi></math>. 在多重集的意义下删去哪一个<math><mi>f</mi></math>都一样, 所以这里不需要令牌. 带令牌的总线不满足合流假设, 原因不只是分发看得到顺序, 见<cite>定义<a href="#def-confhyps">3.5.4</a></cite>之后的说明.</div>
     <h3 id="sec-programs">第1.2节 程序</h3>
     <p>组件的行为是: 每一段执行一个操作, 再根据结果选择后续. 我们把它直接做成一个归纳类型. 程序在存储上的语义见<a href="#sec-effects">附录A</a>, 正文只用到它的语法.</p>
     <div class="definition"><b>定义1.2.1. </b>设<math><mi>K</mi></math>是键的集合. 对键集<math><mrow><mrow><mi>d</mi><mo>,</mo><mi>p</mi></mrow><mo>&sube;</mo><mi>K</mi></mrow></math>, 程序<math><mrow><mi>P</mi><mo>&in;</mo><msub><mi>Prog</mi><mrow><mi>d</mi><mo>,</mo><mi>p</mi></mrow></msub></mrow></math>由以下文法生成:
@@ -361,7 +363,7 @@
     <p>几点说明.</p>
     <ul>
       <li>部分函数 (如<math><mi>F</mi></math>, <math><mi>B</mi></math>, <math><mi>&omega;</mi></math>) 不要求定义域有限. 不过良构状态 (<cite>定义<a href="#def-wf">3.1.1</a></cite>) 中它们总是有限的: 由<q>新鲜</q>, <math><mrow><mi>dom</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>F</mi><mo stretchy="false">)</mo></mrow></mrow></math>中的名字都小于<math><mi>next</mi></math>; 由<q>绑定有提供者</q>, <math><mrow><mi>dom</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>B</mi><mo stretchy="false">)</mo></mrow></mrow></math>中的键都属于<math><mrow><mi>dom</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>F</mi><mo stretchy="false">)</mo></mrow></mrow></math>中某个fiber的组件可能提供的键, 而每个<math><mrow><mi>p</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>c</mi><mo stretchy="false">)</mo></mrow></mrow></math>都有限; 视图的定义域是有限集<math><mrow><mi>d</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>c</mi><mo stretchy="false">)</mo></mrow></mrow></math>.</li>
-      <li>四个生命周期状态代替Cordis的七个: <code>PENDING</code>就是<math><mrow><mi>Inactive</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi mathvariant="normal">ok</mi><mo stretchy="false">)</mo></mrow></mrow></math>, <code>FAILED</code>就是<math><mrow><mi>Inactive</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>&xi;</mi><mo stretchy="false">)</mo></mrow></mrow></math>, <code>DISPOSED</code>就是条目不存在, <code>LOADING</code>, <code>ACTIVE</code>, <code>UNLOADING</code>与同名状态对应. 第七个值<code>UPDATING</code>是Cordis新近加入的, 表示原地应用配置更新; 本文的组件表固定, 也没有配置, 所以它没有对应物; 最接近的是<math><mi>O-Restart</mi></math>, 即卸载后重新加载.</li>
+      <li>四个生命周期状态代替Cordis的状态 (dsh带的Cordis六个, 上游八个): <code>PENDING</code>就是<math><mrow><mi>Inactive</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi mathvariant="normal">ok</mi><mo stretchy="false">)</mo></mrow></mrow></math>, <code>FAILED</code>就是<math><mrow><mi>Inactive</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>&xi;</mi><mo stretchy="false">)</mo></mrow></mrow></math>, <code>DISPOSED</code>就是条目不存在, <code>LOADING</code>, <code>ACTIVE</code>, <code>UNLOADING</code>与同名状态对应. 上游多出的两个是新近加入的: <code>UPDATING</code>表示原地应用配置更新, <code>VALIDATING</code>表示加载前等待异步的配置校验; 本文的组件表固定, 也没有配置, 所以它们没有对应物; 与<code>UPDATING</code>最接近的是<math><mi>O-Restart</mi></math>, 即卸载后重新加载.</li>
       <li>累加器是<a href="#sec-effects">附录A</a>中复合给出的逆, 只是拆成撤销项的列表, 以便逐项撤销. <math><mi>UOp</mi></math>项记下操作用的令牌, 这是恢复精确性的证明所需要的.</li>
       <li>每次<math><mi>Provide</mi></math>步建立绑定时取一个新的提供编号, 以它作为这次提供 (provision) 的身份. 提供者撤销提供再重新提供时编号改变, 依赖它的fiber会重新加载, 绝不会拿着过期的绑定继续运行.</li>
       <li>绑定中的服务状态被提供者和所有依赖者共同操作, 是共享且可变的.</li>
@@ -822,7 +824,7 @@
       <li><b><math><mrow><mi>O-Restart</mi><mspace width="2ex"/><mi>n</mi></mrow></math></b>: 若<math><msub><mi>&theta;</mi><mi>n</mi></msub></math>为<math><mrow><mi>Loading</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mrow><mi>_</mi><mo>,</mo><mi>acc</mi><mo>,</mo><mi>&omega;</mi></mrow><mo stretchy="false">)</mo></mrow></mrow></math>或<math><mrow><mi>Active</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mrow><mi>acc</mi><mo>,</mo><mi>&omega;</mi></mrow><mo stretchy="false">)</mo></mrow></mrow></math>, 且<math><mrow><mo>&not;</mo><msub><mi>&tau;</mi><mi>n</mi></msub></mrow></math>, 则<math><mrow><msub><mi>&theta;</mi><mi>n</mi></msub><mo>&larr;</mo><mrow><mi>Unloading</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mrow><mi>acc</mi><mo>,</mo><mi>&omega;</mi><mo>,</mo><mi mathvariant="normal">ok</mi></mrow><mo stretchy="false">)</mo></mrow></mrow></mrow></math>.</li>
       <li><b><math><mrow><mi>O-React</mi><mspace width="2ex"/><mi>n</mi><mspace width="2ex"/><mi>i</mi></mrow></math></b>: 若<math><mrow><msub><mi>&theta;</mi><mi>n</mi></msub><mo>=</mo><mrow><mi>Active</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mrow><mi>acc</mi><mo>,</mo><mi>&omega;</mi></mrow><mo stretchy="false">)</mo></mrow></mrow></mrow></math>, <math><mrow><mo>&not;</mo><msub><mi>&tau;</mi><mi>n</mi></msub></mrow></math>, <math><mrow><mi>reacts</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><msub><mi>c</mi><mi>n</mi></msub><mo stretchy="false">)</mo></mrow></mrow></math>的第<math><mi>i</mi></math>项为<math><mi>c</mi></math>, 且<math><mi>c</mi></math>不冲突, 则插入子fiber <math><mrow><mo stretchy="false">&lang;</mo><mrow><mi>c</mi><mo>,</mo><mi>n</mi><mo>,</mo><mi>false</mi><mo>,</mo><mrow><mi>Inactive</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi mathvariant="normal">ok</mi><mo stretchy="false">)</mo></mrow></mrow></mrow><mo stretchy="false">&rang;</mo></mrow></math>, 名为<math><mrow><mi>m</mi><mo>&colone;</mo><mi>next</mi></mrow></math>, 并令<math><mrow><msub><mi>&theta;</mi><mi>n</mi></msub><mo>&larr;</mo><mrow><mi>Active</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mrow><mrow><mrow><mi>USpawn</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>m</mi><mo stretchy="false">)</mo></mrow></mrow><mo>::</mo><mi>acc</mi></mrow><mo>,</mo><mi>&omega;</mi></mrow><mo stretchy="false">)</mo></mrow></mrow></mrow></math>.</li>
     </ul>
-    <p><math><mi>O-Reset</mi></math>对应Cordis在失败后用<code>update</code>重试; <math><mi>O-Restart</mi></math>对应<code>restart</code>, 卸载后由<math><mi>L-Begin</mi></math>重新加载; <math><mi>O-React</mi></math>把一次事件反应建模为子fiber, 反应的操作就是子fiber的操作, 构成一个运行期效应, 单独撤销就是对子fiber执行<math><mi>O-Dispose</mi></math>.</p>
+    <p><math><mi>O-Reset</mi></math>对应Cordis在失败后用<code>update</code>重试 (dsh带的Cordis里只有<code>update</code>清除失败; 上游另有<code>restart</code> (#419起), 换组件与<code>dispose</code> (#400起) 也清除); <math><mi>O-Restart</mi></math>对应<code>restart</code>, 卸载后由<math><mi>L-Begin</mi></math>重新加载; <math><mi>O-React</mi></math>把一次事件反应建模为子fiber, 反应的操作就是子fiber的操作, 构成一个运行期效应, 单独撤销就是对子fiber执行<math><mi>O-Dispose</mi></math>.</p>
     <h3>第2.2节 加载</h3>
     <p><math><mi>target</mi></math>偏离视图后, <math><mi>L-Divert</mi></math>与除收尾外的<math><mi>L-Step</mi></math>同时可用, 由调度选择: 前者立即放弃, 后者让在途迭代<q>落地</q>: 已经开始的一步不因<math><mi>target</mi></math>改变而作废, 它给出的逆照样进入累加器. 这与Cordis的对应见<cite>第<a href="#sec-design">2.4</a>节</cite>.</p>
     <ul>
@@ -867,7 +869,7 @@
       <li><b>移除</b>: 只有一个外部请求<math><mi>O-Dispose</mi></math>, 条目在<q>已请求移除, 已Inactive, 没有子fiber</q>时由<math><mi>L-Remove</mi></math>自动删除. 外部不必等待卸载完成再发第二个请求, 条目也不会在子fiber还在时被删掉.</li>
       <li><b>卸载逐项进行</b>: 累加器逐项撤销, 这样<math><mi>USpawn</mi></math>才能等待子fiber.</li>
       <li><b>守卫作用于整个卸载</b>: 只在<math><mi>UProv</mi></math>这一项上设守卫也能保证提供本身比依赖者活得久, 但提供者会在依赖者离开之前先撤掉提供之后登记的效应, 依赖者卸载时看到的是被拆了一部分的服务. Cordis先等全部依赖者再启动disposer, 本文照此处理.</li>
-      <li><b>LIFO串行</b>: Cordis用<code>Promise.all</code>并发执行disposer. 后登记的效应往往依赖先登记的, LIFO不需要任何额外假设就是对的.</li>
+      <li><b>LIFO串行</b>: Cordis只在单个效应内部按后进先出撤销, 同一fiber的不同效应用<code>Promise.all</code>并发执行disposer. 后登记的效应往往依赖先登记的, LIFO不需要任何额外假设就是对的.</li>
       <li><b>放弃与落地</b>: 每个服务操作是原子步. <math><mi>target</mi></math>偏离视图后, 步与步之间都可以<math><mi>L-Divert</mi></math>, 也可以先让剩下的迭代落地, 只有收尾的<math><mi>Done</mi></math>要求<math><mi>target</mi></math>等于视图. 论文的<math><mi>L-Divert</mi></math>有放弃在途迭代和让它落地两支, 本文两支都保留, 落地由<math><mi>L-Step</mi></math>承担. Cordis正是这样: 异步迭代器正在<code>await</code>的那一步返回后, 它的逆照样收下, 下一步之前才检查是否放弃; 同步迭代器则一口气跑完. 何时放弃由调度决定, 所以规则允许落地任意多步 (论文的异步宿主只落地一次迭代), Cordis的异步和同步迭代器都在其中. 收尾时<math><mi>target</mi></math>已经偏离就直接卸载, 不进入Active, 这也与Cordis在加载结束时的做法一致.</li>
       <li><b>操作的原子性</b>: 上一条的对应以操作的逻辑原子性为前提. 演算中一个操作是一步, 而真实Cordis的启动函数可以在操作中途<code>await</code>: 比如操作先写<math><mi>x</mi></math>, 等待之后再写<math><mi>y</mi></math>, 其他组件就能在中间看到只改了一半的状态, 这不是演算的任何一次执行. 要让异步实现符合演算, 实现方须满足下面几条, 演算本身不检查它们:
         <ul>
@@ -1401,7 +1403,7 @@
     <div class="proof"><b>证明.</b> 第1, 2条是<cite>定理<a href="#thm-progress">3.4.5</a></cite>证明中的两种情形. 第3条: 取<math><mi>S</mi></math>中秩最大的元素, 它等待的元素秩更高, 矛盾; 一般地对良基关系归纳. 第4条: 由第2条, 静止时Unloading的fiber组成的集合满足第3条的前提: 被等待的<math><mi>m</mi></math>已安装且目标为<math><mi>&bottom;</mi></math>, 静止时它不可能处于Loading或Active, 只能处于Unloading.
       <div class="qed"><math><mo>&EmptySmallSquare;</mo></math></div>
     </div>
-    <p>第1条对守卫的情形, 就是把论文的原则5写成不变式: 一个绑定唯一的所有者引用是它的提供项, 每个客户引用都来自秩更高的fiber. 第3条是按优先级证明无死锁的论证 (Kobayashi, Padovani), 在这里只陈述一次.</p>
+    <p>第1条对守卫的情形, 就是把Jacobs与Balzer关于高阶锁的工作 (<i>Higher-Order Leak and Deadlock Free Locks</i>, POPL 2023) 中的原则5写成不变式: 一个绑定唯一的所有者引用是它的提供项, 每个客户引用都来自秩更高的fiber. 第3条是按优先级证明无死锁的论证 (Kobayashi, Padovani), 在这里只陈述一次.</p>
     <p>稳定的状态里, 一个没有失败, 没有被请求移除, 却停在<math><mrow><mi>Inactive</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi mathvariant="normal">ok</mi><mo stretchy="false">)</mo></mrow></mrow></math>的fiber, 总能说出它为什么没有运行.</p>
     <div class="theorem" id="thm-blame"><b>定理3.4.8. </b><b>[归因链]: </b>设<math><mi>&gamma;</mi></math>可达且稳定, <math><mrow><msub><mi>&theta;</mi><mi>n</mi></msub><mo>=</mo><mrow><mi>Inactive</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi mathvariant="normal">ok</mi><mo stretchy="false">)</mo></mrow></mrow></mrow></math>, <math><mrow><mo>&not;</mo><msub><mi>&tau;</mi><mi>n</mi></msub></mrow></math>.
       <ol>
@@ -1443,7 +1445,7 @@
       <li>常数<math><mi>D</mi></math>只需覆盖从Inactive开始加载, 并可能在加载中途失败转入卸载的情形. 这时累加器的长度不超过<math><mi>N</mi></math>, 每项的权重至多为2, 收尾至多2步, 带错误的卸载之后不再重新加载, 所以失败转入的卸载的度量至多为<math><mrow><mrow><mn>2</mn><mi>N</mi></mrow><mo>+</mo><mn>2</mn></mrow></math>, 小于Loading情形中的<math><mrow><mi>D</mi><mo>&minus;</mo><mn>1</mn><mo>&minus;</mo><mi>N</mi></mrow></math>.</li>
       <li>视图不等于<math><mi>target</mi></math>的Loading中, <math><mrow><mrow><mn>2</mn><mi>N</mi></mrow><mo>+</mo><mn>1</mn></mrow></math>加上累加器为空时Unloading的度量, 是此刻放弃 (一步<math><mi>L-Divert</mi></math>) 及之后卸载所需步数的上界; <math><mrow><mi>N</mi><mo>&minus;</mo><mrow><mo>|</mo><mi>acc</mi><mo>|</mo></mrow></mrow></math>是还能落地的步数. 后一项不能省: 它可能含<math><mi>D</mi></math>, 所以总量不是<math><mrow><mrow><mrow><mn>3</mn><mi>N</mi></mrow><mo>+</mo><mn>1</mn></mrow><mo>&minus;</mo><mrow><mo>|</mo><mi>acc</mi><mo>|</mo></mrow></mrow></math>.</li>
     </ul>
-    <div class="theorem" id="thm-termination"><b>定理3.4.11. </b>设有以<math><mi>M</mi></math>为界的秩<math><mi>r</mi></math>, 并且组件表以<math><mi>N</mi></math>为界 (<cite>定义<a href="#def-rank">3.4.2</a></cite>). 那么从任何可达状态 (<cite>定义<a href="#def-reach">2.2</a></cite>) 出发, 都不存在无限的执行
+    <div class="theorem" id="thm-termination"><b>定理3.4.11. </b>设有以<math><mi>M</mi></math>为界的秩<math><mi>r</mi></math> (<cite>定义<a href="#def-rank">3.4.2</a></cite>). 那么从任何可达状态 (<cite>定义<a href="#def-reach">2.2</a></cite>) 出发, 都不存在无限的执行
       <math display="block">
         <mrow>
           <mrow>
@@ -1459,7 +1461,7 @@
           <mo>&ctdot;</mo></mrow>
         <mtext>,</mtext></math>
       其中每个<math><msub><mi>&ell;</mi><mi>i</mi></msub></math>都是生命周期标签.</div>
-    <div class="proof"><b>证明.</b> <b>思路</b>: 每个fiber的度量在它自己走一步时严格下降; 别的fiber走一步不改变它的度量, 只可能让秩更高的fiber的度量增加, 比如新spawn出的子fiber. 所以按秩分层, 低秩的层优先, 按字典序比较, 每一步生命周期步都使<math><mi>&Phi;</mi></math>严格下降. 秩有界, 所以<cite>定义<a href="#def-measure">3.4.10</a></cite>中的字典序是良基的. 设这一步生命周期步由fiber <math><mi>n</mi></math>走出, 它的秩为<math><mi>i</mi></math>. 逐条检查规则可得:
+    <div class="proof"><b>证明.</b> 先设组件表以<math><mi>N</mi></math>为界, 用<cite>定义<a href="#def-measure">3.4.10</a></cite>的度量; 一般情形见证明之后的说明. <b>思路</b>: 每个fiber的度量在它自己走一步时严格下降; 别的fiber走一步不改变它的度量, 只可能让秩更高的fiber的度量增加, 比如新spawn出的子fiber. 所以按秩分层, 低秩的层优先, 按字典序比较, 每一步生命周期步都使<math><mi>&Phi;</mi></math>严格下降. 秩有界, 所以<cite>定义<a href="#def-measure">3.4.10</a></cite>中的字典序是良基的. 设这一步生命周期步由fiber <math><mi>n</mi></math>走出, 它的秩为<math><mi>i</mi></math>. 逐条检查规则可得:
       <ol>
         <li><math><mi>n</mi></math>自己的度量严格下降. <math><mi>L-Begin</mi></math>从<math><mi>D</mi></math>降到<math><mrow><mi>D</mi><mo>&minus;</mo><mn>1</mn></mrow></math>; 视图等于<math><mi>target</mi></math>时, 加载中每个<math><mi>L-Step</mi></math>都压入一项或结束加载; 视图不等于<math><mi>target</mi></math>时, 落地一步压入一项, 使<math><mrow><mi>N</mi><mo>&minus;</mo><mrow><mo>|</mo><mi>acc</mi><mo>|</mo></mrow></mrow></math>减一 (程序以<math><mi>N</mi></math>为界, 所以还能走时<math><mrow><mrow><mo>|</mo><mi>acc</mi><mo>|</mo></mrow><mo>&lt;</mo><mi>N</mi></mrow></math>), 落地时失败或<math><mi>L-Divert</mi></math>都转入卸载, 度量降到上面的上界之下; 卸载中的每一步减少权重或走掉一步收尾; 被<math><mi>L-Remove</mi></math>删除时记为0.</li>
         <li>其他秩不超过<math><mi>i</mi></math>的fiber <math><mi>m</mi></math>的度量不变. 由定义, <math><mi>m</mi></math>的度量只取决于<math><msub><mi>&theta;</mi><mi>m</mi></msub></math>, <math><msub><mi>&tau;</mi><mi>m</mi></msub></math>, <math><mrow><mi>target</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>m</mi><mo stretchy="false">)</mo></mrow></mrow></math>, 以及<math><msub><mi>acc</mi><mi>m</mi></msub></math>中各<math><mi>USpawn</mi></math>项的子fiber是否还在, 是否已被请求移除. 逐项看: <math><mi>n</mi></math>的步不改变<math><msub><mi>&theta;</mi><mi>m</mi></msub></math>; 它改变的<math><mi>&tau;</mi></math>只有<math><mi>L-RetireChild</mi></math>中自己的子fiber的, 而子fiber的秩高于<math><mi>i</mi></math>; <math><mrow><mi>target</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>m</mi><mo stretchy="false">)</mo></mrow></mrow></math>只取决于<math><msub><mi>&tau;</mi><mi>m</mi></msub></math>和<math><mi>m</mi></math>声明的键是否可见, 而可见性只取决于这些键的绑定和提供者的生命周期状态, 只有提供者自己的步会改变它们; 提供者的秩低于<math><mrow><mi>r</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><msub><mi>c</mi><mi>m</mi></msub><mo stretchy="false">)</mo></mrow></mrow></math>, 从而低于<math><mi>i</mi></math>, 所以不是<math><mi>n</mi></math>; 若<math><mi>n</mi></math>是<math><mi>m</mi></math>的子fiber, 被<math><mi>L-Remove</mi></math>删除, 则此前已有<math><msub><mi>&tau;</mi><mi>n</mi></msub></math>, 对应的<math><mi>USpawn</mi></math>项的权重本来就是1, 删除后仍是1. 这一步可能让秩更低的fiber的某条规则变得可用 (依赖者卸载后提供者才能开始撤销, 子fiber移除后父fiber才能撤销spawn), 但这不影响度量;</li>
@@ -1468,7 +1470,7 @@
       于是<math><mrow><mi>&Phi;</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>&gamma;</mi><mo stretchy="false">)</mo></mrow></mrow></math>的第<math><mi>i</mi></math>个分量严格下降, 更低的分量不变, 更高的分量可能增加, 整体按字典序严格下降. 良基序上没有无限下降链, 所以没有无限的执行.
       <div class="qed"><math><mo>&EmptySmallSquare;</mo></math></div>
     </div>
-    <p>组件表以<math><mi>N</mi></math>为界这一前提其实可以去掉. 把度量中按<math><mi>N</mi></math>计数的部分换成程序的子项序 (<math><mrow><mi>&kappa;</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>o</mi><mo stretchy="false">)</mo></mrow></mrow></math>是<math><mrow><mi>Call</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mrow><mi>k</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>&kappa;</mi></mrow><mo stretchy="false">)</mo></mrow></mrow></math>的子项; 程序是良基的, 见<cite>第<a href="#sec-programs">1.2</a>节</cite>), 按秩分层的论证不变, 字典序仍是良基的. 所以只要有以<math><mi>M</mi></math>为界的秩, 生命周期执行就终止, 程序路径不必有界. 按<math><mi>N</mi></math>计数的度量另有用处: 它给出步数的数值界 (<cite>定理<a href="#thm-cost">3.8.4</a></cite>).</p>
+    <p>组件表以<math><mi>N</mi></math>为界这一前提可以去掉, 定理因此只要秩. 把度量中按<math><mi>N</mi></math>计数的部分换成程序的子项序 (<math><mrow><mi>&kappa;</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>o</mi><mo stretchy="false">)</mo></mrow></mrow></math>是<math><mrow><mi>Call</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mrow><mi>k</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>&kappa;</mi></mrow><mo stretchy="false">)</mo></mrow></mrow></math>的子项; 程序是良基的, 见<cite>第<a href="#sec-programs">1.2</a>节</cite>): fiber的度量改为三元组 (档次, 程序, 计数), 按字典序比较. 第3档是目标已转向的加载, 第2档是将要重新开始加载的fiber (计数是还要撤销的项), 第1档是朝当前目标的加载 (程序是剩下的部分), 其余为第0档. 一层的度量改为这一层各fiber的度量按名字排成的表, <math><mi>n</mi></math>的一步把自己的那一项换成更小的或删去, 不动秩不高于它的其他项; 状态的度量仍是按秩排列的向量, 按字典序比较. 按<math><mi>N</mi></math>计数时需要<math><mi>N</mi></math>的地方是: 目标转向的加载要为撤销它已做的部分付账, 而这部分随它每走一步增长; 在这里由档次的下降付账. 按秩分层的论证不变, 字典序仍是良基的, 所以只要有以<math><mi>M</mi></math>为界的秩, 生命周期执行就终止, 程序路径不必有界. 形式证明走的是这一条; 按<math><mi>N</mi></math>计数的度量另有用处: 它给出步数的数值界 (<cite>定理<a href="#thm-cost">3.8.4</a></cite>).</p>
     <h3 id="sec-confluence">第3.5节 合流</h3>
     <p>合流分四层证明, 每层建立在前一层的基础上: 控制层 (<cite>定理<a href="#thm-control">3.5.8</a></cite>), 服务状态 (<cite>定理<a href="#thm-state">3.5.10</a></cite>), 带spawn (<cite>定理<a href="#thm-spawn">3.5.11</a></cite>), 编排与生命周期交错 (<cite>定理<a href="#thm-dynamic">3.5.12</a></cite>). 另有服务的组合 (<cite>定理<a href="#thm-compose">3.5.14</a></cite>), 它与这四层并列, 说明服务一侧的假设对服务的和封闭. 下面先固定要比较的执行和终态, 再给出服务一侧的假设和删步引理 (<cite>引理<a href="#thm-delete">3.5.5</a></cite>), 最后给出组件一侧的假设.</p>
     <div class="definition" id="def-root"><b>定义3.5.1. </b>一串编排标签称为<b>编排输入</b>. 编排输入以插入次序而不是名字指称根fiber (插入得到的名字依赖于调度): 第<math><mi>i</mi></math>个<math><mi>O-Insert</mi></math>插入的根fiber称为第<math><mi>i</mi></math>个根fiber. 只由<math><mi>O-Insert</mi></math>以及对根fiber的<math><mi>O-Dispose</mi></math>, <math><mi>O-Restart</mi></math>, <math><mi>O-Reset</mi></math>组成的编排输入称为<b>根编排输入</b>; 一次执行<b>接受</b>一个编排输入, 如果它的编排步依次就是这个输入, 生命周期步可以任意穿插在其间. 我们称<math><mi>&gamma;</mi></math><b>根可达</b>, 如果存在从<math><msub><mi>&gamma;</mi><mi mathvariant="normal">init</mi></msub></math>出发, 接受某个根编排输入的执行<math><mrow><msub><mi>&gamma;</mi><mi mathvariant="normal">init</mi></msub><msup><mo>&xrarr;</mo><mo>&#8270;</mo></msup><mi>&gamma;</mi></mrow></math>. 称<math><mi>&gamma;</mi></math><b>干净</b>, 如果它静止 (<cite>定义<a href="#def-reach">2.2</a></cite>), 并且没有失败的fiber (失败见<cite>定义<a href="#def-fiber-notation">1.3.3</a></cite>).</div>
@@ -1563,7 +1565,7 @@
     <div class="proof"><b>证明.</b> 第1条: 沿秩归纳, 用<cite>定理<a href="#thm-control">3.5.8</a></cite>证明中的刻画. 第2条: 生命周期步不插入根fiber, 终态中留下的就是起点上没有被请求移除的fiber.
       <div class="qed"><math><mo>&EmptySmallSquare;</mo></math></div>
     </div>
-    <p>预测的只是控制层, 不包括服务状态. 含spawn时, 最终在场的子fiber取决于操作的结果, 所以只有第1条适用. 两条都要求没有失败, 失败的情形见<cite>第<a href="#sec-reach">3.8</a>节</cite>. 检查器按真实宿主的服务图预测了28个插件, 再装到真实的Cordis上 (宿主服务是桩) 对照. 其中3个不在比较之内: 一个不是Cordis插件, 一个加载不了, 一个在宿主桩上因配置无效而失败, 而预测要求没有失败. 其余25个全部一致, 包括一个预测停下, 实际也停在<math><mrow><mi>Inactive</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi mathvariant="normal">ok</mi><mo stretchy="false">)</mo></mrow></mrow></math>的插件.</p>
+    <p>预测的只是控制层, 不包括服务状态. 含spawn时, 最终在场的子fiber取决于操作的结果, 所以只有第1条适用. 两条都要求没有失败, 失败的情形见<cite>第<a href="#sec-reach">3.8</a>节</cite>. 检查器按真实宿主的服务图预测了28个插件, 再装到真实的Cordis上 (宿主服务是桩; 当时是dsh带的Cordis的提交fcc0ad4, Core是上游v4.0.0-rc.11) 对照. 其中3个不在比较之内: 一个不是Cordis插件, 一个加载不了, 一个在宿主桩上因配置无效而失败, 而预测要求没有失败. 其余25个全部一致, 包括一个预测停下, 实际也停在<math><mrow><mi>Inactive</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi mathvariant="normal">ok</mi><mo stretchy="false">)</mo></mrow></mrow></math>的插件.</p>
     <div class="theorem" id="thm-state"><b>定理3.5.10. </b><b>[服务状态, 无spawn]: </b>设组件表中的组件都不spawn, 组件表有秩, 服务满足合流假设 (<cite>定义<a href="#def-confhyps">3.5.4</a></cite>); 不要求组件完整提供. 设<math><msub><mi>&gamma;</mi><mn>0</mn></msub></math>, <math><msub><mi>&gamma;</mi><mn>1</mn></msub></math>, <math><msub><mi>&gamma;</mi><mn>2</mn></msub></math>如<cite>定理<a href="#thm-control">3.5.8</a></cite>. 则<cite>定理<a href="#thm-control">3.5.8</a></cite>的三条结论成立, 并且对每个键<math><mi>k</mi></math>, 若<math><mrow><mrow><msub><mi>B</mi><mn>1</mn></msub><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>k</mi><mo stretchy="false">)</mo></mrow></mrow><mo>=</mo><mrow><mo stretchy="false">&lang;</mo><mrow><mi>_</mi><mo>,</mo><mi>_</mi><mo>,</mo><msub><mi>s</mi><mn>1</mn></msub></mrow><mo stretchy="false">&rang;</mo></mrow></mrow></math>且<math><mrow><mrow><msub><mi>B</mi><mn>2</mn></msub><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>k</mi><mo stretchy="false">)</mo></mrow></mrow><mo>=</mo><mrow><mo stretchy="false">&lang;</mo><mrow><mi>_</mi><mo>,</mo><mi>_</mi><mo>,</mo><msub><mi>s</mi><mn>2</mn></msub></mrow><mo stretchy="false">&rang;</mo></mrow></mrow></math>, 则<math><mrow><msub><mi>s</mi><mn>1</mn></msub><mo>&simeq;</mo><msub><mi>s</mi><mn>2</mn></msub></mrow></math>.</div>
     <div class="proof"><b>证明.</b> <b>思路</b>: 不逐步比较两次执行, 而是把每个绑定的状态写成它的初始状态上一串尚未撤销的操作的重放, 再说明两个干净终态中这串操作是同一组, 只是先后不同. 前者靠删步引理 (<cite>引理<a href="#thm-delete">3.5.5</a></cite>); 后者靠每个fiber的轨迹只由它的程序和它所用绑定的初始状态决定, 再沿秩归纳. 下面对每个键<math><mi>k</mi></math>取<math><mrow><mi>R</mi><mo>&colone;</mo><msub><mi>meet</mi><mi>k</mi></msub></mrow></math>. 同一绑定上不同fiber的两个操作总是<math><msub><mi>meet</mi><mi>k</mi></msub></math>相关: 由<cite>定义<a href="#def-wf">3.1.1</a></cite>中的<q>提供不相交</q>, 两个fiber的组件可能提供的键不相交. 分四步.
       <ol>
@@ -2093,7 +2095,7 @@
     <div class="proof"><b>证明.</b> 第1条: 编排执行记着每次插入取得的名字; 没有移除请求时, 这个名字上的fiber一直在, 组件不变. 第2条: 稳定时没有失败的fiber若不处于Active, 它的目标是<math><mi>&bottom;</mi></math>, 由<cite>定义<a href="#def-target">1.4.2</a></cite>只能是某个依赖不可见; 反过来, 依赖都可见而不处于Active的fiber还有步可走. 不需要秩, 也不需要组件表有界或完整提供. 第3条: 由第1条和<cite>定理<a href="#thm-fail">3.8.10</a></cite>第1条. 第4条: 逐条检查规则, 能让fiber离开<math><mrow><mi>Inactive</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>&xi;</mi><mo stretchy="false">)</mo></mrow></mrow></math>的只有<math><mi>O-Reset</mi></math>; <math><mi>L-Remove</mi></math>要求已被请求移除, 而没有移除请求的根不会被标记.
       <div class="qed"><math><mo>&EmptySmallSquare;</mo></math></div>
     </div>
-    <p>第3条是说, 是否运行只取决于现在装着哪些没有失败的插件; 哪些插件失败, 与之前发生过什么有关. 所以缺的提供者装上了, 失败的提供者重置了, 下一个稳定状态里依赖者就在运行, 用户不必重装它. 第4条是这条承诺的边界: 核心演算不重试失败, 重试是编排输入, 可以由监督者发出 (笔记1). 错误处理的演算 (笔记3) 把失败连同它遇到的视图一起记下, 视图变了就清除并重试, 所以在那里因依赖而起的失败也会自己恢复.</p>
+    <p>第3条是说, 是否运行只取决于现在装着哪些没有失败的插件; 哪些插件失败, 与之前发生过什么有关. 所以缺的提供者装上了, 失败的提供者重置了, 下一个稳定状态里依赖者就在运行, 用户不必重装它. 第4条是这条承诺的边界: 核心演算不重试失败, 重试是编排输入, 可以由监督者发出 (笔记1). 错误处理的演算 (笔记1的错误处理一章) 把失败连同它遇到的视图一起记下, 视图变了就清除并重试, 所以在那里因依赖而起的失败也会自己恢复.</p>
     <p>例如插件A声明键0, 提供键1, 插件B声明键1. 只装A和B时, 两者都停下, B的原因链是<q>B等键1, 键1由A提供; A等键0, 没有插件提供</q>. 再装上提供键0的插件, 不碰A和B, 下一个稳定状态里B就在运行, 还是原来那个fiber.</p>
     <h3 id="sec-local">第3.9节 局部保证</h3>
     <p>活性与合流的定理都要求整张组件表有秩 (终止还要求秩有上界), 控制层的合流与预测还要求完整提供. 一个无关的插件违反这些前提, 它们就对其余插件什么也说不出. 本节把保证缩小到一个组件集合<math><mi>U</mi></math>上, 只对<math><mi>U</mi></math>提出要求, <math><mi>U</mi></math>之外的组件可以失败, 卡在加载, 无界, 不完整提供, 也没有秩. 合流, 活性与恢复各有这样的版本 (<cite>定理<a href="#thm-cloc">3.9.2</a></cite>, <cite>定理<a href="#thm-liveloc">3.9.3</a></cite>, <cite>定理<a href="#thm-recloc">3.9.4</a></cite>), 最后是插件集合增长时的增量检查 (<cite>定理<a href="#thm-open">3.9.5</a></cite>). 对<math><mi>U</mi></math>的要求都是下面几种封闭性.</p>
@@ -2128,6 +2130,7 @@
     <p>第2条比<q>只看<math><mi>U</mi></math></q>宽: <math><mi>U</mi></math>的提供者卸载时要等依赖它的外部fiber先离开, 而那个fiber的撤销又可能等它自己的依赖者, 这条链一直往上, 所以要把整个上方算进<math><mi>P</mi></math>. 第3条的两个方向的封闭合起来, 意味着<math><mi>U</mi></math>与外部之间没有依赖或spawn的关系, 只共享名字计数器; 第2条所说的外部依赖者阻塞<math><mi>U</mi></math>的情形, 第3条没有覆盖. 外部依赖者的退路在演算里都有界 (<math><mi>L-Divert</mi></math>只要求目标与视图不同), 所以预期按动作的弱公平仍然够用, 但这一点没有证明. 第1条中<math><mi>U</mi></math>内秩的上界去不掉 (全局的终止也要它): 设组件<math><mi>i</mi></math>只spawn组件<math><mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow></math>, <math><mi>U</mi></math>取全体组件, 则其余前提都满足, 组件<math><mi>i</mi></math>的秩取<math><mi>i</mi></math>即可, 但这张表上没有有上界的秩. 插入组件0之后, <math><mi>U</mi></math>的fiber可以一个接一个地开始, spawn下一个, 永不停止.</p>
     <div class="theorem" id="thm-recloc"><b>定理3.9.4. </b><b>[按fiber的恢复]: </b>设fiber <math><mi>n</mi></math>的组件为<math><mi>c</mi></math>, 可判定的键集<math><mi>X</mi></math>包含<math><mi>c</mi></math>可能做操作的每个键. 设<math><mi>X</mi></math>中的键上任何组件可能做的操作都良好; <math><mi>c</mi></math>的操作与提供的键和<math><mi>c</mi></math>不相交的组件在同一个键上的操作, 令牌不同时撤销独立, 但<math><mi>c</mi></math>依赖该键而对方提供该键的操作对除外. 设执行从初始状态到达<math><mi>&gamma;</mi></math>, <math><mi>n</mi></math>在<math><mi>&gamma;</mi></math>中存在且未安装. 则<cite>定理<a href="#thm-sum-recovery">3.12.6</a></cite>的结论对<math><mi>n</mi></math>成立, 并且对<math><mi>X</mi></math>之外的键<math><mi>k</mi></math>, <math><mrow><mrow><mi>store</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>&gamma;</mi><mo stretchy="false">)</mo></mrow></mrow><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>k</mi><mo stretchy="false">)</mo></mrow></mrow></math>与<math><mrow><mover><mi>&sigma;</mi><mo>&Hat;</mo></mover><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>k</mi><mo stretchy="false">)</mo></mrow></mrow></math>逐字相等, 不只是<math><mo>&simeq;</mo></math>. <math><mi>n</mi></math>已被移除时, 只要<math><mi>n</mi></math>在执行中某个时刻以组件<math><mi>c</mi></math>出现过, 结论照样成立.</div>
     <p>这把<cite>定理<a href="#thm-sum-recovery">3.12.6</a></cite>对整个服务的要求收窄到<math><mi>n</mi></math>碰得到的键, 并把<cite>定理<a href="#thm-recdep">3.3.12</a></cite>的例外合并进来. <math><mi>X</mi></math>之外逐字相等的原因是<math><mi>n</mi></math>从不在那里做操作, 撤回它的贡献不会在那里造成差别. 撤销项随执行变化, 这里取它的静态上界, 即<math><mi>c</mi></math>可能操作的键.</p>
+    <p>同样可以撤回一组fiber (例如一个插件连同它的子fiber): 取一个可判定的组件集合, 组内每个fiber的组件都在其中, <math><mi>X</mi></math>包含这些组件可能操作的每个键, 对其中每个组件都要求上面关于<math><mi>c</mi></math>的那条撤销独立. 组内的fiber都不再持有待撤销操作时, 存储在<math><mo>&simeq;</mo></math>下等于跳过整组fiber的操作与撤销的影子存储, 在<math><mi>X</mi></math>之外逐字相等. 组内不同的fiber彼此也算<q>对方</q>, 所以不必另加条件; 组只有<math><mi>n</mi></math>一个fiber时就是上面的定理. 前提里同样没有静止, 无失败或活性的义务. 这是<a href="dsh2.html">笔记2</a>中一组fiber的恢复与本定理的合并.</p>
     <p>最后是插件集合增长时的检查. 对组件的列表<math><mi>L</mi></math>, 称<math><mi>L</mi></math><b>通过检查</b>, 如果其中的组件都完整提供 (<cite>定理<a href="#thm-provok">3.7.8</a></cite>中逐个组件的检查), 在<math><mi>L</mi></math>内有秩, 并且<math><mi>L</mi></math>中两个组件可能相遇的操作对都在<math><mi>G</mi></math>内. 称列表<math><mi>P</mi></math><b>相容于</b><math><mi>S</mi></math>, 如果<math><mi>S</mi></math>的组件既不依赖<math><mi>P</mi></math>的新组件可能提供的键, 也不由它们spawn, 并且<math><mi>S</mi></math>与<math><mi>P</mi></math>的组件在同一个键上的操作对都在<math><mi>G</mi></math>内.</p>
     <div class="theorem" id="thm-open"><b>定理3.9.5. </b><b>[开放世界的检查]: </b>设服务相对<math><mi>G</mi></math>可合流.
       <ol>
@@ -2341,8 +2344,8 @@
     <p>本节之前的几节 (波及范围, 局部保证, 可替换性与迁移, 事件投递) 各带自己的前提. 下面把它们和四层放进一条定理, 每个条款只带它的证明用到的前提.</p>
     <div class="theorem" id="thm-unified"><b>定理3.12.10. </b><b>[统一陈述]: </b>对任意服务与组件表, 下列条款在所列的前提下成立.
       <ul>
-        <li><b>不要前提</b>: 安全 (<cite>定理<a href="#thm-safety">3.12.4</a></cite>); 无毛刺 (<cite>定理<a href="#thm-glitch">3.2.5</a></cite>, 以及笔记5中每段生命只读一个版本, 在开始加载处串行化); 可替换性与迁移 (<cite>定理<a href="#thm-subst">3.10.2</a></cite>第1, 2条, <cite>定理<a href="#thm-migrate">3.10.4</a></cite>); 按闭包的活跃 (<cite>定理<a href="#thm-cloc">3.9.2</a></cite>第1条, 它对集合的前提写在条款里); 一次输入的波及范围 (<cite>定理<a href="#thm-reach">3.8.3</a></cite>).</li>
-        <li><b>有秩</b>: 至多重新开始一次 (<cite>定理<a href="#thm-once">3.8.7</a></cite>第1, 5条, 情形写在条款里); 笔记5中上游的新鲜.</li>
+        <li><b>不要前提</b>: 安全 (<cite>定理<a href="#thm-safety">3.12.4</a></cite>); 无毛刺 (<cite>定理<a href="#thm-glitch">3.2.5</a></cite>, 以及笔记2中每段生命只读一个版本, 在开始加载处串行化); 可替换性与迁移 (<cite>定理<a href="#thm-subst">3.10.2</a></cite>第1, 2条, <cite>定理<a href="#thm-migrate">3.10.4</a></cite>); 按闭包的活跃 (<cite>定理<a href="#thm-cloc">3.9.2</a></cite>第1条, 它对集合的前提写在条款里); 一次输入的波及范围 (<cite>定理<a href="#thm-reach">3.8.3</a></cite>).</li>
+        <li><b>有秩</b>: 至多重新开始一次 (<cite>定理<a href="#thm-once">3.8.7</a></cite>第1, 5条, 情形写在条款里); 笔记2中上游的新鲜.</li>
         <li><b>有以某个<math><mi>M</mi></math>为界的秩</b>: 终止 (<cite>定理<a href="#thm-liveness">3.12.5</a></cite>的前一半).</li>
         <li><b><math><mo>&prec;</mo></math>没有无限上升链</b>: 静止即稳定 (<cite>定理<a href="#thm-liveness">3.12.5</a></cite>的后一半); 卸干净 (<cite>定理<a href="#thm-clean">3.12.9</a></cite>).</li>
         <li><b>服务相对<math><msub><mi>G</mi><mn>1</mn></msub></math>可撤销, 组件表相对<math><msub><mi>G</mi><mn>1</mn></msub></math>相遇受控</b>: 恢复 (<cite>定理<a href="#thm-sum-recovery">3.12.6</a></cite>).</li>
@@ -2831,7 +2834,7 @@
     </div>
     <p>按注册次序返回回调的分发会暴露注册的顺序. 所以要让注册可交换, 就不能保留这样的分发: 或者像<cite>例子<a href="#ex-bus">1.1.5</a></cite>末尾那样去掉分发, 改用监听器注册, 或者让分发只返回回调的多重集. 这是被迫的, 而不是随意的选择.</p>
     <h2 id="sec-compare">附录C 与论文的对照</h2>
-    <p>对照的是arXiv:2608.25512v1, 下文的编号都按这一版. 关系一栏: 忠实指与论文的陈述一致; 改写指对应物形式不同; 更强, 更弱指结论或假设比论文强或弱; 部分指只对应其中一部分; 新增指论文中没有对应物; 无对应指本文的论证路线用不到它们.</p>
+    <p>对照的是本站收录的论文全文 (<a href="cordis_paper.html">cordis_paper</a>), 下文的定义, 定理, 式子与章节编号都按它. 关系一栏: 忠实指与论文的陈述一致; 改写指对应物形式不同; 更强, 更弱指结论或假设比论文强或弱; 部分指只对应其中一部分; 新增指论文中没有对应物; 无对应指本文的论证路线用不到它们.</p>
     <table align="center" border="1" style="border-collapse: collapse;">
       <tr>
         <th>论文</th>
@@ -2894,7 +2897,7 @@
         <td>改写: 论文以不可区分定义等价关系, 本文证明可容许的等价关系都包含于不可区分</td>
       </tr>
       <tr>
-        <td>定义34–37, 引理35, 38</td>
+        <td>定义34–37, 引理35, 38, 39</td>
         <td><a href="#sec-effects">附录A</a></td>
         <td>部分: 只需全部键上复合与绑定的封闭性</td>
       </tr>
@@ -2922,6 +2925,11 @@
         <td>4.1–4.2节</td>
         <td><span><cite>第<a href="#sec-state">1.3</a>节</cite>, <cite>第<a href="#sec-rules">2</a>章</cite></span></td>
         <td>改写</td>
+      </tr>
+      <tr>
+        <td>定义55–56, 引理57</td>
+        <td><cite>第<a href="#sec-programs">1.2</a>节</cite></td>
+        <td>改写: 程序是归纳类型, 只能操作声明或提供的键, 局限性由构造保证, 不需要单独的引理</td>
       </tr>
       <tr>
         <td>4.4节Asynchrony</td>
@@ -3001,331 +3009,30 @@
     </table>
     <p>下面按正文的顺序列出与论文的具体差别.</p>
     <ul>
-      <li><cite>第<a href="#sec-service">1.1</a>节</cite>: 论文的定义29把键<math><mi>k</mi></math>上的余效应定义为二元组 (值类型, 操作集合), 每个键一个, 等价关系由操作生成的测试导出 (定义31). 本文整理成一个记录, 有三处不同: 多了令牌参数; 等价关系作为记录的一部分给出 (附录B说明它总包含于不可区分); 全系统只有一个服务, 需要多种服务时取和. 操作的形状也与论文的式(30)不同. 式(30)里有两个部分函数: 操作本身, 以及它给出的逆. 本文只保留外层的部分性, 用<math><mi>Maybe</mi></math>表示; 逆的类型是<math><mrow><mrow><mi>End</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>S</mi><mo stretchy="false">)</mo></mrow></mrow><mo>=</mo><mrow><mi>S</mi><mo>&rarr;</mo><mi>S</mi></mrow></mrow></math>, 是全函数. 另外, 论文的参数类型<math><msub><mi>X</mi><mi>a</mi></msub></math>在本文中并进了操作类型<math><mi>Op</mi></math>. 论文5.1.1节说, 逆是否撤销了它所伴随的效应, 键上发布的操作是否可交换 (定义46的见证), 都是作者的义务, 运行时不检查; 本文同样把它们作为服务的规格, 落在服务作者一侧, 不在演算中检查.</li>
+      <li><cite>第<a href="#sec-service">1.1</a>节</cite>: 论文的定义29把键<math><mi>k</mi></math>上的余效应定义为二元组 (值类型, 操作集合), 每个键一个, 等价关系由操作生成的测试导出 (定义31). 本文整理成一个记录, 有三处不同: 多了令牌参数; 等价关系作为记录的一部分给出 (附录B说明它总包含于不可区分); 全系统只有一个服务, 需要多种服务时取和. 操作的形状也与论文的式(30)不同. 式(30)里有两个部分函数: 操作本身, 以及它给出的逆. 本文只保留外层的部分性, 用<math><mi>Maybe</mi></math>表示; 逆的类型是<math><mrow><mrow><mi>End</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>S</mi><mo stretchy="false">)</mo></mrow></mrow><mo>=</mo><mrow><mi>S</mi><mo>&rarr;</mo><mi>S</mi></mrow></mrow></math>, 是全函数. 另外, 论文的参数类型<math><msub><mi>X</mi><mi>a</mi></msub></math>在本文中并进了操作类型<math><mi>Op</mi></math>. 论文在定义46之后 (3.4.2节) 说, 两种见证 (返回的逆确实撤销了它所伴随的效应, 键上的操作两两可交换) 都在写定义的地方给出, 不在使用处检查, 义务落在提供这个键的组件一侧; 本文同样把它们作为服务的规格, 落在服务作者一侧, 不在演算中检查.</li>
       <li><cite>第<a href="#sec-programs">1.2</a>节</cite>: 论文的定义30把经上下文的迭代器刻画为<q>每一段执行一个操作或一次提供, 再根据结果选择后续</q>的闭包, 本文直接做成归纳类型.</li>
-      <li><cite>第<a href="#sec-state">1.3</a>节</cite>, <cite>第<a href="#sec-rules">2</a>章</cite>: 论文的演算直接以效应迭代器给出 (4.2节), 再在4.4节把异步, 失败, 隔离和配置作为扩展; 本文把失败放进核心. 设计决定中与论文的差别有: 只有一个移除请求, 条目由<math><mi>L-Remove</mi></math>自动删除, 代替论文的Retire加Remove; 累加器逐项撤销, 论文一步应用整个累加器; 论文<math><mi>L-Divert</mi></math>的两支 (放弃在途迭代, 让它落地) 都保留, 但落地由<math><mi>L-Step</mi></math>承担: 目标视图改变之后, 除收尾外的各步照样可走, 可以落地任意多步, 论文的异步宿主只落地一次迭代 (4.4节); 增加<math><mi>O-Reset</mi></math>, 论文中失败的fiber要经修订 (退役, 移除, 重新插入) 才能重试; 父fiber撤销到<math><mrow><mi>USpawn</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>m</mi><mo stretchy="false">)</mo></mrow></mrow></math>时等待子fiber被移除, 论文中父fiber不等待 (定义52); 卸载的守卫按fiber整体判断, 与论文的守卫 (定义54) 一样, 只是<q>是否仍被依赖</q>按提供编号判断. 相同的一处是<math><mi>O-Insert</mi></math>: 它要求新组件不冲突, 与论文<math><mi>O-Insert</mi></math>的最后一个前提相同 (定义48, 4.2.1节), Cordis则到提供时才报冲突.</li>
+      <li><cite>第<a href="#sec-state">1.3</a>节</cite>, <cite>第<a href="#sec-rules">2</a>章</cite>: 论文的演算直接以效应迭代器给出 (4.2节), 再在4.4节把异步, 失败, 隔离和配置作为扩展; 本文把失败放进核心. 设计决定中与论文的差别有: 只有一个移除请求, 条目由<math><mi>L-Remove</mi></math>自动删除, 代替论文的Retire加Remove; 累加器逐项撤销, 论文一步应用整个累加器; 论文<math><mi>L-Divert</mi></math>的两支 (放弃在途迭代, 让它落地) 都保留, 但落地由<math><mi>L-Step</mi></math>承担: 目标视图改变之后, 除收尾外的各步照样可走, 可以落地任意多步, 论文的异步宿主只落地一次迭代 (4.4节); 增加<math><mi>O-Reset</mi></math>, 论文中失败的fiber要经修订 (退役, 移除, 重新插入) 才能重试; 父fiber撤销到<math><mrow><mi>USpawn</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>m</mi><mo stretchy="false">)</mo></mrow></mrow></math>时等待子fiber被移除, 论文中父fiber不等待 (定义52); 卸载的守卫按fiber整体判断, 与论文的守卫 (定义54) 一样, 只是<q>是否仍被依赖</q>按提供编号判断. 相同的一处是<math><mi>O-Insert</mi></math>: 它要求新组件不冲突, 与论文<math><mi>O-Insert</mi></math>的最后一个前提相同 (4.2.1节), Cordis则到提供时才报冲突.</li>
       <li><cite>第<a href="#sec-derived">1.4</a>节</cite>: <math><mi>target</mi></math>就是论文定义53的目标视图, 只是视图记录提供编号而非提供者. 论文第4章的规则同样以视图与目标视图的比较为前提; 定义22的notify (把迁移分类为activating, deactivating, neutral) 只出现在3.2.2节, 本文不需要它.</li>
       <li><cite>定理<a href="#thm-preservation">3.1.2</a></cite>: 论文的保持性 (定理64) 只有4条不变式.</li>
       <li><cite>定理<a href="#thm-ordering">3.2.2</a></cite>: 论文定理70的第3条说, 在依赖者的episode中, 提供者在该键上的表项存在, 并且只被声明该键的fiber在该键上的操作改变. 前半由<cite>定理<a href="#thm-outlive">3.2.1</a></cite>给出, 后半由<cite>定理<a href="#thm-moves">3.2.3</a></cite>给出, 只是本文的fiber也可以操作自己提供的键, 所以读作声明或提供该键. 本文的服务状态按设计是共享且可变的, 固定的是提供的身份.</li>
       <li><cite>定理<a href="#thm-recovery">3.3.9</a></cite>: 论文的定理68不另设独立性的前提: 定义46要求每个键都可交换, 由此引理66证明每次执行中的步都两两独立 (定义65), 即一方的每个正向映射和逆都与另一方的可交换. 本文只要求可能相遇的操作对撤销独立, 不要求正向可交换, 并且覆盖运行期效应. 两者对同一fiber内部都不需要假设, 都按LIFO撤销. 比较的对象也不同: 论文的定理68在<math><mi>n</mi></math>的episode中途比较, 把<math><mi>n</mi></math>当前的累加器施加于当前状态, 与略去<math><mi>n</mi></math>的步骤后从episode起点执行其他步骤所得的状态相比; 本文要求终点<math><mi>n</mi></math>没有待撤销操作, 比较的影子存储只略去<math><mi>n</mi></math>的服务操作及其撤销, 保留它的提供及撤销提供.</li>
-      <li><cite>定理<a href="#thm-termination">3.4.11</a></cite>: 论文的定理73假设执行涉及的名字集合有限, 并给出每个fiber的步数的定量界; 本文以有界的秩和程序的子项序证明生命周期执行终止, 不要求程序路径有界, 也不用定量的界; 按fiber的定量界在<cite>定理<a href="#thm-cost">3.8.4</a></cite>第1条, 常数比论文大, 原因见那里.</li>
+      <li><cite>定理<a href="#thm-termination">3.4.11</a></cite>: 论文的定理73假设<math><mo>&prec;</mo></math>无环 (定义72), 每个组件的程序长度有界, 并且执行涉及的名字集合有限, 并给出每个fiber的步数的定量界; 本文以有界的秩和程序的子项序证明生命周期执行终止, 不要求程序路径有界, 也不用定量的界; 按fiber的定量界在<cite>定理<a href="#thm-cost">3.8.4</a></cite>第1条, 常数比论文大, 原因见那里.</li>
       <li><cite>定理<a href="#thm-control">3.5.8</a></cite>: 关于<math><mi>Done</mi></math>路径的前提是论文的定义76. 论文的引理75, 77 (支持集) 只在无spawn的控制层有对应, 有spawn时由规范名对应.</li>
-      <li><cite>定理<a href="#thm-dynamic">3.5.12</a></cite>: 论文的定理80(1)构造了一个规范执行: 支持集中的每个fiber取一个episode (一次从加载到卸载的生命期), 按支持关系 (提供与注册) 的线性化排列; 本文只断言终态与静态组装一致, 并把静态组装能否到达干净的状态作为前提. 论文的合流同样排除失败的fiber (4.4节).</li>
+      <li><cite>定理<a href="#thm-dynamic">3.5.12</a></cite>: 论文的定理80(1)构造了一个规范执行: 支持集中的每个fiber取一个episode (一次从加载到卸载的生命期), 按支持关系 (父fiber与提供者, 定义74) 的线性化排列; 本文只断言终态与静态组装一致, 并把静态组装能否到达干净的状态作为前提. 论文的合流同样排除失败的fiber (4.4节).</li>
       <li><cite>第<a href="#sec-meta-derived">3.7</a>节</cite>: 隔离不需要论文定义24的领域表, 与论文4.4节把键读成 (键, 领域) 对是同一思路. 论文的拦截 (定义26, 27) 视为传给服务的数据, 不影响生命周期, 本文不讨论.</li>
     </ul>
     <h2 id="sec-rocq">附录D Rocq形式化</h2>
-    <p>本文的演算和各定理在Rocq中形式化 (<code>theories</code>目录), 其中没有<code>Admitted</code>. 形式化引入了函数外延性, 但只有<code>EffectFun.v</code>和<code>Twisted.v</code>中几个关于论文3.1节其余构造 (扭曲复合, 效应函数变换等) 的引理依赖它, 正文不用这些构造, 下表列出的定理都不依赖任何公理. 定理的前提写成节变量或显式参数. 正文的证明是这些形式证明的概要, 下表给出对应关系.</p>
-    <table align="center" border="1" style="border-collapse: collapse;">
-      <tr>
-        <th>本文</th>
-        <th>Rocq</th>
-        <th>文件</th>
-      </tr>
-      <tr>
-        <td><cite>定理<a href="#thm-preservation">3.1.2</a></cite></td>
-        <td><code>preservation, wf_reachable</code></td>
-        <td><code>Preservation.v</code></td>
-      </tr>
-      <tr>
-        <td><cite>定理<a href="#thm-outlive">3.2.1</a></cite></td>
-        <td><code>provider_outlives</code></td>
-        <td><code>Ordering.v</code></td>
-      </tr>
-      <tr>
-        <td><cite>定理<a href="#thm-ordering">3.2.2</a></cite></td>
-        <td><code>begin_requires_deps, unload_waits, …</code></td>
-        <td><code>Ordering.v</code></td>
-      </tr>
-      <tr>
-        <td><cite>定理<a href="#thm-moves">3.2.3</a></cite></td>
-        <td><code>value_moves, decl_reachable</code></td>
-        <td><code>Ordering.v</code></td>
-      </tr>
-      <tr>
-        <td><cite>定理<a href="#thm-glitch">3.2.5</a></cite></td>
-        <td><code>closure_bound, closure_coherent, view_coherent, glitch_free, settled_current, activation_current</code></td>
-        <td><code>Glitch.v</code></td>
-      </tr>
-      <tr>
-        <td><cite>定理<a href="#thm-noreuse">3.2.6</a></cite></td>
-        <td><code>no_use_after_withdraw, disposed_stays</code></td>
-        <td><code>NoReuse.v</code></td>
-      </tr>
-      <tr>
-        <td><cite>定理<a href="#thm-nesting">3.2.7</a></cite></td>
-        <td><code>installed_closed, gone_forever, popped_child_gone</code></td>
-        <td><code>Structured.v</code></td>
-      </tr>
-      <tr>
-        <td><cite>引理<a href="#thm-omission">3.3.2</a></cite></td>
-        <td><code>omission</code></td>
-        <td><code>Service.v</code></td>
-      </tr>
-      <tr>
-        <td><cite>定理<a href="#thm-recovery">3.3.9</a></cite></td>
-        <td><code>recovery, recovery_exact, recovery_from_init</code></td>
-        <td><code>Recovery.v</code></td>
-      </tr>
-      <tr>
-        <td><cite>推论<a href="#cor-runtime">3.3.10</a></cite></td>
-        <td><code>effect_exact, effect_exact_inactive</code></td>
-        <td><code>Runtime.v</code></td>
-      </tr>
-      <tr>
-        <td><cite>定理<a href="#thm-recdep">3.3.12</a></cite></td>
-        <td><code>recovery_dep, recovery_from_init_dep, summary_recovery_dep</code></td>
-        <td><code>RecoveryDep.v</code></td>
-      </tr>
-      <tr>
-        <td><cite>定理<a href="#thm-recafter">3.3.13</a></cite></td>
-        <td><code>remove_owned, shift_at_sinv, comm_at_sinv, hind_hra, recovery_after, recovery_from_init_after, recovery_exact_after, summary_recovery_after, frozen_recovery, listeners_recovery, ex_not_hind, ex_not_hind_dep, ex_recovery</code></td>
-        <td><code>RecoveryAfter.v</code></td>
-      </tr>
-      <tr>
-        <td><cite>推论<a href="#cor-nomig">3.3.14</a></cite></td>
-        <td><code>opsrc_reachable, withdraw_initial, withdraw_initial_reachable</code></td>
-        <td><code>NoMigration.v</code></td>
-      </tr>
-      <tr>
-        <td><cite>定理<a href="#thm-progress">3.4.5</a></cite></td>
-        <td><code>progress, quiet_settled, down_stuck</code></td>
-        <td><code>Progress.v</code></td>
-      </tr>
-      <tr>
-        <td><cite>定理<a href="#thm-waits">3.4.7</a></cite></td>
-        <td><code>waits_above, client_above, blocked_waits, rank_progress, quiet_settled_by_waits</code></td>
-        <td><code>Waits.v</code></td>
-      </tr>
-      <tr>
-        <td><cite>定理<a href="#thm-blame">3.4.8</a></cite></td>
-        <td><span><code>inactive_missing</code>; <code>blame_chain, blame_chain_reachable</code></span></td>
-        <td><span><code>Glitch.v</code>, <code>Structured.v</code></span></td>
-      </tr>
-      <tr>
-        <td><cite>定理<a href="#thm-explain">3.4.9</a></cite></td>
-        <td><code>explain_rank, no_silent_failure, explain_sound, no_silent_failure_root, explains_blame, why_b, b_explained</code></td>
-        <td><span><code>Explain.v</code>, <code>Examples/ExplainEx.v</code></span></td>
-      </tr>
-      <tr>
-        <td><cite>定理<a href="#thm-termination">3.4.11</a></cite></td>
-        <td><code>termination, phi_drop, no_infinite_run, NoInfiniteRun</code></td>
-        <td><code>Termination.v</code></td>
-      </tr>
-      <tr>
-        <td><cite>定理<a href="#thm-control">3.5.8</a></cite></td>
-        <td><code>control_confluence</code></td>
-        <td><code>Confluence.v</code></td>
-      </tr>
-      <tr>
-        <td><cite>定理<a href="#thm-predict">3.5.9</a></cite></td>
-        <td><code>predict_settled, predict_static</code></td>
-        <td><code>Predict.v</code></td>
-      </tr>
-      <tr>
-        <td><cite>定理<a href="#thm-state">3.5.10</a></cite></td>
-        <td><code>state_confluence</code></td>
-        <td><code>StateConf.v</code></td>
-      </tr>
-      <tr>
-        <td><cite>定理<a href="#thm-spawn">3.5.11</a></cite></td>
-        <td><code>spawn_confluence</code></td>
-        <td><code>SpawnConf.v</code></td>
-      </tr>
-      <tr>
-        <td><cite>定理<a href="#thm-dynamic">3.5.12</a></cite></td>
-        <td><code>dynamic_confluence, static_assembly</code></td>
-        <td><code>Dynamic.v</code></td>
-      </tr>
-      <tr>
-        <td><cite>推论<a href="#cor-restart">3.5.13</a></cite></td>
-        <td><code>restart_invisible, back_to_old</code></td>
-        <td><code>Dynamic.v</code></td>
-      </tr>
-      <tr>
-        <td><cite>定理<a href="#thm-compose">3.5.14</a></cite></td>
-        <td><code>sum_hyps, service_confluence</code></td>
-        <td><code>Compose.v</code></td>
-      </tr>
-      <tr>
-        <td><cite>定理<a href="#thm-react">3.6.2</a></cite></td>
-        <td><code>pinv_stepR, final_agreeR, react_agree, react_confluence, react_static</code></td>
-        <td><code>ReactConf.v</code></td>
-      </tr>
-      <tr>
-        <td><cite>定理<a href="#thm-react-two">3.6.3</a></cite></td>
-        <td><span><code>survive_no_hit, hit_loses, react_survival</code>; <code>two_survive, two_agree</code></span></td>
-        <td><span><code>ReactSurv.v</code>, <code>ReactTwo.v</code></span></td>
-      </tr>
-      <tr>
-        <td><cite>例子<a href="#ex-race">3.6.4</a></cite></td>
-        <td><code>upstream_race, two_survive_U</code></td>
-        <td><code>ReactRace.v</code></td>
-      </tr>
-      <tr>
-        <td><cite>定理<a href="#thm-scoped">3.7.2</a></cite></td>
-        <td><code>scoped_bounded, scoped_total, scoped_above, scoped_rank, scoped_nospawn, scoped_copair</code></td>
-        <td><code>Derived.v</code></td>
-      </tr>
-      <tr>
-        <td><cite>推论<a href="#cor-scoped">3.7.4</a></cite></td>
-        <td><code>scoped_ind</code></td>
-        <td><code>Derived.v</code></td>
-      </tr>
-      <tr>
-        <td><cite>引理<a href="#thm-checked">3.7.6</a></cite></td>
-        <td><code>checked_bounded, checked_total</code></td>
-        <td><code>Derived.v</code></td>
-      </tr>
-      <tr>
-        <td><cite>定理<a href="#thm-provok">3.7.8</a></cite></td>
-        <td><code>provok_total, provinv_reachable, checked_no_self_fail, summary_confluence_checked, summary_static_checked</code></td>
-        <td><code>ProvCheck.v</code></td>
-      </tr>
-      <tr>
-        <td><cite>引理<a href="#thm-fail-local">3.8.1</a></cite></td>
-        <td><code>fail_step_local, unload_local, retire_local</code></td>
-        <td><code>Structured.v</code></td>
-      </tr>
-      <tr>
-        <td><cite>定理<a href="#thm-reach">3.8.3</a></cite></td>
-        <td><span><code>reach_L1, reach_changed</code>; <code>state_frame, reach_L2_L3, measure_frame</code>; <code>reach_L1_multi, reach_L1_unsettled</code>; <code>reach_L1_react, reach_react</code>; <code>reach_L2_L3_react</code></span></td>
-        <td><span><code>Reach.v</code>, <code>ReachState.v</code>, <code>ReachMulti.v</code>, <code>ReachReact.v</code>, <code>ReachStateR.v</code></span></td>
-      </tr>
-      <tr>
-        <td><cite>定理<a href="#thm-tight">3.8.6</a></cite></td>
-        <td><span><code>reach_L5, cone_actual_in</code>; <code>reach_L5_react</code></span></td>
-        <td><span><code>ReachTight.v</code>, <code>ReachTightR.v</code></span></td>
-      </tr>
-      <tr>
-        <td><cite>定理<a href="#thm-mono">3.8.9</a></cite></td>
-        <td><code>act_mono, add_keeps, remove_only_off, add_frame, remove_frame, impact_exact, settled_frame</code></td>
-        <td><code>Locality.v</code></td>
-      </tr>
-      <tr>
-        <td><cite>定理<a href="#thm-cost">3.8.4</a></cite></td>
-        <td><span><code>fiber_bound, fiber_pre</code>; <code>cost_bound, reach_L3_bound</code></span></td>
-        <td><span><code>ReachFiber.v</code>, <code>ReachCost.v</code></span></td>
-      </tr>
-      <tr>
-        <td><cite>定理<a href="#thm-once">3.8.7</a></cite></td>
-        <td><span><code>reach_L4, reach_L4_react</code>; <code>reach_L4_exists, reach_L4_reachable, reach_L4_tfirst</code>; <code>reach_L4_rank, reach_L4_lowest</code>; <code>reach_L4_patient, patient_exists, reach_L4_exists_spawn</code>; <code>reach_L4_safe, reach_L4_nofail, reach_L4_react_safe</code></span></td>
-        <td><span><code>ReachOnce.v</code>, <code>ReachExists.v</code>, <code>ReachRank.v</code>, <code>ReachPatient.v</code>, <code>ReachSafe.v</code></span></td>
-      </tr>
-      <tr>
-        <td><cite>例子<a href="#ex-twice">3.8.8</a></cite></td>
-        <td><span><code>two_inputs</code>; <code>twice, twice_rank</code>; <code>twice_unsafe, twice_not_patient, twice_rank_not_patient</code></span></td>
-        <td><span><code>ReachTwice.v</code>, <code>ReachSpawn.v</code>, <code>ReachSafe.v</code>, <code>ReachPatient.v</code></span></td>
-      </tr>
-      <tr>
-        <td><cite>定理<a href="#thm-fail">3.8.10</a></cite></td>
-        <td><code>predict_failed, fail_absent, fail_two, fail_dependent</code></td>
-        <td><code>FailAbsent.v</code></td>
-      </tr>
-      <tr>
-        <td><cite>定理<a href="#thm-recover">3.8.11</a></cite></td>
-        <td><code>root_stays, recover_visible, active_iff_visible, root_predict, root_predict_rank, recover_auto, failed_step, failed_stays, b_recovers</code></td>
-        <td><span><code>Explain.v</code>, <code>Examples/ExplainEx.v</code></span></td>
-      </tr>
-      <tr>
-        <td><cite>定理<a href="#thm-cloc">3.9.2</a></cite></td>
-        <td><span><code>closure_agree, closure_binds, closure_agree_run</code>; <code>predict_failed_loc, fail_absent_loc, fail_two_loc, fail_dependent_loc, failok_global</code>; <code>closure_state, closure_stateR, closure_quiet</code></span></td>
-        <td><span><code>ClosureLoc.v</code>, <code>FailLoc.v</code>, <code>ClosureProj.v</code></span></td>
-      </tr>
-      <tr>
-        <td><cite>定理<a href="#thm-liveloc">3.9.3</a></cite></td>
-        <td><code>finitely_many_U, local_progress, eventually_settled, eventually_settled_wf, settles_for_good</code></td>
-        <td><code>LiveLoc.v</code></td>
-      </tr>
-      <tr>
-        <td><cite>定理<a href="#thm-recloc">3.9.4</a></cite></td>
-        <td><code>summary_recovery_loc, recovery_loc_from_init, recovery_loc_present</code></td>
-        <td><code>RecoveryLoc.v</code></td>
-      </tr>
-      <tr>
-        <td><cite>定理<a href="#thm-open">3.9.5</a></cite></td>
-        <td><code>open_confluence, open_static, link_checked, link_confluence, incremental</code></td>
-        <td><code>OpenWorld.v</code></td>
-      </tr>
-      <tr>
-        <td><cite>定理<a href="#thm-subst">3.10.2</a></cite></td>
-        <td><span><code>step_rel, run_rel, rel_quiet, rel_settled, rel_nofailed, rel_indist, subst_one, subst_midrun</code>; <code>subst_skip, subst_skip_back, subst_one_skip, catch_up, subst_skip_quiet</code>; <code>summary_live_subst, summary_recovery_subst, summary_confluence_subst</code>; <code>drun_back, settled_back, confluence_back</code></span></td>
-        <td><span><code>Subst.v</code>, <code>SubstSkip.v</code>, <code>SubstSummary.v</code>, <code>SubstConclude.v</code></span></td>
-      </tr>
-      <tr>
-        <td><cite>例子<a href="#ex-subst">3.10.3</a></cite></td>
-        <td><span><code>subst_prepend</code>; <code>subst_handles</code>; <code>subst_counter, subst_bare, bare_conclusions, bare_instance</code></span></td>
-        <td><span><code>Examples/SubstOn.v</code>, <code>Examples/SubstHandle.v</code>, <code>Examples/SubstCounter.v</code></span></td>
-      </tr>
-      <tr>
-        <td><cite>定理<a href="#thm-migrate">3.10.4</a></cite></td>
-        <td><span><code>rel_migrate, migrate_midrun, migrate_one, migrate_observe</code>; <code>handles_migrate</code></span></td>
-        <td><span><code>Migrate.v</code>, <code>Examples/MigrateHandle.v</code></span></td>
-      </tr>
-      <tr>
-        <td><cite>定理<a href="#thm-events">3.11.1</a></cite></td>
-        <td><span><code>hook_exact, reg_holder_unique, emit_exact, emit_only_active, emit_runs, emit_runs_reachable</code>; <code>bus_react_survival, emit_survival, emit_survival_quiet</code>; <code>emit_order, emit_fifo, begin_any_order, retired_never_runs</code>; <code>late_processing, emit_always_runs</code></span></td>
-        <td><span><code>Events.v</code>, <code>EventsSurv.v</code>, <code>EventsOrder.v</code>, <code>Examples/EmitInFlight.v</code></span></td>
-      </tr>
-      <tr>
-        <td><cite>定理<a href="#thm-safety">3.12.4</a></cite></td>
-        <td><code>summary_wf</code></td>
-        <td><code>Summary.v</code></td>
-      </tr>
-      <tr>
-        <td><cite>定理<a href="#thm-liveness">3.12.5</a></cite></td>
-        <td><code>summary_live</code></td>
-        <td><code>Summary.v</code></td>
-      </tr>
-      <tr>
-        <td><cite>定理<a href="#thm-sum-recovery">3.12.6</a></cite></td>
-        <td><code>summary_recovery</code></td>
-        <td><code>Summary.v</code></td>
-      </tr>
-      <tr>
-        <td><cite>定理<a href="#thm-sum-confluence">3.12.7</a></cite></td>
-        <td><code>summary_confluence, summary_static</code></td>
-        <td><code>Summary.v</code></td>
-      </tr>
-      <tr>
-        <td><cite>定理<a href="#thm-clean">3.12.9</a></cite></td>
-        <td><code>summary_clean0</code></td>
-        <td><code>Summary.v</code></td>
-      </tr>
-      <tr>
-        <td><cite>定理<a href="#thm-unified">3.12.10</a></cite></td>
-        <td><span><code>unified_clauses, unified</code>; <code>store_clauses, store_no_contract</code></span></td>
-        <td><span><code>Unified.v</code>, <code>Examples/UnifiedStore.v</code></span></td>
-      </tr>
-      <tr>
-        <td><cite>定理<a href="#thm-closure">4.4</a></cite></td>
-        <td><code>witnessed_submonoid, pdiamond_witnessed, pbind_witnessed</code></td>
-        <td><span><code>EffectFun.v</code>, <code>Bridge.v</code></span></td>
-      </tr>
-      <tr>
-        <td><cite>定理<a href="#thm-denote">4.7</a></cite></td>
-        <td><code>denote_witnessed</code></td>
-        <td><code>Bridge.v</code></td>
-      </tr>
-      <tr>
-        <td><cite>定理<a href="#thm-lone">4.8</a></cite></td>
-        <td><code>lone_denote</code></td>
-        <td><code>Bridge.v</code></td>
-      </tr>
-      <tr>
-        <td><a href="#sec-observe">附录B</a></td>
-        <td><code>indist_admissible, admissible_indist, wb_indist, bus_no_commute</code></td>
-        <td><code>Observe.v</code></td>
-      </tr>
-    </table>
+    <p>本文的演算和各定理在Rocq中形式化 (<code>theories</code>目录), 其中没有<code>Admitted</code>. 形式化引入了函数外延性, 但只有<code>EffectFun.v</code>和<code>Twisted.v</code>中几个关于论文3.1节其余构造 (扭曲复合, 效应函数变换等) 的引理依赖它, 正文不用这些构造, 正文各定理的形式版本都不依赖任何公理. 定理的前提写成节变量或显式参数. 正文的证明是这些形式证明的概要.</p>
+    <p>各定理在Rocq中的名字与文件见cordis-rocq仓库的<a href="https://github.com/alpha-beta-eta/cordis-rocq/blob/main/docs/calculus/THEOREMS.md"><code>docs/calculus/THEOREMS.md</code></a>. 那张表的第一列是本文定理的标签 (即本页的锚点, 如<code>thm-recovery</code>), 由仓库中的脚本对照形式化检查; 演算的文字描述以仓库中的<code>docs/calculus/RULES.md</code>为准, 本文随后跟上, 所以表只在仓库中维护一份.</p>
     <p>几点说明.</p>
     <ul>
       <li>恢复精确性证明中的两个不变式在Rocq中分别是<code>R</code>和<code>Prov</code>; 把撤销独立的两条 (<q>不在乎撤销</q>和<q>逆可交换</q>) 推广到一串逆的引理是<code>shifted_all</code>和<code>commute_all</code>.</li>
       <li>合流假设 (<cite>定义<a href="#def-confhyps">3.5.4</a></cite>) 是<code>Compose.v</code>中的<code>ConfHyps</code>, <q>相关可交换</q>中的状态集合是<code>ServiceSeq.v</code>中归纳定义的<code>After</code>.</li>
-      <li>终止证明中的度量 (<cite>定义<a href="#def-measure">3.4.10</a></cite>) 是<code>Termination.v</code>中的<code>mu</code>和<code>Phi</code>, 字典序是<code>lexR</code>.</li>
+      <li>终止证明中的度量 (<cite>定义<a href="#def-measure">3.4.10</a></cite>) 是<code>Termination.v</code>中的<code>mu</code>和<code>Phi</code>, 字典序是<code>lexR</code>; 不要求组件表有界的度量是<code>TermWF.v</code>中的<code>muW</code>和<code>PhiW</code>, 定理本身由后者证明.</li>
       <li>服务状态合流证明中的理想轨迹是<code>Episode.v</code>中的<code>Tr</code>.</li>
       <li><code>Bridge.v</code>还证明了: 论文的定义44蕴涵本文的假设(H) (<code>paper_hind</code>); 定义44加上合流假设中的<q>良好</q>, <q>逆与状态无关</q>和<q>令牌无关</q>蕴涵合流假设 (<code>paper_confhyps</code>), 定义44本身只给出<q>相关可交换</q>.</li>
       <li>形式化中的程序不按键集索引 (<code>Calculus.v</code>中的<code>Prog</code>), 键的限制是<math><mi>L-Step</mi></math>中的检查: 操作的键不在<math><mi>d</mi></math>中且不归自己提供时带错误<math><mi mathvariant="normal">EUnresolved</mi></math>, 提供的键不在<math><mi>p</mi></math>中时带错误<math><mi mathvariant="normal">EConflict</mi></math>. 正文按键集索引的程序是其特例: 对它们, 操作的键总在<math><mrow><mi>d</mi><mo>&cup;</mo><mi>p</mi></mrow></math>中, 提供的键总在<math><mi>p</mi></math>中.</li>
-      <li>进展, 终止和合流的形式证明以可达状态满足的若干不变式为前提 (<code>Inv2</code>, <code>TInv</code>, <code>CInv</code>, <code>PInv</code>, <code>SLInv</code>), 正文直接陈述为可达状态; 对应的推论是<code>progress_reachable</code>, <code>termination_reachable</code>, <code>no_infinite_run_reachable</code>, 以及<code>Dynamic.v</code>中的<code>drun_inv</code>.</li>
+      <li>进展, 终止和合流的形式证明以可达状态满足的若干不变式为前提 (<code>Inv2</code>, <code>TInvW</code>, <code>CInv</code>, <code>PInv</code>, <code>SLInv</code>), 正文直接陈述为可达状态; 对应的推论是<code>progress_reachable</code>, <code>no_infinite_run_reachable_wf</code>, 以及<code>Dynamic.v</code>中的<code>drun_inv</code>.</li>
       <li><cite>推论<a href="#cor-scoped">3.7.4</a></cite>的第2条在Rocq中是<code>scoped_ind</code>; 第3条 (合流假设的传递) 只在正文中证明.</li>
       <li>形式化的覆盖范围与正文一致: <cite>定理<a href="#thm-control">3.5.8</a></cite>到<cite>定理<a href="#thm-dynamic">3.5.12</a></cite>不含<math><mi>O-React</mi></math>, 含反应的合流在<cite>第<a href="#sec-react">3.6</a>节</cite>; 比较两次执行的合流结果都只允许对根fiber用<math><mi>O-Dispose</mi></math>; 控制层和服务状态两层假设没有spawn; <cite>定理<a href="#thm-lone">4.8</a></cite>只对单独加载的fiber成立.</li>
       <li>波及范围一节的定理在Rocq中按名字陈述<q>在波及集外</q>: 核心不用排中律, 波及集的成员关系不可判定, 所以写成否定形式<q>不可能在波及集内</q>. <cite>定理<a href="#thm-mono">3.8.9</a></cite>第3条的结论相应带双重否定.</li>
