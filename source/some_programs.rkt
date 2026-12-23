@@ -720,5 +720,24 @@ fun expt m Zero = Succ Zero
         (let-values (((R VC0) ((car RC*) R)))
           (iter (cdr RC*) R (append VC0 VC))))))
 (define (Hoare P C Q) (C P Q))")
+   (H2 "效应处理")
+   (CodeB ";Val : value -> computation
+(struct Val (v) #:transparent)
+;FX : (value -> computation) * action -> computation
+(struct FX (k a) #:transparent)
+;inV : value -> computation
+(define inV Val)
+;inA : action -> computation
+(define (inA a) (FX inV a))
+;bind : computation * (value -> computation) -> computation
+(define (bind comp consume)
+  (match comp
+    [(Val v) (consume v)]
+    [(FX k a) (FX (λ (x) (bind (k x) consume)) a)]))
+(define-syntax bind*
+  (syntax-rules ()
+    ((_ () body) body)
+    ((_ ((var comp) more ...) body)
+     (bind comp (λ (var) (bind* (more ...) body))))))")
    
    ))

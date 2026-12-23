@@ -22,5 +22,7 @@
    (CLASSIC "类型可靠性的一种句法方法" "syntactic_type_soundness.html" 1992)
    (CLASSIC "延续的多次发现" "reynolds_discoveries.html" 1993)
    (CLASSIC "可扩展指称性语言描述" "extensible_spec.html" 1994)
-   
+   (CLASSIC "The Zipper (函数式珍珠)" "zipper.html" 1997)
+   (CLASSIC "求值器与抽象机之间的函数式对应" "evaluators_abstract_machines.html" 2003)
+   (CLASSIC "抽象化抽象机" "abstracting_abstract_machines.html" 2010)
    ))

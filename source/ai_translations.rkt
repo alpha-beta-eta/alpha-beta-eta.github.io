@@ -25,6 +25,8 @@
    (TITLE "更自由的单子, 更可扩展的效应" "freer_monads.html")
    (TITLE "看似不可能的函数式程序" "seemingly_impossible_functional_programs.html")
    (TITLE "求值器与抽象机之间的函数式对应" "evaluators_abstract_machines.html")
+   (TITLE "抽象化定义性解释器" "abstracting_definitional_interpreters.html")
+   (TITLE "抽象化抽象机" "abstracting_abstract_machines.html")
    (TITLE "塔之谜揭晓: 对反射塔的一个非反射式描述" "mystery_tower.html")
    (TITLE "代数数据类型与模式匹配" "datatypes.html")
    (TITLE "为什么高阶逻辑是规约和验证硬件的好形式体系" "ucam_cl_tr_77.html")

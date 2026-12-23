@@ -1,0 +1,781 @@
+<html>
+  <head>
+    <meta charset="utf-8"/>
+    <title>抽象化定义性解释器</title>
+    <link href="styles.css" rel="stylesheet"/>
+  </head>
+  <body>
+    <h1>抽象化定义性解释器</h1>
+    <div style="text-align: center">函数式珍珠</div>
+    <p>David Darais, Nicholas Labich, Phúc C. Nguyễn, David Van Horn (马里兰大学). 原文标题为<q>Abstracting Definitional Interpreters: Functional Pearl</q>, 发表于Proc. ACM Program. Lang. 1, ICFP, Article 12 (2017年9月), arXiv:1707.04755.</p>
+    <h2>翻译术语对照</h2>
+    <table align="center">
+      <tr>
+        <td>英文</td>
+        <td>中文</td>
+      </tr>
+      <tr>
+        <td>functional pearl</td>
+        <td>函数式珍珠</td>
+      </tr>
+      <tr>
+        <td>definitional interpreter</td>
+        <td>定义性解释器</td>
+      </tr>
+      <tr>
+        <td>abstract definitional interpreter / definitional abstract interpreter</td>
+        <td>抽象定义性解释器 / 定义性抽象解释器</td>
+      </tr>
+      <tr>
+        <td>defining language / defined language</td>
+        <td>定义语言 / 被定义语言</td>
+      </tr>
+      <tr>
+        <td>metalanguage</td>
+        <td>元语言</td>
+      </tr>
+      <tr>
+        <td>abstracting abstract machines (AAM)</td>
+        <td>抽象化抽象机 (AAM)</td>
+      </tr>
+      <tr>
+        <td>compositional evaluator</td>
+        <td>组合式求值器</td>
+      </tr>
+      <tr>
+        <td>pushdown control flow / pushdown analysis</td>
+        <td>下推控制流 / 下推分析</td>
+      </tr>
+      <tr>
+        <td>call-return matching</td>
+        <td>调用-返回匹配</td>
+      </tr>
+      <tr>
+        <td>collecting semantics / trace semantics</td>
+        <td>收集语义 / 迹语义</td>
+      </tr>
+      <tr>
+        <td>reachable state semantics</td>
+        <td>可达状态语义</td>
+      </tr>
+      <tr>
+        <td>store / store-allocate</td>
+        <td>存储 / 在存储中分配</td>
+      </tr>
+      <tr>
+        <td>store-widening / widened store</td>
+        <td>存储加宽 / 加宽的存储</td>
+      </tr>
+      <tr>
+        <td>join / dereference</td>
+        <td>并 / 解引用</td>
+      </tr>
+      <tr>
+        <td>sound / soundness / over-approximation</td>
+        <td>可靠的 / 可靠性 / 过近似</td>
+      </tr>
+      <tr>
+        <td>precision</td>
+        <td>精度</td>
+      </tr>
+      <tr>
+        <td>open recursive style</td>
+        <td>开放递归风格</td>
+      </tr>
+      <tr>
+        <td>instrumentation</td>
+        <td>插桩</td>
+      </tr>
+      <tr>
+        <td>component / mix-in</td>
+        <td>组件 / 混入</td>
+      </tr>
+      <tr>
+        <td>monad transformer (stack)</td>
+        <td>单子变换器 (栈)</td>
+      </tr>
+      <tr>
+        <td>unfixed / closed evaluator</td>
+        <td>未取不动点的 / 封闭的求值器</td>
+      </tr>
+      <tr>
+        <td>configuration</td>
+        <td>格局</td>
+      </tr>
+      <tr>
+        <td>cache / oracle</td>
+        <td>缓存 / 神谕</td>
+      </tr>
+      <tr>
+        <td>co-inductive</td>
+        <td>余归纳的</td>
+      </tr>
+      <tr>
+        <td>monovariant</td>
+        <td>单变的</td>
+      </tr>
+      <tr>
+        <td>big-step reachability semantics</td>
+        <td>大步可达性语义</td>
+      </tr>
+      <tr>
+        <td>symbolic execution / path condition / path-sensitive</td>
+        <td>符号执行 / 路径条件 / 路径敏感的</td>
+      </tr>
+      <tr>
+        <td>blame semantics</td>
+        <td>归咎语义</td>
+      </tr>
+      <tr>
+        <td>abstract garbage collection / root set</td>
+        <td>抽象垃圾回收 / 根集</td>
+      </tr>
+      <tr>
+        <td>introspective pushdown analysis</td>
+        <td>内省下推分析</td>
+      </tr>
+      <tr>
+        <td>tabling</td>
+        <td>制表</td>
+      </tr>
+      <tr>
+        <td>shallow embedding</td>
+        <td>浅嵌入</td>
+      </tr>
+      <tr>
+        <td>defunctionalization / refocusing</td>
+        <td>去函数化 / 重聚焦</td>
+      </tr>
+      <tr>
+        <td>logic flow analysis</td>
+        <td>逻辑流分析</td>
+      </tr>
+      <tr>
+        <td>literate program</td>
+        <td>文学化程序</td>
+      </tr>
+    </table>
+    <h2>摘要</h2>
+    <p>在这篇函数式珍珠中, 我们考察以定义性解释器作为高阶编程语言的抽象解释的基础. 事实证明, 定义性解释器, 尤其是以单子风格写成的定义性解释器, 可以为各种各样的收集语义, 抽象解释, 符号执行以及它们的混合提供一个很好的基础.</p>
+    <p>但这个故事真正的洞见, 是重演了Reynolds的里程碑式论文<i>Definitional Interpreters for Higher-Order Programming Languages</i>中的一个洞见. 他在那篇论文中观察到, 定义性解释器使得被定义语言能够继承定义语言的性质. 我们表明, 对于定义性<em>抽象</em>解释器, 同样的结论也成立. 值得注意的是, 我们观察到抽象定义性解释器可以继承所谓的<q>下推控制流</q>性质, 即在抽象语义中函数调用和返回是精确匹配的, 而这仅仅凭借定义语言的函数调用机制就能做到.</p>
+    <p>对于高阶语言达到这一性质的最初的方法出现在近十年之内, 此后成为许多论文的主题. 这些方法从状态机语义出发, 并且无一例外地需要大量的技术工程才能恢复下推控制流的精度. 与之相反, 如果从一个定义性解释器出发, 下推控制流性质是元语言所固有的, 不需要任何进一步的技术机制就能达到.</p>
+    <p><b>CCS概念</b>: • Software and its engineering → Automated static analysis; Functional languages;</p>
+    <p><b>其他关键词</b>: 解释器, 抽象解释器</p>
+    <h2 id="intro">第1章 引言</h2>
+    <p>抽象解释器的目的是可靠而有效地计算其具体对应物的一个过近似. 对于高阶语言, 这些具体解释器往往被表述为状态机 (例如Jagannathan和Weeks (1995); Jagannathan等 (1998); Wright和Jagannathan (1998); Might和Shivers (2006a); Midtgaard和Jensen (2008); Midtgaard和Jensen (2009); Might和Van Horn (2011); 以及Sergey等 (2013)). 作出这一选择有好几个原因: 它们使用定义在同样简单的数据结构上的简单的转移函数来运作, 它们把计算状态的所有方面都显式化了, 并且在可达状态的集合中计算不动点是直接的. 基于状态机的方法的精髓被Van Horn和Might提炼为他们的<q>抽象化抽象机</q> (AAM) 技术, 它提供了一种系统的方法, 从CEK机或Krivine机这样的标准抽象机构造出抽象解释器 (Van Horn和Might 2010). 想为自己的语言构建抽象解释器和程序分析工具的语言设计者, 现在 (至少在原则上) 可以先构建一个状态机解释器, 然后摇动曲柄, 构造出起近似作用的抽象对应物.</p>
+    <p>从这些已有的工作中自然会产生一个问题: 对于<em>不是</em>写成状态机, 而是写成高层次的定义性解释器 (即递归的, 组合式的求值器) 的解释器, 能否施行一种类似于AAM的系统的抽象技术? 这篇函数式珍珠给出了肯定的回答, 并展示了这样做的一些有趣的后果.</p>
+    <p>首先, 我们表明AAM的配方只需对原方法稍加改动就能应用于定义性解释器. 在这个新的场景中, 主要的技术挑战是以一种既可靠又总是终止的方式来处理解释器的不动点&mdash;&mdash;对不动点的朴素抽象是可靠的, 但并不总是终止; 而朴素地对不动点使用缓存能保证终止, 却本质上是不可靠的. 我们用一种带缓存的不动点寻找算法来应对这一技术挑战, 在抽象任意的定义性解释器时, 它既是可靠的, 又保证终止.</p>
+    <p>其次, 我们主张抽象定义性解释器的视角在两个方面富有成果. 第一个方面并不令人意外: 高层次的抽象解释器在可复用和可扩展方面具有其具体对应物通常的那些好的性质. 特别地, 我们表明抽象解释器可以用单子变换器来组织, 并且效果很好. 第二个方面则更令人意外, 我们认为对它的观察是这篇珍珠的主要贡献.</p>
+    <p>与抽象机不同, 定义性解释器可以让计算的某些方面保持隐式, 依靠<em>定义</em>语言的语义来定义<em>被定义</em>语言的语义. 这是Reynolds (1972) 在他的里程碑式论文<i>Definitional Interpreters for Higher-order Programming Languages</i>中作出的观察. 例如, Reynolds表明, 可以写出这样一个定义性解释器: 当元语言是按值调用时, 它定义一个按值调用的语言; 当元语言是按名调用时, 它定义一个按名调用的语言. 受Reynolds的启发, 我们表明<em>抽象</em>定义性解释器同样可以继承元语言的性质. 特别地, 我们构造了一个抽象定义性解释器, 其中没有延续或调用栈的显式表示. 相反, 这个解释器以一种直接的递归风格写成, 调用栈由元语言隐式地处理. 从这一构造中浮现出来的是一个作为全函数的抽象求值函数, 它可靠地近似给定程序所有可能的具体执行. 但值得注意的是, 由于抽象求值器依靠元语言来隐式地管理调用栈, 很容易看出它在调用与返回的匹配上没有引入任何近似, 因此实现了一个<q>下推</q>分析 (Earl等 2010; Vardoulakis和Shivers 2011), 而这完全不需要任何显式的机制.</p>
+    <h3>概要</h3>
+    <p>在这篇珍珠的余下部分, 我们把AAM方法改编到递归定义的组合式求值函数 (也就是定义性解释器) 的场景中. 我们首先简要回顾AAM配方的基本要素 (<cite>第<a href="#machines">2</a>章</cite>), 然后定义我们的定义性解释器 (<cite>第<a href="#interpreter">3</a>章</cite>). 这个解释器大体上是标准的, 但它以单子的, 可扩展的风格写成, 以便在我们所考察的各种形式的语义中复用. AAM技术基本上可以直接应用: 在存储中分配绑定, 并可靠地使堆有限化. 但朴素地运行时, 解释器并不总是终止. 为了解决这个问题, 我们引入一种缓存策略和一个简单的不动点计算, 以确保解释器终止 (<cite>第<a href="#caching">4</a>章</cite>). 正是在这一点上, 我们观察到所构建的解释器享有Reynolds式的<q>下推</q>性质&mdash;&mdash;它继承自我们的解释器的定义语言, 不需要任何显式的机制 (<cite>第<a href="#pushdown">5</a>章</cite>).</p>
+    <p>确立了主要结果之后, 我们以几则简短的小品探索一些变体, 以展示我们的定义性抽象解释器方法的灵活性. 首先我们考虑广泛使用的所谓<q>存储加宽</q>技术, 它通过全局地而非局部地建模抽象存储, 以精度换取效率 (<cite>第<a href="#widening">6</a>章</cite>). 得益于解释器的单子表述, 这只需简单地重排单子变换器栈就能做到. 我们还探索了一些别的抽象, 表明由于构造是可扩展的, 很容易用抽象解释器的不同组件做实验. 特别地, 我们定义了原语运算的另一种解释, 它在存储中的并迫使引入近似之前始终保持完全精确 (<cite>第<a href="#alternative">7</a>章</cite>). 作为另一个变体, 我们探索如何把某种形式的符号执行作为我们的解释器的又一个实例来计算 (<cite>第<a href="#symbolic">8</a>章</cite>). 最后, 我们展示如何纳入所谓的<q>抽象垃圾回收</q>, 这是一种众所周知的技术, 它通过清除不可达的存储位置来提高抽象解释的精度, 从而避免将来会导致不精确的并 (<cite>第<a href="#gc">9</a>章</cite>). 最后这个变体意义重大, 因为它表明, 尽管我们没有栈的显式表示, 仍然可以计算那些通常需要这种显式表示 (以便为垃圾回收计算根集) 的分析.</p>
+    <p>最后, 我们把我们的工作放到关于高阶抽象解释的已有文献的背景中 (<cite>第<a href="#related">10</a>章</cite>), 并得出一些结论 (<cite>第<a href="#conclusions">11</a>章</cite>).</p>
+    <h3>风格</h3>
+    <p>为了尽可能具体地传达本文的想法, 我们给出实现我们的定义性抽象解释器及其所有变体的代码. 我们使用Racket (Flatt和PLT 2010) 的一个应用式子集作为元语言, 它是Scheme的一种方言. 这个选择基本上无关紧要: 任何函数式语言都可以. 不过, 为了便于扩展, 我们使用Racket的<em>unit</em>系统 (Flatt和Felleisen 1998) 来编写可以链接在一起的程序组件.</p>
+    <p>这篇珍珠中给出的所有代码都能运行; 本文档就是一个文学化的Racket程序. 我们还实现了一个小型DSL, 用来方便地组合这些解释器并用它们做实验. 源代码, 文档以及一份简短的教程可以在下面的URL获得:
+      <div style="text-align: center"><a href="https://github.com/plum-umd/abstracting-definitional-interpreters">https://github.com/plum-umd/abstracting-definitional-interpreters</a></div>
+    </p>
+    <h2 id="machines">第2章 从机器到组合式求值器</h2>
+    <p>近年来, 人们在以抽象机 (一阶转移系统) 为语义基础, 系统地构造高阶语言的抽象解释器方面付出了相当大的努力. 抽象解释的所谓<em>抽象化抽象机</em> (AAM) 方法 (Van Horn和Might 2010) 是一个把机器语义变换为易于抽象的形式的配方. 这个变换包括以下要素:
+      <ul>
+        <li>在存储中分配延续;</li>
+        <li>在存储中分配变量绑定;</li>
+        <li>使用把地址映射到值的<em>集合</em>的存储;</li>
+        <li>把存储更新解释为并; 以及</li>
+        <li>把存储的解引用解释为非确定性选择.</li>
+      </ul>
+    </p>
+    <p>由于原机器与导出的机器以步步同步的方式对应, 这些变换是保持语义的. 以这种方式变换语义之后, 一个<em>可计算的</em>抽象解释器可以这样得到:
+      <ul>
+        <li>把存储分配限制在一个有限的地址集合上; 以及</li>
+        <li>把基本值加宽到某个抽象域.</li>
+      </ul>
+    </p>
+    <p>施行这些变换之后, 所得的抽象解释器的可靠性和可计算性便是不言自明而且容易证明的.</p>
+    <p>AAM方法已被应用于各种各样的语言和应用. 鉴于这一方法的成功, 人们自然会想知道它对低层次机器的使用中什么才是本质的. 对于语义的更高层次的表述, 比如在表达式的句法上递归定义的组合式求值函数, 是否可能有类似的方法, 这一点完全不清楚.</p>
+    <p>本文表明, AAM方法的精髓可以应用于高层次的语义基础. 我们表明, 以单子风格写成的组合式求值器可以表达与AAM类似的抽象, 而且和AAM一样, 设计仍然是系统的. 此外, 我们表明高层次的语义提供了机器模型所没有的若干好处.</p>
+    <p>关于<em>可扩展</em>解释器的工具和技术, 已有大量的工作 (Jaskelioff 2009; Kiselyov 2012; Liang等 1995), 它们全都适用于高层次的语义. 通过把高阶语言的抽象解释置于高层次的语义基础之上, 我们就能把这些结果运用到可扩展抽象解释器的构造中.</p>
+    <h2 id="interpreter">第3章 一个定义性解释器</h2>
+    <p>我们首先为一个小而有代表性的高阶函数式语言构造一个定义性解释器. 该语言的抽象句法如下; 它包括变量, 数, 数上的二元运算, 条件式, 递归表达式, 函数以及应用.
+      <table style="margin: auto">
+        <tr>
+          <td><math><mrow><mi>e</mi><mo>&in;</mo><mi mathvariant="italic">exp</mi></mrow></math></td>
+          <td><code>::=</code></td>
+          <td><code>(vbl <i>x</i>)</code></td>
+          <td>[变量]</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td><code>|</code></td>
+          <td><code>(num <i>n</i>)</code></td>
+          <td>[数]</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td><code>|</code></td>
+          <td><code>(if0 <i>e</i> <i>e</i> <i>e</i>)</code></td>
+          <td>[条件式]</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td><code>|</code></td>
+          <td><code>(op2 <i>b</i> <i>e</i> <i>e</i>)</code></td>
+          <td>[二元运算]</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td><code>|</code></td>
+          <td><code>(app <i>e</i> <i>e</i>)</code></td>
+          <td>[应用]</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td><code>|</code></td>
+          <td><code>(rec <i>x</i> <i>e</i>)</code></td>
+          <td>[递归绑定]</td>
+        </tr>
+        <tr>
+          <td></td>
+          <td><code>|</code></td>
+          <td><code>(lam <i>x</i> <i>e</i>)</code></td>
+          <td>[函数定义]</td>
+        </tr>
+        <tr>
+          <td><math><mrow><mi>x</mi><mo>&in;</mo><mi mathvariant="italic">var</mi></mrow></math></td>
+          <td><code>::=</code></td>
+          <td><code>x, y, &hellip;</code></td>
+          <td>[变量名]</td>
+        </tr>
+        <tr>
+          <td><math><mrow><mi>b</mi><mo>&in;</mo><mi mathvariant="italic">bin</mi></mrow></math></td>
+          <td><code>::=</code></td>
+          <td><code>+, -, &hellip;</code></td>
+          <td>[二元原语]</td>
+        </tr>
+      </table>
+      {译注: 原文的文法中漏掉了二元运算一行, 并且把<code>(num <i>n</i>)</code>标为[条件式], 把<code>(if0 <i>e e e</i>)</code>标为[二元运算], 这里按<cite>图<a href="#fig-1">1</a></cite>的解释器补全并更正.}</p>
+    <p>这个语言的解释器定义在<cite>图<a href="#fig-1">1</a></cite>中. 乍看之下, 它有许多常规的方面: 它通过在表达式句法上的结构递归组合式地定义; 它定义了一个按值调用的函数式语言; 它把函数值表示为一个把lambda项与求值环境配成对的闭包数据结构; 它以单子的方式组织, 并使用单子运算与环境和存储交互; 它还依靠一个辅助函数<math><mi>&delta;</mi></math>来解释原语运算.</p>
+    <div class="figure" id="fig-1"><b>图1. </b>可扩展的定义性解释器
+      <div>
+        <div style="text-align: right"><code style="border: 1px solid; padding: 0 0.3em">ev@</code></div>
+        <pre><code>(define ((ev ev) e)
+  (match e
+    [(num n)        (<i>return</i> n)]
+    [(vbl x)        (do ρ ← <i>ask-env</i>
+                        (<i>find</i> (ρ x)))]
+    [(if0 e₀ e₁ e₂) (do v  ← (ev e₀)
+                        z? ← (<i>zero?</i> v)
+                        (ev (if z? e₁ e₂)))]
+    [(op2 o e₀ e₁)  (do v₀ ← (ev e₀)
+                        v₁ ← (ev e₁)
+                        (<i>δ</i> o v₀ v₁))]
+    [(rec f e)      (do ρ  ← <i>ask-env</i>
+                        a  ← (<i>alloc</i> f)
+                        ρ′ ≔ (ρ f a)
+                        v  ← (<i>local-env</i> ρ′ (ev e))
+                        (<i>ext</i> a v)
+                        (<i>return</i> v))]
+    [(lam x e₀)     (do ρ ← <i>ask-env</i>
+                        (<i>return</i> (cons (lam x e₀) ρ)))]
+    [(app e₀ e₁)    (do (cons (lam x e₂) ρ) ← (ev e₀)
+                        v₁ ← (ev e₁)
+                        a  ← (<i>alloc</i> x)
+                        (<i>ext</i> a v₁)
+                        (<i>local-env</i> (ρ x a) (ev e₂)))]))</code></pre></div>
+    </div>
+    <p>有几个表面上的方面值得简单说明一下: 环境<math><mi>&rho;</mi></math>是有限映射, 句法<code>(ρ x)</code>表示<math><mrow><mi>&rho;</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></mrow></math>, 而<code>(ρ x a)</code>表示<math><mrow><mi>&rho;</mi><mrow><mo stretchy="false">[</mo><mrow><mi>x</mi><mo>&mapsto;</mo><mi>a</mi></mrow><mo stretchy="false">]</mo></mrow></mrow></math>. 递归表达式<code>(rec f e)</code>把<code>f</code>绑定到在<code>e</code>自身的作用域中对<code>e</code>求值的结果; 如果对<code>e</code>求值需要对<code>f</code>求值, 那就是一个运行时错误. {译注: 原文此处写作<code>e₀</code>, 应为笔误.} <code>do</code>记号照例只是<code>bind</code>的简写:<pre><code>(do x ← e . r) ≡ (bind e (λ (x) (do . r)))
+    (do e . r) ≡ (bind e (λ (_) (do . r)))
+(do x ≔ e . r) ≡ (let ((x e)) (do . r))
+        (do b) ≡ b</code></pre></p>
+    <p>最后, 有两个非常规的方面值得注意.</p>
+    <p>第一, 解释器以<em>开放递归风格</em>写成; 求值器并不递归地调用自身, 而是接受一个函数<code>ev</code>作为参数&mdash;&mdash;它遮蔽了正在定义的函数<code>ev</code>的名字&mdash;&mdash;并调用<code>ev</code> (参数) 来代替自递归. 这是在没有递归绑定的场景中对递归函数的一种标准编码. 由外部的函数 (比如Y组合子) 来闭合这个递归的环. 这种开放递归的形式至关重要, 因为它允许拦截递归调用, 以对解释器进行<q>深度</q>插桩.</p>
+    <p>第二, 这段代码显然是<em>不完整的</em>. 其中有若干自由变量 (排成斜体), 它们实现了以下内容:
+      <ul>
+        <li>解释器底层的单子: <code><i>return</i></code>和<code><i>bind</i></code>;</li>
+        <li>原语的解释: <code><i>δ</i></code>和<code><i>zero?</i></code>;</li>
+        <li>环境运算: 用于取得环境的<code><i>ask-env</i></code>和用于安装环境的<code><i>local-env</i></code>;</li>
+        <li>存储运算: 用于更新存储的<code><i>ext</i></code>和用于解引用位置的<code><i>find</i></code>; 以及</li>
+        <li>一个分配 (<code><i>alloc</i></code>ate) 新的存储位置的运算.</li>
+      </ul>
+    </p>
+    <p>接下来, 我们会频繁使用涉及自由变量的定义, 我们把这样的一集定义称为一个<em>组件</em>. 我们假定组件可以被命名 (在这里, 我们把这个组件命名为<code>ev@</code>, 由右上角的方框标出), 并且可以链接在一起以消除自由变量. {原注: 在我们的实现中, 我们用Racket的<em>unit</em> (Flatt和Felleisen 1998) 来建模组件.}</p>
+    <p>接下来我们考察一组补全这个定义性解释器的组件, 如<cite>图<a href="#fig-2">2</a></cite>所示. 第一个组件<code>monad@</code>使用了一个宏<code>define-monad</code>, 它根据一个单子变换器栈生成一组绑定. 我们用一个失败单子来建模除以零的错误, 用一个状态单子来建模存储, 用一个读取器单子来建模环境. <code>define-monad</code>形式为<code>return</code>, <code>bind</code>, <code>ask-env</code>, <code>local-env</code>, <code>get-store</code>和<code>update-store</code>生成绑定; 它们的定义是标准的 (Liang等 1995).</p>
+    <p>我们还为单子计算定义了<code>mrun</code> {译注: 原文此处写作<code>run</code>, 而代码中的名字是<code>mrun</code>.}, 它从空环境和空存储开始:<pre><code>(define (mrun m)
+  (run-StateT ∅ (run-ReaderT ∅ m)))</code></pre></p>
+    <p>尽管<code>define-monad</code>形式隐藏了一些细节, 这个组件也完全可以等价地显式写出. 例如, <code>return</code>和<code>bind</code>可以定义为:<pre><code>(define (((return a) r) s) (cons a s))
+(define (((bind ma f) r) s)
+  (match ((ma r) s)
+    [(cons a s′) (((f a) r) s′)]
+    ['failure 'failure]))</code></pre></p>
+    <p>到目前为止, 我们对单子变换器的使用只是一种便利, 然而在后面轻松地导出新的分析时, 单子抽象将变得必不可少.</p>
+    <div class="figure" id="fig-2"><b>图2. </b>定义性解释器的组件
+      <div>
+        <div style="text-align: right"><code style="border: 1px solid; padding: 0 0.3em">monad@</code></div>
+        <pre><code>(define-monad (ReaderT (FailT (StateT ID))))</code></pre></div>
+      <div>
+        <div style="text-align: right"><code style="border: 1px solid; padding: 0 0.3em">δ@</code></div>
+        <pre><code>(define (δ o n₀ n₁)
+  (match o
+    ['+ (return (+ n₀ n₁))]
+    ['- (return (- n₀ n₁))]
+    ['* (return (* n₀ n₁))]
+    ['/ (if (= 0 n₁) fail (return (/ n₀ n₁)))]))
+(define (zero? v) (return (= 0 v)))</code></pre></div>
+      <div>
+        <div style="text-align: right"><code style="border: 1px solid; padding: 0 0.3em">store@</code></div>
+        <pre><code>(define (find a) (do σ ← get-store
+                     (return (σ a))))
+(define (ext a v) (update-store (λ (σ) (σ a v))))</code></pre></div>
+      <div>
+        <div style="text-align: right"><code style="border: 1px solid; padding: 0 0.3em">alloc@</code></div>
+        <pre><code>(define (alloc x) (do σ ← get-store
+                      (return (size σ))))</code></pre></div>
+    </div>
+    <p><code>δ@</code>组件定义了原语的解释, 它是用底层的单子给出的. <code>alloc@</code>组件提供了<code>alloc</code>, 它取出存储并用存储的大小返回一个新鲜地址, 这里假定了不变式<code>(∈ a σ) ⇔ (&lt; a (size σ))</code>. <code>alloc</code>函数接受单个参数, 即正在为其分配绑定的变量的名字. 目前这个参数被忽略, 但在抽象化闭包时 (<cite>第<a href="#closures">3.3</a>节</cite>) 它会变得有意义. <code>store@</code>组件定义了在存储中查找值和扩展值的<code>find</code>和<code>ext</code>.</p>
+    <p>拼图中剩下的仅有的几块是一个不动点组合子和解释器的主入口, 它们定义起来很直接:<pre><code>(define ((fix f) x) ((f (fix f)) x))
+(define (eval e) (mrun ((fix ev) e)))</code></pre></p>
+    <p>利用Racket的语言即库特性 (Tobin-Hochstadt等 2011), 我们构造了与这个解释器交互的REPL. 下面几个求值的例子用一种简洁的具体句法展示了解释器的运作. 这里是一个在空环境上的闭包, 与空存储配成对, 还有另一个在非空环境上的闭包, 与非空存储配成对:<pre><code>> (λ (x) x)
+'(((λ (x) x) . ()) . ())</code></pre></p>
+    <p>这里是一个在非空环境和存储上的闭包:<pre><code>> ((λ (x) (λ (y) x)) 4)
+'(((λ (y) x) . ((x . 0))) . ((0 . 4)))</code></pre></p>
+    <div class="figure" id="fig-3"><b>图3. </b>迹收集语义
+      <div>
+        <div style="text-align: right"><code style="border: 1px solid; padding: 0 0.3em">trace-monad@</code></div>
+        <pre><code>(define-monad (ReaderT (FailT (StateT (WriterT List ID)))))</code></pre></div>
+      <div>
+        <div style="text-align: right"><code style="border: 1px solid; padding: 0 0.3em">ev-tell@</code></div>
+        <pre><code>(define (((ev-tell ev₀) ev) e)
+  (do ρ ← ask-env  σ ← get-store
+      (tell (list e ρ σ))
+      ((ev₀ ev) e)))</code></pre></div>
+    </div>
+    <p>原语运算按预期工作:<pre><code>> (* (+ 3 4) 9)
+'(63 . ())</code></pre></p>
+    <p>除以零的错误导致失败:<pre><code>> (/ 5 (- 3 3))
+'(failure . ())</code></pre></p>
+    <p>因为我们的单子栈把<code>FailT</code>放在<code>StateT</code>之上, 答案中包含了出错时的 (空) 存储. 如果我们把<code>monad@</code>改为使用<code>(ReaderT (StateT (FailT ID)))</code>, 失败就不会包含存储:<pre><code>> (/ 5 (- 3 3))
+'failure</code></pre></p>
+    <div class="figure" id="fig-4"><b>图4. </b>死代码收集语义
+      <div>
+        <div style="text-align: right"><code style="border: 1px solid; padding: 0 0.3em">dead-monad@</code></div>
+        <pre><code>(define-monad (ReaderT (StateT (StateT (FailT ID)))))</code></pre></div>
+      <div>
+        <div style="text-align: right"><code style="border: 1px solid; padding: 0 0.3em">ev-dead@</code></div>
+        <pre><code>(define (((ev-dead ev₀) ev) e)
+  (do θ ← get-dead
+      (put-dead (set-remove θ e))
+      ((ev₀ ev) e)))</code></pre></div>
+      <div>
+        <div style="text-align: right"><code style="border: 1px solid; padding: 0 0.3em">eval-dead@</code></div>
+        <pre><code>(define ((eval-dead eval) e₀)
+  (do (put-dead (subexps e₀))
+      (eval e₀)))</code></pre></div>
+    </div>
+    <p>至此我们定义了一个简单的定义性解释器, 不过其中涉及的可扩展组件&mdash;&mdash;单子运算和开放递归&mdash;&mdash;将使我们能够实例化同一个解释器, 得到各种各样有用的抽象解释.</p>
+    <h3 id="collecting">第3.1节 收集的变体</h3>
+    <p>抽象解释的形式化发展常常从所谓的<q>非标准收集语义</q>开始. 收集语义的一种常见形式是迹语义, 它收集解释器所到达的状态的流. <cite>图<a href="#fig-3">3</a></cite>展示了一个追踪解释器的单子栈, 以及求值器的一个<q>混入</q>. 单子栈添加了<code>WriterT List</code>, 它提供了一个新的运算<code>tell</code>, 用于把一列项写入已到达状态的流. <code>ev-tell</code>函数是对底层的一个未取不动点的求值器<code>ev₀</code>的包装, 它把自己插入到每次递归调用之间, <code>tell</code>出求值器的当前状态: 当前的表达式, 环境和存储. 于是顶层的求值函数为:<pre><code>(define (eval e) (mrun ((fix (ev-tell ev)) e)))</code></pre></p>
+    <p>现在, 当一个表达式被求值时, 我们得到一个答案以及求值器见过的所有状态的列表, 按它们被见到的顺序排列. 例如:<pre><code>> (* (+ 3 4) 9)
+'((63 . ())
+  ((* (+ 3 4) 9) () ())
+  ((+ 3 4) () ())
+  (3 () ())
+  (4 () ())
+  (9 () ()))</code></pre></p>
+    <p>如果我们在单子栈中把<code>List</code>换成<code>Set</code>, 就会得到一个<em>可达</em>状态语义, 这是收集语义的另一种常见形式, 它丢失了状态的顺序和重复.</p>
+    <p>作为收集语义的另一个变体, 我们展示如何收集程序中的<em>死代码</em>. 这里我们使用的单子栈有一个额外的状态成分 (其运算名为<code>put-dead</code>和<code>get-dead</code>), 它存储死表达式的集合. 一开始, 这个集合包含程序的所有子表达式. 随着解释器对表达式求值, 它会把它们从死集合中移除.</p>
+    <p><cite>图<a href="#fig-4">4</a></cite>定义了死代码收集语义的单子栈以及<code>ev-dead@</code>组件, 后者是对求值器<code>ev₀</code>的另一个混入, 它在递归之前移除给定的子表达式. 由于计算死代码需要一个外层的包装, 把死代码的初始集合设为程序的所有子表达式, 我们定义了<code>eval-dead@</code>, 它接受一个<em>封闭的求值器</em>, 即形如<code>(fix ev)</code>的东西. 把这些部件放在一起, 死代码收集语义定义为:<pre><code>(define (eval e) (mrun ((eval-dead (fix (ev-dead ev))) e)))</code></pre></p>
+    <p>用死代码解释器运行一个程序, 会产生一个答案以及在程序运行期间未被求值的表达式的集合:<pre><code>> (if0 0 1 2)
+(cons '(1 . ()) (set 2))
+> (λ (x) x)
+(cons '(((λ (x) x) . ()) . ()) (set 'x))
+> (if0 (/ 1 0) 2 3)
+(cons '(failure . ()) (set 3 2))</code></pre></p>
+    <p>我们的设置使得不仅表达具体解释器很容易, 表达这些有用的收集语义形式也很容易.</p>
+    <h3 id="base-values">第3.2节 抽象化基本值</h3>
+    <p>我们的解释器必须先变得可判定, 才能被视为一个分析, 而迈向可判定性的第一步是把语言的基本类型抽象为某种有限的东西. 对于我们的数这一基本类型, 我们通过引入一个新的<em>抽象</em>数来做到这一点, 它写作<code>'N</code>, 代表所有数的集合. 抽象数由原语运算的另一种解释引入, 见<cite>图<a href="#fig-5">5</a></cite>, 它在所有情况下都简单地产生<code>'N</code>.</p>
+    <p>对<code>'/</code>的抽象需要小心一些. 如果分母是抽象数<code>'N</code>, 那么程序可能因除以零而失败, 因为<code>0</code>包含在<code>'N</code>的解释之中. 因此当分母是<code>'N</code>时有<em>两个</em>可能的答案: <code>'N</code>和<code>'failure</code>. 通过把非确定性<code>NondetT</code>引入单子栈, 两个答案都被<code>return</code>出来. 添加非确定性提供了用于结合多个答案的<code>mplus</code>运算. 非确定性也用在<code>zero?</code>中, 它对<code>'N</code>同时返回真和假.</p>
+    <p>把<code>δ^@</code>和带非确定性的单子栈链接在一起, 我们就得到一个产生结果集合的求值器:<pre><code>> (* (+ 3 4) 9)
+'((N . ()))
+> (/ 5 (+ 1 2))
+'((failure . ()) (N . ()))
+> (if0 (+ 1 0) 3 4)
+'((4 . ()) (3 . ()))</code></pre></p>
+    <p>如果我们把<code>δ^@</code>与<em>追踪</em>单子栈加上非确定性链接起来:<pre><code>> (if0 (+ 1 0) 3 4)
+(set
+ '((4 . ()) (if0 (+ 1 0) 3 4) (+ 1 0) 1 0 4)
+ '((3 . ()) (if0 (+ 1 0) 3 4) (+ 1 0) 1 0 3))</code></pre></p>
+    <div class="figure" id="fig-5"><b>图5. </b>抽象化原语运算
+      <div>
+        <div style="text-align: right"><code style="border: 1px solid; padding: 0 0.3em">monad^@</code></div>
+        <pre><code>(define-monad (ReaderT (FailT (StateT (NondetT ID)))))</code></pre></div>
+      <div>
+        <div style="text-align: right"><code style="border: 1px solid; padding: 0 0.3em">δ^@</code></div>
+        <pre><code>(define (δ o n₀ n₁)
+  (match* (o n₀ n₁)
+    [('+ _ _)        (return 'N)]
+    [('/ _ (? num?)) (if (= 0 n₁) fail (return 'N))]
+    [('/ _ 'N)       (mplus fail (return 'N))] ...))
+(define (zero? v)
+  (match v
+    ['N (mplus (return #t) (return #f))]
+    [_  (return (= 0 v))]))</code></pre></div>
+    </div>
+    <div class="figure" id="fig-6"><b>图6. </b>抽象化分配: 0CFA
+      <div>
+        <div style="text-align: right"><code style="border: 1px solid; padding: 0 0.3em">alloc^@</code></div>
+        <pre><code>(define (alloc x) (return x))</code></pre></div>
+      <div>
+        <div style="text-align: right"><code style="border: 1px solid; padding: 0 0.3em">store-nd@</code></div>
+        <pre><code>(define (find a)
+  (do σ ← get-store
+      (for/monad+ ([v (σ a)])
+        (return v))))
+(define (ext a v)
+  (update-store (λ (σ) (σ a (if (∈ a σ) (set-add (σ a) v) (set v))))))</code></pre></div>
+    </div>
+    <p>显然, 解释器只会见到有限多个数 (包括<code>'N</code>), 因为<math><mi>&delta;</mi></math>的参数只会包括出现在程序文本中的数, 或者先前使用<math><mi>&delta;</mi></math>的结果, 而后者就是<code>'N</code>. 然而, 解释器对所有输入都停机, 这绝对不成立. 首先, 仍然可能产生无穷多个闭包. 其次, 解释器没有办法检测到它遇到了一个循环. 要做出一个会终止的抽象解释器, 需要同时解决这两个问题. 我们接下来看如何抽象化闭包.</p>
+    <h3 id="closures">第3.3节 抽象化闭包</h3>
+    <p>闭包由代码&mdash;&mdash;一个lambda项&mdash;&mdash;和环境&mdash;&mdash;一个从变量到地址的有限映射&mdash;&mdash;组成. 由于lambda项和变量的集合受程序文本的限制, 要使闭包有限化, 只需使地址的集合有限化. 遵循AAM方法, 我们通过修改分配函数, 使之产生取自一个有限集合的元素来做到这一点. 为了在语义中保持可靠性, 我们修改存储, 使之把地址映射到值的<em>集合</em>, 把存储更新建模为并, 并把解引用建模为非确定性选择.</p>
+    <p><em>任何</em>产生有限集合的分配函数的抽象都可以 (不可能作出不可靠的选择), 但抽象的选择将决定所得分析的精度. 一个简单的选择是用变量的名字作为它的地址来分配变量. 这给出一个单变的, 或者说类似0CFA的抽象.</p>
+    <p><cite>图<a href="#fig-6">6</a></cite>展示了实现单态分配的组件<code>alloc^@</code>, 以及实现<code>find</code>和<code>ext</code>的组件<code>store-nd@</code>, 后两者与一个映射到值的<em>集合</em>的存储交互. <code>for/monad+</code>形式是用<code>mplus</code>来结合一集计算的一种便利写法, 用它是为了让<code>find</code>返回存储中给定地址处的<em>所有</em>值. <code>ext</code>函数在地址已被分配时取并, 否则就把地址映射到一个单元素集合. 把这些组件与前面同样的单子栈链接起来, 我们就得到一个每当变量被绑定到多个值时就会丢失精度的解释器. 例如, 下面这个程序把<code>x</code>同时绑定到<code>1</code>和<code>2</code>, 运行时会产生两个答案:<pre><code>> (let ((f (λ (x) x)))
+    (f 1)
+    (f 2))
+'(1 2)</code></pre></p>
+    <p>我们的抽象解释器现在有了一个真正有限的域; 下一步是检测状态空间中的循环, 以达到终止.</p>
+    <h2 id="caching">第4章 缓存与寻找不动点</h2>
+    <p>此时, 把<code>monad^@</code>, <code>δ^@</code>, <code>alloc^@</code>和<code>store-nd@</code>组件链接在一起得到的解释器, 对于给定的程序只会访问有限多个格局. 一个格局 (<math><mi>&sigmaf;</mi></math>) 由一个表达式 (<code>e</code>), 环境 (<math><mi>&rho;</mi></math>) 和存储 (<math><mi>&sigma;</mi></math>) 组成. 这个格局是有限的, 因为: 表达式在给定的程序中是有限的; 环境是从变量 (同样在程序中是有限的) 到地址的映射; 得益于<code>alloc^</code>, 地址是有限的; 存储把地址映射到值的集合; 基本值被<code>δ^</code>抽象为一个有限集合; 而闭包由一个表达式和一个环境组成, 两者都是有限的.</p>
+    <p>尽管解释器只会见到有限多个输入, 它却<em>不知道这一点</em>. 一个简单的循环就会导致解释器发散:<pre><code>> ((rec f (λ (x) (f x))) 0)
+with-limit: out of time</code></pre></p>
+    <p>为了解决这个问题, 我们引入一个<em>缓存</em> (<code>$in</code>) 作为算法的输入, 它把格局 (<math><mi>&sigmaf;</mi></math>) 映射到值与存储的序对 (<code>v×σ</code>) 的集合. 当一个格局第二次被到达时, 我们不再重新对表达式求值并进入无限循环, 而是从<code>$in</code>中查找结果, 它起着神谕的作用. 重要的是缓存要以一种<em>有进展的</em>方式使用: 只有在先取得了一些进展的前提下, 把<code>$in</code>当作神谕使用才是安全的. {译注: 原文此处写作<code>in</code>, 应为<code>$in</code>.}</p>
+    <p>求值的结果随后被存入一个输出缓存 (<code>$out</code>), 同样依照一个余归纳的论证, 在求值结束后它比输入缓存 (<code>$in</code>) <q>定义得更多</q>. 一个把神谕<code>$in</code>变换为一个定义得更多的输出神谕<code>$out</code> {译注: 原文此处误作<code>$racket[out]</code>, 是Scribble源码的残留.} 的求值器的最小不动点<code>$⁺</code>, 于是就是程序的一个可靠的近似, 因为它过近似了未取不动点的求值器的所有有限展开.</p>
+    <p><cite>图<a href="#fig-7">7</a></cite>展示了这个余归纳的缓存算法, 以及单子变换器栈<code>monad-cache@</code>, 后者有两个新的成分: 用于输入缓存<code>$in</code>的<code>ReaderT</code>, 以及用于输出缓存<code>$out</code>的<code>StateT+</code>. 我们在输出缓存中使用<code>StateT+</code>而不是<code>WriterT</code>单子变换器, 这样它可以同时用来追踪见过的状态的集合. <code>StateT+</code>中的<code>+</code>表示多个非确定性分支的缓存会被自动合并, 产生一个结果的集合和<em>单个</em>缓存, 而不是一个结果的集合各自配上单独的缓存.</p>
+    <div class="figure" id="fig-7"><b>图7. </b>余归纳的缓存算法
+      <div>
+        <div style="text-align: right"><code style="border: 1px solid; padding: 0 0.3em">monad-cache@</code></div>
+        <pre><code>(define-monad
+  (ReaderT (FailT (StateT (NondetT (ReaderT (StateT+ ID)))))))</code></pre></div>
+      <div>
+        <div style="text-align: right"><code style="border: 1px solid; padding: 0 0.3em">ev-cache@</code></div>
+        <pre><code>(define (((ev-cache ev₀) ev) e)
+  (do ρ ← ask-env
+      σ ← get-store
+      ς ≔ (list e ρ σ)
+      $out ← get-cache-out
+      (if (∈ ς $out)
+          (for/monad+ ([v×σ ($out ς)])
+            (do (put-store (cdr v×σ))
+                (return (car v×σ))))
+          (do $in ← ask-cache-in
+              v×σ₀ ≔ (if (∈ ς $in) ($in ς) ∅)
+              (put-cache-out ($out ς v×σ₀))
+              v ← ((ev₀ ev) e)
+              σ′ ← get-store
+              v×σ′ ≔ (cons v σ′)
+              (update-cache-out
+               (λ ($out) ($out ς (set-add ($out ς) v×σ′))))
+              (return v)))))</code></pre></div>
+    </div>
+    <p>在这个算法中, 当一个格局<math><mi>&sigmaf;</mi></math>首次被遇到时, 我们在输出缓存中放入一个条目, 把<math><mi>&sigmaf;</mi></math>映射到<code>($in ς)</code>, 这就是<q>神谕</q>给出的结果. 此外, 每当我们完成对一个格局<math><mi>&sigmaf;</mi></math>求值的结果<code>v×σ′</code>的计算时, 我们就在输出缓存中放入一个条目, 把<math><mi>&sigmaf;</mi></math>映射到<code>v×σ′</code>. 最后, 每当我们到达一个在输出缓存中已有映射的格局<math><mi>&sigmaf;</mi></math>时, 我们就立即使用它, 用<code>for/monad+</code>迭代器<code>return</code>其中的每个结果. 因此, 对<code>$out</code>的每次<q>缓存命中</q>都处于两种可能的状态之一: 1) 我们已经见过这个格局, 而结果是神谕给出的结果, 正如所期望的那样; 或者 2) 我们已经计算出了 (相对于神谕) <q>改进了的</q>结果, 无需重新计算它.</p>
+    <p>为了计算求值器<code>ev-cache</code>的最小不动点<code>$⁺</code>, 我们从空映射 (缓存的底元素) 开始进行标准的Kleene不动点迭代, 如<cite>图<a href="#fig-8">8</a></cite>所示.</p>
+    <div class="figure" id="fig-8"><b>图8. </b>在缓存中寻找不动点
+      <div>
+        <div style="text-align: right"><code style="border: 1px solid; padding: 0 0.3em">fix-cache@</code></div>
+        <pre><code>(define ((fix-cache eval) e)
+  (do ρ ← ask-env  σ ← get-store
+      ς ≔ (list e ρ σ)
+      $⁺ ← (mlfp (λ ($) (do (put-cache-out ∅)
+                            (put-store σ)
+                            (local-cache-in $ (eval e))
+                            get-cache-out)))
+      (for/monad+ ([v×σ ($⁺ ς)])
+        (do (put-store (cdr v×σ))
+            (return (car v×σ))))))
+(define (mlfp f)
+  (let loop ([x ∅])
+    (do x′ ← (f x)
+        (if (equal? x′ x) (return x) (loop x′)))))</code></pre></div>
+    </div>
+    <p>这个算法从初始的环境和存储出发, 在给定的程序<code>e</code>上迭代带缓存的求值器<code>eval</code>. 单子式的最小不动点寻找器<code>mlfp</code>用一个空缓存和改进了的神谕<code>$</code>对程序求值. 带缓存的<code>eval</code>在求值时填充缓存, 当格局在先前的迭代中已知时会包含来自神谕的结果, 并返回缓存, 用作下一次迭代中改进了的神谕. 找到神谕的最小不动点之后, 初始格局<math><mi>&sigmaf;</mi></math>的最终值和存储被取出并返回.</p>
+    <p>最小不动点的终止性由求值器的单调性 (它总是返回一个<q>改进了的</q>神谕) 以及缓存的有限的域来保证, 缓存把抽象格局映射到值与存储的序对, 而它们全都是有限的.</p>
+    <p>这些部件就位之后, 我们构造出一个完整的解释器:<pre><code>(define (eval e) (mrun ((fix-cache (fix (ev-cache ev))) e)))</code></pre></p>
+    <p>当与<code>δ^</code>和<code>alloc^</code>链接时, 这个抽象解释器是可靠且可计算的, 如下面的例子所示:<pre><code>> ((rec f (λ (x) (f x)))
+   0)
+'()
+> ((rec f (λ (n) (if0 n 1 (* n (f (- n 1))))))
+   5)
+'(N)
+> ((rec f (λ (x) (if0 x 0 (if0 (f (- x 1)) 2 3))))
+   (+ 1 0))
+'(2 0 3)</code></pre></p>
+    <h3>形式化的可靠性与终止性</h3>
+    <p>在这篇珍珠中, 我们关注的是代码及其直觉, 而不是严格地确立我们的抽象解释器通常的那些形式性质, 但这只是一个表述上的问题: 这个解释器确实被证明是可靠且可计算的. 我们在本文附带的补充材料中形式化了这个余归纳的缓存算法, 在那里我们既证明了它总是终止, 也证明了它计算出具体求值的一个可靠的过近似. 这里我们简要概括一下我们的元理论方法.</p>
+    <p>在形式化这个缓存算法的可靠性时, 我们把一个标准的大步求值语义扩展为一个<em>大步可达性</em>语义, 它刻画了在单个表达式的求值与其最终结果之间见到的所有中间格局. 这两个概念&mdash;&mdash;<em>求值</em>, 它把表达式与完全求值的结果联系起来, 以及<em>可达性</em>, 它刻画中间的格局状态&mdash;&mdash;在整个形式化中始终保持区分.</p>
+    <p>在为具体求值规定了求值和可达性之后, 我们发展了一个<em>收集</em>语义, 它为任何抽象解释器给出精确的规约, 以及一个<em>抽象</em>语义, 它部分地规定了一个相对于收集语义可靠的, 过近似的算法.</p>
+    <p>最后一步是为<em>抽象求值关系</em>计算一个神谕, 它把单个格局映射到它们求值所得的值的抽象. 为了构造这个缓存, 我们<em>相互地</em>计算求值关系和可达性关系二者的最小不动点: 根据被求值的东西, 发现新的可达的东西; 再根据可达的东西, 发现新的求值结果. 本章中发展的缓存算法是求解这个相互不动点的一个稍微更高效的策略, 它对可达性关系进行深度的探索 (直到两次见到同一个格局为止), 而不是只应用单条推理规则.</p>
+    <h2 id="pushdown">第5章 Reynolds式的下推</h2>
+    <p>通过把基本值和闭包的有限抽象与保证终止的基于缓存的不动点算法结合起来, 我们得到了一个会终止的抽象解释器. 但我们得到的是哪一种抽象解释呢? 我们遵循了AAM的基本配方, 只是改编到组合式求值器而非抽象机上. 然而, 我们确实设法跳过了AAM方法的关键步骤之一: 我们从未在存储中分配延续. <em>事实上, 根本就没有延续!</em></p>
+    <p>语义的传统抽象机表述会把对象层次的栈显式地建模为一个归纳定义的数据结构. 因为栈可以任意大, 它们必须像基本值和闭包那样被有限化, 而且和闭包一样, AAM的诀窍是让它们经由存储来传递, 而存储本身必须变成有限的. 但在定义性解释器方法中 (也就是本文的故事中), 栈的模型是隐式的, 简单地继承自元语言.</p>
+    <p>但值得注意的地方在于: 由于栈继承自元语言, 抽象解释器继承了元语言的<q>调用-返回匹配</q>, 也就是说, 在控制栈的分析中没有精度损失. 在显式建模栈的高阶流分析表述中, 这一性质通常需要付出相当大的努力和工程才能得到. 所谓的高阶<q>下推</q>分析已经是多篇论文和两篇博士论文的主题 (Earl 2014; Earl等 2010; Earl等 2012; Gilray等 2016; Johnson等 2014; Johnson和Van Horn 2014; Van Horn和Might 2012; Vardoulakis 2012; Vardoulakis和Shivers 2011). 然而当以定义性解释器的风格表述时, 下推性质不需要任何机制, 简单地继承自元语言.</p>
+    <p>Reynolds在他著名的论文<i>Definitional Interpreters for Higher-order Programming Languages</i> (Reynolds 1972) 中首先观察到, 当一个编程语言的语义被表示为一个定义性解释器时, 被定义语言可以继承作为定义语言的元语言的语义性质. 我们现在已经表明, 这一观察也可以推广到<em>抽象</em>解释, 即推广到下推性质这一重要情形.</p>
+    <p>在本文的余下部分, 我们探索对迄今为止所建立的基本的下推抽象解释器的一些自然的扩展和变体.</p>
+    <h2 id="widening">第6章 加宽存储</h2>
+    <p>在本章中, 我们展示如何重新得到众所周知的存储加宽技术, 并借此展示我们能多么轻松地构造已有的抽象设计选择.</p>
+    <p>我们迄今构造的抽象解释器使用每个程序状态一个存储的抽象, 它是精确的, 但代价高得令人望而却步. 对抗这一代价的一种常见技术是使用一个全局的<q>加宽的</q>存储 (Might 2007a; Shivers 1991), 它过近似了当前设置中的每个单独的存储. 在单子设置中, 这一改变只需重排单子栈就能轻松做到, 这一技术归功于Darais等 (2015). 之前我们用的是<code>monad-cache@</code>, 现在我们改为交换存储的<code>StateT</code>和<code>NondetT</code>的顺序:<pre><code>(ReaderT (FailT (NondetT (StateT+ (ReaderT (StateT+ ID))))))</code></pre></p>
+    <div class="figure" id="fig-9"><b>图9. </b>精确原语的另一种抽象
+      <div>
+        <div style="text-align: right"><code style="border: 1px solid; padding: 0 0.3em">precise-δ@</code></div>
+        <pre><code>(define (δ o n₀ n₁)
+  (match* (o n₀ n₁)
+    [('+ (? num?) (? num?)) (return (+ n₀ n₁))]
+    [('+ _        _)        (return 'N)] ...))
+(define (zero? v)
+  (match v
+    ['N (mplus (return #t) (return #f))]
+    [_  (return (= 0 v))]))</code></pre></div>
+      <div>
+        <div style="text-align: right"><code style="border: 1px solid; padding: 0 0.3em">store-crush@</code></div>
+        <pre><code>(define (find a)
+  (do σ ← get-store
+      (for/monad+ ([v (σ a)])
+        (return v))))
+(define (crush v vs)
+  (if (closure? v)
+      (set-add vs v)
+      (set-add (set-filter closure? vs) 'N)))
+(define (ext a v)
+  (update-store (λ (σ) (if (∈ a σ)
+                           (σ a (crush v (σ a)))
+                           (σ a (set v))))))</code></pre></div>
+    </div>
+    <p>这样我们就得到抽象解释器的一个存储加宽的变体. 因为存储的<code>StateT</code>出现在非确定性之下, 它会被自动加宽. 我们写作<code>StateT+</code>以表示这个状态单元支持这样的加宽.</p>
+    <h2 id="alternative">第7章 另一种抽象</h2>
+    <p>在本章中, 我们展示通过替换组件来试验不同的抽象策略是多么容易. 特别地, 我们考察原语运算和存储并的另一种抽象, 它得到的抽象&mdash;&mdash;据我们所知&mdash;&mdash;尚未在文献中被探索过. 这个例子展示了用我们的方法快速构建新抽象的原型的潜力.</p>
+    <p><cite>图<a href="#fig-9">9</a></cite>定义了两个新组件: <code>precise-δ@</code>和<code>store-crush@</code>. 第一个是原语运算的另一种解释, 它是<em>保持精度的</em>. 与<code>δ^@</code>不同, 它并不引入抽象, 而只是传播抽象. 当两个具体的数相加时, 结果会是一个具体的数, 但如果任一个数是抽象的, 那么结果就是抽象的.</p>
+    <p>原语运算的这种解释本身显然没有施加一个有限的抽象, 因为具体的数的状态空间是无穷的. 因此, 如果<code>precise-δ@</code>与存储的<code>store-nd@</code>实现链接, 就不能保证终止.</p>
+    <p><code>store-crush@</code>的运算被设计为与<code>precise-δ@</code>配合使用, 它在把多个具体值并入存储时进行<em>加宽</em>. 这个抽象提供了很高的精度; 例如, 常量算术表达式以完全的精度计算:<pre><code>> (* (+ 3 4) 9)
+'(63)</code></pre></p>
+    <p>即使是线性的绑定和算术也保持精度:<pre><code>> ((λ (x) (* x x)) 5)
+'(25)</code></pre></p>
+    <p>只有当绑定结构的近似与基本值接触时, 我们才看到精度的损失:<pre><code>> (let ((f (λ (x) x)))
+    (* (f 5) (f 5)))
+'(N)</code></pre></p>
+    <p><code>precise-δ@</code>和<code>store-crush@</code>的这个组合使大多数程序能够终止, 但仍不是全部. 在下面的例子中, <code>id</code>最终被应用于一个加宽了的参数<code>'N</code>, 这使得条件式的两个分支都可达. 函数在基本情形返回<code>0</code>, 它被传播到递归调用, 并与<code>1</code>相加, 得到具体的答案<code>1</code>. 这导致了一个循环: 当应用于<code>1</code>, <code>2</code>, <code>3</code>等时, 中间的和返回<code>2</code>, <code>3</code>, <code>4</code>, 如此等等.<pre><code>> ((rec id (λ (n) (if0 n 0 (+ 1 (id (- n 1))))))
+   3)
+with-limit: out of time</code></pre></p>
+    <p>为了确保所有程序都终止, 我们假定对原语运算的所有引用都是<math><mi>&eta;</mi></math>展开的, 这样在原语应用处也会发生存储分配, 从而确保在重复的绑定处进行加宽. 事实上, 当使用<code>precise-δ@</code>, <code>store-crush@</code>和<math><mi>&eta;</mi></math>展开的原语时, 所有程序都会终止, 这意味着我们得到了一个可计算的, 精度独一无二的抽象解释器.</p>
+    <p>在这里我们看到了可扩展的, 定义性的抽象解释器方法的长处之一. 增加的精度与加宽的组合被相当自然地编码了出来. 相比之下, 很难想象这样的组合如何能表述为 (比如说) 一个基于约束的流分析.</p>
+    <h2 id="symbolic">第8章 符号执行</h2>
+    <p>在本章中, 我们再进行一个&mdash;&mdash;这次更复杂的&mdash;&mdash;例子, 它展示如何实例化我们的定义性抽象解释器, 以得到一个进行可靠程序验证的符号执行引擎. 这用来展示这一方法的适用范围, 它能涵盖通常被认为相当不同的分析形式.</p>
+    <p>首先, 我们描述实现一个符号执行器 (King 1976) 的单子栈和元函数, 然后我们展示前面几章讨论的抽象如何能被用来强制终止, 从而把传统的符号执行变成一个路径敏感的验证引擎.</p>
+    <p>为了支持符号执行, 语言的句法被扩展为包括符号数:
+      <table style="margin: auto">
+        <tr>
+          <td><math><mrow><mi>e</mi><mo>&in;</mo><mi mathvariant="italic">exp</mi></mrow></math></td>
+          <td><code>::=</code></td>
+          <td><code>&hellip; | (sym <i>x</i>)</code></td>
+          <td>[符号数]</td>
+        </tr>
+        <tr>
+          <td><math><mrow><mi>&epsilon;</mi><mo>&in;</mo><mi mathvariant="italic">pexp</mi></mrow></math></td>
+          <td><code>::=</code></td>
+          <td><math><mrow><mi>e</mi><mo>|</mo><mo>&not;</mo><mi>e</mi></mrow></math></td>
+          <td>[路径表达式]</td>
+        </tr>
+        <tr>
+          <td><math><mrow><mi>&phi;</mi><mo>&in;</mo><mi mathvariant="italic">pcon</mi></mrow></math></td>
+          <td><code>::=</code></td>
+          <td><math><mrow><mi mathvariant="script">P</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi mathvariant="italic">pexp</mi><mo stretchy="false">)</mo></mrow></mrow></math></td>
+          <td>[路径条件]</td>
+        </tr>
+      </table>
+    </p>
+    <p><cite>图<a href="#fig-10">10</a></cite> {译注: 原文此处写作Figure 11, 应为笔误.} 展示了把现有的解释器变成一个符号执行器所需的unit. 像<code>'/</code>这样的原语现在也接受符号值作为输入并返回符号值. 按照惯例, 符号执行使用一个路径条件来累积在每个分支处所作的假设, 这使得能够消除可证明不可行的路径, 并构造测试用例. 我们把路径条件<math><mi>&phi;</mi></math>表示为符号值或其否定的集合. 如果<code>e</code>在<math><mi>&phi;</mi></math>中, 就假定<code>e</code>求值为<code>0</code>; 如果<code>¬ e</code>在<math><mi>&phi;</mi></math>中, 就假定<code>e</code>求值为非<code>0</code>. 这个集合是单子变换器栈中由<code>StateT</code>提供的另一个状态成分. 单子运算<code>get-path-cond</code>和<code>refine</code>引用和更新路径条件. 元函数<code>zero?</code>的工作方式与其具体对应物类似, 但还会利用路径条件来证明某些符号数一定是<code>0</code>或非<code>0</code>. 在不确定的情况下, <code>zero?</code>会返回两个答案, 而不是用所作的假设来精化路径条件.</p>
+    <div class="figure" id="fig-10"><b>图10. </b>符号执行变体
+      <div>
+        <div style="text-align: right"><code style="border: 1px solid; padding: 0 0.3em">symbolic-monad@</code></div>
+        <pre><code>(define-monad (ReaderT (FailT (StateT (StateT (NondetT ID))))))</code></pre></div>
+      <div>
+        <div style="text-align: right"><code style="border: 1px solid; padding: 0 0.3em">ev-symbolic@</code></div>
+        <pre><code>(define (((ev-symbolic ev₀) ev) e)
+  (match e
+    [(sym x) (return x)]
+    [_       ((ev₀ ev) e)]))</code></pre></div>
+      <div>
+        <div style="text-align: right"><code style="border: 1px solid; padding: 0 0.3em">δ-symbolic@</code></div>
+        <pre><code>(define (δ o n₀ n₁)
+  (match* (o n₀ n₁)
+    [('/ n₀ n₁) (do z? ← (zero? n₁)
+                    (cond [z? fail]
+                          [(and (num? n₀) (num? n₁)) (return (/ n₀ n₁))]
+                          [else (return `(/ ,n₀ ,n₁))]))] ...))
+(define (zero? v)
+  (do φ ← get-path-cond
+      (match v
+        [(? num? n)             (return (= 0 n))]
+        [v #:when (∈ v φ)       (return #t)]
+        [v #:when (∈ `(¬ ,v) φ) (return #f)]
+        [v (mplus (do (refine v)       (return #t))
+                  (do (refine `(¬ ,v)) (return #f)))])))</code></pre></div>
+    </div>
+    <div class="figure" id="fig-11"><b>图11. </b>带抽象数的符号执行
+      <div>
+        <div style="text-align: right"><code style="border: 1px solid; padding: 0 0.3em">δ^-symbolic@</code></div>
+        <pre><code>(define (δ o n₀ n₁)
+  (match* (o n₀ n₁)
+    [('/ n₀ n₁) (do z? ← (zero? n₁)
+                    (cond [z? fail]
+                          [(member 'N (list n₀ n₁)) (return 'N)]
+                          ...))]
+    ...))
+(define (zero? v)
+  (do φ ← get-path-cond
+      (match v ['N (mplus (return #t) (return #f))] ...)))</code></pre></div>
+    </div>
+    <p>在下面的例子中, 符号执行器识别出结果<code>3</code>和除以<code>0</code>的错误是不可行的:<pre><code>> (if0 'x (if0 'x 2 3) (/ 5 'x))
+(set
+ (cons 2 (set 'x))
+ (cons '(/ 5 x) (set '(¬ x))))</code></pre></p>
+    <p>一个规模更大的符号执行器可以通过调用SMT求解器来实现<code>zero?</code>, 以对算术进行更有趣的推理, 或者用符号函数和归咎语义扩展语言, 以进行可靠的高阶符号执行, 这本质上就是重新创造Nguyễn等人的工作 (Nguyễn等 2014; Nguyễn和Van Horn 2015; Tobin-Hochstadt和Van Horn 2012) 的一个下推变体.</p>
+    <p>传统的符号执行器旨在发现bug, 并不提供终止性保证. 然而, 如果我们把前面几章 (<cite>第<a href="#base-values">3.2</a>节</cite>和<cite>第<a href="#caching">4</a>章</cite>) 的有限抽象和缓存应用于这个符号执行器, 我们就把它变成了一个可靠的, 路径敏感的验证引擎.</p>
+    <p>有一个小麻烦: 对符号值的运算在状态空间中引入了一个新的无界性来源, 因为符号值的空间不是有限的. 确保终止的一个简单策略是, 当一个符号值与一个不同的数共享一个地址时, 把它加宽为抽象数<code>'N</code>, 这与<cite>第<a href="#alternative">7</a>章</cite>中保持精度的抽象类似. <cite>图<a href="#fig-11">11</a></cite>展示了在有<code>'N</code>时对<math><mi>&delta;</mi></math>和<code>zero?</code>的扩展. 对<code>'N</code>和符号值的不同处理说明了抽象值不是符号值: 前者代表多个值的集合, 而后者代表单个未知的值. 对抽象数<code>'N</code>的测试不会加强路径条件; 累积任何关于<code>'N</code>的假设都是不可靠的.</p>
+    <h2 id="gc">第9章 垃圾回收</h2>
+    <p>作为我们这一系列例子的收尾, 我们展示如何把垃圾回收纳入我们的定义性抽象解释器.</p>
+    <p>这个例子和存储加宽一样, 是对一个众所周知的技术的重新创造: 抽象垃圾回收 (Might和Shivers 2006b) 模仿了垃圾回收的具体解释器中回收不可达的堆地址的过程. 在具体的情形中, 垃圾回收大体上可以被视为一个不影响计算结果的实现细节 (撇开内存消耗这样的实际问题不谈), 而在抽象语义中, 它可以显著提高分析结果的精度. 这是因为在抽象语义中, 存储位置是并的媒介, 从而也是不精确性的媒介. 如果一个地址可以被回收, 就避免了在没有垃圾回收时本会遇到的后来的一次并.</p>
+    <p>在有限状态机模型中, 抽象垃圾回收相当直接, 并紧密地遵循具体的表述 (Might和Shivers 2006b; Van Horn和Might 2010). 然而, 同时纳入下推控制流和抽象垃圾回收被证明相当复杂, 并需要新的技术 (Earl等 2012; Johnson等 2014). 对于下推机器模型 (它们本质上使用的是作为下推自动机的抽象模型), 关键的困难在于, 垃圾回收通常的做法是爬过调用栈来计算可达地址的根集 (Morrisett等 1995). 然而, 遍历栈并不是下推自动机所能表达的. 定义性解释器方法与一个不把栈具体化以供遍历的元语言 (Racket) 相结合, 在一定程度上加剧了这一困难! 尽管如此, 正如我们将要展示的, 这一挑战可以被克服, 从而得到一个下推的, 带垃圾回收的抽象解释器. 这样做表明定义性抽象解释器方法也能扩展到处理所谓的<em>内省</em>下推分析, 它们需要对栈有某种程度的内省 (Earl等 2012; Johnson等 2014).</p>
+    <div class="figure" id="fig-12"><b>图12. </b>带根地址集合的单子实例
+      <div>
+        <div style="text-align: right"><code style="border: 1px solid; padding: 0 0.3em">monad-pdcfa-gc@</code></div>
+        <pre><code>(define-monad
+  (ReaderT (ReaderT (FailT (StateT (NondetT (ReaderT (StateT+ ID))))))))</code></pre></div>
+      <div>
+        <div style="text-align: right"><code style="border: 1px solid; padding: 0 0.3em">mrun-pdcfa-gc@</code></div>
+        <pre><code>(define (mrun m)
+  (run-StateT+ ∅ (run-ReaderT ∅     ; out-$₀, in-$₀
+  (run-StateT  ∅ (run-ReaderT ∅     ; σ₀, ρ₀
+  (run-ReaderT (set) m))))))        ; ψ₀</code></pre></div>
+    </div>
+    <p>解决抽象垃圾回收问题归结为回答下面这个问题: 当调用栈由元语言隐式定义时, 我们如何追踪在调用栈上活跃的根地址? 答案相当简单: 我们用一个根地址的集合来扩展单子. 在对复合表达式求值时, 我们为上下文计算适当的根集. 本质上, 我们只把调用上下文的地址显式化, 而其余部分仍像以前一样依靠元语言隐式地处理.</p>
+    <p><cite>图<a href="#fig-12">12</a></cite>定义了适当的单子实例. 唯一的变化是增加了一个读取器成分, 它将被用来建模上下文当前的根集. 使用这个增加的成分需要改变缓存和不动点的计算, 也就是说, 我们必须把根集作为格局的一部分. 与<cite>第<a href="#caching">4</a>章</cite>的<code>ev-cache@</code>组件相比, 我们对开头几行作一个简单的调整, 把根集与格局的其余部分一起缓存:<pre><code>(define (((ev-cache ev₀) ev) e)
+  (do ρ ← ask-env  σ ← get-store  ψ ← ask-roots
+      ς ≔ (list e ρ σ ψ)
+      ...))</code></pre></p>
+    <p>对于<code>fix-cache@</code>也是类似的:<pre><code>(define ((fix-cache eval) e)
+  (do ρ ← ask-env  σ ← get-store  ψ ← ask-roots
+      ς ≔ (list e ρ σ ψ)
+      ...))</code></pre></p>
+    <p>现在我们可以写一个回收垃圾的<code>ev-collect@</code>组件: 它询问上下文中当前的根, 把一个表达式求值为一个值, 然后在回收了所有从上下文和值的根不可达的地址之后更新存储:<pre><code>(define (((ev-collect ev0) ev) e)
+  (do ψ ← ask-roots
+      v ← ((ev0 ev) e)
+      (update-store (gc (set-union ψ (roots-v v))))
+      (return v)))</code></pre></p>
+    <p>这里, <code>gc</code>和<code>roots-v</code>是 (省略了的) 辅助函数, 分别进行垃圾回收和计算一个值中的根地址的集合.</p>
+    <div class="figure" id="fig-13"><b>图13. </b>地址的收集与传播
+      <div>
+        <div style="text-align: right"><code style="border: 1px solid; padding: 0 0.3em">ev-roots@</code></div>
+        <pre><code>(define (((ev-roots ev₀) ev) e)
+  (match e
+    [(if0 e₀ e₁ e₂) (do ρ  ← ask-env
+                        ψ′ ≔ (set-union (roots e₁ ρ) (roots e₂ ρ))
+                        v  ← (extra-roots ψ′ (ev e₀))
+                        b  ← (truish? v)
+                        (ev (if b e₁ e₂)))]
+    [(op2 o e₀ e₁)  (do ρ  ← ask-env
+                        v₀ ← (extra-roots (roots e₁ ρ) (ev e₀))
+                        v₁ ← (extra-roots (roots-v v₀) (ev e₁))
+                        (δ o v₀ v₁))]
+    [(app e₀ e₁)    (do ρ  ← ask-env
+                        v₀ ← (extra-roots (roots e₁ ρ) (ev e₀))
+                        v₁ ← (extra-roots (roots-v v₀) (ev e₁))
+                        (cons (lam x e₂) ρ′) ≔ v₀
+                        a  ← (alloc x)
+                        (ext a v₁)
+                        (local-env (ρ′ x a) (ev e₂)))]
+    [_ ((ev₀ ev) e)]))</code></pre></div>
+    </div>
+    <p>剩下的只是定义一个把根集从复合表达式适当地传播到其组成部分的组件. <cite>图<a href="#fig-13">13</a></cite>给出了<code>ev-roots@</code>组件, 它所做的正是这件事. 最后, 用下面的代码把各个部件缝合在一起, 就得到一个下推的, 带垃圾回收的定义性抽象解释器:<pre><code>(define (eval e)
+  (mrun ((fix-cache (fix (ev-cache (ev-collect (ev-roots ev))))) e)))</code></pre></p>
+    <p>为了观察垃圾回收带来的额外精度, 考虑下面这个例子, 它用<cite>第<a href="#pushdown">5</a>章</cite>的 (不带垃圾回收的) 下推抽象解释器运行:<pre><code>> (let ((f (λ (x) x)))
+    (f 1)
+    (f 2))
+'(1 2)</code></pre></p>
+    <p>这个例子把<code>f</code>绑定到一个恒等函数, 并把<code>f</code>应用于两个参数<code>1</code>和<code>2</code>. 由于在<code>x</code>第二次绑定到<code>2</code>时, 它第一次绑定到<code>1</code>的绑定仍在存储中, 结果被取了并. 这导致<code>f</code>的第二次应用产生<em>既有</em><code>1</code>又有<code>2</code>. 如果改用带垃圾回收的变体, 在对<code>f</code>的两次调用之间会有一次回收, 它发生在<code>x</code>的第一次绑定之后, 第二次绑定之前. 在这一时刻, <code>x</code>是不可达的, 并被回收. 当<code>f</code>再次被应用时, <code>x</code>被绑定在一个新鲜的位置上, 其值<em>只有</em><code>2</code>, 而总的结果反映了这个更精确的事实:<pre><code>> (let ((f (λ (x) x)))
+    (f 1)
+    (f 2))
+'(2)</code></pre></p>
+    <h2 id="related">第10章 相关工作</h2>
+    <p>这项工作借鉴并重新表述了高阶语言抽象解释文献 (Midtgaard 2012) 中的许多想法. 特别地, 它紧密地遵循了从小步机器导出抽象解释器的抽象化抽象机方法 (Van Horn和Might 2010, 2012). 这里的关键区别在于, 我们是在单子式定义性解释器而非抽象机的场景中运作. 在转向这个新场景时, 我们发展了一种新的缓存机制和不动点算法, 但除此之外遵循了同样的配方. 值得注意的是, 在定义性解释器的场景中, 分析的下推性质简单地继承自元语言, 而不需要对抽象解释器进行显式的插桩.</p>
+    <p>高阶语言的组合式定义的抽象解释函数最早由Jones和Nielson (1995) 探索, 他们引入了把高阶对象语言直接解释为元语言中的项以进行抽象解释的技术. 尽管他们的工作为这一想法奠定了基础, 但它没有考虑域中的不动点的抽象, 因此尽管他们的抽象解释器是可靠的, 它们一般来说并不可计算. 他们提出了一个朴素的解决办法, 把句法不动点的解释截断到某个有限的深度, 但这个办法并不一般, 也没有考虑到具体域中底元素的非句法出现 (<em>例如</em>经由Y组合子). 我们的工作用一个不动点缓存算法为具体的指称不动点发展了这样一种抽象, 从而为任意的定义性解释器得到一般的, 可计算的抽象.</p>
+    <p>也许最密切相关的工作是Friedman和Medhekar (2003) 的一份未发表的研究生水平的教程, 它给出了一个<q>抽象化了的</q>解释器, 该解释器在 (抽象) 语义域的解释上参数化, 并以开放递归风格写成, 然后用一个非标准的, 带缓存的不动点算子闭合, 以确保终止. 这个解释器与<cite>第<a href="#interpreter">3</a>章</cite>的定义性解释器非常相似, 而带缓存的不动点算子与<cite>第<a href="#caching">4</a>章</cite>中的类似. 不同的是, 他们的解释器没有以单子风格写成以获得可扩展性, 并且使用可变状态来建模缓存并在抽象解释期间传递更新. 后者使得对算法的推理变得困难. 这些讲义没有给出可靠性或终止性的论证, 尽管两者都是隐含的. 值得注意的是, 这个解释器似乎不包含对闭包的抽象, 而是依靠缓存, 在每当见到一个先前遇到过的闭包时防止不终止. 不幸的是, 这一策略看来是不可靠的&mdash;&mdash;涉及Church数码风格迭代的计算会产生<q><math><mi>&bottom;</mi></math></q>, 但具体运行时并不发散. 尽管如此, 这份教程在精神上与本文的工作非常接近.</p>
+    <p>用单子和单子变换器来做出可扩展的 (具体) 解释器是一个众所周知的想法 (Liang等 1995; Moggi 1989; Steele 1994), 我们把它扩展到组合式抽象解释器上. 在抽象解释器的基于机器的表述中使用单子和单子变换器, 此前已分别由Sergey等 (2013) 和Darais等 (2015) 探索过, 这启发了我们自己对这些想法的采用. Darais还表明了某些单子变换器同时也是<em>Galois变换器</em>, 即它们复合起来形成能传递Galois连接的单子. 这一想法也许能为以这里所展示的风格为抽象解释器同时得到组合式的代码<em>和证明</em>铺平道路.</p>
+    <p>我们的抽象解释器中用来确保终止的缓存机制与Johnson和Van Horn (2014) 所用的类似. 他们在一个基于机器的解释器中使用局部和元记忆化表, 以确保一个下推抽象解释器终止. 这个机制又让人想起Glück (2013) 在双向非确定性下推自动机的解释器中对记忆化的使用.</p>
+    <p>缓存递归的非确定性函数是函数式逻辑编程社区中以<q>制表</q>为题深入研究过的问题 (Bol和Degerstedt 1993; Chen和Warren 1996; Swift和Warren 2012; Tamaki和Sato 1986), 并已被有效地应用于程序验证和分析 (Dawson等 1996; Janssens和Sagonas 1998). 与这些系统不同, 我们的方法使用带缓存的非确定性的一个浅嵌入, 它可以应用于通用的函数式语言. 自Hinze的<i>Deriving Backtracking Monad Transformers</i>以来, 能浅嵌入带缓存的非确定性的单子变换器一直受到关注 (Fischer等 2011; Hinze 2000; Kiselyov等 2005), 而近来的工作 (Ploeg和Kiselyov 2014; Vandenbroucke等 2016) 指出了可以应用于我们相对朴素的迭代策略的潜在优化和特化.</p>
+    <p>Vardoulakis最先为高阶流分析发展了下推抽象的想法 (Vardoulakis和Shivers 2011), 他用一个CPS模型形式化了CFA2, 这在精神上类似于基于机器的模型. 然而, 在他的博士论文 (Vardoulakis 2012) 中, 他勾勒了一个名为<q>Big CFA2</q>的替代表述, 这是一个用于进行下推分析的大步操作语义, 在精神上与这里给出的方法颇为相似. 一个关键的区别在于, Big CFA2固定了基本值和闭包的一种特定的粗糙抽象&mdash;&mdash;例如, 条件式的两个分支总是都被求值. 因此, 它只使用抽象求值函数的单次迭代, 避免了对<cite>第<a href="#caching">4</a>章</cite>中基于缓存的不动点的需要. 我们相信Big CFA2如其所述是可靠的, 但如果底层的抽象被收紧, 它就可能需要一个像我们所发展的那样更复杂的不动点寻找算法.</p>
+    <p>我们对下推抽象解释器的表述计算出的抽象, 与下推流分析的许多已有变体类似 (Earl等 2010; Earl等 2012; Gilray等 2016; Johnson等 2014; Johnson和Van Horn 2014; Van Horn和Might 2012; Vardoulakis 2012; Vardoulakis和Shivers 2011).</p>
+    <p>符号执行与抽象解释的混合在精神上类似于Might的<em>逻辑流分析</em> (Might 2007b), 只不过是在下推的场景中, 并且具有更强的否定概念; 总的来说, 我们的表述更接近于符号执行的传统表述 (King 1976). 我们的符号执行方法只处理符号值的一阶情形, 这很常见. 然而, Nguyễn关于高阶符号执行的工作 (Nguyễn和Van Horn 2015) 展示了如何扩展到行为性的符号值. 原则上, 通过把Nguyễn的方法改编到组合式求值器的表述中, 应该可以在我们的方法中处理这一情形, 但这还有待完成.</p>
+    <p>既然我们已经有了以抽象机为基础和以单子式解释器为基础来表述的抽象解释器, 一个明显的问题是, 我们能否得到它们之间的一种对应, 类似于它们的具体对应物之间的函数式对应 (Ager等 2005). 未来工作的一个有趣的方向是, 尝试应用去函数化, CPS和重聚焦这些常用的工具, 看看我们能否相互导出这些抽象的语义制品.</p>
+    <h2 id="conclusions">第11章 结论</h2>
+    <p>我们已经表明, AAM方法论可以改编到以单子风格写成的定义性解释器上. 这样做涵盖了各种各样的语义, 比如通常的具体语义, 收集语义以及各种抽象解释. 除了重新创造文献中已有的技术 (比如存储加宽和抽象垃圾回收) 之外, 我们还能设计新的抽象, 并涵盖像符号执行这样迥然不同的程序分析形式. 此外, 我们的方法使得这些技术能以新的方式组合起来.</p>
+    <p>令我们惊讶的是, 我们得到的定义性抽象解释器实现了一种形式的下推控制流抽象, 其中调用和返回在抽象语义中总是正确匹配的. 忠实于Reynolds的定义性风格, 这个求值器不涉及任何显式的机制来达到这一性质; 它简单地继承自元语言.</p>
+    <p>我们相信, 抽象解释的这种表述为高阶程序的静态分析与验证的可复用组件提供了一个有前途的新基础. 此外, 我们相信定义性抽象解释器方法是看待一个老话题的一个富有成果的新视角. 我们不禁想知道: 还有什么别的东西可以有益地从抽象解释器的元语言中继承?</p>
+    <h2>致谢</h2>
+    <p>这项工作的种子是在东北大学编程研究实验室 (Northeastern University Programming Research Laboratory) 时种下的, 这些想法从PRL内部热烈的讨论中获益良多. 特别地, 我们感谢Sam Tobin-Hochstadt和Dionna Glaze的几次富有成果的交谈. 我们还感谢马里兰大学编程语言实验室的人们在最近帮助发展这些想法. 最后, 我们感谢ICFP 2016和2017的匿名审稿人的建设性反馈. 我们特别感谢ICFP 2017的审稿人B, 他(她)向我们指出了Friedman和Medhekar (2003) 的教程<i>Using an Abstracted Interpreter to Understand Abstract Interpretation</i>, 这是本工作的一个(我们先前并不知道的)先驱, 它预见了我们用以开放递归写成的解释器来解释抽象解释的做法. 这项工作部分地得到了NSF资助#1618756和#1518765的支持.</p>
+    <h2>参考文献</h2>
+    <ul>
+      <li>Mads S. Ager, Olivier Danvy, and Jan Midtgaard. A functional correspondence between monadic evaluators and abstract machines for languages with computational effects. Theoretical Computer Science, 2005.</li>
+      <li>Roland N Bol and Lars Degerstedt. Tabulated Resolution for Well Founded Semantics. In Proc. ILPS, 1993.</li>
+      <li>Weidong Chen and David S Warren. Tabled evaluation with delaying for general logic programs. Journal of the ACM (JACM) 43(1), pp. 20&ndash;74, 1996.</li>
+      <li>David Darais, Matthew Might, and David Van Horn. Galois Transformers and Modular Abstract Interpreters: Reusable Metatheory for Program Analysis. In Proc. Proceedings of the 2015 ACM SIGPLAN International Conference on Object-Oriented Programming, Systems, Languages, and Applications, 2015.</li>
+      <li>Steven Dawson, C. R. Ramakrishnan, and David S. Warren. Practical Program Analysis Using General Purpose Logic Programming Systems&mdash;a Case Study. In Proc. Proceedings of the ACM SIGPLAN 1996 Conference on Programming Language Design and Implementation, 1996.</li>
+      <li>Christopher Earl. Introspective Pushdown Analysis and Nebo. PhD dissertation, University of Utah, 2014.</li>
+      <li>Christopher Earl, Matthew Might, and David Van Horn. Pushdown control-flow analysis of higher-order programs. In Proc. Workshop on Scheme and Functional Programming, 2010.</li>
+      <li>Christopher Earl, Ilya Sergey, Matthew Might, and David Van Horn. Introspective pushdown analysis of higher-order programs. In Proc. Proceedings of the 17th ACM SIGPLAN International Conference on Functional Programming, 2012.</li>
+      <li>Sebastian Fischer, Oleg Kiselyov, and Chung-chieh Shan. Purely functional lazy nondeterministic programming. Journal of Functional Programming 21(4-5), pp. 413&ndash;465, 2011.</li>
+      <li>Matthew Flatt and Matthias Felleisen. Units: Cool Modules for HOT Languages. In Proc. Proceedings of the ACM SIGPLAN 1998 Conference on Programming Language Design and Implementation, 1998.</li>
+      <li>Matthew Flatt and PLT. Reference: Racket. PLT Inc., 2010.</li>
+      <li>Daniel P. Friedman and Anurag Medhekar. Tutorial: Using an Abstracted Interpreter to Understand Abstract Interpretation, Course notes for CSCI B621, Indiana University. 2003.</li>
+      <li>Thomas Gilray, Steven Lyde, Michael D. Adams, Matthew Might, and David Van Horn. Pushdown Control-flow Analysis for Free. In Proc. Proceedings of the 43rd Annual ACM SIGPLAN-SIGACT Symposium on Principles of Programming Languages, 2016.</li>
+      <li>Robert Glück. Simulation of Two-Way Pushdown Automata Revisited. In Proc. Semantics, Abstract Interpretation, and Reasoning about Programs: Essays Dedicated to David A. Schmidt on the Occasion of his Sixtieth Birthday, Manhattan, Kansas, USA, 19-20th September 2013, 2013.</li>
+      <li>Ralf Hinze. Deriving Backtracking Monad Transformers. In Proc. Proceedings of the Fifth ACM SIGPLAN International Conference on Functional Programming, 2000.</li>
+      <li>Suresh Jagannathan, Peter Thiemann, Stephen Weeks, and Andrew Wright. Single and loving it: must-alias analysis for higher-order languages. In Proc. POPL '98: Proceedings of the 25th ACM SIGPLAN-SIGACT Symposium on Principles of Programming Languages, 1998.</li>
+      <li>Suresh Jagannathan and Stephen Weeks. A unified treatment of flow analysis in higher-order languages. In Proc. POPL '95: Proceedings of the 22nd ACM SIGPLAN-SIGACT Symposium on Principles of Programming Languages, 1995.</li>
+      <li>Gerda Janssens and Konstantinos F Sagonas. On the Use of Tabling for Abstract Interpretation: An Experiment with Abstract Equation Systems. In Proc. TAPD, 1998.</li>
+      <li>Mauro Javier Jaskelioff. Lifting of operations in modular monadic semantics. PhD dissertation, University of Nottingham, 2009.</li>
+      <li>J. Ian Johnson, Ilya Sergey, Christopher Earl, Matthew Might, and David Van Horn. Pushdown flow analysis with abstract garbage collection. Journal of Functional Programming, 2014.</li>
+      <li>J. Ian Johnson and David Van Horn. Abstracting Abstract Control. In Proc. Proceedings of the 10th ACM Symposium on Dynamic Languages, 2014.</li>
+      <li>Neil D. Jones and Flemming Nielson. Abstract Interpretation: A Semantics-based Tool for Program Analysis. In Proc. Handbook of Logic in Computer Science (Vol. 4), 1995.</li>
+      <li>James C. King. Symbolic Execution and Program Testing. Commun. ACM, 1976.</li>
+      <li>Oleg Kiselyov. Typed tagless final interpreters. In Proc. Generic and Indexed Programming, 2012.</li>
+      <li>Oleg Kiselyov, Chung-chieh Shan, Daniel P. Friedman, and Amr Sabry. Backtracking, Interleaving, and Terminating Monad Transformers: (Functional Pearl). In Proc. Proceedings of the Tenth ACM SIGPLAN International Conference on Functional Programming, 2005.</li>
+      <li>Sheng Liang, Paul Hudak, and Mark Jones. Monad Transformers and Modular Interpreters. In Proc. Proceedings of the 22nd ACM SIGPLAN-SIGACT Symposium on Principles of Programming Languages, 1995.</li>
+      <li>Jan Midtgaard. Control-flow Analysis of Functional Programs. ACM Comput. Surv., 2012.</li>
+      <li>Jan Midtgaard and Thomas Jensen. A Calculational Approach to Control-Flow Analysis by Abstract Interpretation. In Proc. Static Analysis Symposium, 2008.</li>
+      <li>Jan Midtgaard and Thomas P. Jensen. Control-flow Analysis of Function Calls and Returns by Abstract Interpretation. In Proc. ICFP '09: Proceedings of the 14th ACM SIGPLAN International Conference on Functional Programming, 2009.</li>
+      <li>Matthew Might. Environment analysis of higher-order languages. PhD dissertation, Georgia Institute of Technology, 2007a.</li>
+      <li>Matthew Might. Logic-flow Analysis of Higher-order Programs. In Proc. Proceedings of the 34th Annual ACM SIGPLAN-SIGACT Symposium on Principles of Programming Languages, 2007b.</li>
+      <li>Matthew Might and Olin Shivers. Environment analysis via &Delta;-CFA. In Proc. POPL '06: Conference record of the 33rd ACM SIGPLAN-SIGACT Symposium on Principles of Programming Languages, 2006a.</li>
+      <li>Matthew Might and Olin Shivers. Improving Flow Analyses via &Gamma;CFA: Abstract Garbage Collection and Counting. In Proc. ICFP'06, 2006b.</li>
+      <li>Matthew Might and David Van Horn. A Family of Abstract Interpretations for Static Analysis of Concurrent Higher-Order Programs. In Proc. Static Analysis, 2011.</li>
+      <li>Eugenio Moggi. An Abstract View of Programming Languages. Edinburgh University, 1989.</li>
+      <li>Greg Morrisett, Matthias Felleisen, and Robert Harper. Abstract Models of Memory Management. In Proc. Proceedings of the Seventh International Conference on Functional Programming Languages and Computer Architecture, 1995.</li>
+      <li>Phúc C. Nguyễn, Sam Tobin-Hochstadt, and David Van Horn. Soft Contract Verification. In Proc. Proceedings of the 19th ACM SIGPLAN International Conference on Functional Programming, 2014.</li>
+      <li>Phúc C. Nguyễn and David Van Horn. Relatively Complete Counterexamples for Higher-order Programs. In Proc. Proceedings of the 36th ACM SIGPLAN Conference on Programming Language Design and Implementation, 2015.</li>
+      <li>Flemming Nielson, Hanne R. Nielson, and Chris Hankin. Principles of Program Analysis. 1999.</li>
+      <li>Atze van der Ploeg and Oleg Kiselyov. Reflection without remorse: revealing a hidden sequence to speed up monadic reflection. In Proc. Proceedings of the 2014 ACM SIGPLAN Symposium on Haskell, 2014.</li>
+      <li>John C. Reynolds. Definitional interpreters for higher-order programming languages. In Proc. ACM '72: Proceedings of the ACM Annual Conference, 1972.</li>
+      <li>Ilya Sergey, Dominique Devriese, Matthew Might, Jan Midtgaard, David Darais, Dave Clarke, and Frank Piessens. Monadic Abstract Interpreters. In Proc. Proceedings of the 34th ACM SIGPLAN Conference on Programming Language Design and Implementation, 2013.</li>
+      <li>Olin Shivers. Control-flow analysis of higher-order languages. PhD dissertation, Carnegie Mellon University, 1991.</li>
+      <li>Guy L. Steele Jr. Building Interpreters by Composing Monads. In Proc. Proceedings of the 21st ACM SIGPLAN-SIGACT Symposium on Principles of Programming Languages, 1994.</li>
+      <li>Terrance Swift and David S Warren. XSB: Extending Prolog with tabled logic programming. Theory and Practice of Logic Programming 12(1-2), pp. 157&ndash;187, 2012.</li>
+      <li>Hisao Tamaki and Taisuke Sato. OLD resolution with tabulation. In Proc. International Conference on Logic Programming, 1986.</li>
+      <li>Sam Tobin-Hochstadt, Vincent St-Amour, Ryan Culpepper, Matthew Flatt, and Matthias Felleisen. Languages As Libraries. In Proc. Proceedings of the 32nd ACM SIGPLAN Conference on Programming Language Design and Implementation, 2011.</li>
+      <li>Sam Tobin-Hochstadt and David Van Horn. Higher-order symbolic execution via contracts. In Proc. Proceedings of the ACM International Conference on Object Oriented Programming Systems Languages and Applications, 2012.</li>
+      <li>David Van Horn and Matthew Might. Abstracting Abstract Machines. In Proc. Proceedings of the 15th ACM SIGPLAN International Conference on Functional Programming, 2010.</li>
+      <li>David Van Horn and Matthew Might. Systematic abstraction of abstract machines. Journal of Functional Programming, 2012.</li>
+      <li>Alexander Vandenbroucke, Tom Schrijvers, and Frank Piessens. Fixing non-determinism. In Proc. IFL 2015: Symposium on the implementation and application of functional programming languages Proceedings, 2016.</li>
+      <li>Dimitrios Vardoulakis. CFA2: Pushdown Flow Analysis for Higher-Order Languages. PhD dissertation, Northeastern University, 2012.</li>
+      <li>Dimitrios Vardoulakis and Olin Shivers. CFA2: a Context-Free Approach to Control-Flow Analysis. Logical Methods in Computer Science, 2011.</li>
+      <li>Andrew K. Wright and Suresh Jagannathan. Polymorphic splitting: an effective polyvariant flow analysis. ACM Trans. Program. Lang. Syst., 1998.</li>
+    </ul>
+  </body>
+</html>

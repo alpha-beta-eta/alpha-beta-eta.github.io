@@ -307,6 +307,8 @@
          "freer_monads.rkt"
          "seemingly_impossible_functional_programs.rkt"
          "evaluators_abstract_machines.rkt"
+         "abstracting_definitional_interpreters.rkt"
+         "abstracting_abstract_machines.rkt"
          "mystery_tower.rkt"
          "datatypes.rkt"
          "pl_reading.rkt"
@@ -340,6 +342,10 @@
              "../seemingly_impossible_functional_programs.html")
     (emitXml-thunk thunk:evaluators_abstract_machines.html
                    "../evaluators_abstract_machines.html")
+    (emitXml-thunk thunk:abstracting_definitional_interpreters.html
+                   "../abstracting_definitional_interpreters.html")
+    (emitXml-thunk thunk:abstracting_abstract_machines.html
+                   "../abstracting_abstract_machines.html")
     (emitXml-thunk thunk:mystery_tower.html "../mystery_tower.html")
     (emitXml cht.html "../cht.html")
     (emitXml-thunk thunk:cordis_paper_zh.html "../cordis_paper_zh.html")
