@@ -51,5 +51,6 @@
    (TITLE "从头构建Iris: 高阶并发分离逻辑的模块化基础" "iris_gu.html")
    (TITLE "同伦类型论引论 (Rijke)" "hott_rijke.html")
    (TITLE "束推出逻辑" "bunched_implications.html")
+   (TITLE "论用户定义效应的表达力: 效应处理器, 单子反射, 定界控制" "user_defined_effects.html")
    (TITLE "P523: 编译器课程作业" "p523.html")
    ))

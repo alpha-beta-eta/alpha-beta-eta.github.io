@@ -49,6 +49,7 @@
     (TITLE "高阶范畴逻辑导论" "hocl.html")
     (TITLE "代数: 第0章" "algebra.html")
     (TITLE "Common Lisp面向对象编程" "clos.html")
+    (TITLE "元对象协议: 一个Racket教程" "mop_racket.html")
     #;
     (TITLE "游戏设计" "game_design.html")
     #;

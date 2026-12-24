@@ -41,6 +41,7 @@
          "synclo.rkt"
          "topos.rkt"
          "mop.rkt"
+         "mop_racket.rkt"
          "series.rkt"
          "abel.rkt"
          "calculus.rkt"
@@ -317,6 +318,7 @@
          "pl1.rkt"
          "pl_classics.rkt"
          "iris_gu.rkt"
+         "user_defined_effects.rkt"
          "hott_rijke.rkt"
          "materials.rkt"
          
@@ -328,6 +330,7 @@
     (emitXml materials.html "../materials.html")
     (emitXml hott_rijke.html "../hott_rijke.html")
     (emitXml iris_gu.html "../iris_gu.html")
+    (emitXml user_defined_effects.html "../user_defined_effects.html")
     (emitXml pl_classics.html
              "../pl_classics.html")
     (emitXml pl1.html "../pl1.html")
@@ -720,6 +723,7 @@
            "../practical_implementation.html")
   (emitXml haskell_music.html "../haskell_music.html")
   (emitXml mop.html "../mop.html")
+  (emitXml mop_racket.html "../mop_racket.html")
   (emitXml stone.html "../stone.html")
   (emitXml topology_via_logic.html
            "../topology_via_logic.html")
