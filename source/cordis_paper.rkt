@@ -94,6 +94,7 @@
 (define (Effect e) (app $effect_Γ e))
 (define $eta_Γ (_ $eta Γ))
 (define $p-> (Mo "&rharu;"))
+(define $zigrarr (Mo "&zigrarr;"))
 (define $\\ (Mo "&setminus;"))
 (define $models (Mo "&models;"))
 (define $!models (Mo "&nvDash;"))
@@ -101,6 +102,7 @@
 (define $approx (Mo "&approx;"))
 (define-infix*
   (&p-> $p->)
+  (&zigrarr $zigrarr)
   (&\\ $\\)
   (&models $models)
   (&!models $!models)
@@ -646,7 +648,7 @@
       "inverses during execution, local temporal composability becomes a structural "
       "guarantee.")
    (H4. "Effect Context" #:id "effect-context")
-   (P "Given any impure function " (&: $f (&-> $X $Y)) ", we transform it into a pure form "
+   (P "Given any impure function " (&: $f (&zigrarr $X $Y)) ", we transform it into a pure form "
       (&: $f (&-> (&c* Γ $X) (&c* Γ $Y))) ", where " Γ " is the context type. On this pure "
       "form, all possible side effects can be represented as transformations on " Γ
       ": for any fixed input " (&: $x $X) ", the induced map "
@@ -2050,7 +2052,7 @@
       "instead, and a system that wants several providers of one key keeps two routes: "
       "realms, and the broker of " (Ref "service-multiplexing") ", one fiber providing the key and dispatching "
       "among implementations registered with it. Within the calculus, the disjointness "
-      "restricts how often a component may be instantiated: one with a nonempty provision "
+      "restricts how often a component may be instantiated: one with a non-empty provision "
       "has one fiber at a time, so the many instantiations below are of components providing "
       "nothing, which is the common case of a component that only consumes, or that "
       "instantiates others.")
@@ -3184,7 +3186,7 @@
    ((proof)
     "Write " $A^ " for the right-hand side. The " $quiet " of " (Ref "def-53") " leaves "
     $Inactive " and " $Active " as the only states and reads"
-    (MB (&<=> (&in $n $A^) (&!= (Named $target $n $gamma) $bottom)))
+    (MB (&<==> (&in $n $A^) (&!= (Named $target $n $gamma) $bottom)))
     "By " (Ref "def-53") " the right side holds exactly when " (&neg $tau_n)
     " and every " (&in $k $d_n) " lies in " (Dom (_ $sigma $gamma)) ", and "
     (&= (Dom (_ $sigma $gamma)) (Cup (&in $m $A^) $p_m)) " by " (Ref "def-76")
@@ -3485,7 +3487,7 @@
       "again. Re-enablement takes the composite rather than a rule writing " $tau
       " back to " $bottom ", for two reasons: " (Ref "thm-80") " rests on a fiber an "
       "accumulator retires staying retired (" (Ref "lem-59") "(5)), and " (Ref "def-53")
-      " reads no parent pointer, so a fiber unretired after the accumulator of the fiber "
+      " reads no parent pointer, so a fiber un-retired after the accumulator of the fiber "
       "that instantiated it has run would activate with its creator gone. The "
       "implementation keeps the same division: re-enabling an entry instantiates a fresh "
       "fiber, the entry being the identity that survives revision and the fiber the "
@@ -4027,8 +4029,8 @@
    (P "The test turns on one property of delimiters. The tag under " $delta_k " is written "
       "on the entry's context and inherited by every context derived from it, and it is "
       "drawn afresh at each reassignment, so for a context " $gamma^
-      (MBL "(64)" (&<=> (&= (: $gamma^ (bra0 $delta_k)) $d_1)
-                        (: $gamma^ (Mtext "&nbsp;is derived from the entry's context")))))
+      (MBL "(64)" (&<==> (&= (: $gamma^ (bra0 $delta_k)) $d_1)
+                         (: $gamma^ (Mtext "&nbsp;is derived from the entry's context")))))
    (P "Write " (app $own $gamma^) " for that condition, of which " (&= $d_2 $d_1)
       " is the instance at the provider. The reassignment moves the contexts satisfying "
       $own " from " $s_1 " to " $s_2 " and leaves the others where they are, and by the "
@@ -4551,7 +4553,7 @@
    (P (B "Monadic effect systems.") " One family of libraries encodes effects in the type "
       "systems of existing general-purpose languages, representing them as monadic values "
       "that a runtime executes. ZIO in Scala " (Cites "84") " models a computation as "
-      (Code "ZIO[R,E,A]") " and Effect-TS in TypeScript " (Cites "85") " as " (Code "Effect<A,E,R>")
+      (Code "ZIO[R,E,A]") " and Effect-TS in TypeScript " (Cites "85") " as " (Code "Effect&lt;A,E,R&gt;")
       ", a generic type whose parameters describe its result, its typed errors, and the "
       "services its context must supply; the fp-ts library " (Cites "86") " encodes the same error and "
       "requirement channels through Reader-based monad transformers. Two traits separate "

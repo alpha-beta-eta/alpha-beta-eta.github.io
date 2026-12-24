@@ -74,6 +74,12 @@
      (padding "0")
      (border-radius "0")
      (background-color "transparent"))
+    ("@media print"
+     ("pre:has(> code)"
+      (font-size "9pt")
+      (overflow "visible")
+      (white-space "pre-wrap")
+      (overflow-wrap "anywhere")))
     ("em"
      (font-style "normal")
      (font-family "Segoe Script, KaiTi, cursive"))

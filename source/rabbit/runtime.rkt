@@ -1,0 +1,18 @@
+#lang racket/base
+;what the code produced by blocks->racket needs
+(provide (all-defined-out))
+(require "prims.rkt")
+(struct closure (code fields) #:authentic)
+(define globals (make-parameter (make-hasheq)))
+(define table (globals))
+(define (use-table! h) (set! table h))
+(define (global-ref s)
+  (hash-ref table s (lambda () (or (prim s) (error 'global "unbound: ~a" s)))))
+(define (global-set! s v) (hash-set! table s v) v)
+(define-syntax-rule (call f k v ...)
+  (let ((g f))
+    (if (closure? g)
+        ((closure-code g) g k v ...)
+        ((closure-code k) k ((prim-info-proc g) v ...)))))
+(define halt (closure (lambda (env v) v) (vector)))
+(define ((start c)) ((closure-code c) c halt))

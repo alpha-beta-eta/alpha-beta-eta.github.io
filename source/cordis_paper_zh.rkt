@@ -67,6 +67,7 @@
 (define (Effect e) (app $effect_Γ e))
 (define $eta_Γ (_ $eta Γ))
 (define $p-> (Mo "&rharu;"))
+(define $zigrarr (Mo "&zigrarr;"))
 (define $\\ (Mo "&setminus;"))
 (define $models (Mo "&models;"))
 (define $!models (Mo "&nvDash;"))
@@ -74,6 +75,7 @@
 (define $approx (Mo "&approx;"))
 (define-infix*
   (&p-> $p->)
+  (&zigrarr $zigrarr)
   (&\\ $\\)
   (&models $models)
   (&!models $!models)
@@ -589,7 +591,7 @@
       "被撤销, 而把它交还给运行时则使得效应可追踪. 我们称这样的效应是" (Em "可撤销的")
       ": 通过在执行过程中复合这些逆, 局部时间可组合性成为一种结构性的保证.")
    (H4. "效应上下文" #:id "effect-context")
-   (P "给定任意非纯函数" (&: $f (&-> $X $Y)) ", 我们把它变换为纯的形式"
+   (P "给定任意非纯函数" (&: $f (&zigrarr $X $Y)) ", 我们把它变换为纯的形式"
       (&: $f (&-> (&c* Γ $X) (&c* Γ $Y))) ", 其中" Γ "是上下文类型. 在这一纯形式上, "
       "所有可能的副作用都可以表示为" Γ
       "上的变换: 对任意固定的输入" (&: $x $X) ", 诱导的映射"
@@ -2968,7 +2970,7 @@
    ((proof)
     "记" $A^ "为右边. " (Ref "def-53") "的" $quiet "只留下"
     $Inactive "和" $Active "两种状态, 并读作"
-    (MB (&<=> (&in $n $A^) (&!= (Named $target $n $gamma) $bottom)))
+    (MB (&<==> (&in $n $A^) (&!= (Named $target $n $gamma) $bottom)))
     "由" (Ref "def-53") ", 右边恰好在" (&neg $tau_n)
     "且每个" (&in $k $d_n) "都位于" (Dom (_ $sigma $gamma)) "中时成立, 而由"
     (Ref "def-76") ", " (&= (Dom (_ $sigma $gamma)) (Cup (&in $m $A^) $p_m))
@@ -3753,8 +3755,8 @@
         (Cmt (I "代替" (AlgRef 3) "的域测试"))))
    (P "这个测试取决于定界符的一个性质. " $delta_k "下的标记写在条目的上下文上, "
       "并被从它派生出的每个上下文继承, 而且每次重新分配时都重新抽取, 因此对于上下文" $gamma^
-      (MBL "(64)" (&<=> (&= (: $gamma^ (bra0 $delta_k)) $d_1)
-                        (: $gamma^ (Mtext "&nbsp;派生自该条目的上下文")))))
+      (MBL "(64)" (&<==> (&= (: $gamma^ (bra0 $delta_k)) $d_1)
+                         (: $gamma^ (Mtext "&nbsp;派生自该条目的上下文")))))
    (P "把这个条件记作" (app $own $gamma^) ", " (&= $d_2 $d_1)
       "是它在提供者处的实例. 重新分配把满足" $own "的上下文从" $s_1 "移到" $s_2
       ", 其余的留在原处; 而由上面的循环, 它把绑定移到" $s_2 "当且仅当提供者满足"
@@ -4209,7 +4211,7 @@
       "以及在单一的分级规范下统一效应和余效应.")
    (P (B "单子的效应系统.") " 有一类库把效应编码进现有通用语言的类型系统中, "
       "将其表示为由运行时执行的单子的值. Scala中的ZIO " (Cites "84") " 把计算建模为"
-      (Code "ZIO[R,E,A]") ", TypeScript中的Effect-TS " (Cites "85") " 则建模为" (Code "Effect<A,E,R>")
+      (Code "ZIO[R,E,A]") ", TypeScript中的Effect-TS " (Cites "85") " 则建模为" (Code "Effect&lt;A,E,R&gt;")
       ", 这是一个泛型类型, 其参数描述计算的结果, 带类型的错误, 以及其上下文必须提供的服务; "
       "fp-ts库 " (Cites "86") " 通过基于Reader的单子变换器编码同样的错误通道和需求通道. "
       "这些系统与Cordis有两点不同. 第一, 追踪的代价是单子嵌入: "

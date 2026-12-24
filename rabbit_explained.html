@@ -1,0 +1,414 @@
+<html>
+  <head>
+    <meta charset="utf-8"/>
+    <title>重读RABBIT: 过程调用就是带参数的GOTO</title>
+    <link href="styles.css" rel="stylesheet"/>
+  </head>
+  <body>
+    <h1>重读RABBIT: 过程调用就是带参数的GOTO</h1>
+    <p>RABBIT是Steele在1978年写的Scheme编译器, 也是第一个以延续传递风格 (CPS) 为中间表示的编译器. 原报告的<a href="rabbit.html">译文</a>很长, 其中不少内容是当时的背景和MacLISP的细节. 本文只讲编译器本身, 按编译的次序走一遍, 最后讨论CPS后来的变化. 读者只需要会读Scheme.</p>
+    <p>文中各阶段的输出都由我们用Racket写的<a href="https://github.com/alpha-beta-eta/alpha-beta-eta.github.io/tree/main/source/rabbit">重新实现</a>生成, 不是手写的. 它与原版在细节上有出入 (例如闭包的表示), 但是结构相同.</p>
+    <h2 id="sec-idea">第1章 核心想法</h2>
+    <p>先看终点. 下面是一个用尾递归写成的阶乘, 其中<code>labels</code>就是<code>letrec</code>:<pre><code>(lambda (n)
+  (labels ((f (lambda (m a)
+                (if (= m 0)
+                    a
+                    (f (- m 1) (* m a))))))
+    (f n 1)))</code></pre>它被编译成这样的寄存器代码:<pre><code>proc0:
+    r2, r3, r4 := r0, r1, 1
+    goto f1
+f1:
+    if (= r3 0)
+        env, r0 := r2, r4
+        return
+    else
+        r3, r4 := (- r3 1), (* r3 r4)
+        goto f1</code></pre><code>f1</code>是一个循环: 没有栈, 没有闭包, 没有调用, 变量<code>m</code>和<code>a</code>就是寄存器<code>r3</code>和<code>r4</code>. 然而编译器并不认识循环, 它只认识过程和过程调用. 循环是由两条原则得出的:</p>
+    <ul>
+      <li><code>lambda</code><b>只是给值取名字.</b> 绑定一个变量, 就是约定某个值放在某个寄存器里, 不一定要有运行时的动作.</li>
+      <li><b>过程调用就是带参数的GOTO.</b> 先把参数放到约定的位置, 再跳转. 调用本身不压返回地址.</li>
+    </ul>
+    <p>第二条看上去不对: <code>(* n (fact (- n 1)))</code>里的<code>fact</code>算完之后总得回来做乘法. 答案是, 需要记住<q>回来之后做什么</q>的不是<code>fact</code>这次调用, 而是外面的乘法, 因为<code>fact</code>的调用处在乘法的参数位置. CPS变换把这件要记住的事写成一个普通的过程, 即延续, 并当作参数传给<code>fact</code>. 这样一来, 每个调用就真的都是GOTO了, 而编译器剩下的任务只有一个: <em>想办法不为这些过程创建闭包</em>.</p>
+    <p>整个编译器有五步:</p>
+    <table border="1" cellpadding="5" style="border-collapse: collapse; margin: auto;">
+      <tr>
+        <th>步骤</th>
+        <th>做什么</th>
+        <th>对应的文件</th>
+      </tr>
+      <tr>
+        <td>展开</td>
+        <td>宏展开, 给变量取不同的名字</td>
+        <td><code>expand.rkt</code></td>
+      </tr>
+      <tr>
+        <td>优化</td>
+        <td>源到源的变换, 结果仍是Scheme程序</td>
+        <td><code>optimize.rkt</code></td>
+      </tr>
+      <tr>
+        <td>CPS变换</td>
+        <td>写明控制流: 次序, 中间结果, 返回到哪里</td>
+        <td><code>cps.rkt</code></td>
+      </tr>
+      <tr>
+        <td>闭包分析</td>
+        <td>决定哪些过程在运行时真的需要闭包</td>
+        <td><code>closure.rkt</code></td>
+      </tr>
+      <tr>
+        <td>代码生成</td>
+        <td>参数变成寄存器, 调用变成跳转</td>
+        <td><code>codegen.rkt</code></td>
+      </tr>
+    </table>
+    <h2 id="sec-source">第2章 源语言: 少数几个构造加上宏</h2>
+    <p>核心语言只有常量, 变量, <code>lambda</code>, <code>if</code>, <code>set!</code>, <code>labels</code>, 过程应用, 以及捕获延续的<code>catch</code>. 其余构造都是宏, 例如</p>
+    <pre><code>(let ((x a)) b)  =>  ((lambda (x) b) a)
+(begin a b)      =>  ((lambda (x r) (r)) a (lambda () b))
+(or a b)         =>  ((lambda (v r) (if v v (r))) a (lambda () b))
+(do ...)         =>  (labels ((loop (lambda ...))) (loop ...))</code></pre>
+    <p><code>or</code>的展开值得细看. <code>a</code>的值要用两次, 所以给它取名<code>v</code>; 而<code>b</code>只有在<code>v</code>为假时才能求值, 所以包在<code>(lambda () b)</code>里. 把<code>b</code>放在<code>(lambda (v r) ...)</code>的外面, 还保证了用户代码里若有叫作<code>v</code>的变量, 也不会被宏的<code>v</code>捕获.</p>
+    <p>按通常的看法, 这样写太浪费了: 一个<code>or</code>要创建闭包, 还要调用两次过程. RABBIT的论点正是, 只要正确地编译过程调用, 这些宏就没有代价, 编译器也不需要专门认识<code>or</code>或者<code>do</code>. 下面几章就来兑现这句话.</p>
+    <h2 id="sec-opt">第3章 优化: 几条源到源的变换</h2>
+    <p>优化器主要有四类变换, 结果都仍是合法的源程序:</p>
+    <ol>
+      <li><math><mi>&beta;</mi></math>变换: 在<code>((lambda (x) body) a)</code>中用<code>a</code>代换<code>x</code>, 之后没有引用的参数删去, 没有参数的<code>((lambda () body))</code>变成<code>body</code>.</li>
+      <li>常量折叠: <code>(+ 1 2)</code>变成<code>3</code>.</li>
+      <li>死代码消除: <code>(if #f c a)</code>变成<code>a</code>.</li>
+      <li>嵌套的<code>if</code>展平, 见下.</li>
+    </ol>
+    <p>嵌套的<code>if</code>来自谓词中的<code>and</code>和<code>or</code>. 直接展平会把<code>d</code>和<code>e</code>各抄两份:</p>
+    <pre><code>(if (if a b c) d e)  =>  (if a (if b d e) (if c d e))</code></pre>
+    <p>于是先给两个分支取名字:</p>
+    <pre><code>(if (if a b c) d e)
+  =>  ((lambda (con alt)
+         (if a
+             (if b (con) (alt))
+             (if c (con) (alt))))
+       (lambda () d)
+       (lambda () e))</code></pre>
+    <p><code>con</code>和<code>alt</code>现在通常叫作<b>汇合点</b> (join point): 几条控制路径汇到同一段代码. 这里它们只是两个普通的过程. 来看一个例子:<pre><code>(lambda (p q)
+  (if (and p q)
+      (win)
+      (lose p q)))</code></pre><code>(and p q)</code>展开为<code>(if p q #f)</code>. 展平之后, 内层的<code>(if #f (con) (alt))</code>化简为<code>(alt)</code>; <code>con</code>只剩下一次引用, 因而被代换进去; 而<code>alt</code>有两次引用, 体又不够小, 所以留着名字. 结果是<pre><code>(lambda (p q)
+  ((lambda (alt)
+     (if p
+         (if q (win) (alt))
+         (alt)))
+   (lambda () (lose p q))))</code></pre>最终的代码中, 对<code>alt</code>的两次调用就是两条<code>goto</code>:<pre><code>proc0:
+    if r1
+        if r2
+            env := win
+            call env
+        else
+            r3 := r0
+            goto alt1
+    else
+        r3 := r0
+        goto alt1
+alt1:
+    env, r0 := lose, r3
+    call env</code></pre>这正是手写汇编时会写出的短路求值, 而编译器里没有一行代码是专门处理短路求值的.</p>
+    <p>优化器也有不足. 把<code>and</code>换成<code>or</code>, 得到的是<pre><code>(lambda (p q)
+  ((lambda (alt)
+     (if p
+         (if p (win) (alt))
+         (if q (win) (alt))))
+   (lambda () (lose p q))))</code></pre>第二个<code>(if p ...)</code>显然多余, 但是优化器没有记住<code>p</code>已经测试过. 原版也是这样, Steele在报告末尾指出了这一点.</p>
+    <h3 id="sec-effect">第3.1节 代换的条件</h3>
+    <p><math><mi>&beta;</mi></math>变换是优化器中唯一容易出错的地方, 因为Scheme是传值的, 参数里又可能有副作用. 代换把<code>a</code>的求值推迟到了<code>x</code>出现的地方, 因此要检查三件事:</p>
+    <ul>
+      <li><b>次数: </b>如果<code>a</code>有副作用, 就只能代换到一处, 也不能移进可能多次执行的过程体.</li>
+      <li><b>次序: </b><code>a</code>所越过的表达式, 不能与<code>a</code>互相影响. 例如<code>(car y)</code>不能越过<code>(set-car! y 7)</code>.</li>
+      <li><b>是否执行: </b>如果<code>a</code>有副作用, 就不能移进<code>if</code>的一个分支, 因为那个分支可能不执行.</li>
+    </ul>
+    <p>漏掉哪一件都会得到错误的程序. 原版恰好漏了第三件: 编译<pre><code>((lambda (x) (if p x 0)) (print 1))</code></pre>时, 它把<code>(print 1)</code>移进了分支, 于是<code>p</code>为假时就不再打印. 原版还在副作用表里写错了<code>rplacd</code>的名字 (<code>rplacd</code>就是<code>set-cdr!</code>), 导致<code>cdr</code>可以越过它. 这两处错误我们都在模拟的PDP-10上运行原版确认过.</p>
+    <p>就算允许代换, 也未必值得, 因为代码可能变大. 所用的规则很保守: 变量只引用一次, 或者参数是常量, 变量, 或体非常小的<code>lambda</code>, 才做代换.</p>
+    <h2 id="sec-cps">第4章 CPS变换</h2>
+    <p>CPS变换之后, 每个过程多一个参数<code>k</code>, 即延续; 过程不再<q>返回</q>, 而是以结果为参数调用<code>k</code>. 对比递归的阶乘<pre><code>(lambda (n)
+  (if (= n 0)
+      1
+      (* n (fact (- n 1)))))</code></pre>和变换的结果<pre><code>(lambda (k n)
+  (if (= n 0)
+      (k 1)
+      (fact (cont (a) (k (* n a)))
+            (- n 1))))</code></pre>这里<code>cont</code>也是<code>lambda</code>, 换个写法只是为了标明它是延续: 延续只接受一个值, 自己不再接受延续. 延续<code>(cont (a) (k (* n a)))</code>说的就是<q>得到<code>(fact (- n 1))</code>的值<code>a</code>之后, 乘以<code>n</code>, 交给原来的<code>k</code></q>.</p>
+    <p>迭代的阶乘则不同:<pre><code>(lambda (k n)
+  (labels ((f (lambda (k1 m a)
+                (if (= m 0)
+                    (k1 a)
+                    (f k1 (- m 1) (* m a))))))
+    (f k n 1)))</code></pre>循环里的调用<code>(f k1 ...)</code>把<code>k1</code>原样传下去, 没有新的延续. 尾调用和非尾调用的差别, 在CPS中就是<q>传递原有的延续</q>和<q>创建新的延续</q>的差别. 尾递归因此不是一种优化, 它只是没有多做事.</p>
+    <h3>第4.1节 变换的规则</h3>
+    <p>并不是所有子表达式都要变换. <code>(* n a)</code>这样的表达式只用到变量, 常量和数据原语, 机器可以直接算出来, 称为<b>平凡</b>的. 只有非平凡的子表达式才需要延续. 下面是一个可以运行的CPS变换, 它省略了<code>set!</code>和<code>catch</code>, 并假定变量名互不相同, 平凡的表达式没有副作用. <code>fresh</code>产生新的名字, <code>trivial?</code>判断是否平凡, <code>primitive?</code>判断是否为数据原语, 它们的定义从略:</p>
+    <pre><code>(define (cps-lambda e)
+  (match-define `(lambda ,x* ,b) e)
+  (define k (fresh 'k))
+  `(lambda (,k . ,x*) ,(cps b k)))
+(define (cps e k)
+  (match e
+    [(? trivial?) `(,k ,e)]
+    [`(lambda . ,_) `(,k ,(cps-lambda e))]
+    [`(if ,p ,c ,a)
+     (if (symbol? k)
+         (cps-value p
+                    (lambda (v)
+                      `(if ,v
+                           ,(cps c k)
+                           ,(cps a k))))
+         (let ((j (fresh 'j)))
+           `((lambda (,j) ,(cps e j)) ,k)))]
+    [`(labels ((,f* ,e*) ...) ,b)
+     `(labels ,(map list f* (map cps-lambda e*))
+        ,(cps b k))]
+    [`((lambda ,x* ,b) . ,e*)
+     (cps-value* e*
+                 (lambda (v*)
+                   `((lambda ,x* ,(cps b k)) . ,v*)))]
+    [`(,f . ,e*)
+     (if (primitive? f)
+         (cps-value* e*
+                     (lambda (v*)
+                       `(,k (,f . ,v*))))
+         (cps-value* (cons f e*)
+                     (lambda (v*)
+                       `(,(car v*) ,k . ,(cdr v*)))))]))
+(define (cps-value e use)
+  (match e
+    [(? trivial?) (use e)]
+    [`(lambda . ,_) (use (cps-lambda e))]
+    [_ (define a (fresh 'a))
+       (cps e `(cont (,a) ,(use a)))]))
+(define (cps-value* e* use)
+  (if (null? e*)
+      (use '())
+      (cps-value (car e*)
+                 (lambda (v)
+                   (cps-value* (cdr e*)
+                               (lambda (v*)
+                                 (use (cons v v*))))))))</code></pre>
+    <p><code>(cps e k)</code>的意思是: 产生一段代码, 它求出<code>e</code>的值, 并交给<code>k</code>; 这里<code>k</code>是表示延续的代码, 或者是变量, 或者是<code>(cont ...)</code>. 读的时候注意三点:</p>
+    <ul>
+      <li><code>cps-value</code>的参数<code>use</code>是编译器自己的过程, 即编译时的延续. 对于平凡的<code>e</code>, 它直接把<code>e</code>填进要去的位置; 只有对于非平凡的<code>e</code>, 才产生一个运行时的<code>cont</code>.</li>
+      <li><code>if</code>要使用<code>k</code>两次, 所以先保证<code>k</code>是变量, 否则代码会成倍增长. 这里取的名字<code>j</code>又是一个汇合点.</li>
+      <li>应用的规则把<code>k</code>直接传给被调用的过程. 这就是尾调用.</li>
+    </ul>
+    <p>在完整的编译器里还要注意求值次序: 平凡的参数会被推迟到最后的调用处才求值, 如果它读取的东西会被其他参数修改, 就得先给它的值取名.</p>
+    <h3>第4.2节 变换得到了什么</h3>
+    <p>CPS程序仍是Scheme程序, 所以可以直接运行, 语义也不需要另外规定. 但是它有原来的程序没有的性质:</p>
+    <ul>
+      <li>调用全都是尾调用, 所以全都可以当作GOTO.</li>
+      <li>求值次序写在了程序里.</li>
+      <li>每个中间结果都有名字, 所以分配寄存器就是给变量安排位置.</li>
+      <li>控制栈消失了. 原来由栈保存的东西, 现在是延续的自由变量.</li>
+    </ul>
+    <p>最后一点可以在<code>fact</code>中看到. 延续<code>(cont (a) (k (* n a)))</code>的自由变量是<code>n</code>和<code>k</code>, 所以它的闭包里有代码地址, <code>n</code>和<code>k</code>. 这三样东西就是通常的栈帧: 返回地址, 保存的局部变量, 上一帧的指针.</p>
+    <h3>第4.3节 捕获延续</h3>
+    <p>既然延续已经是变量, 捕获延续就几乎不用做事. <code>(catch x e)</code>相当于<code>(call/cc (lambda (x) e))</code>, 对于<pre><code>(lambda (l)
+  (catch return
+    (begin (walk l return)
+           0)))</code></pre>变换的结果是<pre><code>(lambda (k l)
+  ((lambda (return)
+     (walk (cont (a)
+             ((lambda (t) (k 0))
+              a))
+           l
+           return))
+   (lambda (ignore v) (k v))))</code></pre><code>return</code>是一个普通的过程, 它忽略自己收到的延续, 而把值交给捕获时的<code>k</code>.</p>
+    <h2 id="sec-closure">第5章 闭包分析</h2>
+    <p>现在程序里到处都是<code>lambda</code>: 用户写的, 宏产生的, 优化器产生的, CPS变换产生的. 如果每个都在运行时分配一个闭包, 程序就会很慢. 这一步对它们一视同仁, 逐个判断需要多少东西. 闭包有两个部分, 代码地址和环境 (自由变量的值), 于是有三种情况:</p>
+    <table border="1" cellpadding="5" style="border-collapse: collapse; margin: auto;">
+      <tr>
+        <th>情况</th>
+        <th>条件</th>
+        <th>调用时做什么</th>
+      </tr>
+      <tr>
+        <td>不需要闭包</td>
+        <td>所有调用处都知道调用的是它, 而且在那里它的自由变量仍在原来的寄存器里</td>
+        <td><span>放好参数, <code>goto</code></span></td>
+      </tr>
+      <tr>
+        <td>只需要环境</td>
+        <td>所有调用处都知道调用的是它, 但是有的调用处在另一个闭包的体内, 寄存器已经变了</td>
+        <td><span>取出环境, 放好参数, <code>goto</code>已知的标签</span></td>
+      </tr>
+      <tr>
+        <td>完整的闭包</td>
+        <td>它被当作值传递或保存, 有的调用处不知道调用的是谁</td>
+        <td><span>跳到闭包中的代码地址</span></td>
+      </tr>
+    </table>
+    <p><q>知道调用的是谁</q>是指: 操作符是一个变量, 而这个变量由<code>labels</code>或者<code>((lambda (x) ...) (lambda ...))</code>绑定到一个确定的过程, 并且从不被赋值. 判断并不需要复杂的流分析, 看看变量在哪里绑定, 又在哪里出现就够了.</p>
+    <p><code>ifact</code>中的<code>f</code>和<cite>第<a href="#sec-opt">3</a>章</cite>中的<code>alt</code>都是第一种情况. 第三种情况最常见的例子是<pre><code>(lambda (y)
+  (lambda (x) (+ x y)))</code></pre>其中返回的过程不知会被谁调用. 第二种情况介于两者之间:<pre><code>(lambda (y)
+  (labels ((f (lambda (x) (+ x y))))
+    (lambda (z) (f z))))</code></pre><code>f</code>的唯一一次调用在<code>(lambda (z) ...)</code>中, 目标是已知的; 可是等到它执行时, <code>y</code>早已不在寄存器里了, 所以要保存<code>f</code>的环境.</p>
+    <p>需要注意, 这三种情况互相影响. 如果过程<code>g</code>需要闭包, 那么在<code>g</code>的体内调用的外部过程就不能是第一种情况. 因此算法先假定所有已知的过程都不需要闭包, 再反复检查, 有不成立的就改正, 直到不再变化.</p>
+    <p>延续也要经过同样的分析. <code>fact</code>的延续被传给了未知的全局过程<code>fact</code>, 所以是完整的闭包; 优化器引入的汇合点则是已知的, 所以往往只是标签. 这也说明了为什么闭包分析应该放在CPS变换之后: 只要做一次, 用户的过程和返回地址就都处理了.</p>
+    <h2 id="sec-code">第6章 代码生成</h2>
+    <p>有了闭包分析的结果, 代码生成几乎是照抄. 约定<code>env</code>放当前闭包, <code>r0</code>, <code>r1</code>, ...放参数, 其中<code>r0</code>是延续; 调用延续时, <code>r0</code>放返回值. 每种构造对应的代码如下:</p>
+    <table border="1" cellpadding="5" style="border-collapse: collapse; margin: auto;">
+      <tr>
+        <th>CPS程序</th>
+        <th>代码</th>
+      </tr>
+      <tr>
+        <td><code>((lambda (x) ...) v)</code></td>
+        <td><span>给<code>x</code>一个新的寄存器, 赋值, 继续往下</span></td>
+      </tr>
+      <tr>
+        <td>调用不需要闭包的过程</td>
+        <td><span>赋值给它的参数寄存器, <code>goto</code></span></td>
+      </tr>
+      <tr>
+        <td>调用未知的过程</td>
+        <td><span>赋值给<code>env</code>和<code>r0</code>, <code>r1</code>, ..., <code>call env</code></span></td>
+      </tr>
+      <tr>
+        <td>调用未知的延续</td>
+        <td><span>赋值给<code>env</code>和<code>r0</code>, <code>return</code></span></td>
+      </tr>
+    </table>
+    <p><code>call env</code>和<code>return</code>其实是同一件事: 跳到<code>env</code>所指闭包的代码. 分开写只是为了区分两种参数约定, 两者都不压返回地址. 递归的阶乘得到<pre><code>proc0:
+    if (= r1 0)
+        env, r0 := r0, 1
+        return
+    else
+        env, r0, r1 := fact, [cont1: r0, r1], (- r1 1)
+        call env
+cont1:
+    env, r0 := env[0], (* env[1] r0)
+    return</code></pre><code>[cont1: r0, r1]</code>表示创建一个闭包, 代码是<code>cont1</code>, 环境里有<code>r0</code>和<code>r1</code>的值, 之后用<code>env[0]</code>和<code>env[1]</code>取出. 对<code>fact</code>的调用是间接的, 因为它是全局变量, 随时可能被重新定义.</p>
+    <p>再回头看<cite>第<a href="#sec-idea">1</a>章</cite>中<code>ifact</code>的代码, 每一行都有了来历: <code>f</code>不需要闭包, 所以是标签<code>f1</code>; 它的三个参数<code>k1</code>, <code>m</code>, <code>a</code>是<code>r2</code>, <code>r3</code>, <code>r4</code>; 循环中传的延续仍是<code>k1</code>, 赋给自己的动作就省去了. 还有一处细节: <pre><code>r3, r4 := (- r3 1), (* r3 r4)</code></pre>是同时赋值, 右边全部算完才写入. 在真正的机器上, 要把它拆成次序正确的若干条指令, 有时还要借用一个临时寄存器.</p>
+    <h2 id="sec-cost">第7章 效果</h2>
+    <p>我们的抽象机会统计执行的步数和分配的对象个数. 两个阶乘的结果如下 (包括执行定义本身的几步):</p>
+    <table border="1" cellpadding="5" style="border-collapse: collapse; margin: auto;">
+      <tr>
+        <th>程序</th>
+        <th>步数</th>
+        <th>分配的对象</th>
+      </tr>
+      <tr>
+        <td><code>(fact 100)</code></td>
+        <td>1919</td>
+        <td>100</td>
+      </tr>
+      <tr>
+        <td><code>(fact 200)</code></td>
+        <td>3819</td>
+        <td>200</td>
+      </tr>
+      <tr>
+        <td><code>(ifact 100)</code></td>
+        <td>1224</td>
+        <td>0</td>
+      </tr>
+      <tr>
+        <td><code>(ifact 200)</code></td>
+        <td>2424</td>
+        <td>0</td>
+      </tr>
+    </table>
+    <p><code>fact</code>每次递归分配一个延续, 而<code>ifact</code>完全不分配. 关掉优化器, 这两个程序的数字都不变. 在一个带有<code>or</code>, <code>cond</code>和循环的列表程序上, 优化器把步数从442减到327, 把分配从21次减到13次. 也就是说, 优化器有用, 但是大量的闭包单靠闭包分析就已经消除了. Steele的测量结论与此一致: 用RABBIT编译它自己, 优化后的编译器只比不优化的快大约1.2倍; 而与解释执行相比, 即使不优化也快25倍.</p>
+    <h2 id="sec-later">第8章 CPS后来的变化</h2>
+    <p>RABBIT之后, 编译器还在使用它的想法, 但是未必还在使用它的CPS. 下面按问题来说.</p>
+    <h3>第8.1节 变换本身: 去掉多余的<math><mi>&beta;</mi></math>可约式</h3>
+    <p>Fischer和Plotkin在七十年代给出的CPS变换对每个子表达式都产生一个延续, 连变量和常量也不例外. 结果中有大量只由变换产生的<math><mi>&beta;</mi></math>可约式, 称为<b>管理可约式</b> (administrative redex), 要再做一遍化简. RABBIT用平凡性避开了其中的大部分. Danvy和Filinski在1992年给出了系统的办法: 让变换的参数是编译时的延续, 只在必要时才把它变成运行时的<code>cont</code>, 于是一遍就得到没有管理可约式的结果.</p>
+    <p>前面的<code>cps-value</code>只做到了一半. 它的<code>use</code>是编译时的延续, 但是<code>cps</code>只接受代码形式的<code>k</code>, 所以遇到非平凡的<code>e</code>时, <code>use</code>立刻就变成了<code>cont</code>. 例如<code>(g (+ (f 1) 2))</code>在延续<code>k</code>下变换为</p>
+    <pre><code>(f (cont (a)
+     ((cont (b) (g k b))
+      (+ a 2)))
+   1)</code></pre>
+    <p>其中对<code>(cont (b) ...)</code>的直接应用就是一个管理可约式. 如果让<code>cps</code>也能接受编译时的延续, 得到的就是</p>
+    <pre><code>(f (cont (a)
+     (g k (+ a 2)))
+   1)</code></pre>
+    <p>我们的编译器也留有这样的可约式, 不过它们不会产生闭包, 至多多一次寄存器赋值.</p>
+    <h3>第8.2节 延续不必是普通的过程</h3>
+    <p>只要不用<code>call/cc</code>, CPS变换产生的延续就用得很规矩: 不会存进数据结构, 不会被返回, 而且按后进先出的次序使用. 如果把它们与用户的过程混为一谈, 这些信息就丢失了. RABBIT已经在语法上区分了两者, 但是仍把延续的闭包分配在堆上, 靠垃圾回收来清理. 后来有两种走法:</p>
+    <ul>
+      <li>继续放在堆上. SML/NJ (Appel, 1992) 就是这样. 它没有栈, 所以<code>call/cc</code>几乎没有代价, 代价是分配更多, 并且用不上硬件为调用和返回所做的分支预测.</li>
+      <li>放回栈上. Orbit (1986) 的闭包分析会区分栈上和堆上的闭包. Chez Scheme则使用分段的栈, 捕获延续时才把栈段交给堆, 平时的调用和返回与别的语言一样快.</li>
+    </ul>
+    <p>Kennedy在2007年的<i>Compiling with continuations, continued</i>中把延续规定为二等的: 它有名字, 可以调用, 可以当作参数传递, 但是不能当作值保存. 这样, 局部的延续总能编译为基本块, 用不着在堆上分配. 他还给每个过程两个延续, 一个用于正常返回, 一个用于异常, 这叫作双管 (double-barrelled) CPS.</p>
+    <h3>第8.3节 还需要CPS吗: A范式</h3>
+    <p>Flanagan, Sabry, Duba和Felleisen在1993年指出, CPS编译器常常先引入延续, 到生成代码时又把它们当作栈来处理. 那么不如只取它的好处: 给中间结果取名, 写明次序, 而保留直接风格. 这就是A范式 (ANF). 阶乘的A范式是</p>
+    <pre><code>(lambda (n)
+  (if (= n 0)
+      1
+      (let ((a (fact (- n 1))))
+        (* n a))))</code></pre>
+    <p>把<code>(let ((a M)) N)</code>读成<code>(cont (a) N)</code>, 就回到了CPS. A范式更短, 也更容易读, 但是它有一个弱点. 考虑非尾位置的<code>if</code>:</p>
+    <pre><code>(let ((a (if p
+             (g x)
+             (f x))))
+  (h a x))</code></pre>
+    <p>A范式不允许<code>let</code>里有<code>if</code>. 把外面的<code>(h a x)</code>移进两个分支, 代码就会重复; 不想重复, 就要给它取名:</p>
+    <pre><code>(let ((j (lambda (a) (h a x))))
+  (if p
+      (let ((b (g x)))
+        (j b))
+      (let ((c (f x)))
+        (j c))))</code></pre>
+    <p>这正是CPS变换里的<code>j</code>. 然而在这里, <code>(j b)</code>看上去是普通的过程调用, 编译器要重新发现<code>j</code>只是一个汇合点. 类似地, 把一个过程的体内联到<code>let</code>的右边之后, 结果往往不再是A范式, 要重新整理; 而CPS对这样的代换是封闭的. 这就是Kennedy主张继续使用CPS的理由.</p>
+    <h3>第8.4节 折中: 直接风格加上汇合点</h3>
+    <p>GHC的做法是在直接风格的中间语言里加一个构造, 专门声明汇合点 (Maurer等人, 2017, 题目就叫<i>Compiling without continuations</i>). 汇合点只能在尾位置调用, 因此从不分配闭包, 而且优化时各种变换都要保持它的身份. 换成本文的说法, 就是把闭包分析中的第一种情况从分析的结果变成了语言的构造.</p>
+    <h3>第8.5节 SSA: 同一个想法的命令式版本</h3>
+    <p>命令式语言的编译器多用静态单赋值形式 (SSA), 即程序由基本块组成, 每个变量只赋值一次. Kelsey在1995年说明了它与CPS的一个子集可以互相转换, Appel在1998年则干脆说SSA就是函数式编程. 把<code>ifact</code>的循环写成SSA, 对应是一目了然的:</p>
+    <pre><code>entry(n):
+    goto f(n, 1)
+f(m, a):
+    if m = 0 goto done(a) else goto next
+next:
+    m1 = m - 1
+    a1 = m * a
+    goto f(m1, a1)
+done(r):
+    return r</code></pre>
+    <p>基本块就是不需要闭包的过程, 块的参数就是过程的参数, 跳转就是调用. 传统的SSA不写块参数, 而是在<code>f</code>的开头写<math><mi>&phi;</mi></math>函数, 意思相同. MLIR, Swift的SIL和Cranelift如今都直接采用带参数的基本块. <q>过程调用就是带参数的GOTO</q>, 在这里就是字面上的意思.</p>
+    <h3>第8.6节 CPS的另一种用途: 实现控制</h3>
+    <p>以上说的都是把CPS当作中间表示. 当语言本身提供协程, 异步, 生成器或者效应处理器, 而目标平台又不允许操作栈时, CPS变换就成了实现手段. 此时一般只变换用到这些特性的过程, 称为<b>选择性</b>的CPS变换. 例如Kotlin的<code>suspend</code>函数会多出一个延续参数, 函数体编译为状态机; Js_of_ocaml可以用部分的CPS变换来支持OCaml 5的效应处理器. 此外, 定界延续和多次CPS变换则用来描述比<code>call/cc</code>更精细的控制运算.</p>
+    <h3>第8.7节 哪些留了下来</h3>
+    <p>可以把RABBIT的CPS拆成几个独立的好处, 逐个看它们如今在哪里:</p>
+    <table border="1" cellpadding="5" style="border-collapse: collapse; margin: auto;">
+      <tr>
+        <th>RABBIT从CPS得到的</th>
+        <th>如今的其他做法</th>
+      </tr>
+      <tr>
+        <td>中间结果有名字, 次序明确</td>
+        <td>A范式, SSA</td>
+      </tr>
+      <tr>
+        <td>汇合点只是标签</td>
+        <td>GHC的汇合点, SSA的基本块</td>
+      </tr>
+      <tr>
+        <td>尾调用就是跳转</td>
+        <td>不需要CPS, 只要在生成代码时识别尾位置</td>
+      </tr>
+      <tr>
+        <td>返回地址与闭包统一处理</td>
+        <td>多数编译器仍用栈; CPS编译器则把延续当作二等的值</td>
+      </tr>
+      <tr>
+        <td><span>容易实现<code>call/cc</code></span></td>
+        <td>分段栈, 以及只能使用一次的延续</td>
+      </tr>
+    </table>
+    <p>所以, 今天写一个编译器未必要用CPS. 但是无论选择A范式, SSA还是CPS, 都要回答RABBIT提出的问题: 一个<code>lambda</code>在运行时究竟需要什么? 答案常常是, 只需要一个标签和几个寄存器.</p>
+    <h2>第9章 延伸阅读</h2>
+    <ul>
+      <li>原报告的<a href="rabbit.html">译文</a>: 第<a href="rabbit.html#sec-7">7</a>章讲过程调用与GOTO, 第<a href="rabbit.html#sec-8">8</a>章讲编译的各个阶段, 第<a href="rabbit.html#sec-9">9</a>章是迭代阶乘的完整例子.</li>
+      <li>Olivier Danvy, Andrzej Filinski, <i>Representing control: a study of the CPS transformation</i>, 1992.</li>
+      <li>Andrew W. Appel, <a href="https://www.cs.princeton.edu/~appel/papers/cwc.html"><i>Compiling with continuations</i></a>, 1992.</li>
+      <li>Cormac Flanagan, Amr Sabry, Bruce F. Duba, Matthias Felleisen, <a href="https://doi.org/10.1145/155090.155113"><i>The essence of compiling with continuations</i></a>, 1993.</li>
+      <li>Richard A. Kelsey, <i>A correspondence between continuation passing style and static single assignment form</i>, 1995.</li>
+      <li>Andrew Kennedy, <a href="https://www.microsoft.com/en-us/research/publication/compiling-with-continuations-continued/"><i>Compiling with continuations, continued</i></a>, 2007.</li>
+      <li>Luke Maurer, Paul Downen, Zena M. Ariola, Simon Peyton Jones, <a href="https://www.microsoft.com/en-us/research/publication/compiling-without-continuations/"><i>Compiling without continuations</i></a>, 2017.</li>
+      <li>更多文献见<a href="materials.html">资料整理</a>中关于CPS变换的一节.</li>
+    </ul>
+  </body>
+</html>

@@ -1,0 +1,65 @@
+
+50107)   XCT 11    
+:kill
+* 
+:complr
+
+LISP COMPILER 2000 [in LISP 2156]
+
+_ 
+scheme;_corpus lisp
+
+_ 
+
+50107)   XCT 11    
+:kill
+* 
+:scheme;scheme
+
+This is SCHEME (DSK:SCHEME;NSCHSY 99 compiled by DB) running in LISP 2156.
+   The moon is 15 hours, 56 minutes, and 57 seconds past the last quarter.
+   The sun is 23*26'38" south of west, 8*36'30" below the horizon.
+   That means it is now 5:08 PM on Thursday, December 31, 2026.
+SCHEME: Top Level
+==>  
+(load '|scheme;corpus fasl|)
+142622 
+==>  
+(ifact 5)
+170 
+==>  
+(and2 t nil)
+(LOSE) 
+==>  
+(map1 (curry 10) '(1 2 3))
+(11 12 13) 
+==>  
+(evenq 7)
+NIL 
+==>  
+(list (esc 0) (esc 5))
+(7 6) 
+==>  
+(list 'compiled (bug1 t) (bug1 nil))
+A 
+(COMPILED T 0) 
+==>  
+(list 'interpreted ((lambda (p) ((lambda (x) (if p x 0)) (print 'a))) nil))
+A 
+(INTERPRETED 0) 
+==>  
+(bug2 (cons 1 2))
+1 
+==>  
+((lambda (x) ((lambda (y) (block (rplacd x 1) y)) (cdr x))) (cons 1 2))
+2 
+==>  
+((bug3 3) 4)
+7 
+==>  
+((bug3 3) 40)
+43 
+==>  
+((car (bug3b 3)) 4)
+3 
+==>  

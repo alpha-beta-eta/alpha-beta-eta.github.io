@@ -1,0 +1,16 @@
+(define show (lambda (e) (let ((m (meta-evaluate (alphatize e nil)))) (block (print (list 'opt (sexprfy m nil))) (print (list 'cps (csexprfy (convert m nil t)))) 'shown)))) ~ ==> ~ 10
+(show '(lambda (n) (labels ((f (lambda (m a) (if (= m 0) a (f (- m 1) (* m a)))))) (f n 1)))) ~ SHOWN[\s\S]*==>|BKPT ~ 10
+(show '(lambda (n) (if (= n 0) 1 (* n (fact (- n 1)))))) ~ SHOWN[\s\S]*==>|BKPT ~ 10
+(show '(lambda (pred1 pred2) (if (and pred1 pred2) (print (quote win)) (list (quote lose))))) ~ SHOWN[\s\S]*==>|BKPT ~ 10
+(show '(lambda (a b c) (if (or a b c) (print a) (print b)))) ~ SHOWN[\s\S]*==>|BKPT ~ 10
+(show '(lambda (x) (if (= (+ 1 2) 3) (* x (+ 2 3)) (car x)))) ~ SHOWN[\s\S]*==>|BKPT ~ 10
+(show '(lambda (f x) (f (f x)))) ~ SHOWN[\s\S]*==>|BKPT ~ 10
+(show '(lambda (x) (lambda (y) (+ x y)))) ~ SHOWN[\s\S]*==>|BKPT ~ 10
+(show '(lambda (f l) (if (null l) nil (cons (f (car l)) (map1 f (cdr l)))))) ~ SHOWN[\s\S]*==>|BKPT ~ 10
+(show '(lambda (n) (labels ((e (lambda (n) (if (= n 0) t (o (- n 1))))) (o (lambda (n) (if (= n 0) nil (e (- n 1)))))) (e n)))) ~ SHOWN[\s\S]*==>|BKPT ~ 10
+(show '(lambda (n) (lambda () (block (aset (quote n) (+ n 1)) n)))) ~ SHOWN[\s\S]*==>|BKPT ~ 10
+(show '(lambda (x) (catch k (+ 1 (if (= x 0) (k 7) x))))) ~ SHOWN[\s\S]*==>|BKPT ~ 10
+(show '(lambda (p) ((lambda (x) (if p x 0)) (print (quote a))))) ~ SHOWN[\s\S]*==>|BKPT ~ 10
+(show '(lambda (x) ((lambda (y) (block (rplacd x 1) y)) (cdr x)))) ~ SHOWN[\s\S]*==>|BKPT ~ 10
+(show '(lambda (y) (labels ((f (lambda (x) (+ x y)))) (lambda (z) (f z))))) ~ SHOWN[\s\S]*==>|BKPT ~ 10
+(show '(lambda (y) (labels ((f (lambda (x) (if (= x 0) y (f (- x 1)))))) (cons (lambda (z) (f z)) (f 2))))) ~ SHOWN[\s\S]*==>|BKPT ~ 10

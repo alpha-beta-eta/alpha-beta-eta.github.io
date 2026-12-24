@@ -1,0 +1,26 @@
+#lang racket/base
+;what the optimizer and the closure analysis are worth, on programs in the style of the report
+(require racket/list racket/pretty "main.rkt")
+(define program*
+  '((ifact (define (ifact n) (labels ((f (lambda (m a) (if (= m 0) a (f (- m 1) (* m a)))))) (f n 1))) (ifact 100))
+    (fact (define (fact n) (if (= n 0) 1 (* n (fact (- n 1))))) (fact 100))
+    (fib (define (fib n) (if (< n 2) n (+ (fib (- n 1)) (fib (- n 2))))) (fib 15))
+    (even-odd (define (f n) (labels ((e (lambda (n) (if (= n 0) #t (o (- n 1))))) (o (lambda (n) (if (= n 0) #f (e (- n 1))))))
+                              (and (e n) (not (o n))))) (f 100))
+    (do-loop (define (f n) (do ((i 0 (+ i 1)) (s 0 (+ s i))) ((= i n) s))) (f 100))
+    (reverse-map (define (f g l) (let loop ((l l) (r '())) (cond ((null? l) r) ((or (= (car l) 3) (= (car l) 5)) (loop (cdr l) r))
+                                                                 (else (loop (cdr l) (cons (g (car l)) r))))))
+                 (f (lambda (x) (* x x)) '(1 2 3 4 5 6 7 8)))))
+(printf "~s\n" (version-info))
+(printf ";(<name> <optimizer?> (steps moves allocs words gotos calls))\n")
+(for* ([p program*] [o? '(#f #t)])
+  (define-values (r k) (run (compile-program (cdr p) #:optimize? o?)))
+  (printf "~s\n" (list (car p) o? (cdr (vector->list (struct->vector k))))))
+;against Racket itself, and an evaluator that calls continuations
+(define fib '((define (fib n) (if (< n 2) n (+ (fib (- n 1)) (fib (- n 2))))) (fib 25)))
+(define-syntax-rule (ms e) (let ((t (current-inexact-milliseconds))) e (/ (round (* 10 (- (current-inexact-milliseconds) t))) 10)))
+(define u (compile-program fib))
+(printf "~s\n" `(fib-25 (reference ,(ms (evaluate-program fib))) (machine ,(ms (run u)))
+                        (racket-backend ,(let ((c (racket-load u))) (ms (c))))
+                        milliseconds))
+(for ([b (car (compile-program (list (cadr (car program*)))))]) (pretty-write (list (block-label b) (block-live b) (block-code b))))

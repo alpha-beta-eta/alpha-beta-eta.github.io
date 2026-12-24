@@ -227,8 +227,22 @@
          "seplogic_notes.rkt"
          "ptlp.rkt"
          "linearlisp.rkt"
+         "reversegc.rkt"
+         "computability_and_complexity.rkt"
+         "algorithms_parallel_and_sequential.rkt"
+         "rabbit.rkt"
+         "rabbit_explained.rkt"
+         "three_implementation_models_for_scheme.rkt"
+         "design_of_lisp_based_processors.rkt"
+         "partial_evaluation_and_automatic_program_generation.rkt"
+         "substructural_logics.rkt"
          "monadic.rkt"
          "judgmental.rkt"
+         "modality_for_recursion.rkt"
+         "domain_theory.rkt"
+         "proofs_and_types.rkt"
+         "principles_of_dependent_type_theory.rkt"
+         "cbpv_siglog.rkt"
          "bunched_implications.rkt"
          "cbn_cbv.rkt"
          "lcf_programming_language.rkt"
@@ -256,6 +270,7 @@
          "introduction_to_logical_relations.rkt"
          "iris.rkt"
          "semantics_of_type_systems.rkt"
+         "semantics_of_type_systems_lecture_notes.rkt"
          "iris-lecture-notes.rkt"
          "iris-reference.rkt"
          "pli.rkt"
@@ -306,6 +321,10 @@
          "cht.rkt"
          "nondet_paper.rkt"
          "freer_monads.rkt"
+         "reconciling_abstraction_with_high_performance.rkt"
+         "core_calculus_for_documents.rkt"
+         "synthetic_guarded_domain_theory.rkt"
+         "categorical_logic.rkt"
          "seemingly_impossible_functional_programs.rkt"
          "evaluators_abstract_machines.rkt"
          "abstracting_definitional_interpreters.rkt"
@@ -314,12 +333,15 @@
          "datatypes.rkt"
          "pl_reading.rkt"
          "ucam_cl_tr_77.rkt"
+         "notion_of_proof.rkt"
+         "hol_logic.rkt"
          "meanings_logical_constants.rkt"
          "pl1.rkt"
          "pl_classics.rkt"
          "iris_gu.rkt"
          "user_defined_effects.rkt"
          "hott_rijke.rkt"
+         "cats_for_pl.rkt"
          "materials.rkt"
          
          )
@@ -329,6 +351,7 @@
   (parameterize ([replace? #t])
     (emitXml materials.html "../materials.html")
     (emitXml hott_rijke.html "../hott_rijke.html")
+    (emitXml cats_for_pl.html "../cats_for_pl.html")
     (emitXml iris_gu.html "../iris_gu.html")
     (emitXml user_defined_effects.html "../user_defined_effects.html")
     (emitXml pl_classics.html
@@ -337,10 +360,20 @@
     (emitXml meanings_logical_constants.html
              "../meanings_logical_constants.html")
     (emitXml ucam_cl_tr_77.html "../ucam_cl_tr_77.html")
+    (emitXml notion_of_proof.html "../notion_of_proof.html")
+    (emitXml hol_logic.html "../hol_logic.html")
     (emitXml pl_reading.html "../pl_reading.html")
     (emitXml datatypes.html "../datatypes.html")
     (emitXml-thunk thunk:nondet_paper.html "../nondet_paper.html")
     (emitXml-thunk thunk:freer_monads.html "../freer_monads.html")
+    (emitXml-thunk thunk:reconciling_abstraction_with_high_performance.html
+                   "../reconciling_abstraction_with_high_performance.html")
+    (emitXml-thunk thunk:synthetic_guarded_domain_theory.html
+                   "../synthetic_guarded_domain_theory.html")
+    (emitXml-thunk thunk:categorical_logic.html
+                   "../categorical_logic.html")
+    (emitXml-thunk thunk:core_calculus_for_documents.html
+                   "../core_calculus_for_documents.html")
     (emitXml seemingly_impossible_functional_programs.html
              "../seemingly_impossible_functional_programs.html")
     (emitXml-thunk thunk:evaluators_abstract_machines.html
@@ -390,6 +423,8 @@
              "../iris-lecture-notes.html")
     (emitXml semantics_of_type_systems.html
              "../semantics_of_type_systems.html")
+    (emitXml semantics_of_type_systems_lecture_notes.html
+             "../semantics_of_type_systems_lecture_notes.html")
     (emitXml iris.html "../iris.html")
     (emitXml introduction_to_logical_relations.html
              "../introduction_to_logical_relations.html")
@@ -414,6 +449,15 @@
     (emitXml system_t.html "../system_t.html")
     (emitXml-thunk thunk:judgmental.html
                    "../judgmental.html")
+    (emitXml-thunk thunk:modality_for_recursion.html
+                   "../modality_for_recursion.html")
+    (emitXml-thunk thunk:domain_theory.html
+                   "../domain_theory.html")
+    (emitXml proofs_and_types.html "../proofs_and_types.html")
+    (emitXml-thunk thunk:principles_of_dependent_type_theory.html
+                   "../principles_of_dependent_type_theory.html")
+    (emitXml-thunk thunk:cbpv_siglog.html
+                   "../cbpv_siglog.html")
     (emitXml-thunk thunk:bunched_implications.html
                    "../bunched_implications.html")
     (emitXml-thunk thunk:cbn_cbv.html
@@ -434,6 +478,21 @@
     (emitXml monadic.html "../monadic.html")
     (emitXml linearlisp.html
              "../linearlisp.html")
+    (emitXml reversegc.html "../reversegc.html")
+    (emitXml algorithms_parallel_and_sequential.html
+             "../algorithms_parallel_and_sequential.html")
+    (emitXml rabbit.html "../rabbit.html")
+    (emitXml rabbit_explained.html "../rabbit_explained.html")
+    (emitXml three_implementation_models_for_scheme.html
+             "../three_implementation_models_for_scheme.html")
+    (emitXml design_of_lisp_based_processors.html
+             "../design_of_lisp_based_processors.html")
+    (emitXml computability_and_complexity.html
+             "../computability_and_complexity.html")
+    (emitXml partial_evaluation_and_automatic_program_generation.html
+             "../partial_evaluation_and_automatic_program_generation.html")
+    (emitXml substructural_logics.html
+             "../substructural_logics.html")
     (emitXml ptlp.html "../ptlp.html")
     (emitXml seplogic_notes.html
              "../seplogic_notes.html")

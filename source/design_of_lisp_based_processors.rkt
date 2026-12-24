@@ -1,0 +1,53 @@
+#lang racket
+(provide design_of_lisp_based_processors.html)
+(require "dlp_defs.rkt" "dlp_p1.rkt" "dlp_p2.rkt")
+(define front
+  (list
+   (H1 "基于LISP的处理器的设计")
+   (P "Guy Lewis Steele Jr.和Gerald Jay Sussman. 完整的标题为" (Q "基于LISP的处理器的设计, 或, SCHEME: 一种介电的LISP, 或, "
+      "有限存储器是有害的, 或, LAMBDA: 终极操作码") ". 原文标题为"
+      (Q "Design of LISP-Based Processors, or SCHEME: A Dielectric LISP, or Finite Memories Considered Harmful, or LAMBDA: The Ultimate Opcode")
+      ", 麻省理工学院人工智能实验室, AI Memo 514, 1979年3月. {译注: " (Q "Dielectric LISP") " (介电的LISP) 是对"
+      (Q "Dialect of LISP") " (LISP的方言) 的戏仿; " (Q "Considered Harmful") "和" (Q "The Ultimate")
+      "则分别呼应Dijkstra关于" (C "GOTO") "的著名短文以及两位作者自己的" (Q "LAMBDA") "系列备忘录.}")
+   (P "{原注: Steele是Fannie and John Hertz Fellow; Sussman是电气工程的Esther and Harold E. Edgerton副教授.}")
+   (H2 "翻译术语对照")
+   (apply CTable
+    (map (lambda (p) (Row (car p) (cadr p)))
+         '(("英文" "中文")
+           ("record" "记录")
+           ("type field / address field" "类型域/地址域")
+           ("dispatch" "分派")
+           ("evaluator" "求值器")
+           ("storage manager" "存储管理器")
+           ("garbage collector" "垃圾回收器")
+           ("combination" "组合")
+           ("closure" "闭包")
+           ("environment" "环境")
+           ("bucket" "桶")
+           ("display" "显示表")
+           ("consequent / alternative" "后件/备选项")
+           ("tail-recursion" "尾递归")
+           ("opcode" "操作码")
+           ("microcode / microinstruction / microword" "微码/微指令/微字")
+           ("microassembler" "微汇编器")
+           ("programmable logic array (PLA)" "可编程逻辑阵列")
+           ("random logic" "杂项逻辑")
+           ("bus" "总线")
+           ("pad / pin" "焊盘/引脚")
+           ("latch" "锁存")
+           ("assert (a signal)" "置起")
+           ("active low" "低电平有效")
+           ("two-phase non-overlapping clock" "两相非重叠时钟")
+           ("probe multiplexor" "探测多路复用器")
+           ("superbuffer" "超级缓冲器")
+           ("pre-charge" "预充电")
+           ("pass transistor" "传输晶体管")
+           ("enhancement / depletion mode" "增强型/耗尽型")
+           ("ion implant" "离子注入")
+           ("diffusion" "扩散层")
+           ("polysilicon" "多晶硅"))))))
+(define design_of_lisp_based_processors.html
+  (keyword-apply
+   TnTmPrelude '(#:css #:title) '("styles.css" "基于LISP的处理器的设计")
+   (append front dlp_p1 dlp_p2)))

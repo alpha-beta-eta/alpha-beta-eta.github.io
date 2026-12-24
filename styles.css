@@ -14,6 +14,8 @@ a:hover {color: var(--accent);text-decoration-color: var(--accent);}
 code {font-family: Iosevka;color: var(--code-fg);background-color: var(--code-bg);padding: 0.1em 0.3em;border-radius: 3px;font-variant-ligatures: none;}
 pre:has(> code) {line-height: 1.25;overflow-x: auto;padding: 0.8em 1em;border-left: 3px solid var(--accent);background-color: var(--code-bg);}
 pre > code {padding: 0;border-radius: 0;background-color: transparent;}
+@media print {pre:has(> code) {font-size: 9pt;overflow: visible;white-space: pre-wrap;overflow-wrap: anywhere;}
+}
 em {font-style: normal;font-family: Segoe Script, KaiTi, cursive;}
 math {font-family: NewCMMath, SHSerif;font-variant-ligatures: none;}
 h1 math, h2 math, h3 math, h4 math, h5 math, h6 math, a math, b math {font-weight: 700;}

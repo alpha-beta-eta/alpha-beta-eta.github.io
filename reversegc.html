@@ -1,0 +1,419 @@
+<html>
+  <head>
+    <meta charset="utf-8"/>
+    <title>命运的NREVERSAL: 垃圾回收的热力学</title>
+    <link href="styles.css" rel="stylesheet"/>
+  </head>
+  <body>
+    <h1>命运的NREVERSAL: 垃圾回收的热力学</h1>
+    <p>Henry G. Baker (Nimble Computer Corp.). 原文标题为<q>NREVERSAL of Fortune -- The Thermodynamics of Garbage Collection</q> {原注: 向Alan Dershowitz致歉.} {译注: Dershowitz著有<i>Reversal of Fortune</i> (命运的逆转), 而<code>NREVERSE</code>是Lisp中原地反转列表的函数.} 本文的一个早期版本见于<i>Memory Management, Proc. IWMM'92</i>, Y. Bekkers, J. Cohen (Eds.), Springer-Verlag LNCS 637, 1992. 译自<a href="https://www.plover.com/~mjd/misc/hbaker-archive/ReverseGC.html">Henry Baker文档库中的网页版</a>.</p>
+    <h2>翻译术语对照</h2>
+    <table style="margin: auto">
+      <tr>
+        <td>英文</td>
+        <td>中文</td>
+      </tr>
+      <tr>
+        <td>reversible / injective</td>
+        <td>可逆的 / 单射的</td>
+      </tr>
+      <tr>
+        <td>undo</td>
+        <td>撤销</td>
+      </tr>
+      <tr>
+        <td>conservative / conservative logic</td>
+        <td>守恒的 / 守恒逻辑</td>
+      </tr>
+      <tr>
+        <td>dissipate / dissipative</td>
+        <td>耗散 / 耗散的</td>
+      </tr>
+      <tr>
+        <td>mutator / collector</td>
+        <td>修改器 / 回收器</td>
+      </tr>
+      <tr>
+        <td>mutation (garbage collection)</td>
+        <td>修改</td>
+      </tr>
+      <tr>
+        <td>free-list</td>
+        <td>空闲列表</td>
+      </tr>
+      <tr>
+        <td>generational garbage collection</td>
+        <td>分代垃圾回收</td>
+      </tr>
+      <tr>
+        <td>reference counting / unity reference count</td>
+        <td>引用计数 / 为一的引用计数</td>
+      </tr>
+      <tr>
+        <td>linearity</td>
+        <td>线性性</td>
+      </tr>
+      <tr>
+        <td>pointer automaton</td>
+        <td>指针自动机</td>
+      </tr>
+      <tr>
+        <td>exchange / swap</td>
+        <td>交换</td>
+      </tr>
+      <tr>
+        <td>to stick</td>
+        <td>卡住</td>
+      </tr>
+      <tr>
+        <td>trail</td>
+        <td>尾迹</td>
+      </tr>
+      <tr>
+        <td>destructuring</td>
+        <td>解构</td>
+      </tr>
+      <tr>
+        <td>shallow binding / re-rooting</td>
+        <td>浅绑定 / 换根</td>
+      </tr>
+      <tr>
+        <td>write-once</td>
+        <td>一次写入</td>
+      </tr>
+      <tr>
+        <td>time warp</td>
+        <td>时间扭曲</td>
+      </tr>
+      <tr>
+        <td>subjunctive computing</td>
+        <td>虚拟式计算</td>
+      </tr>
+      <tr>
+        <td>phase space / reservoir</td>
+        <td>相空间 / 热库</td>
+      </tr>
+      <tr>
+        <td>fan-in / fan-out</td>
+        <td>扇入 / 扇出</td>
+      </tr>
+      <tr>
+        <td>crab canon / retrograde</td>
+        <td>蟹行卡农 / 逆行的</td>
+      </tr>
+    </table>
+    <h2>摘要</h2>
+    <p><em>逆转</em>一个计算的需要出现于许多场合&mdash;&mdash;调试, 编辑器撤销, 乐观并发的撤销, 推测性计算的撤销, 踪迹调度, 异常处理的撤销, 数据库恢复, 乐观的离散事件模拟, 虚拟式计算, 等等. <em>分析</em>一个逆转了的计算的需要则出现于静态分析的场合&mdash;&mdash;活跃性分析, 严格性分析, 类型推断, 等等. 将计算恢复到先前状态的传统手段涉及检查点; 检查点既需要时间来复制, 也需要空间来存储所复制的材料. 传统的逆向抽象解释产生的信息相对贫乏, 因为它没有能力猜测被赋值的变量先前的值.</p>
+    <p>我们提出一种抽象计算机模型和一种编程语言&mdash;&mdash;Psi-Lisp&mdash;&mdash;其原始操作是单射的, 因而是可逆的, 于是允许任意的撤销而没有检查点的开销. 这样的计算机可以由可逆的守恒逻辑电路构建, 并且有一个意外之喜, 即其耗散的热量远少于传统的Boole AND/OR/NOT电路. 函数式语言在所有时间里只有一个<q>状态</q>, 与之不同, Psi-Lisp在每个时刻都有一个<q>状态</q>, 它具有唯一的前驱状态和后继状态.</p>
+    <p>即便目标是传统的计算机, 编译到可逆的伪代码也可能是有益的. 某些优化, 例如原地更新和编译时垃圾回收, 或许可以更容易地执行, 因为得出所需的信息不必经过大多数不可逆模型所要求的困难而耗时的迭代式抽象解释.</p>
+    <p>在一台可逆机器中, 用于循环利用存储的垃圾回收总可以由一个逆转了的(子)计算来执行. 尽管这一<q>回收即逆转的修改</q>的洞察在用于整个计算时并不减少空间需求, 但是当用于在更细的尺度上循环利用时, 它的确会节省空间. 这一洞察也解释了为什么下推栈无论对于识别回文还是对于管理存储都具有根本的重要性.</p>
+    <p>可逆计算机与<em>Prolog</em>, <em>线性逻辑</em>以及<em>化学抽象机</em>有关.</p>
+    <h2>第1章 引论</h2>
+    <blockquote>
+      <p><b>后面的人高喊<q>前进!</q><br/>前面的人高喊<q>后退!</q></b><br/>T.B. Macaulay, <i>Lays of Ancient Rome -- Horatius</i> (1842)</p>
+    </blockquote>
+    <p>计算机科学中正酝酿着一场物理学革命, 因为传统上使用的许多抽象模型都没能为并行和分布式计算提供深刻的洞察. 离散时间的串行自动机不能忠实地建模一个通信比计算更昂贵的相对论性世界. 一切现代计算机中都有的标准Boole AND/OR/NOT逻辑产生的热量太多, 无法用于高性能的3D逻辑电路. 事实证明, 并行命令式程序的调试是一场噩梦. 基于格的编译时分析已达到其极限, 然而<q>别名/共享</q>, <q>严格性/惰性</q>和<q>资源估计</q>中的重大问题依然存在.</p>
+    <p>另一方面, 物理学家却常规地解决关于物理系统的深刻问题&mdash;&mdash;例如, 他们能够头头是道地谈论150亿年前发生的事件. 计算机科学家反驳说, 计算机程序比物理系统更加复杂. 如果真是这样, 那么计算机科学家应当感到难堪, 因为计算机和计算机软件是<q>文化</q>对象&mdash;&mdash;它们纯粹是人的想象力的产物, 而且人改变主意有多快, 它们就可以改变得有多快. 难道上帝是比人更好的黑客吗? {原注: 例如, 十诫中没有一条与von Neumann机有关, 摩西也没有提到自己在获得诫命的那座山上见过von Neumann.}</p>
+    <p>迄今为止, 计算一直基于<em>书写</em>的隐喻, 或者是<em>黑板</em>隐喻&mdash;&mdash;例如von Neumann模型&mdash;&mdash;或者是<em>纸笔</em>隐喻&mdash;&mdash;例如函数式/逻辑式模型, 而不是物理学的<em>力学</em>隐喻. 书写隐喻的使用颇为奇怪, 因为计算中有很大一部分都致力于物理系统的模拟!</p>
+    <p>使得书写隐喻如此有吸引力的性质是, 与<em>写</em>相比, <em>读</em>的代价非常小; 某个东西可以被读许多次而不发生改变, 并且这个性质可以用来<em>广播</em>信息, 以便在若干不同的时间或地点廉价地重用. 这个性质允许人们以Heisenberg原理所不允许的不露痕迹的方式来对物理模拟进行观测.</p>
+    <p>力学系统没有廉价复制的优势, 因为力学对象在一个时刻只能处于一个地点&mdash;&mdash;它们是守恒的. 尽管信息可以被记录在力学对象的某种排列之中, 而且这种排列可以被复制为类似对象的类似排列, 但是这种复制的开销是可以计算的, 并且可能相当大. 因此, 对于通用计算而言, 与书写隐喻相比, 力学隐喻似乎处于毫无希望的劣势.</p>
+    <p>然而, 我们享受廉价复制的好处已经太久, 以至于难以察觉它的代价. 其最明显的缺点是, 软件公司很难收到自己软件的钱&mdash;&mdash;这是个相当大的烦恼, 但还没有重要到会戏剧性地改变计算的未来. 不过, 非法克隆展示了廉价复制的一个主要问题&mdash;&mdash;这些副本之中哪一个是<q>真正</q>的那个, 而多个副本又如何能够保持一致? <q>面向对象计算</q>是当前软件的一个主要潮流, 其核心是对于<em>对象同一性</em>的假定, 即一个软件对象能够具有一个使其与其他对象区分开来的身份. 用物理的话来说, 一个对象的身份必须是<em>守恒</em>的, 这意味着它有一个特定的位置, 不同于其他对象的位置. 根据Alan Kay [Kay77], 面向对象编程始于用于(物理)模拟的<em>Simula</em>语言, 这并非偶然.</p>
+    <p>编写软件模拟的一个主要问题在于确保模拟忠实于<q>真实</q>系统&mdash;&mdash;即软件模型是否遵守与<q>真实</q>系统相同的守恒律. 如果真实系统是一个物理系统, 那么守恒律就是物理定律&mdash;&mdash;例如质量守恒, 能量守恒, 等等; 而如果真实系统是一个经济系统, 那么守恒律就是经济学定律&mdash;&mdash;例如货币守恒. 现代软件系统的复杂性有很大一部分可以追溯到这些要求&mdash;&mdash;例如文件备份与恢复, 事务模型, 类型系统 (包括那些针对物理单位的类型系统), 等等. 例如, 如果有人从一个实体的文件柜中实际取走一份实体的文件, 那么它就不再处于文件柜中, 于是不存在冲突的可能. 另一方面, 读取一个<em>软件</em>文件<em>并不</em>会取走这个文件, 所以我们必须付出额外的努力来避免与写者和其他读者发生冲突. 简而言之, 我们必须使用大量的计算<q>机械</q>来模拟一个天生守恒的<q>力学</q>系统.</p>
+    <p>当前的计算机<em>语言</em>基于来自三种模型的想法&mdash;&mdash;von Neumann的随机访问存储器, Church的<math><mi>&lambda;</mi></math>演算, 以及Boole逻辑网络. von Neumann RAM的串行本性体现于条件, goto和赋值; 这一模型受到了函数式/应用式/逻辑式语言的倡导者的攻击, 这些语言大致基于一次写入的策略, 这种策略允许更多的并行执行, 同时又保持Church-Rosser确定性. 函数式/逻辑式社区和RAM社区都可以声称Boole电路归自己所有, 这取决于电路是纯组合的还是具有反馈. 然而, 所有这些模型都假定 1) 信息的<em>复制</em>是免费的; 并且 2) 信息的<em>销毁</em>是免费的. {原注: 在函数式系统中, <q>垃圾回收器</q>可以擦除<q>一次写入</q>的存储而不产生矛盾, 因为这些存储在此之前已经变得不可访问.} RAM在两次写之间多次读取一个单元, 知道其值总会是上一次写入的值; <math><mi mathvariant="bold">S</mi></math>组合子兴高采烈地复制; 而Boole电路模型可能允许无限的扇出. RAM的写抹去了存储先前的内容; <math><mi mathvariant="bold">K</mi></math>组合子明知故犯地杀戮; 而Boole AND和OR都不可逆.</p>
+    <p>物理电路从来没有达到这些理想. 物理存储 (磁芯, DRAM) 必须刷新, 扇出是有限的, 而且产生了太多的热量. 然而, 组成真实计算机的物理系统并没有这些问题. 所有微观物理过程天生都是<em>守恒的</em>, 这意味着除了使质量, 能量, 动量等守恒之外, 它们也<em>使信息守恒</em>. 力学的基本定理陈述说<q>相空间是不可压缩的</q> [Penrose89], 这意味着两个分离的<q>状态</q>不能汇聚, 单独一个状态也不能发散. 当然, 相空间中起初<q>接近</q>的分离的点可能会变得广泛分散; 这种行为被称为<em>混沌的</em>, 尽管混沌的力学系统仍然使信息守恒. 正是这个定理产生了对于Carnot热机的限制, 因为Carnot热机为了产生<em>功</em>, 必须以某种方式使用低温热库中较少的能量来<em>概括</em>描述高温热库中的随机性的信息. 必须排放到低温热库中的不是多余的热<em>能</em>, 而是多余的<em>信息</em>! 既然编码这种信息的可靠性与温度成反比, 那么只有当排放温度较低时, 才能用较少的能量来编码这种信息. {原注: 黑洞似乎会<q>吃掉</q>信息; 或许黑洞是宇宙生物圈的<q>散热风扇</q>.}</p>
+    <p>电气工程师花费大量的时间用可逆的物理过程来建模传统的非守恒的二态Boole逻辑, 而这些物理过程极不合作. 因此, 人们必须切换成百上千个电子, 放弃成百上千个<q><math><mrow><mi>k</mi><mo>&it;</mo><mi>T</mi></mrow></math></q>, 才能确保单独一个比特被可靠地传输. 如果我们想要利用这些器件来计算守恒的计算, 那么我们又必须花费成百上千个器件来可靠地模拟守恒性. 换言之, 我们白白放弃了<math><msup><mn>10</mn><mn>6</mn></msup></math>至<math><msup><mn>10</mn><mn>9</mn></msup></math>倍的时间和/或能量耗散! 然而, 函数式/逻辑式编程, 数据库编程以及许多其他计算 (例如FFT) 要么本就是守恒的, 要么可以很容易地重新组织为守恒的! 例如, 生物信息处理耗散的热量/信息就要少得多. 用于复制DNA和转录RNA的过程大部分是守恒的, 否则的话, 鸡胚胎中细胞有丝分裂期间耗散的热量会产生一颗煮熟的鸡蛋!</p>
+    <p>如果热耗散是传统计算机模型的唯一问题, 那么乘法器和缓存等单个功能单元底层的硬件电路就可以使用守恒逻辑来重新实现, 从而消除80&ndash;90%的废热. 这样我们就不需要改变程序员或编译器所看到的抽象; 毕竟, 计算机工程师已经向程序员隐瞒物理真相50多年了.</p>
+    <p>然而, 传统计算机模型最捉襟见肘的地方实际上是在计算机使用的<em>最高</em>层次. 人们发现, 很难确保一个会计系统<q>使货币守恒</q>, 或者确保一个排序程序<q>使记录守恒</q>, 或者确保一个文件系统<q>保持信息</q>. 很难编写出一个编译器, 使其面对任意的控制结构仍能优化寄存器的使用; 也很难让并行进程在乐观并发控制期间自动<q>退避</q>. 静态分析没能常规地产生重要的信息, 例如<q>逃逸分析</q>, <q>严格性分析</q>和<q>别名/共享分析</q>所需要的信息. 例如, Milner的优雅的类型推断算法常规地用于静态地给ML程序装饰以类型信息, 这对于部分正确性来说是有用的, 但是与动态类型系统相比, 类型信息至多带来一个数量级的性能提升. Milner的算法也可以用来产生更深层的结构共享信息 <a href="https://www.plover.com/~mjd/misc/hbaker-archive/Share-Unify.html">[Baker90UC]</a>, 但是我们猜想这种用法将会引出该算法潜在的指数行为. 简而言之, 只有当静态分析技术的计算复杂度是毫无希望的指数级时, 它们才能产生有趣的信息.</p>
+    <p>出于这些考虑, 我们提倡使用具有更多结构的计算模型, 其结构更多是因为它们遵守更多的定律和限制. 强类型系统和函数式系统以自己的方式施加限制; 我们提倡的则是天生使信息守恒的限制&mdash;&mdash;即复制是昂贵的, 而信息的销毁是不可能的. 既然信息是守恒的, 这些程序就是<em>可逆的</em>; 可逆性成为了与Church-Rosser定理所保证的确定性同等重要的性质. 因为对于大块的计算来说, 判定可逆性一般是不可解的, 所以我们转而通过由可逆地组合起来的可逆原语构造计算来保证可逆性.</p>
+    <p>尽管许多计算显然是可逆的&mdash;&mdash;例如FFT&mdash;&mdash;但是怀疑者或许想知道这有多常见. 例如, 一个排序算法在排序<math><mi>n</mi></math>个记录的过程中显然丢弃了至少<math><mrow><mi>n</mi><mo>&it;</mo><mrow><mi>log</mi><mo>&af;</mo><mi>n</mi></mrow></mrow></math>比特的信息. 然而, 如果给输入记录赋予<q>序列号</q>, 那么通过对序列号重新排序就可以找回原来的顺序. 既然将序列号拼接到输入记录上是守恒的, 我们就发现, 妨碍可逆性的是排序结束时对这些序列号的<em>擦除</em>, 而不是排序操作本身. Newton迭代平方根算法
+      <math display="block">
+        <mrow>
+          <msub><mi>x</mi>
+            <mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow>
+          </msub>
+          <mo>=</mo>
+          <mfrac>
+            <mrow>
+              <msub><mi>x</mi><mi>i</mi></msub>
+              <mo>+</mo>
+              <mfrac><mi>N</mi>
+                <msub><mi>x</mi><mi>i</mi></msub>
+              </mfrac>
+            </mrow>
+            <mn>2</mn></mfrac>
+        </mrow>
+      </math>
+      例示了一大类输出似乎独立于输入的计算, 因为Newton迭代产生的平方根独立于初始的近似值. 尽管如此, 如果在无限精度的有理数上将这个算法运行固定次数的迭代, 并且<math><mrow><msub><mi>x</mi><mn>0</mn></msub><mo>&ge;</mo><msqrt><mi>N</mi></msqrt></mrow></math>, 那么它是<em>可逆的</em>! {原注: 奇怪的是, 逆转Newton平方根迭代本身就需要取平方根. 然而, 如果初始的正向近似值是有理数, 那么这些平方根的输入将总是<em>有理完全平方数</em>. 如果选取初始近似值使得<math><mrow><msubsup><mi>x</mi><mn>0</mn><mn>2</mn></msubsup><mo>&minus;</mo><mi>N</mi></mrow></math><em>不</em>是完全平方数, 那么逆转过程可以将这个性质用作其停止准则, 于是即使没有固定迭代次数的要求, 这个算法也会变得可逆.} Newton迭代本质上是将初始条件编码到越来越低阶的比特之中, 直到这些比特变得无关紧要. 正是通过舍入和/或截断对这些低阶比特的<em>擦除</em>耗散了可逆性所需要的信息. 在某种意义上, Newton迭代之所以收敛, 只是因为Newton迭代的逆产生混沌.</p>
+    <p>许多算术运算, 例如递增和取负, 都是可逆的. 然而, 乘法却带来了将一个数乘以零从而失去关于这个数的所有信息的可能性. 在这种情况下, 我们必须有一个<q>乘以零</q>的异常, 类似于<q>除以零</q>. 尽管乘法在数学上是交换的, 我们只需要检查一个参数是否为零, 因为这样一来, 在乘积为零的情况下我们就会知道另一个参数是零.</p>
+    <p><em>时间扭曲</em> [Jefferson85] 是第一个用于逆转任意分布式计算的一般方案. 然而, 时间扭曲所基于的原始的消息传递演员是传统的状态机; 因此, 只有当它们保存了先前状态的副本时, 它们才能被<q>回滚</q>. 另一方面, 如果这些原始演员本身都是可逆的, 那么就可以从这个优雅的方案中去除大部分杂乱的东西.</p>
+    <p>研究垃圾回收的人与研究用于非确定性搜索, 调试, 备份/恢复以及并发控制等目的的<q>撤销</q>计算的人有相当大的重叠, 这并非偶然. 然而, 以前所采取的方法是利用垃圾回收来帮助管理用于<q>撤销</q>的数据结构. 我们的方法恰恰相反&mdash;&mdash;<u>我们提议使用<q>撤销</q>来执行垃圾回收</u>. 换言之, 可逆性的概念太过重要, 不能只留给垃圾回收和存储管理. 通过撤销进行的垃圾回收比传统的垃圾回收更加强大, 因为它甚至可以用于演员系统, 而那里的垃圾可能相当活跃, 因而难以捕捉 <a href="https://www.plover.com/~mjd/misc/hbaker-archive/Futures.html">[Baker77]</a>.</p>
+    <h2>第2章 垃圾回收</h2>
+    <p>垃圾回收是研究者们最喜爱的主题之一; 就这一主题发表的论文数量接近1,000篇. 然而, 符号处理系统中<q>垃圾回收</q>的必要性从一开始就困扰着研究者. 人工智能 (AI) 应用所要求的符号计算会产生必须加以循环利用的<q>垃圾</q>, 这长久以来都是一个基本假定; AI应用倾向于<q>假设并测试</q>, 所以当测试不成功时, 假设期间创建的结构必须以某种方式得到循环利用.</p>
+    <p>尽管表面上颇受欢迎, 垃圾回收从来就不是计算机科学中独立的子领域, 因为它总是被看作编程语言实现中的一种保持语义的<em>透明优化</em>. 既然它根据定义对于程序员是<q>不可见</q>的, 这个主题本身就继续被<q>扫到地毯下面</q>. 不幸的是, 这块地毯下面已经鼓起了一个巨大的土堆, 因为我们不能在理论的基础上刻画各种垃圾回收算法的代价和收益, 而是必须依赖于相对粗糙和<em>特设的</em>测量. 例如, 我们没有任何理论模型能够告诉我们<q>分代</q>垃圾回收天生就比非分代垃圾回收更好, 尽管若干测量似乎证实了这一点.</p>
+    <p>一个计算对象是不是<q>垃圾</q>取决于人的观点. 从计算本身&mdash;&mdash;即<q>修改器</q> (mutator)&mdash;&mdash;的观点来看, 一个垃圾对象变得不可访问, 不能影响计算未来的进程. 然而, 从系统&mdash;&mdash;<q>修改器</q>加上<q>回收器</q> (collector)&mdash;&mdash;的观点来看, 这个对象仍然是可访问的, 并将由回收器回收.</p>
+    <p>既然是修改器<q>丢失</q>对象, 而回收器<q>找到</q>它们, 我们就有了对于修改器/回收器交互的另一种刻画. 我们说<q>丢失一个对象</q>是什么意思呢? 显然, 这个对象并没有完全丢失, 因为回收器可以找到它; 然而, 修改器已经<q>失去了它的踪迹</q>. 更准确地说, 修改器销毁了自己关于对象位置的<em>信息</em>, 而<em>重新生成</em>这种信息则是回收器的事. 直觉上, 修改器是一种<q>随机化</q>的影响, 而回收器是一种<q>有序化</q>的影响. 颇为有趣的是, 修改器和回收器必须要么都是耗散的, 要么都是守恒的; 不能一个是耗散的而另一个仍是守恒的. 如果回收器是守恒的而修改器是非守恒的, 那么回收器必须在某处耗散掉它所计算出来的关于哪些对象是垃圾的信息, 因为它创建了一个具有零熵/信息的空闲列表. 类似地, 如果修改器是守恒的, 那么它就不会产生垃圾, 而回收器平凡地是守恒的.</p>
+    <p>分代垃圾回收器的效率来源于它能够在修改器耗散信息之前就回收存储. 它之所以能够做到这一点, 是因为它可以将容易回收的垃圾局部化到地址空间的一小部分. 如果最新的一代占全部单元的1/256, 并且其中有一半的单元是垃圾, 那么这一代的<em>温度</em>就是单元的数目除以信息的量
+      <math display="block">
+        <mrow>
+          <mfrac>
+            <mrow><mi>N</mi><mo lspace="0" rspace="0">/</mo><mn>256</mn></mrow>
+            <mrow><mi>N</mi><mo lspace="0" rspace="0">/</mo><mn>256</mn></mrow>
+          </mfrac>
+          <mo>&Tilde;</mo>
+          <mrow><mn>1</mn><mo>&deg;</mo></mrow>
+        </mrow>
+        <mtext>.</mtext></math>
+      分代回收器将有约<math><mrow><mn>1</mn><mo>&deg;</mo></mrow></math>的输入<q>温度</q>和约<math><mrow><mn>0.5</mn><mo>&deg;</mo></mrow></math>的排放<q>温度</q>. 回收同样多垃圾的非分代回收器则会有
+      <math display="block">
+        <mrow>
+          <mfrac><mi>N</mi>
+            <mrow><mn>0.0204</mn><mo>&it;</mo><mi>N</mi></mrow>
+          </mfrac>
+          <mo>&Tilde;</mo>
+          <mrow><mn>49</mn><mo>&deg;</mo></mrow>
+        </mrow>
+      </math>
+      的输入<q>温度</q>, 而排放<q>温度</q>是它的511/512. 因此, 分代回收器会以2:1的温度比运行, 而非分代回收器会以1.002:1的温度比运行. 既然一个<q>Carnot</q>GC的效率正比于输入温度与排放温度之比, 就很容易看出为什么分代GC更加高效. (当然, 没有哪个合理的系统会以如此之小的温差来运行一个非分代的回收器.) 因此, 分代回收器的有效性依赖于回收比完全GC更高比例的单元&mdash;&mdash;即一个<q>垂死</q>的单元在统计上更有可能是年轻的而非年老的. 如果这不成立, 那么分代GC将不会有效.</p>
+    <h2>第3章 引用计数与函数式编程</h2>
+    <p><math><mi>&lambda;</mi></math>演算和组合子的实现可以使用引用计数来回收<q>垃圾</q>, 因为这些模型不需要有向环. 不过, 许多实现的确使用了有向环, 以便<q>高效</q>地实现用于表达递归的<math><mi mathvariant="bold">Y</mi></math>组合子. 然而, 即使有了这些<math><mi mathvariant="bold">Y</mi></math>组合子的环, 引用计数仍然可以用来回收垃圾, 因为<math><mi mathvariant="bold">Y</mi></math>的环是结构良好的 [Peyton-Jones87].</p>
+    <p>函数式语言不能<q>覆写</q>一个存储位置, 因为赋值是被禁止的. 这一性质被称为函数式语言的<q>一次写入</q>性质, 并且<q>逻辑式语言</q>也具有这一性质&mdash;&mdash;例如Prolog. 既然存储永远不会被覆写, 计算的整个历史就被捕获了, 于是看起来我们非常接近Charles Bennett最初的热力学上高效的Turing机 [Bennett73], 那台机器在一条单独的纸带上记录自己的所有动作. 然而, 标准的函数式语言实现并不保留关于选取了哪些分支的信息.</p>
+    <p>有趣的是, 函数式语言实现依赖于垃圾回收来实现所有需要<q>副作用</q>的优化. 例如, MLNJ [Appel90] 在由垃圾回收管理的堆上进行帧分配, 于是所有通常由<q>栈分配</q>循环利用的垃圾都由垃圾回收器来处理. 此外, 使用浅绑定来实现函数式数组 <a href="https://www.plover.com/~mjd/misc/hbaker-archive/ShallowArrays.html">[Baker91SB]</a> 使得垃圾回收器能够执行原地<q>赋值</q>, 而这通常是在命令式语言实现中才能期待的.</p>
+    <p>既然函数式编程是个<q>好东西</q>, 而且对于这些语言来说引用计数是充分的, 似乎就没有更多可说的了. 然而, 越来越多的证据开始表明, 作为<em>代换</em>和<em>复制</em>的纯粹模型的<math><mi>&lambda;</mi></math>演算和组合子, 对于最高性能的并行计算机来说可能并不是最好的模型. 尽管这其中的一个原因是, 对于物理计算机而言<em>复制</em>可能是非常昂贵的操作, 但是当前人们对于执行较少复制的模型&mdash;&mdash;例如<q>线性逻辑</q>&mdash;&mdash;感兴趣的主要原因却是, 一个以不受限制的方式进行复制的系统也会失去事物的踪迹, 从而需要一个垃圾回收器.</p>
+    <h2>第4章 守恒自动机与可逆计算</h2>
+    <p>许多研究者一直在从物理的视角研究计算的终极极限, 以便指导工程师设计高性能的计算机. 特别地, 这些研究者着手解决这些计算机的一个主要问题&mdash;&mdash;热量的产生. 随着计算机变得更快更小, 散热变成了一个非常困难的问题. 例如, 对于一块芯片上有源器件数目的限制之一, 就是芯片封装是否能够足够快地散去热量, 以防芯片自焚.</p>
+    <p>长久以来人们都猜想热量是计算的一种必不可少的副产品, 但是Bennett通过展示一台热力学上可逆的计算机彻底摧毁了这个猜想 [Bennett73]. 因为它在热力学上是可逆的, 所以计算的某一部分期间释放的任何多余能量都会在计算的另一部分期间被重新吸收, 从而整个计算在能量和熵上都是中性的. Bennett的结果表明, 计算就其本身而言并不产生废热, 但是对于信息的任何<em>擦除</em>都必然产生废热.</p>
+    <p>Fredkin和他的合作者 [Toffoli80] [Margolus88] 正在精化Bennett的工作, 以给出可以用于热力学上高效的逻辑芯片的可逆逻辑模型. 他们展示了使用<em>守恒逻辑</em>进行逻辑设计的技术, 这种逻辑通过保持可逆来使熵守恒. 他们继而给出了类似于物理学的守恒原理, 以及<em>能量</em>, <em>熵</em>和<em>温度</em>的逻辑类似物.</p>
+    <p>他们使用可逆逻辑对传统的AND/OR/NOT Boole逻辑电路进行的模拟引起了我们的兴趣. 在这种模拟中, 每个传统的门都被映射为可逆逻辑门的一个配置, 但是除了被模拟的输出之外, 这些门还有若干<q>垃圾</q>输出. Bennett使得这种仿真可逆的关键想法是用映射得到的电路自身的一个逆转版本来镜像它, 其中每个<q>垃圾输出</q>都连接到镜像的导线, 从而成为逆转电路的一个<q>垃圾输入</q>. 到目前为止, 我们只是<q>无事生非</q>, 因为逆转了的计算的输出与原来的输入完全相同! 然而, 我们可以在映射得到的电路和它的逆<em>之间</em>放置额外的可逆门, 它们可以<q>感知</q>输出, 要么用来影响某个其他的计算, 要么用来复制最终的答案. 因此, 正如可逆计算机&mdash;&mdash;在适当地概括了计算的结果之后&mdash;&mdash;以逆转了的计算来回收其垃圾比特, 我们将利用逆转了的计算来循环利用其他种类的资源&mdash;&mdash;例如存储和处理器.</p>
+    <h2>第5章 可逆指针自动机</h2>
+    <p>使用Fredkin对于非守恒逻辑的通用模拟, 可以由他的守恒逻辑构造出一台指针自动机 [Barton78] [Ressler81]. 然而, 这种模拟并不是对于逻辑或空间的最高效的使用. 我们描述一种可逆指针自动机, 对于守恒的高层次语言来说它是更好的模型.</p>
+    <p>我们的可逆指针自动机将保留有限状态控制和指针寄存器, 但是有一些限制. 我们需要确保每条指令都可以被<q>撤销</q>, 因此必须保留关于先前状态的足够信息. 所有的指令都是<em>交换</em>, 条件交换, 以及原始的算术/逻辑运算. 算术/逻辑指令只以可逆的形式出现; 例如, 将编码了一个双精度整数被除数的一对寄存器替换为一个整数商和一个整数余数, 而在除数为零的情况下不作改变. 既然双精度被除数可以由除数, 商和余数重新构成, 这条指令就是可逆的.</p>
+    <p>以下是原始的机器操作, 其中<code>x,y,z,...</code>表示不同的寄存器, <code>x:y</code>表示由<code>x</code>和<code>y</code>拼接构成的双精度<q>寄存器</q>, 而<code>a,b,c,...</code>表示不同的常量. 一些操作具有额外的约束, 这会使得它们<q>卡</q>在同一状态上. 对于<q>整数</q>的算术运算以模<math><msup><mn>2</mn><mi>w</mi></msup></math>的方式执行, 其中<math><mi>w</mi></math>是字长.</p>
+    <table style="margin: auto" cellpadding="3">
+      <tr>
+        <td><code>x &lt;-> y;</code></td>
+        <td><span>交换<code>x</code>和<code>y</code>.</span></td>
+      </tr>
+      <tr>
+        <td><code>x &lt;-> CAR(y);</code></td>
+        <td><span>交换<code>x</code>和<code>CAR(y)</code>.</span></td>
+      </tr>
+      <tr>
+        <td><code>x &lt;-> CDR(y);</code></td>
+        <td><span>交换<code>x</code>和<code>CDR(y)</code>.</span></td>
+      </tr>
+      <tr>
+        <td><code>y := CONS(x,y) &amp; x := nil;</code></td>
+        <td><span>将<code>x</code>压入<code>y</code>, 并将<code>x</code>置为<code>nil</code>.</span></td>
+      </tr>
+      <tr>
+        <td><code>if x=nil then swap(y,z);</code></td>
+        <td>条件交换操作.</td>
+      </tr>
+      <tr>
+        <td><code>inc(x,y)</code></td>
+        <td><span>语义: <code>x:=x+y</code>; 逆是<code>dec(x,y)</code>.</span></td>
+      </tr>
+      <tr>
+        <td><code>dec(x,y)</code></td>
+        <td><span>语义: <code>x:=x-y</code>; 逆是<code>inc(x,y)</code>.</span></td>
+      </tr>
+      <tr>
+        <td><code>minus(x)</code></td>
+        <td><span>语义: <code>x:=-x</code>; 逆是<code>minus(x)</code>.</span></td>
+      </tr>
+      <tr>
+        <td><code>mpy(x,y,z), 0&lt;=x&lt;z</code></td>
+        <td><span>语义: <code>x:y:=y*z+x</code>; 逆是<code>div(x,y,z)</code>.</span></td>
+      </tr>
+      <tr>
+        <td><code>div(x,y,z), 0&lt;=x&lt;z</code></td>
+        <td><span>语义: <code>x:=(x:y) mod z || y:=((x:y)-((x:y) mod z))/z</code>; 逆是<code>mpy(x,y,z)</code>.</span></td>
+      </tr>
+      <tr>
+        <td><code>rot(x,c)</code></td>
+        <td><span>将<code>x</code>中的比特模式旋转<code>c</code>个比特; 逆是<code>rot(x,-c)=rot(x,w-c)</code>.</span></td>
+      </tr>
+      <tr>
+        <td><code>xor(x,y)</code></td>
+        <td><span><code>x</code>和<code>y</code>是不同的寄存器, 语义为<code>x:=x xor y</code>; 逆是<code>xor(x,y)</code>.</span></td>
+      </tr>
+      <tr>
+        <td><code>reverse(x)</code></td>
+        <td><span>反转寄存器<code>x</code>中的比特; 逆是<code>reverse(x)</code>.</span></td>
+      </tr>
+    </table>
+    <p><code>push(r1,r2)</code>的宏:<pre><code>{car(free)&lt;->r1; r2&lt;->cdr(free); r2&lt;->free;}</code></pre><code>pop(r2,r1)</code>的宏:<pre><code>if consp(r2) and null(r1) then {r2&lt;->free; r2&lt;->cdr(free); car(free)&lt;->r1;}</code></pre><code>push(r)</code>的宏:<pre><code>{push(r,stack);}</code></pre><code>pop(r)</code>的宏:<pre><code>{pop(stack,r);}</code></pre></p>
+    <p>这种机器语言经过精心设计, 使得所有操作都是可逆的. 这一性质要求对程序流程图的拓扑施加限制. 我们可以<q>测试</q>寄存器中的一个值, 但是这个值必须在依赖于该测试的操作期间得到保持, 或者在其之后得到恢复, 这样当程序逆转时, 我们就可以再次测试它, 以逆转条件的恰当分支. 具有适当结构的程序可以静态地检查其拓扑是否恰当. Suzuki证明了 [Suzuki82], 在这些条件下, 1) 所有引用计数都得以保持, 并且 2) 不可能创建垃圾. 既然空闲列表上的所有cons单元起初都具有为一的引用计数, 它们就总是具有为一的引用计数&mdash;&mdash;即我们有了一个线性Lisp. 因此, 整体的可逆性依赖于可逆地组合起来的可逆原语.</p>
+    <h2>第6章 编程风格</h2>
+    <p>当存在一个逆操作<math><msup><mi>P</mi><mo>&prime;</mo></msup></math>能够撤销第一个操作时, 操作<math><mi>P</mi></math>就具有一个<q>右</q>逆&mdash;&mdash;即<math><mrow><mrow><mi>P</mi><mo>&sdot;</mo><msup><mi>P</mi><mo>&prime;</mo></msup></mrow><mo>=</mo><mi>I</mi></mrow></math> (恒等). 例如, <code>COPY</code>和<code>EQUAL</code>本质上互为逆, <q>解构绑定</q> (destructuring bind) 和<q>反引号</q> (backquote) 亦是如此. 然而, 我们或许不能在任意的状态下执行<math><msup><mi>P</mi><mo>&prime;</mo></msup></math>, 因为它可能带有不能被满足的条件. 当在前置条件不成立的情形下尝试<math><msup><mi>P</mi><mo>&prime;</mo></msup></math>时, 我们说<math><msup><mi>P</mi><mo>&prime;</mo></msup></math><em>卡住</em>了, 而不做任何其他事情. 与大多数模型不同, 我们不将卡住的状态映射为整个计算的<em>失败</em>, 因为失败丢失了关于什么失败了以及如何失败的所有信息, 而这恰恰是将可逆计算用于调试的全部意义所在.</p>
+    <p>可逆编程风格的怪异主要是由于我们缺乏使用它的经验. 每个子计算都必须是可逆的, 这意味着没有信息在子计算之内被销毁. 迭代次数<em>先验地</em>固定的循环可以平凡地逆转; 其他循环可能需要一个计数器来记住迭代的次数.</p>
+    <p>对迭代程序求逆的最困难的部分在于设法使循环迭代本身保持信息. 尽管一个循环总可以将其信息以<q>尾迹</q> (类似于Prolog的<q>尾迹</q>) 的形式存储起来, 但是所需要的存储量可能增长得相当快. <u>将信息概括在固定数目的<q>状态变量</q>之内的能力, 是可逆计算机中<q>尾递归优化</q>的类似物</u>, 后者将递归的函数式程序变换为迭代的命令式程序.</p>
+    <p>可逆计算机可以对循环利用以下的优化. 大多数循环测试很少成功, 因而几乎不产生<q>信息</q>; 然而它们又不能被省去, 否则循环永远不会终止. 在可逆计算机上, 循环体的规模可以迭代地加倍, 而当它超出了最终的值时, 循环可以倒退到正确的点. 这一方案只涉及<math><mrow><mi>O</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mrow><mi>log</mi><mo>&af;</mo><mi>n</mi></mrow><mo stretchy="false">)</mo></mrow></mrow></math>次测试而不是<math><mrow><mi>O</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>n</mi><mo stretchy="false">)</mo></mrow></mrow></math>次, 但是非测试的工作可能会加倍. 因此, 只有当测试相对于循环体来说昂贵时, 它才是有用的.</p>
+    <p>输入通过保存输入流来处理, 就像许多其他可逆系统和函数式系统那样 [Barton78] [Jefferson85]. 可以设想, 输出在逆转时能够被<q>收回</q>, 就像纯粹的<em>时间扭曲</em>那样 [Jefferson85], 或者一直保存到不再有任何逆转的可能性时才输出, 就像标准的<em>时间扭曲</em>那样.</p>
+    <h3>第6.1节 Psi-Lisp&mdash;&mdash;可逆线性Lisp</h3>
+    <p>{原注: 给读者的附加题: 为什么它叫作Psi-Lisp?}</p>
+    <p>在一篇姊妹论文 <a href="https://www.plover.com/~mjd/misc/hbaker-archive/LinearLisp.html">[Baker92LLL]</a> 中, 我们引入了<em>线性Lisp</em>, 它是Lisp的一个变种, 其中每个cons单元都有为一的引用计数. 在本节中, 我们引入线性Lisp的一个叫作Psi-Lisp的变种, 它看上去非常像传统的Lisp, 但是它的所有程序都是可逆的. Psi-Lisp的原始操作就是前面各章讨论过的许多操作. 我们广泛地使用交换操作, 因为它们是自逆的.</p>
+    <p>Psi-Lisp中的lambda表达式看上去与传统Lisp中的完全一样; 它们有一个由形式参数构成的<q>lambda列表</q>, 还有一个由一列表达式构成的<q>体</q>. 然而, 其中存在差异. lambda表达式被认为只有单独一个<q>参数</q>, 它是一个按照给定的lambda列表以ML的方式被<q>解构</q>的列表. 出现于lambda列表中的所有变量名都必须是不同的, 而且在Psi-Lisp的lambda表达式之内对于一个自由变量的任何引用都是对于该变量的<em>唯一</em>引用, 以免违反线性性.</p>
+    <p>Psi-Lisp的lambda表达式的解释是, 出现在其lambda列表中的<q>变量</q>是<q>新</q>的局部变量, 与任何其他变量都不同, 它们被绑定到参数列表的相应部分, 而参数列表本身的cons单元则在解构期间返回给空闲列表. 这些新变量的绑定是可逆的, 因为每个变量都是先前没有值的新变量, 而原来的参数列表可以由这些不同变量的值平凡地恢复. lambda表达式的体由一列Psi-Lisp表达式构成, 其中每个都是单独可逆的, 并且只要将这个列表反转, 再逆转其中每个计算的执行, 就可以逆转整个体. 在体的执行期间对于lambda列表变量的值的任何改变都将在逆转执行期间被逆转, 从而重新构成它们的值.</p>
+    <p><u>如果在lambda表达式的体执行结束时仍有任何lambda列表变量具有值, 那么这是一个错误</u>, 因为线性性许诺每个变量在体内都将被访问<em>恰好一次</em>, 而任何这样的访问都会使变量回到未绑定的状态. 换言之, <u>lambda表达式的参数列表在其求值期间被完全消耗</u>; 列表本身在绑定期间被消耗, 而每个被绑定的值则在体的执行期间被消耗. 这一性质, 连同Psi-Lisp的其他性质, 使得我们可以断定, <u>lambda表达式的逆转执行所必需的全部信息都被编码到了它的返回值之中</u>. 类似地, 如果体中除了最后一个之外的任何表达式返回了一个值, 那么这也是一个错误; 也就是说, 这些表达式都必须是只有副作用而没有值的操作. 当然, 这些副作用都是完全局部的, 因为线性性迫使每个自由变量只属于一个闭包; 也就是说, 外围lambda的任何<q>局部</q>变量一旦被从属的lambda闭包引用, 就不能再被外围lambda访问.</p>
+    <p><code>let</code>表达式求值一个表达式, 并将其解构以绑定若干新的不同变量 (解构意味着永远不必再说<code>CAR</code>或<code>CDR</code>). <code>let</code>表达式的体是一列表达式, 其中只有最后一个可以返回值. 与lambda表达式一样, 如果一个<code>let</code>表达式在其绑定的变量仍然具有值时终止, 那么这是一个错误. 这些规则允许逆转执行<code>let</code>表达式的方式与它们允许逆转执行lambda表达式的方式相同.</p>
+    <p>嵌套的表达式有着有趣的解释. 一般而言, 一个特定的变量只可以<q>出现</q>一次. 子表达式的值概念上绑定到新的中间变量, 所以我们本可以将嵌套的表达式分解为等价的<code>let</code>表达式的嵌套. 所有中间变量的值都立即被它们所嵌套于其中的表达式消耗, 于是它们满足对于<code>let</code>表达式的限制. 因此, 嵌套表达式的执行方式类似于数据流体系结构, 其中值 (<q>token</q>) 流过变量 (<q>导线</q>), 并流入应用结点 (<q>算子</q>); 没有值的变量类似于没有token的导线. 多个参数可以并行求值 <a href="https://www.plover.com/~mjd/misc/hbaker-archive/LinearLisp.html">[Baker92LLL]</a>.</p>
+    <p>最困难也最有趣的情形是if-then-else表达式的情形. 这个表达式有4个(!)子表达式&mdash;&mdash;一个Boole测试表达式, 一个Boole谓词, 还有两个分支, 即一个then分支和一个else分支. 如果我们以正常的方式执行测试表达式, 那么传递给它的任何参数都会被消耗, 而且在执行逆转期间很难记住求值的方向. 因此, 我们将以与各分支的表达式有些不同的方式来求值测试表达式. 我们求值测试表达式以确定执行的方向, 然后在执行恰当的分支之前, <em>我们撤销测试表达式以恢复其任何变量的值</em>. 测试表达式中引用的变量必须在两个分支中都再次被引用, 因为否则的话它们不会被消耗. <u>在逆转执行期间, 将Boole谓词应用于if-then-else表达式先前返回的值以确定要执行哪个分支</u>. 为了使程序员保持诚实, 这个谓词也被应用于<em>将要返回的</em>值, 以确保它在then分支上返回真, 而在else分支上返回假. 为了容许更加传统的编程风格, 我们允许这个Boole谓词在正向执行期间将某个状态压入一个隐藏的条件<q>历史</q>栈, 而在逆转执行期间将其弹出, 以记住分支的方向. 既然对于一个条件表达式只保存单独一个比特的信息, 而且只有<em>某些</em>条件表达式才需要保存, 这个比特栈就可以实现得非常高效. 一个聪明的优化编译器有时或许能够推导出不使用比特栈的逆谓词; 这样的函数将以有界的历史栈运行, 类似于尾递归.</p>
+    <p>以下是阶乘函数的一个可逆版本, 它被限制于<math><mrow><mi>n</mi><mo>></mo><mn>0</mn></mrow></math>, 以使其是单射的; 结果是<math><mn>1</mn></math>当且仅当选取了<q>then</q>分支, 而这迫使<math><mrow><mi>n</mi><mo>=</mo><mn>1</mn></mrow></math>.<pre><code>(defun fact (n) (assert (and (integerp n) (> n 0)))
+  (if (onep n) #'onep n (* n (fact (1- n)))))</code></pre></p>
+    <p>到目前为止, 我们的解释与对lambda表达式的应用式/函数式解释大致一致. 现在我们给出另一种更具操作性的解释. 参数既不是按复制传递的, 也不是按引用传递的, 而是按<q>换入, 换出</q>传递的 [Harms91]. 当一个变量作为表达式中的一个参数被引用时, 其值会从变量中换出, 换入到参数列表结构之中, 于是计算表达式的一个副作用就是使得所有被引用的变量变为未绑定的! 这就是为什么一个变量不应在一个表达式中出现多于一次&mdash;&mdash;后续的出现将是未绑定的. 结果也通过交换返回, 于是当一个lambda表达式终止时, 它的局部变量全都没有值.</p>
+    <p>Psi-Lisp的<code>EVAL</code>和<code>APPLY</code>看起来类似于它们在传统Lisp中的对应物, 而其熟悉的外表掩盖了它们倒着运行的元循环能力. 然而, 存在一些值得注意的差异. 既然<code>EVAL</code>必须在只给定其计算出的值的情况下是可逆的, <code>EVAL</code>就返回3个值: 表达式, 环境以及计算出的值. <code>APPLY</code>则更加对称&mdash;&mdash;给它一个函数和一个参数列表, 它返回这个函数及其值. 既然许多函数返回多个值, 我们就使<code>APPLY</code>完全对称&mdash;&mdash;它消耗一个参数列表并返回一个值列表, 后者必须由其接收者解构. 我们利用这些额外的返回值来消除解释器本身保存状态的需要, 尽管被解释的程序本身可能会这样做.</p>
+    <p>递归函数的代码在递归求值期间以类似于<math><mi mathvariant="bold">Y</mi></math>的方式增量地复制. 不幸的是, 所有这些副本在递归结束时都变得可用, 必须加以循环利用. 一种更<q>高效</q>的方案或许会将代码的多个副本保存在一个单独的<q>空闲列表</q>上, 这样就不必在递归期间创建它们. 尾递归函数不仅可以重用其栈帧, 还可以重用其代码! 线性Lisp <a href="https://www.plover.com/~mjd/misc/hbaker-archive/LinearLisp.html">[Baker92LLL]</a> 利用了一种更加高效的方案 (类似于<q>写时复制</q>) 来管理副本.</p>
+    <h2>第7章 可逆垃圾回收器的时间和空间复杂度</h2>
+    <p>如果我们作出合理的假定 (对于具有单级RAM存储器的机器), 即每条指令的逆执行与其正向执行花费的时间完全相同, 那么所需要的总时间恰好是不带回收的计算的两倍, 再加上复制答案所需要的时间.</p>
+    <p>如果整个计算在被逆转之前就完成了, 那么<q>垃圾回收</q>就根本没有起到帮助. 然而, 人们可以在更细的尺度上逆转计算的各部分, 并达成显著的存储节省. 在这种情况下, 在启动逆转之前必须复制的<q>答案</q>就是对<q>到目前为止</q>的计算的概括. 换言之, 我们必须<q>保存</q>这个中间状态, 以供之后在更大的尺度上修改 (和逆转). 对于这个中间状态的保存等价于传统的标记!</p>
+    <p>从子程序返回的值就是一个好例子. 在调用者再次恢复<q>前进</q>运动之前, 可以将<q>答案</q>复制出来, 并启动一次逆转以回收子程序所使用的任何多余的存储. 这种逆转等价于一个经典的栈帧的弹出. 事实上, 我们的<q>回收即逆转的修改</q>假说可以模拟大多数标准的垃圾回收优化.</p>
+    <h2>第8章 逆转执行的换页</h2>
+    <p>研究者们发现垃圾回收算法的引用局部性比<q>正常</q>程序少得多. 因此, 垃圾回收器会大量地换页, 而许多垃圾回收的改进更多地旨在减少换页/缓存的代价, 而不是减少所执行的指令数目.</p>
+    <p>如果我们执行一次<q>完全</q>的垃圾回收, 那么每个结点和每个链接都必须被追踪, 这要求访问每个页/缓存行, 即使它自从上一次垃圾回收以来并没有以其他方式被触碰或修改. 如果我们在一个分代系统中执行一次<q>部分</q>的垃圾回收, 那么存在避免访问未曾以其他方式被触碰或修改的页的优化. 另一方面, 即便是分代垃圾回收器也必须花费一些时间在修改器最近引用或修改过的页中进行追踪.</p>
+    <p>如果有人相信<q>由逆转的修改进行垃圾回收</q>的假说, 那么回收器必须访问与修改器相同的页/缓存行, 但是不必费心去逆转大量与指针无关的额外计算. 因此, 回收器往往会比正向计算换页换得<q>更厉害</q>, 这仅仅是因为那些不导致缺页的操作的逆转与垃圾回收的任务无关! 于是, 尽管回收器所访问的页可能并不比正向计算更多, 但是它看上去却更加低效, 因为它在每一页上所要做的事情更少.</p>
+    <p>如果我们知道回收是修改的逆转, 那么我们或许能够利用这个信息来大幅改善回收器的换页. 我们首先注意到, 栈的后进先出 (LIFO) 行为与最近最少使用 (LRU) 页替换算法配合得极好; 即便是非常小的栈缓存, 在LRU之下也有很高的命中率. 同样众所周知的是, 将逆转了的引用流提交给一个LRU算法, 就可以计算出最优换页算法 (OPT). 但是, 我们在正向执行期间已经将我们的修改器程序提交给了LRU算法, 所以我们可以计算出在逆转执行 (回收) 阶段利用OPT换页算法所必需的信息!</p>
+    <p>因此, 尽管我们的由逆转的修改进行的垃圾回收似乎会使修改器的执行时间恰好加倍, 但是在分页实现的背景下, 我们或许可以利用正向执行期间产生的额外信息来减少回收时间, 从而达成只比不带回收的计算长一小部分的运行时间. {原注: 例如, TI Explorer的GC通过让运行中的程序增量地复制来<q>学习</q>局部性; 这种方案似乎提供了优于任何统一的 (深度优先或广度优先) 复制策略的局部性.}</p>
+    <h2>第9章 对于真实硬件的意义</h2>
+    <p>面向交换的体系结构的最大问题在于, 它恰恰违背了关于计算的最为普遍持有的假定之一&mdash;&mdash;按引用复制是免费的. 反过来, 交换比复制更便宜, 尽管<q>每个人都知道</q>交换需要3次复制, 而且总线上的交换需要原子的 (即缓慢的) 背靠背总线周期.</p>
+    <p>交换是昂贵的, 这似乎是传统的Boole&mdash;&mdash;即不可逆的&mdash;&mdash;逻辑所造成的假象. 人们可以设想其他类型的逻辑, 其中同一个连接可以用来同时在两个方向上传递信号&mdash;&mdash;例如光纤. 事实上, 既然所有足够小的物理系统都是可逆的, 用小的组件来构建不可逆/非交换的体系结构其实比构建可逆/交换的体系结构更加困难.</p>
+    <p>颇为有趣的是, 人们可以在当前用于MIMD多处理器的<em>缓存一致性</em>协议中为交换体系结构找到先例. 为了在多个写者活跃的情况下减少总线/网络流量, 某个缓存行可以为一个特定的处理器所<em>拥有</em>. 如果另一个处理器试图写这一行, 那么该行的所有权可以转移给另一个处理器, 在这种情况下第一个处理器不再拥有它. 尽管沿着与移动的缓存行相反的方向前进的信息本质上是一个<q>洞</q>, 但是不难设想一种更有成效的交换协议, 例如允许它们立即同步的协议.</p>
+    <p>交换体系结构受限的扇入/扇出为PRAM实现的设计者提供了慰藉, 因为CRCW PRAM体系结构 [Cormen90] {译注: 原文此处写作Corman90, 应为笔误.} 的无限制的扇入/扇出实现起来非常昂贵.</p>
+    <h2>第10章 是什么使得空闲列表空闲?</h2>
+    <p>{译注: free既有<q>空闲</q>之意, 也有<q>免费</q>之意.}</p>
+    <p>Joseph Halpern等人 [Halpern84] 提出了问题<q>是什么使得空闲列表空闲?</q>. 我们相信他们的论文不能恰当地回答这个问题, 因为这是一个<em>热力学</em>问题, 而不是一个<em>语义</em>问题. 我们的回答是, 空闲列表之所以空闲, 是因为它是处于最高可用状态的存储; 用热力学的术语来说, 它就是<em>功</em>. 什么是功? Carnot定理告诉我们, 通过将随机性移除到一个更冷的热库之中, 可以由热 (能量+随机性) 产生功 (可用的能量). 空闲列表总是具有完全相同的格局&mdash;&mdash;单元的一个半无限序列 (<code>nil</code>的列表)&mdash;&mdash;也就是说, 空闲列表的结构同构于第一个无限序数<math><mi>&omega;</mi></math>. 既然<math><mrow><mrow><mn>1</mn><mo>+</mo><mi>&omega;</mi></mrow><mo>=</mo><mi>&omega;</mi></mrow></math>, 从空闲列表中分配一个单元并不改变其结构. 既然空闲列表的结构总是相同的, 它就具有<em>零</em>熵/信息. 空闲列表的任何其他简单结构都不会有这么少的熵/信息.</p>
+    <h2>第11章 结论与先前的工作</h2>
+    <p>我们提倡了使用可逆的计算模型, 并展示了如何对一个特定的模型编程以执行有趣的计算. 可逆性是非常强的性质, 应当允许程序的静态分析产生比不可逆模型通常可行的更深的信息.</p>
+    <p>Hoare, Dijkstra和Pratt的逻辑都考虑了程序的逆向操作, 但是令我们惊讶的是, 似乎没有人采取我们在此提出的这条事后看来显然的进攻路线. {原注: 即便没有可逆性, 线性性也优雅地消除了令这些逻辑大伤脑筋的<em>别名</em>问题!} <em>抽象解释</em>和<em>类型推断</em>经常考虑程序的逆行执行. 计算机体系结构设计师发现, 引用串的逆转是存储层次结构研究中的一个重要概念; 例如, 最优页替换算法就是在逆转了的引用串上运行的最近最少使用算法.</p>
+    <p>我们的Psi-Lisp与数据流体系结构非常相似. 它消耗参数的性质巧妙地绕过了 [Inoue88] 所处理的存储回收问题.</p>
+    <p>Deutsch-Schorr-Waite {译注: 原文此处写作Schorre, 应为笔误.} <q>指针逆转</q>列表追踪算法 [Knuth73] {译注: 原文的参考文献中没有列出这一条.} 是引用计数守恒的编程的典范. 绑定树的<q>换根</q> <a href="https://www.plover.com/~mjd/misc/hbaker-archive/ShallowBinding.html">[Baker78SB]</a> 是一个更加精巧的引用计数守恒的算法. Suzuki [Suzuki82] 给出了指针交换和旋转指令的基本性质; Common Lisp的<code>rotatef</code>操作直接来自这篇论文.</p>
+    <p>Common Lisp的<code>unwind-protect</code>操作和Scheme的<code>wind-unwind</code>操作提供了某种形式的<q>撤销</q>计算. 事实上, <code>wind-unwind</code>的一些实现利用了可逆的<q>状态空间</q>树换根 <a href="https://www.plover.com/~mjd/misc/hbaker-archive/ShallowBinding.html">[Baker78SB]</a>.</p>
+    <p><em>Prolog</em>的逆转执行能力起初受到吹捧, 但是从未得到发展, 而现代的Prolog不能倒着运行谓词 (这与回溯不是一回事!). 虚拟式计算被提议作为一种有价值的编程风格 [Zelkowitz73] [Nylin76] [Lafora84] [Heering85] [Leeman85] [Leeman86] [Strothotte87]. 围绕着用于调试的可逆性, 已经发展出了数量庞大的文献 [Balzer69] [Grishman70] [Archer84] [LeBlanc87] [Feldman88] [Pan88] [Wilson89] [Tolmach90] [Agrawal91].</p>
+    <p>Hofstadter在其荣获普利策奖的书 [Hofstadter79] {译注: 原文此处写作Hafstadter79, 应为笔误.} 中将一部分篇幅献给了回文和<q>蟹行卡农</q>, 后者是同一主题同时沿正向和逆向行进的音乐作品. 人们可以设想修改器进程演奏一个主题, 而回收器进程演奏逆行的主题.</p>
+    <p>Bill Gosper是Digital Equipment Corporation的PDP-10的<code>EXCH</code>指令之威力的早期研究者 [Beeler72], 我们将这条指令据为己有, 用于我们的可逆计算机. 交换以<q>比较并交换</q>操作的形式, 作为共享内存多处理器体系结构中的一种基本同步原语获得了新生, 而Herlihy证明了这种操作是强大而通用的 [Herlihy91].</p>
+    <h2>第12章 致谢</h2>
+    <p>我们感谢与Peter Deutsch, Richard Fateman, Richard Fujimoto, Bill Gosper, Robert Keller, Nori Suzuki, Tommaso Toffoli以及David Wise关于这些概念的讨论.</p>
+    <h2>参考文献</h2>
+    <ul>
+      <li>Abadi, M. &amp; Plotkin, G.D. <q>A Logical View of Composition and Refinement</q>. <i>Proc. ACM POPL 18</i> (Jan. 1991),323-332.</li>
+      <li>Agrawal, H. <i>et al</i>. <q>An Execution-Backtracking Approach to Debugging</q>. <i>IEEE Software 8</i>,3 (May 1991),21-26.</li>
+      <li>Appel, A.W. <q>Simple Generational Garbage Collection and Fast Allocation</q>. <i>Soft. Prac. &amp; Exper. 19</i>,2 (Feb. 1989), 171-183.</li>
+      <li>Appel, A.W. <q>A Runtime System</q>. <i>Lisp &amp; Symbolic Comput. 3</i>,4 (Nov. 1990),343-380.</li>
+      <li>Archer, J.E., <i>et al</i>. <q>User recovery and reversal in interactive systems</q>. <i>ACM TOPLAS 6</i>,1 (Jan. 1984),1-19.</li>
+      <li>Bacon, David F., <i>et al</i>. <q>Optimistic Parallelization of Communicating Sequential Processes</q>. <i>Proc. 3rd ACM Sigplan PPOPP</i>, Williamsburg, VA, April, 1991,155-166.</li>
+      <li><a href="https://www.plover.com/~mjd/misc/hbaker-archive/Futures.html">[Baker77]</a> Baker, H.G., and Hewitt, C. <q>The Incremental Garbage Collection of Processes</q>. <i>ACM Sigplan Not.</i> 12, 8 (Aug. 1977), 55-59.</li>
+      <li><a href="https://www.plover.com/~mjd/misc/hbaker-archive/ShallowBinding.html">[Baker78SB]</a> Baker, H.G. <q>Shallow Binding in Lisp 1.5</q>. <i>CACM 21</i>,7 (July 1978),565-569.</li>
+      <li><a href="https://www.plover.com/~mjd/misc/hbaker-archive/Share-Unify.html">[Baker90UC]</a> Baker, H.G. <q>Unify and Conquer (Garbage, Updating, Aliasing, ...) in Functional Languages</q>. <i>Proc. 1990 ACM Conf. on Lisp and Functional Progr.</i>, June 1990,218-226.</li>
+      <li><a href="https://www.plover.com/~mjd/misc/hbaker-archive/TInference.html">[Baker90TI]</a> Baker, H.G. <q>The Nimble Type Inferencer for Common Lisp-84</q>. Tech. Report, Nimble Computer, 1990.</li>
+      <li><a href="https://www.plover.com/~mjd/misc/hbaker-archive/ShallowArrays.html">[Baker91SB]</a> Baker, H.G. <q>Shallow Binding Makes Functional Arrays Fast</q>. ACM <i>Sigplan Notices 26,</i> 8 (1991), 145-147.</li>
+      <li><a href="https://www.plover.com/~mjd/misc/hbaker-archive/CacheCGC.html">[Baker91CCCC]</a> Baker, H.G. <q>Cache-Conscious Copying Collectors</q>. <i>OOPSLA'91 GC Workshop</i>, Oct. 1991.</li>
+      <li><a href="https://www.plover.com/~mjd/misc/hbaker-archive/LazyAlloc.html">[Baker92CONS]</a> Baker, H.G. <q>CONS Should not CONS its Arguments, or, A Lazy Alloc is a Smart Alloc</q>. <i>ACM Sigplan Not. 27</i>,3 (March 1992),24-34.</li>
+      <li><a href="https://www.plover.com/~mjd/misc/hbaker-archive/LinearLisp.html">[Baker92LLL]</a> Baker, H.G. <q>Lively Linear Lisp -- 'Look Ma, No Garbage!'</q>. ACM <i>Sigplan Not. 27</i>,8 (Aug. 1992), 89-98.</li>
+      <li><a href="https://www.plover.com/~mjd/misc/hbaker-archive/ObjectIdentity.html">[Baker93]</a> Baker, H.G. <q>Equal Rights for Functional Objects</q>. ACM <i>OOPS Messenger 4</i>,4 (Oct. 1993), 2-27.</li>
+      <li>Balzer, R.M. <q>EXDAMS: Extendable Debugging and Monitoring System</q>. <i>Proc. AFIPS 1969 SJCC 34</i>, AFIPS Press, Montvale, NJ,567-580.</li>
+      <li>Barghouti, N.S. &amp; Kaiser, G.E. <q>Concurrency Control in Advanced Database Applications</q>. <i>ACM Comput. Surv. 23</i>,3 (Sept. 1991),269-317.</li>
+      <li>Barth, J. <q>Shifting garbage collection overhead to compile time</q>. <i>CACM 20</i>,7 (July 1977),513-518.</li>
+      <li>Barth, Paul S., <i>et al.</i> <q>M-Structures: Extending a Parallel, Non-strict, Functional Language with State</q>. <i>Proc. Funct. Progr. Langs. &amp; Computer Arch.</i>, LNCS 523, Springer-Verlag, Aug. 1991,538-568.</li>
+      <li>Barton, Ed. Conservative Logic. 6.895 Term Paper, MIT, May, 1978.</li>
+      <li>Bawden, Alan. <q>Connection Graphs</q>. <i>Proc. ACM Conf. Lisp &amp; Funct. Progr.</i>, Camb., MA, Aug. 1986.</li>
+      <li>Beeler, M., Gosper, R.W, and Schroeppel, R. <q>HAKMEM</q>. AI Memo 239, MIT AI Lab., Feb. 1972. Important items: 102, 103, 104, 149, 150, 161, 166, 172.</li>
+      <li>Benioff, Paul. <q>Quantum Mechanical Hamiltonian Models of Discrete Processes that Erase Their Own Histories: Application to Turing Machines</q>. <i>Int'l. J. Theor. Phys. 21</i> (1982),177-201.</li>
+      <li>Bennett, Charles. <q>Logical Reversibility of Computation</q>. <i>IBM J. Res. Develop. 6</i> (1973),525-532.</li>
+      <li>Bennett, Charles. <q>Thermodynamics of Computation</q>. <i>Int'l. J. Theor. Phys. 21</i> (1982),905-940.</li>
+      <li>Bennett, Charles. <q>Notes on the History of Reversible Computation</q>. <i>IBM J. Res. Develop. 32</i>,1 (1988),16-23.</li>
+      <li>Bennett, Charles. <q>Time/Space Trade-offs for Reversible Computation</q>. <i>SIAM J. Computing 18</i>,4 (Aug. 1989).</li>
+      <li>Berry, G., and Boudol, G. <q>The Chemical Abstract Machine</q>. <i>ACM POPL 17</i>, San Francisco, CA, Jan. 1990.</li>
+      <li>Chase, David. <q>Garbage Collection and Other Optimizations</q>. PhD Thesis, Rice U., Nov. 1987.</li>
+      <li>Chen, W., and Udding, J.T. <q>Program Inversion: More than Fun!</q>. <i>Sci. of Computer Progr. 15</i> (1990),1-13.</li>
+      <li>Chen, W. <q>A formal approach to program inversion</q>. <i>Proc. ACM 18th Comp. Sci. Conf.</i>, Feb., 1990,398-403.</li>
+      <li>Cheney, C.J. <q>A Nonrecursive List Compacting Algorithm</q>. <i>CACM 13</i>,11 (Nov. 1970),677-678.</li>
+      <li>Clarke, E.M. <q>Synthesis of resource invariants for concurrent programs</q>. <i>ACM TOPLAS 2</i>,3 (July 1980).</li>
+      <li>Cohen, Jacques. <q>Non-Deterministic Algorithms</q>. <i>Comput. Surveys 11</i>,2 (June 1979),79-94.</li>
+      <li>Cormen, T.H., <i>et al</i>. <i>Introduction to Algorithms</i>. MIT Press, Cambridge, MA, 1990.</li>
+      <li>Cousot, P., and Cousot, R. <q>Abstract interpretation: a unified lattice model for static analysis of programs by construction or approximation of fixpoints</q>. <i>Proc. ACM POPL 4</i> (1977),238-252.</li>
+      <li>Coveney, P.V. &amp; Marcer, P.J. <q>Irreversibility and computation</q>. <i>Specs. in Sci. &amp; Tech. 14</i>,1 (1991?),51-55.</li>
+      <li>DeWitt, B. &amp; Graham, N., <i>eds</i>. <i>The Many-Worlds Interpretation of Quantum Mechanics</i>. Princeton U. Press, 1973.</li>
+      <li>Deutsch, D. <q>Quantum Theory, the Church-Turing Hypothesis, and Universal Quantum Computers</q>. <i>Proc. Roy. Soc.</i> (1985).</li>
+      <li>Dijkstra, E.W. <i>A Discipline of Programming</i>. Prentice-Hall, Englewood Cliffs, NJ, 1976.</li>
+      <li>Dobkin, D.P., and Munro, J.I. <q>Efficient Uses of the Past</q>. <i>Proc. ACM FOCS 21</i> (1980),200-206.</li>
+      <li>Drescher, G.L. <q>Demystifying Quantum Mechanics: A Simple Universe with Quantum Uncertainty</q>. <i>Complex Sys. 5</i> (1991),207-237.</li>
+      <li>Feldman, S., and Brown, C. <q>IGOR: A System for Program Debugging via Reversible Execution</q>. <i>Proc. Sigplan/Sigops WS on Parl &amp; Distr. Debugging</i>, May 1988,112-123.</li>
+      <li>Feynman, Richard P., <i>et al</i>. <i>The Feynman Lectures on Physics, Vol. I.</i> Addison-Wesley, Reading, MA, 1963.</li>
+      <li>Feynman, Richard P. <q>Quantum Mechanical Computers</q>. <i>Founds. of Physics 16</i>,6 (1986),507-531.</li>
+      <li>Fisher, J. <q>Trace scheduling: A technique for global microcode compaction</q>. <i>IEEE Tr.. Comps. C-30</i>,7 (July 1981),478-490.</li>
+      <li>Floyd, R.W. <q>Nondeterministic Algorithms</q>. <i>J. ACM 14</i>,4 (Oct. 1967),636-644.</li>
+      <li>Fredkin, E., and Toffoli, T. <q>Conservative Logic</q>. <i>Int'l. J. Theor. Physics 21</i>,3/4 (1982),219-253.</li>
+      <li>Girard, J.-Y. <q>Linear Logic</q>. <i>Theoretical Computer Sci. 50</i> (1987),1-102.</li>
+      <li>Grishman, R. <q>The debugging system AIDS</q>. <i>AFIPS 1970 SJCC 41</i>, AFIPS Press, Montvale, NJ 1193-1202.</li>
+      <li>Halpern, J.Y., <i>et al</i>. <q>The Semantics of Local Storage, or What Makes the Free-List Free?</q>. <i>ACM POPL 11</i>, 1984,245-257.</li>
+      <li>Harel, David. <i>First Order Dynamic Logic</i>. Springer-Verlag LNCS 68, 1979.</li>
+      <li>Harms, D.E., and Weide, B.W. <q>Copying and Swapping: Influences on the Design of Reusable Software Components</q>. <i>IEEE Trans. SW Engrg. 17</i>,5 (May 1991),424-435.</li>
+      <li>Harrison, P.G. <q>Function Inversion</q>. In Jones, N., <i>et al</i>, <i>eds</i>. <i>Proc. Workshop on Partial Evaluation and Mixed Computation</i>, Gammel Avernaes, Denmark, Oct. 1987, North-Holland, 1988.</li>
+      <li>Hederman, Lucy. <q>Compile Time Garbage Collection</q>. MS Thesis, Rice U. Comp. Sci. Dept., Sept. 1988.</li>
+      <li>Heering, J., and Klint, P. <q>Towards monolingual programming environments</q>. <i>ACM TOPLAS 7</i>,2 (April 1985),183-213.</li>
+      <li>Herlihy, Maurice. <q>Wait-Free Synchronization</q>. <i>ACM TOPLAS 11</i>,1 (Jan. 1991),124-149.</li>
+      <li>Hofstadter, Douglas R. <i>G&ouml;del, Escher, Bach: an Eternal Golden Braid</i>. Vintage Bks., Random House, NY, 1979.</li>
+      <li>Inoue, K., <i>et al</i>. <q>Analysis of functional programs to detect run-time garbage cells</q>. <i>ACM TOPLAS 10</i>,4 (Oct. 1988),555-578.</li>
+      <li>Johnsson, T. <q>Lambda lifting: transforming programs to recursive equations</q>. <i>Proc. FPCA</i>, Nancy, France, Springer LNCS 201, 1985,190-203.</li>
+      <li>Kay, A.C. <q>Microelectronics and the Personal Computer</q>. <i>Sci. Amer. 237</i>,3 (Sept. 1977),230-244.</li>
+      <li>Keller, Robert M., <i>et al</i>. <q>An Architecture for a Loosely-Coupled Parallel Processor</q>. Tech. Rep. UUCS-78-105, Oct. 1978,50p.</li>
+      <li>Kieburtz, Richard B. <q>Programming without pointer variables</q>. <i>Proc. Conf. on Data: Abstraction, Definition and Structure, Sigplan Not. 11</i> (special issue 1976),95-107.</li>
+      <li>Kieburtz, R. B. <q>The G-machine: a fast, graph-reduction evaluator</q>. <i>Proc. IFIP FPCA</i>, Nancy, France, 1985.</li>
+      <li>Kieburtz, Richard B. <q>A RISC Architecture for Symbolic Computation</q>. <i>Proc. ASPLOS II, Sigplan Not. 22</i>,10 (Oct. 1987),146-155.</li>
+      <li>Korth, H.F., <i>et al</i>. <q>Formal approach to recovery by compensating transactions</q>. <i>Proc. 16th Int'l. Conf. on Very Large Databases</i>, 1990.</li>
+      <li>Kung, H.T. &amp; Robinson, J.T. <q>On optimistic methods for concurrency control</q>. <i>ACM Trans. on DB Sys. 6</i>,2 (June 1981).</li>
+      <li>Jefferson, David R. <q>Virtual Time</q>. <i>ACM TOPLAS 7</i>,3 (July 1985),404-425.</li>
+      <li>Lafont, Yves. <q>The Linear Abstract Machine</q>. <i>Theor. Computer Sci. 59</i> (1988),157-180.</li>
+      <li>Lafont, Yves. <q>Interaction Nets</q>. <i>ACM POPL 17</i>, San Franciso, CA, Jan. 1990,95-108.</li>
+      <li>Lafont, Yves. <q>The Paradigm of Interaction (Short Version)</q>. Unpubl. manuscript, July 12, 1991, 18p.</li>
+      <li>Lafora, F, &amp; Soffa, M.L. <q>Reverse Execution in a Generalized Control Regime</q>. <i>Comp. Lang. 9</i>,3/4 (1984), 183-192.</li>
+      <li>Landauer, R. <q>Dissipation and Noise Immunity in Computation and Communication</q>. <i>Nature 335</i> (Oct. 1988),779-784.</li>
+      <li>LeBlanc, T.J., and Mellor-Crummey, J.M. <q>Debugging parallel programs with Instant Replay</q>. <i>IEEE Tr. Comp. 36</i>,4 (April 1987),471-482.</li>
+      <li>Leeman, G.B. <q>Building undo/redo operations into the C language</q>. <i>Proc. IEEE 15th Annual Int'l. Symp. on Fault-Tolerant Computing</i>, 1985,410-415.</li>
+      <li>Leeman, G.B. <q>A Formal Approach to Undo Operations in Programming Languages</q>. <i>ACM TOPLAS 8</i>,1 (Jan. 1986),50-87.</li>
+      <li>Levy, E., <i>et al.</i> <q>An Optimistic Commit Protocol for Distributed Transaction Management</q>. <i>Proc. ACM SIGMOD</i>, Denver, CO, May 1991,88-97.</li>
+      <li>Lewis, H.R., &amp; Papadimitriou, C.H. <q>Symmetric Space-bounded Computation</q>. <i>Theor. Comp. Sci. 19</i> (1982),161-187.</li>
+      <li>Lieberman, H., &amp; Hewitt, C. <q>A Real-Time Garbage Collector Based on the Lifetimes of Objects</q>. <i>CACM 26</i>, 6 (June 1983),419-429.</li>
+      <li>Lindstrom, Gary. <q>Efficiency in Nondeterministic Control through Non-Forgetful Backtracking</q>. Tech. Rep. UUCS-77-114, Oct. 1977,18p.</li>
+      <li>MacLennan, B.J. <q>Values and Objects in Programming Languages</q>. <i>Sigplan Not. 17</i>,12 (Dec. 1982),70-79.</li>
+      <li>Manthey, M.J., &amp; Moret, B.M.E. <q>The Computational Metaphor and Quantum Physics</q>. <i>CACM 26</i>,2 (Feb. 1983),137-145.</li>
+      <li>Margolus, Norman. <q>Physics-Like Models of Computation</q>. Elsevier North-Holland, <i>Physica 10D</i> (1984),81-95.</li>
+      <li>Margolus, Norman H. <i>Physics and Computation</i>. Ph.D. Thesis, MIT/LCS/TR-415, March 1988,188p.</li>
+      <li>Mattson, R.L., <i>et al</i>. <q>Evaluation Techniques for Storage Hierarchies</q>. <i>IBM Sys. J. 9</i>,2 (1970),78-117.</li>
+      <li>McCarthy, John. <q>The Inversion of Functions defined by Turing Machines</q>. In Shannon, C.E., and McCarthy, J., <i>eds</i>. <i>Automata Studies</i>, Princeton, 1956,177-181.</li>
+      <li>McDowell, C.E. &amp; Helmbold, D.P. <q>Debugging concurrent programs</q>. <i>ACM Comput. Surv. 21</i>,4 (Dec. 1989),593-622.</li>
+      <li>Miller, B.P. &amp; Choi, J.-D. <q>A mechanism for efficient debugging of parallel programs</q>. <i>Proc. ACM PLDI,</i> 1988,135-144.</li>
+      <li>Morita, K. <q>A Simple Construction Method of a Reversible Finite Automaton out of Fredkin Gates, and its Related Problem</q>. <i>Trans. IEICE E 73</i>, 6 (1990),978-984.</li>
+      <li>Nylin, W.C.Jr., and Harvill, J.B. <q>Multiple Tense Computer Programming</q>. <i>Sigplan Not. 11</i>,12 (Dec. 1976),74-93.</li>
+      <li>Pan, D.Z., and Linton, M.A. <q>Supporting reverse execution of parallel programs</q>. <i>Proc. ACM Sigplan/Sigops WS on Par. &amp; Distr. Debugging</i>, May 1988,112-123.</li>
+      <li>Penrose, R. <i>The Emperor's New Mind: Concerning Computers, Minds, and the Laws of Physics</i>. Penguin Bks, London, 1989.</li>
+      <li>Peyton-Jones, S.L. <i>The Implementation of Functional Programming Languages</i>. Prentice-Hall, NY, 1987.</li>
+      <li>Planck, Max. <i>Treatise on Thermodynamics</i>. Transl. Ogg, A., Dover Publ., NY, 1945.</li>
+      <li>Ressler, A.L. <i>The Design of a Conservative Logic Computer and a Graphical Editor Simulator</i>. M.S. Th., MIT, 1981, 128p.</li>
+      <li>de Roever, Willem P. <q>On Backtracking and Greatest Fixpoints</q>. In Neuhold, Erich J., <i>Ed</i>. <i>Formal Description of Programming Concepts</i>, North-Holland, Amsterdam, 1978.</li>
+      <li>Romanenko, Alexander. <q>Inversion and Metacomputation</q>. <i>ACM PEPM'91</i>, New Haven, CT, June 1991,12-22.</li>
+      <li>Rosenschein, Stanley J. <q>Plan Synthesis: A Logical Perspective</q>. <i>Proc. IJCAI-81</i>, Vancouver, Canada, Aug. 1981, 331-337.</li>
+      <li>Ruggieri, C. &amp; Murtagh, T. P. <q>Lifetime analysis of dynamically allocated objects</q>. <i>ACM POPL '88</i>,285-293.</li>
+      <li>Schorr, H., &amp; Waite, W.M. <q>An efficient machine-independent procedure for garbage collection in various list structures</q>. <i>CACM 10</i>,8 (Aug. 1967),501-506.</li>
+      <li>Shoman, Y., and McDermott, D.V. <q>Directed Relations and Inversion of Prolog Programs</q>. <i>Proc. Conf. of 5th Gen. Comp. Sys.</i>, ICOT, 1984.</li>
+      <li>Sleator, D.D. &amp; Tarjan, R.E. <q>Amortized Efficiency of List Update and Paging Rules</q>. <i>CACM 28</i>,2 (Feb. 1985),202-208.</li>
+      <li>Smith, J.M., and Maguire, G.Q., Jr. <q>Transparent concurrent execution of mutually exclusive alternatives</q>. <i>Proc. 9th Int'l. Conf. on Distr. Computer Sys.</i>, Newport Bch., CA, June 1989.</li>
+      <li>Strom, R.E., <i>et al</i>. <q>A recoverable object store</q>. IBM Watson Research Ctr., 1988.</li>
+      <li>Strothotte, T.W., and Cormack, G.V. <q>Structured Program Lookahead</q>. <i>Comput. Lang. 12</i>,2 (1987),95-108.</li>
+      <li>Suzuki, N. <q>Analysis of Pointer 'Rotation'</q>. <i>CACM 25,</i>5 (May 1982)330-335.</li>
+      <li>Toffoli, T. <q>Reversible Computing</q>. MIT/LCS/TM-151, Feb. 1980, 36p.</li>
+      <li>Toffoli, T. <q>Reversible Computing</q>. In De Bakker &amp; van Leeuwen, <i>eds</i>. <i>Automata, Languages and Programming,</i> Springer-Verlag (1980),632-644.</li>
+      <li>Toffoli, T. <q>Bicontinuous Extensions of Invertible Combinatorial Functions</q>. <i>Math. Sys. Theor. 14</i> (1981),13-23.</li>
+      <li>Toffoli, T. <q>Physics and Computation</q>. <i>Int'l. J. Theor. Phys. 21</i>, 3/4 (1982),165-175.</li>
+      <li>Tolmach, A.P., and Appel, A.W. <q>Debugging Standard ML without Reverse Engineering</q>. <i>Proc. ACM Lisp &amp; Funct. Progr. Conf.</i>, Nice, France, June 1990,1-12.</li>
+      <li>Turner, D. <q>A New Implementation Technique for Applicative Languages</q>. <i>SW--Pract.&amp;Exper. 9</i> (1979),31-49.</li>
+      <li>Vitter, J.S. <q>US&amp;R: a new framework for redoing</q>. <i>ACM Symp. on Pract. SW Dev. Envs</i>., Pitts., PA, April 1984,168-176.</li>
+      <li>Wadler, P. <q>Views: A way for pattern matching to cohabit with data abstraction</q>. <i>ACM POPL 14</i> (1987),307-313.</li>
+      <li>Wadler, P. <q>Is there a use for linear logic?</q>. <i>Proc. ACM PEPM'91</i>, New Haven, June, 1991,255-273.</li>
+      <li>Wakeling, D. &amp; Runciman, C. <q>Linearity and Laziness</q>. <i>Proc. Funct. Progr. &amp; Comp. Arch.</i>, Springer LNCS 523, 1991,215-240.</li>
+      <li>Wilson, P.R. &amp; Moher, T.G. <q>Demonic memory for process histories</q>. <i>Proc. Sigplan PLDI</i>, June 1989.</li>
+      <li>Zelkowitz, M.V. <q>Reversible Execution</q>. <i>CACM 16</i>,9 (Sept. 1973),566-566.</li>
+      <li>Zurek, W.H., <i>ed</i>. <i>Complexity, Entropy and the Physics of Information</i>. Addison-Wesley, Redwood City, 1990.</li>
+    </ul>
+  </body>
+</html>

@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SIMPLE芯片模拟器</title>
+<style>
+@font-face{font-family:JBMono;src:url('fonts/JetBrainsMono-Light.woff2') format('woff2')}
+/* 颜色取自Mead和Conway的版图惯例: 多晶硅红, 金属蓝, 扩散绿, 离子注入黄 */
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#131416);--ink:light-dark(#141414,#ececec);--soft:light-dark(#5c5c5c,#a5a5a5);
+--line:light-dark(#d2d2d2,#3a3c40);--panel:light-dark(#f4f4f2,#1d1f22);
+--red:light-dark(#c3122f,#ff6b7f);--blue:light-dark(#1450b8,#7fb0ff);--green:light-dark(#157a34,#5fd083);
+--hot:#ffd400;--hotink:#141414;--redbg:light-dark(#fbe9ec,#35191e);--bluebg:light-dark(#e6eefb,#182640);--greenbg:light-dark(#cfe9d5,#1f4a2d)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans SC","Source Han Sans SC","PingFang SC","Microsoft YaHei",sans-serif;overflow-x:clip}
+code,pre,textarea,.m{font-family:JBMono,Consolas,Menlo,monospace}
+main,header{max-width:1400px;margin:auto;padding:0 max(16px,2.5vw)}
+header{padding-top:22px}
+h1{font-size:32px;line-height:1.15;margin:0 0 6px;font-weight:700}
+h2{font-size:19px;margin:0 0 8px;line-height:1.3}
+p{margin:0 0 10px;max-width:46em}
+a{color:var(--blue)}
+button,select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--soft);border-radius:3px}
+button,select{min-height:44px;padding:0 13px;font-size:16px}
+button{cursor:pointer}button:hover{background:var(--panel)}
+button.main{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+textarea{font-family:JBMono,Consolas,Menlo,monospace;width:100%;height:172px;padding:9px 11px;font-size:16px;line-height:1.45;resize:vertical;display:block;white-space:pre;overflow:auto}
+.src{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:14px;margin:12px 0}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opts select,.opts button{width:100%}
+.opts label{display:flex;gap:8px;align-items:center;font-size:15px}
+.opts label select{flex:1}
+input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:var(--ink)}
+#err{color:var(--red);font-weight:600;margin:0 0 8px}#err:empty{display:none}
+.bar{margin-bottom:12px;position:sticky;top:0;z-index:5;background:var(--bg);border-block:1px solid var(--line);padding:8px 0}
+.btns{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+#count{margin-left:auto;font-size:15px;color:var(--soft)}
+#chart{display:block;width:100%;height:54px;margin-top:8px;cursor:ew-resize;touch-action:none;background:var(--panel)}
+#seek{width:100%;margin:2px 0 0;accent-color:var(--ink);height:22px;display:block}
+small{font-size:14px;font-weight:600;color:var(--ink)}
+p.now{margin:0 0 6px;min-height:1.6em}
+.e{background:var(--redbg)}.g{background:var(--bluebg)}
+.e h2{color:var(--red)}.g h2{color:var(--blue)}
+#done{max-width:none;background:var(--hot);color:var(--hotink);padding:9px 13px;margin:0 0 12px;overflow-wrap:anywhere}#done:empty{display:none}
+.work{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;align-items:stretch}
+.head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.tabs{display:flex;flex-wrap:wrap;gap:4px}.tabs button{min-height:36px;padding:0 10px;font-size:14px}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#tree{overflow:auto;height:570px;border:1px solid var(--line);padding:8px}
+#tree svg{display:block}
+#tree text{font:14px JBMono,Consolas,monospace;fill:var(--ink)}
+#tree .ad{font-size:11px;fill:var(--soft)}
+#tree rect{fill:var(--bg);stroke:var(--ink);stroke-width:1.2}
+#tree .fresh{fill:var(--greenbg)}
+#tree path{fill:none;stroke:var(--soft);stroke-width:1.5}
+#tree .dot{fill:var(--ink)}
+#tree .x{stroke:var(--red);stroke-width:4}
+#tree .now{fill:var(--hot)}#tree text.now{fill:var(--hotink)}
+.chip{display:flex;flex-direction:column}
+.unit{padding:10px 13px}
+.reg{display:grid;grid-template-columns:20px 84px minmax(0,1fr) 62px;gap:9px;align-items:center;font-size:14px;line-height:1.3;padding:4px 6px;margin:0 -6px}
+.reg b{font-size:16px}.reg .v{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.reg .io{text-align:right;font-size:13px}
+.reg.on{background:var(--hot);color:var(--hotink)}
+.bus{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;padding:8px 13px;font-size:14px;border-inline:6px solid var(--line)}
+.bus .join{font-weight:600}
+.bus.ok{border-color:var(--hot)}
+.pads{background:var(--greenbg);padding:9px 13px;font-size:14px}
+.pads.on{background:var(--hot);color:var(--hotink)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin:26px 0}
+#stack{list-style:none;padding:0;margin:0;max-height:340px;overflow:auto}
+#stack li{border:1px solid var(--line);border-bottom:0;padding:7px 11px;font-size:14px;overflow-wrap:anywhere}
+#stack li:last-child{border-bottom:1px solid var(--line)}
+#stack b{color:var(--red)}
+#env{font-size:14px;margin:0 0 14px;padding:0;list-style:none}#env li{padding:2px 0;overflow-wrap:anywhere}
+#mem{display:grid;gap:1px;touch-action:manipulation}
+#mem i{aspect-ratio:1;background:var(--panel);display:block;cursor:pointer}
+#mem .s{background:var(--soft)}#mem .p{background:var(--blue);opacity:.6}#mem .h{background:var(--green)}
+#mem .r{background:var(--hot);opacity:1;outline:2px solid var(--ink);z-index:1}#mem .w{background:var(--red);opacity:1;outline:2px solid var(--ink);z-index:1}
+#mem .sel{outline:3px solid var(--blue);z-index:2}
+.key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;margin:8px 0}
+.key span::before{content:"";display:inline-block;width:12px;height:12px;margin-right:5px;background:var(--c)}
+#word{font-size:14px;min-height:3em}
+.code{height:330px;overflow:auto;position:relative;font-size:13px;line-height:1.35;border:1px solid var(--line);background:var(--bg)}
+.code div{display:grid;grid-template-columns:26px 66px minmax(0,1fr);gap:6px;padding:3px 8px}
+.code span:nth-child(3){overflow-wrap:anywhere}
+.code .on{background:var(--hot);color:var(--hotink)}
+.code b{overflow-wrap:anywhere;font-weight:700}
+.notes li{margin-bottom:7px;max-width:52em}.notes{padding-left:1.3em;margin:0}
+footer{margin:26px 0 40px}
+@media(max-height:950px){.bar{position:static}}
+@media(max-width:900px){.work,.two{grid-template-columns:minmax(0,1fr)}#tree{height:430px}}
+@media(max-width:640px){.src{grid-template-columns:minmax(0,1fr)}#count{margin-left:0;width:100%}.bar{position:static}h1{font-size:28px}.reg{grid-template-columns:16px 74px minmax(0,1fr) 56px;gap:6px}}
+</style>
+</head>
+<body>
+<header>
+<h1>SIMPLE芯片模拟器</h1>
+<p>1978年, Steele和Sussman设计了一块直接执行LISP表达式的芯片. 这里按寄存器和时钟周期运行论文附录中的原始微码. 背景见<a href="design_of_lisp_based_processors.html">论文译文</a>.</p>
+<div class="src">
+<textarea id="code" spellcheck="false" autocapitalize="off" aria-label="LISP程序"></textarea>
+<div class="opts">
+<select id="preset" aria-label="例子"></select>
+<label for="size">存储器<select id="size"><option value="256">256字 (原设计)</option><option value="512">512字</option><option value="1024">1024字</option></select></label>
+<label for="patch"><input type="checkbox" id="patch">补上漏掉的ADR信号</label>
+<button id="load" class="main">编码并装入</button>
+</div>
+</div>
+<p id="err" role="alert"></p>
+</header>
+<main>
+<div class="bar">
+<div class="btns">
+<button id="play" class="main">运行</button>
+<button id="reset">回到开头</button>
+<button id="back" aria-label="后退一个周期">后退</button>
+<button id="cyc">一个周期</button>
+<button id="stp">EVAL一步</button>
+<button id="sub">下一个子表达式</button>
+<button id="end">跑到底</button>
+<select id="speed" aria-label="运行速度"><option value="4">每秒4周期</option><option value="25" selected>每秒25周期</option><option value="150">每秒150周期</option><option value="900">每秒900周期</option></select>
+<span id="count" class="m"></span>
+</div>
+<svg id="chart" role="img" aria-label="控制栈深度随时间的变化"></svg>
+<input type="range" id="seek" min="0" value="0" aria-label="时间位置">
+</div>
+<p id="done" role="status"></p>
+<section class="work">
+<div>
+<div class="head"><h2>存储器里的树</h2><div class="tabs" id="tabs"></div></div>
+<div id="tree" tabindex="0" role="region" aria-label="存储器里的树"></div>
+</div>
+<div class="chip">
+<div class="unit e"><h2>EVAL: 求值 <small id="et"></small></h2><p class="now" id="es"></p><div id="er"></div></div>
+<div class="bus" id="bus"></div>
+<div class="unit g"><h2>GC: 存储管理 <small id="gt"></small></h2><p class="now" id="gs"></p><div id="gr"></div></div>
+<div class="pads m" id="pads"></div>
+</div>
+</section>
+<section class="two">
+<div><h2>当前环境 (寄存器N)</h2><ol id="env" class="m"></ol>
+<h2>控制栈 (寄存器C)</h2><ol id="stack"></ol></div>
+<div><h2 id="memt">存储器</h2><div id="mem"></div>
+<div class="key"><span style="--c:var(--soft)">固定位置</span><span style="--c:var(--blue)">程序</span><span style="--c:var(--green)">运行时分配</span><span style="--c:var(--hot)">正在读</span><span style="--c:var(--red)">正在写</span></div>
+<p id="word" class="m"></p></div>
+</section>
+<section class="two">
+<div><h2 style="color:var(--red)">EVAL的微码</h2><div class="code m" id="ec" tabindex="0" role="region" aria-label="EVAL的微码"></div></div>
+<div><h2 style="color:var(--blue)">GC的微码</h2><div class="code m" id="gc" tabindex="0" role="region" aria-label="GC的微码"></div></div>
+</section>
+<h2>怎么看</h2>
+<ul class="notes">
+<li>树里每个框是一个字, 两个相邻的框是一个单元: 左边是cdr, 指向下方; 右边是car, 指向右方. 红框是EVAL正在处理的表达式, 黄底是正在读写的字.</li>
+<li>画面显示的是刚执行完的那个周期. 黄色的寄存器刚被读出或者装入.</li>
+<li>时间轴上的曲线是控制栈的深度, 递归的形状一目了然. 可以在上面拖动. 键盘上空格键运行或暂停, 左右方向键移动一个周期.</li>
+<li>可用的形式: <code>QUOTE IF LAMBDA LABEL LET COND DEFINE</code>, 以及<code>CAR CDR CONS ATOM PROGN LIST</code>. 其中<code>LET COND DEFINE</code>由编码器展开, 芯片并不认识它们. 芯片没有算术, 也没有<code>EQ</code>.</li>
+<li><code>LIST</code>产生的列表是倒序的, NIL也可能不被当作原子, 这些都是原设计的行为. 存储用完即停机, 因为它没有垃圾回收.</li>
+<li>原微码中有两条微指令漏了<code>ADR</code>. 取消勾选再装入, 就能看到它如何出错.</li>
+<li>地址和微指令位置都用八进制, 写作"类型|地址". 大于256字的存储器需要更长的地址, 这是模拟器的扩展.</li>
+</ul>
+<footer></footer>
+</main>
+<script>
+{
+const EVAL_CODE=[
+["INIT", "(ET-LIT EA-LIT (LIT TOPLEVEL) LDC)", 1],
+["", "(EA-LIT ET-LIT (LIT NIL) LDN (GOTO INIT1))", 27],
+["VAR1", "(RDX+ LDV EAZ-ETZ-EQV-DISP)", 19],
+["IF1", "((GCOP XCONS) RDC)", 16],
+["POPJ1", "((GCOP CONS) RDV (GOTO EV3))", 52],
+["", "((GCOP RDQCDRRX) LDN (GOTO IF3))", 18],
+["", "((GCOP CDR) EA-LIT ET-LIT (LIT RESULT) (GOTO STORE6))", 57],
+["DEAD", "((GOTO DEAD))", 7],
+["EVAL", "(RDX LDV (GOTO POPJ))", 37],
+["", "(RDX LDV (GOTO POPJ))", 37],
+["", "((GCOP LDQ) RDN (GOTO VAR1))", 2],
+["", "(RDX LDV (GOTO POPJ))", 37],
+["", "((GCOP CDR) RDX (GOTO PROC1))", 43],
+["", "((GCOP CDR) RDX (GOTO IF1))", 3],
+["", "(EA-LIT ET-LIT (LIT NIL) LDL (GOTO EVARGS))", 32],
+["", "((GCOP CDR) RDX (GOTO STOREV))", 24],
+["", "((GCOP CONS) RDN)", 17],
+["", "((GCOP RDQA) ET-LIT (LIT IF2) LDC (GOTO IF1A))", 49],
+["IF3", "((GCOP CDRQ) LDC)", 20],
+["", "((GCOP CDRQX) RDV LDX (GOTO VAR1))", 2],
+["", "((GCOP CARRX) RDV EAZ-ETZ-EQV-DISP (GOTO IF4))", 27],
+["CONS1", "((GCOP CARQ))", 22],
+["", "((GCOP XCONS) RDV)", 24],
+["", "((GCOP CARQ) LDV (GOTO POPJ))", 37],
+["STOREV", "((GCOP RDQ) LDV (GOTO POPJ))", 37],
+["FUN1", "((GCOP RDQ) LDN)", 26],
+["", "((GCOP CDR) RDL EAZ-ETZ-EQV-DISP)", 51],
+["INIT1 IF4", "((GCOP CARQ) LDX ET-DISP (GOTO EVAL))", 8],
+["FUN3", "(RDL LDN)", 29],
+["", "((GCOP CAR) RDV (GOTO FUN4))", 50],
+["EV1", "((GCOP XCONS) RDC)", 44],
+["", "((GCOP CDRQ) LDX ET-DISP (GOTO EVAL))", 8],
+["EVARGS", "((GCOP CDR) RDX (GOTO EV1))", 30],
+["", "((GCOP CAR) RDV (GOTO STOREV))", 24],
+["", "((GCOP CDR) RDV (GOTO STOREV))", 24],
+["", "((GCOP CDR) RDL (GOTO CONS1))", 21],
+["", "(RDV EAZ-ETZ-EQV-DISP (GOTO ATOM1))", 45],
+["POPJ", "((GCOP CAR) RDC ET-DISP (GOTO POPJ1))", 4],
+["", "(RDL LDV (GOTO POPJ))", 37],
+["", "((GCOP CDR) RDV (GOTO FUN1))", 25],
+["", "((GCOP CDRRX))", 41],
+["", "((GCOP CDRQ) LDC)", 42],
+["", "((GCOP CARR) LDX ET-DISP (GOTO EVARGS))", 32],
+["PROC1", "((GCOP XCONS) RDN)", 56],
+["", "((GCOP CONS) RDN)", 46],
+["ATOM1", "(EA-LIT ET-LIT (LIT T) LDV (GOTO POPJ))", 37],
+["", "((GCOP CONS) RDL)", 48],
+["", "(EA-LIT ET-LIT (LIT NIL) LDV (GOTO POPJ))", 37],
+["", "((GCOP RDQA) ET-LIT (LIT EV2) LDC)", 49],
+["IF1A", "((GCOP CAR) RDX)", 50],
+["FUN4", "((GCOP RDQ) LDX ET-DISP (GOTO EVAL))", 8],
+["FUN2", "((GCOP CDRQ) EAZ-ETZ-EQV-DISP (GOTO FUN2))", 51],
+["EV3", "((GCOP RDQ) LDL)", 53],
+["", "((GCOP CDR) RDC)", 54],
+["", "((GCOP CARQ) LDN)", 40],
+["", "((GCOP RPLACDR) RDN (GOTO FUN3))", 28],
+["", "((GCOP RDQA) ET-LIT (LIT CLOSURE) LDV (GOTO POPJ))", 37],
+["STORE6", "((GCOP RPLACDR) RDV (GOTO DEAD))", 7]];
+const GC_CODE=[
+["GC", "(CONN-EA LDS LDQ ADR)", 1],
+["", "(CONN-I LDP STEP-EVAL (GOTO LOOP))", 2],
+["LOOP", "(GCOP-DISP)", 16],
+["CAR1", "(CONN-EA CONN-ET LDP LDR)", 4],
+["CAR2", "(RDP+ LDS)", 5],
+["", "(RDQ LDP)", 6],
+["CAR3 CDR1", "(CONN-I LDQ STEP-EVAL (GOTO LOOP))", 2],
+["CARQ1", "(RDQ LDP)", 8],
+["", "(RDP+ LDS)", 9],
+["", "(RDR LDP)", 10],
+["CDRQ1", "(RDQ LDR)", 11],
+["", "(CONN-I CONN-EA CONN-ET LDQ STEP-EVAL (GOTO LOOP))", 2],
+["CARRX1", "(RDR LDP (GOTO CAR2))", 4],
+["RPLACDR1", "(CONN-EA CONN-ET LDS LDQ)", 14],
+["", "(WRITE STEP-EVAL (GOTO LOOP))", 2],
+["XCONS2", "(RDQ LDR)", 34],
+["", "(STEP-EVAL (GOTO LOOP))", 2],
+["", "(CONN-EA CONN-ET LDS LDR ADR (GOTO CDR1))", 6],
+["", "(RDP LDQ (GOTO CAR1))", 3],
+["", "(RDQ LDS ADR (GOTO CDRQ1))", 10],
+["CARQ0", "(RDP LDR (GOTO CARQ1))", 7],
+["", "(RDR LDQ (GOTO CARQ0))", 20],
+["", "(RDR LDS ADR (GOTO CDR1))", 6],
+["", "(RDP LDQ (GOTO CARRX1))", 12],
+["", "(RDQ LDS LDR ADR (GOTO CDR1))", 6],
+["", "(RDP+ LDS LDR ADR GA-ZERO-DISP (GOTO CONS1))", 36],
+["", "(RDP+ LDS LDR ADR GA-ZERO-DISP (GOTO XCONS1))", 32],
+["", "(RDR LDS ADR (GOTO RPLACDR1))", 13],
+["", "(CONN-EA CONN-ET LDQ STEP-EVAL (GOTO LOOP))", 2],
+["", "(CONN-EA CONN-ET RDQ STEP-EVAL (GOTO LOOP))", 2],
+["", "(CONN-EA RDQ STEP-EVAL (GOTO LOOP))", 2],
+["", "(RDR LDS ADR (GOTO RDQCDRRX1))", 45],
+["XCONS1", "(RDR LDP (GOTO XCONS2))", 15],
+["GCDEAD", "((GOTO GCDEAD))", 33],
+["", "(CONN-EA CONN-ET LDS (GOTO CONS3))", 39],
+["CONS2", "(CONN-EA CONN-ET LDR)", 38],
+["CONS1", "(RDR LDP (GOTO CONS2))", 35],
+["", "((GOTO GCDEAD))", 33],
+["", "(RDQ LDS)", 39],
+["CONS3", "(RDP LDQ WRITE)", 40],
+["", "(RDP+ LDS ADR GA-ZERO-DISP)", 42],
+["CONS4", "(WRITE RDP+ LDR)", 44],
+["", "(RDR LDS (GOTO CONS4))", 41],
+["", "((GOTO GCDEAD))", 33],
+["", "(RDR LDP STEP-EVAL (GOTO LOOP))", 2],
+["RDQCDRRX1", "(RDQ LDR)", 46],
+["", "(CONN-I LDQ)", 47],
+["", "(RDR CONN-EA CONN-ET STEP-EVAL (GOTO LOOP))", 2]];
+
+const GCOPS='NOP CDR CAR CDRQ CARQ CARR CDRRX CARRX CDRQX CONS XCONS RPLACDR LDQ RDQ RDQA RDQCDRRX'.split(' ');
+const LITS={LIST:0,EV2:0,NIL:0,SYMBOL:1,IF2:1,T:1,VARIABLE:2,TOPLEVEL:2,CLOSURE:3,RESULT:3,PROCEDURE:4,IF:5,COMBINATION:6,QUOTE:7};
+const ESAY=`把返回码TOPLEVEL放进C. 同一个常量还顺便充当地址4, 供GC取自由存储指针.
+把N置为空环境, 准备取出要求值的表达式.
+变量: 把X加1, 看它是否到零.
+条件: 先把两个分支和控制栈C连在一起.
+参数求完了: 把值V接到参数列表的前面.
+谓词求完了: 恢复环境N.
+最外层求完了: 指向位置6, 准备写结果.
+停机: 在这里原地循环.
+列表求值得到自身.
+符号求值得到自身.
+变量引用: 把环境交给Q, 准备往回数.
+闭包求值得到自身.
+过程: 取出它的代码体, 准备做成闭包.
+条件: 取出两个分支.
+过程调用: 清空参数列表L, 开始逐个求参数.
+引用: 取出被引用的对象.
+条件: 把环境N也存进栈帧.
+条件: C指向新栈帧, 返回码是IF2.
+恢复控制栈C.
+还没到: 沿着环境往前走一格.
+取回两个分支, 同时看V是不是NIL.
+CONS: 取出第一个参数的值.
+CONS: 和第二个参数的值连成新单元.
+找到了: 取出变量的值放进V.
+把Q中的结果放进V, 准备返回.
+调用: N暂时指向闭包的环境.
+调用: 开始沿参数列表走向末尾.
+取出表达式放进X, 并按类型分派.
+调用: 参数列表成为新环境N.
+调用: 取出闭包的代码体.
+参数: 把剩余的参数和控制栈C连在一起.
+V是NIL: 取出否则分支放进X, 并按类型分派.
+还有参数: 取出剩余的参数表.
+参数齐了, 执行CAR.
+参数齐了, 执行CDR.
+参数齐了, 执行CONS.
+参数齐了, 执行ATOM: 看V的类型.
+返回: 看C的类型, 决定回到哪里.
+参数齐了, 执行LIST: 参数列表就是结果.
+参数齐了, 执行FUNCALL: 取出闭包的环境.
+跳到栈帧的下一格.
+恢复控制栈C.
+取回剩余的参数, 按操作类型分派.
+过程: 把代码体和环境N连成闭包.
+参数: 把环境N也存进栈帧.
+是原子: 结果为T.
+参数: 把参数列表L也存进栈帧.
+不是原子: 结果为NIL.
+参数: C指向新栈帧, 返回码是EV2.
+取出X的car, 也就是谓词或者当前参数.
+把它放进X, 并按类型分派.
+调用: 继续走向参数列表的末尾.
+L换成新的参数列表.
+沿着栈帧取下一格.
+恢复环境N.
+到末尾了: 把闭包的环境接在参数列表后面.
+V成为指向新闭包的指针.
+把结果V写进位置6.`.split('\n');
+const GSAY=`把地址4锁存给存储器.
+读入自由存储指针, 放进P. EVAL前进.
+查看EVAL请求什么操作.
+CAR: 操作数放进P和R, 借用P的递增器.
+CAR: 把地址加1送进S.
+CAR: 恢复P.
+数据到了, 放进Q. EVAL前进.
+CAR: Q放进P, 借用P的递增器.
+CAR: 把地址加1送进S.
+CAR: 恢复P.
+R记住原来的操作数.
+数据到了, 放进Q并送上E总线. EVAL前进.
+CAR: R放进P, 借用P的递增器.
+RPLACDR: 新的cdr放进S.
+RPLACDR: 写入存储器. EVAL前进.
+XCONS: 旧的Q将成为car.
+没有请求. EVAL前进.
+CDR: 锁存E总线上的地址.
+CAR: 先把P暂存到Q.
+CDRQ: 锁存Q中的地址.
+CARQ: 先把P暂存到R.
+CARR: 把R复制到Q.
+CDRRX: 锁存R中的地址.
+CARRX: 先把P暂存到Q.
+CDRQX: 锁存Q中的地址.
+CONS: 下一个空闲字的地址, 并检查是否用完.
+XCONS: 下一个空闲字的地址, 并检查是否用完.
+RPLACDR: 锁存R中的地址.
+LDQ: E总线的内容放进Q. EVAL前进.
+RDQ: Q送上E总线. EVAL前进.
+RDQA: 只把Q的地址送上E总线. EVAL前进.
+RDQCDRRX: 锁存R中的地址.
+分配: P前进到新单元.
+存储用完了: 在这里原地循环.
+XCONS: 新的cdr放进S.
+CONS: 新的car放进R.
+分配: P前进到新单元.
+存储用完了.
+CONS: 新的cdr放进S.
+写入cdr, Q指向新单元.
+锁存下一个字的地址, 留给car.
+写入car.
+car放进S.
+存储用完了.
+P前进到刚写好的字. EVAL前进.
+R记住旧的Q.
+数据到了, 放进Q.
+旧的Q送上E总线. EVAL前进.`.split('\n');
+const oct=(n,w=3)=>n.toString(8).padStart(w,'0');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $=id=>document.getElementById(id);
+const parse=([tag,text,next],i)=>{
+  const s=new Set(text.replace(/\((GCOP|LIT|GOTO) [A-Z0-9]+\)/g,' ').match(/[A-Z][A-Z0-9+-]*/g)||[]);
+  const f=k=>(text.match(new RegExp('\\('+k+' ([A-Z0-9]+)\\)'))||[])[1];
+  return {tag,text,next,s,op:f('GCOP')||'NOP',lit:f('LIT')?LITS[f('LIT')]:0,i};
+};
+const E=EVAL_CODE.map(parse),G0=GC_CODE.map(parse);
+const Gp=G0.map(g=>g.i===4||g.i===8?{...g,s:new Set([...g.s,'ADR']),text:g.text.replace(')',' ADR)')}:g);
+
+/* ---- 芯片: 一个字是 [类型, 地址, 来源], 来源是它最初在程序中的位置, 只供显示用 ---- */
+class Chip{
+  constructor(image,size,patch){
+    this.size=size;this.G=patch?Gp:G0;
+    this.mem=Array.from({length:size},(_,i)=>{const w=image[i]||[0,0];return [w[0],w[1]]});
+    this.r={};for(const k of 'VXNLCPQRS')this.r[k]=[0,0];
+    this.es=0;this.gs=0;this.addr=0;this.cycles=0;this.steps=0;this.halt='';this.io=null;this.last=null;
+  }
+  tick(){
+    const e=E[this.es],g=this.G[this.gs],r=this.r,z=this.size,h=k=>e.s.has(k),k=x=>g.s.has(x);
+    const inc=w=>[w[0],(w[1]+1)%z];
+    const eb=h('RDV')?r.V:h('RDX')?r.X:h('RDX+')?inc(r.X):h('RDN')?r.N:h('RDL')?r.L:h('RDC')?r.C:null;
+    let ea=eb?eb[1]:h('EA-LIT')?2*e.lit:null,et=eb?eb[0]:h('ET-LIT')?e.lit:null;
+    const gb=k('CONN-I')?[this.mem[this.addr][0],this.mem[this.addr][1],this.mem[this.addr][2]??this.addr]:k('RDP')?[0,r.P[1]]:k('RDP+')?[0,(r.P[1]+1)%z]:k('RDQ')?r.Q:k('RDR')?r.R:null;
+    const ca=k('CONN-EA'),ct=k('CONN-ET');
+    if(gb&&((ca&&ea!==null)||(ct&&et!==null)))throw Error('总线冲突');
+    const ga=gb?gb[1]:ca?ea:null,gt=gb?gb[0]:ct?et:null;
+    const esrc=eb?eb[2]:gb&&ca&&ct?gb[2]:undefined,gsrc=gb?gb[2]:eb&&ca&&ct?eb[2]:undefined;
+    if(ca&&ea===null&&gb)ea=gb[1];if(ct&&et===null&&gb)et=gb[0];
+    for(const q of 'VXNLC')if(h('LD'+q))r[q]=[et??r[q][0],ea??0,esrc];
+    for(const q of 'PQRS')if(k('LD'+q))r[q]=[gt??0,ga??0,gsrc];
+    this.io=null;
+    if(k('CONN-I'))this.io={a:this.addr,w:false,v:this.mem[this.addr]};
+    if(k('ADR'))this.addr=r.S[1];
+    if(k('WRITE')){this.mem[this.addr]=[...r.S];this.io={a:this.addr,w:true,v:this.mem[this.addr]}}
+    const go=k('STEP-EVAL');
+    this.halt=this.es===7&&go?'done':this.gs===33?'full':'';
+    this.last={e,g,go,ea,et,ga,gt,ca,ct};
+    this.gs=g.next|(k('GCOP-DISP')?GCOPS.indexOf(e.op):0)|(k('GA-ZERO-DISP')&&ga===0?1:0);
+    if(go){this.es=e.next|(h('ET-DISP')?et??0:0)|(h('EAZ-ETZ-EQV-DISP')?(ea===0?4:0)+(et===0?2:0):0);this.steps++}
+    this.cycles++;
+  }
+}
+
+/* ---- 读入与编码 ---- */
+const read=text=>{
+  const t=text.replace(/;[^\n]*/g,'').match(/[()']|[^\s()']+/g)||[];let i=0;
+  const one=()=>{
+    if(i>=t.length)throw Error('括号没有配对: 缺少右括号');
+    const x=t[i++];
+    if(x==="'")return ['QUOTE',one()];
+    if(x===')')throw Error('多了一个右括号');
+    if(x!=='(')return x.toUpperCase();
+    const l=[];while(t[i]!==')')l.push(one());i++;return l;
+  };
+  const all=[];while(i<t.length)all.push(one());return all;
+};
+const show=x=>Array.isArray(x)?x[0]==='QUOTE'&&x.length===2?"'"+show(x[1]):'('+x.map(show).join(' ')+')':x;
+const PRIM={CAR:[1,1],CDR:[2,1],CONS:[3,2],ATOM:[4,1],PROGN:[5,0],LIST:[6,0]};
+const OPS=['更多','CAR','CDR','CONS','ATOM','PROGN','LIST','FUNCALL'];
+function encode(text,size){
+  const mem=[],params={},names={},syms={},symName={},body={};let next=7;
+  for(let i=0;i<7;i++)mem[i]=[0,0];
+  const put=(a,w)=>{mem[a]=[w[0],w[1]];if(w[2])names[a]=w[2]};
+  const room=n=>{const p=next;next+=n;if(next>size)throw Error('程序太大, 放不进'+size+'个字的存储器');return p};
+  const cell=(a,d)=>{const p=room(2);put(p,d);put(p+1,a);return p};
+  const need=(c,m)=>{if(!c)throw Error(m)};
+  const sym=s=>{if(s==='NIL')return [1,0];if(s==='T')return [1,2];if(!(s in syms)){syms[s]=cell([0,0],[0,0]);symName[syms[s]]=s}return [1,syms[s]]};
+  const datum=x=>{
+    if(!Array.isArray(x))return sym(x);
+    if(!x.length)return [1,0];
+    const d=datum(x.slice(1)),a=datum(x[0]);return [0,cell(a,d)];
+  };
+  const call=(op,ws)=>{let w=[op,0];for(let i=ws.length-1;i>=0;i--)w=[i===ws.length-1?op:0,i===ws.length-1?0:w[1]],w=[6,cell(ws[i],w)];return w};
+  const lambda=(x,env,name)=>{
+    need(Array.isArray(x[1])&&x.length>2,'LAMBDA需要参数表和体: '+show(x));
+    need(x[1].every(v=>!Array.isArray(v)),'参数必须是名字: '+show(x[1]));
+    const b=x.length>3?['PROGN',...x.slice(2)]:x[2];
+    const w=comp(b,[name||null,...[...x[1]].reverse(),...env]);
+    const p=room(1);put(p,w);params[p]=x[1].join(' ');if(name&&w[0]!==2)body[w[0]+'|'+w[1]]=name;
+    return [4,p];
+  };
+  const comp=(x,env)=>{
+    if(!Array.isArray(x)){
+      const i=env.indexOf(x);if(i>=0)return [2,size-1-i,x];
+      if(x==='NIL'||x==='T'||/^[+-]?\d+$/.test(x))return sym(x);
+      throw Error('没有定义的变量: '+x);
+    }
+    need(x.length,'不能对空的()求值; 空列表写作NIL');
+    const [h,...a]=x,s=!Array.isArray(h)&&!env.includes(h)?h:null;
+    if(s==='QUOTE'){need(a.length===1,'QUOTE需要一个参数');return datum(a[0])}
+    if(s==='IF'){
+      need(a.length===2||a.length===3,'IF需要两个或三个参数: '+show(x));
+      const q=comp(a[0],env),t=comp(a[1],env),f=comp(a[2]??'NIL',env);
+      const d=cell(t,f);return [5,cell(q,[0,d])];
+    }
+    if(s==='COND'){
+      if(!a.length)return sym('NIL');
+      need(a.every(c=>Array.isArray(c)&&c.length===2),'COND的每个子句应该形如(谓词 表达式)');
+      const [c,...m]=a;return c[0]==='T'&&!env.includes('T')?comp(c[1],env):comp(['IF',c[0],c[1],['COND',...m]],env);
+    }
+    if(s==='LET'){
+      need(Array.isArray(a[0])&&a.length>1&&a[0].every(b=>Array.isArray(b)&&b.length===2),'LET应该形如(LET ((名字 表达式) ...) 体)');
+      return comp([['LAMBDA',a[0].map(b=>b[0]),...a.slice(1)],...a[0].map(b=>b[1])],env);
+    }
+    if(s==='LAMBDA')return lambda(x,env);
+    if(s==='LABEL'){need(a.length===2&&!Array.isArray(a[0])&&Array.isArray(a[1])&&a[1][0]==='LAMBDA','LABEL应该形如(LABEL 名字 (LAMBDA ...))');return lambda(a[1],env,a[0])}
+    need(s!=='DEFINE','DEFINE只能写在最外层');
+    if(s in PRIM){
+      const [op,n]=PRIM[s];need(n?a.length===n:a.length>0,s+(n?'需要'+n+'个参数: ':'至少需要一个参数: ')+show(x));
+      return call(op,a.map(y=>comp(y,env)));
+    }
+    const ws=a.map(y=>comp(y,env));ws.push(comp(h,env));return call(7,ws);
+  };
+  const forms=read(text);need(forms.length,'请输入一个表达式');
+  const wrap=l=>{
+    const [f,...m]=l;
+    if(Array.isArray(f)&&f[0]==='DEFINE'){
+      need(m.length,'DEFINE之后还需要一个要求值的表达式');
+      let n=f[1],v=f[2];
+      if(Array.isArray(n)){v=['LAMBDA',n.slice(1),...f.slice(2)];n=n[0]}else need(f.length===3,'DEFINE应该形如(DEFINE (名字 参数 ...) 体)');
+      need(n&&!Array.isArray(n)&&v!==undefined,'DEFINE的写法不对: '+show(f));
+      return [['LAMBDA',[n],wrap(m)],Array.isArray(v)&&v[0]==='LAMBDA'?['LABEL',n,v]:v];
+    }
+    return m.length?['PROGN',...l]:f;
+  };
+  need(!(Array.isArray(forms.at(-1))&&forms.at(-1)[0]==='DEFINE'),'DEFINE之后还需要一个要求值的表达式');
+  put(5,comp(wrap(forms),[]));mem[4]=[0,next-1];
+  return {mem,params,names,symName,body,end:next};
+}
+
+/* ---- 把存储器中的字读回成文字 ---- */
+let P,S,total=0,trace,size=512,patch=true,view='程序',timer=0,sel=null,seenTree='';
+const text=(w,at,n=40)=>{ // 数据
+  let left=n;
+  const go=w=>{
+    if(--left<0)return '...';
+    const [t,a]=w;
+    if(t===1)return a===0?'NIL':a===2?'T':P.symName[a]||'?'+oct(a);
+    if(t===2)return (a?'VAR '+(a-S.size):'计数 0');
+    if(t===3){const b=S.mem[a+1]||[0,0],m=P.body[b[0]+'|'+b[1]];return '[闭包'+(m?' '+m:'')+']'}
+    if(t===4)return '[过程]';if(t===5)return '[条件]';if(t===6)return '[调用]';if(t===7)return '[引用]';
+    if(!a)return '()';
+    const o=[];let c=w;
+    while(c[0]===0&&c[1]){if(left<0){o.push('...');return '('+o.join(' ')+')'}o.push(go(S.mem[(c[1]+1)%S.size]));c=S.mem[c[1]]}
+    return '('+o.join(' ')+(c[1]===0?'':' . '+go(c))+')';
+  };
+  return go(w);
+};
+const expr=(w,at,n=40)=>{ // 表达式
+  let left=n;
+  const go=(w,at)=>{
+    if(--left<0)return '...';
+    const [t,a]=w;
+    if(t===2)return P.names[at]||'VAR '+(a-S.size);
+    if(t===0||t===1||t===3)return (t===0&&a?"'":'')+text(w);
+    if(t===4)return '(LAMBDA ('+(P.params[a]??'')+') '+go(S.mem[a],a)+')';
+    if(t===7)return "'"+text(S.mem[a]);
+    if(t===5){const d=S.mem[a][1];return '(IF '+go(S.mem[a+1],a+1)+' '+go(S.mem[d+1],d+1)+' '+go(S.mem[d],d)+')'}
+    const o=[];let c=a,op=0;
+    for(let i=0;i<30;i++){o.push(go(S.mem[c+1],c+1));op=S.mem[c][0];if(op)break;c=S.mem[c][1]}
+    if(op===7){const f=o.pop();return '('+[f,...o].join(' ')+')'}
+    return '('+[OPS[op],...o].join(' ')+')';
+  };
+  try{return go(w,at)}catch{return '(无法解读)'}
+};
+const frames=(mem,c,sz)=>{const o=[];for(let i=0;i<400&&(c[0]===0||c[0]===1)&&c[1];i++){
+  const A=c[1],b=mem[A][1],car=p=>mem[(p+1)%sz];
+  if(c[0]===0){const d=mem[b][1];o.push({k:'arg',L:car(A),N:car(b),rest:car(d)});c=mem[d]}
+  else{o.push({k:'if',N:car(A),br:car(b)});c=mem[b]}}
+  return o};
+
+/* ---- 树 ---- */
+const W=66,H=32,GX=22,GY=14;
+function drawTree(){
+  const root=view==='程序'?S.mem[5]:view==='结果'?S.mem[6]:S.r[view];
+  const box=[],wire=[],seen=new Set();let maxX=0;
+  const leaf=(w,c,at)=>{const [t,a]=w;
+    if(c==='args')return OPS[t];
+    if(c==='expr'&&t===2)return P.names[at]||'VAR '+(a-S.size);
+    if(t===0&&!a)return '()';
+    return null};
+  const label=(w,c)=>c==='args'?'更多':['LIST','SYM','VAR','闭包','PROC','IF','CALL','QUOTE'][w[0]];
+  const half=(at,w,c,x,y)=>{
+    const [t,a]=w;let s=c==='args'?(t?OPS[t]:null):leaf(w,c,at);
+    let ptr=false;
+    if(s===null){if(t===1)s=text(w);else if(t===2)s='VAR '+(a?a-S.size:0);else if(t===3&&!(view!=='程序'&&c==='data'))s=text(w);
+      else if(seen.has(a)||box.length>260||a+1>=S.size){s='→'+oct(a)}else{ptr=true;s=c==='then'?'分支':label(w,c)}}
+    box.push({at,x,y,s,ptr,t:`位置${oct(at)}: ${t}|${oct(a)}`});maxX=Math.max(maxX,x+W);return ptr};
+  const kid=(w,c,x,row)=>{ // 返回占用的行数
+    const [t,a]=w,y=row*(H+GY)+16;seen.add(a);
+    if(c==='expr'&&(t===4||t===7)){
+      const k=t===4?'expr':'data',u=S.mem[a];
+      if(half(a,u,k,x,y)){wire.push(`M${x+W} ${y+H/2}h${GX}`);return kid(u,k,x+W+GX,row)}return 1}
+    let cc,dc;
+    if(c==='args'){cc='expr';dc='args'}else if(c==='then'){cc='expr';dc='expr'}
+    else if(c==='expr'&&t===6){cc='expr';dc='args'}else if(c==='expr'&&t===5){cc='expr';dc='then'}
+    else if(t===3){cc='ref';dc='data'}else{cc=dc='data'}
+    const d=S.mem[a],r=S.mem[a+1];let n=1;
+    const pd=half(a,d,dc,x,y);
+    let pr=false;
+    if(cc==='ref')box.push({at:a+1,x:x+W,y,s:'代码 '+oct(r[1]),ptr:false,t:'闭包的代码体'}),maxX=Math.max(maxX,x+2*W);
+    else pr=half(a+1,r,cc,x+W,y);
+    if(pr){wire.push(`M${x+2*W} ${y+H/2}h${GX}`);n=kid(r,cc,x+2*W+GX,row)}
+    if(pd){const y2=(row+n)*(H+GY)+16;wire.push(`M${x+W/2} ${y+H}V${y2}`);n+=kid(d,dc,x,row+n)}
+    return n};
+  const c=view==='程序'?'expr':'data',at=view==='程序'?5:view==='结果'?6:-1;
+  let rows=1;
+  if(half(at,root,c,30,16)){wire.push(`M${30+W} ${16+H/2}h${GX}`);rows=kid(root,c,30+W+GX,0)}
+  const hgt=rows*(H+GY)+16;
+  $('tree').innerHTML=`<svg width="${maxX+12}" height="${hgt}" role="img" aria-label="${esc(view)}的单元图"><path d="${wire.join('')||'M0 0'}"/>`+box.map(b=>
+    `<g data-a="${b.at}"><title>${esc(b.t)}</title><rect x="${b.x}" y="${b.y}" width="${W}" height="${H}"${b.at>=P.end?' class="fresh"':''}/><text x="${b.x+W/2}" y="${b.y+21}" text-anchor="middle">${esc(b.s.length>7?b.s.slice(0,6)+'…':b.s)}</text></g>`).join('')+
+    box.filter((b,i)=>b.at>=0&&!(box[i-1]&&box[i-1].at===b.at-1&&box[i-1].y===b.y)).map(b=>`<text class="ad" x="${b.x}" y="${b.y-3}">${oct(b.at)}</text>`).join('')+'</svg>';
+}
+function markTree(){
+  const key=view==='程序'?'p'+P.id:'';
+  if(!key||key!==seenTree){const t=$('tree'),x=t.scrollLeft,y=t.scrollTop;drawTree();if(key){t.scrollTop=t.scrollLeft=0}else{t.scrollLeft=x;t.scrollTop=y}}
+  seenTree=key;
+  const x=S.cur,io=S.io&&S.io.a;let focus=null,top='';
+  for(const g of $('tree').querySelectorAll('g')){
+    const a=+g.dataset.a,n=S.io&&a===io,q=a===x&&S.cycles>0;
+    g.children[1].classList.toggle('now',!!n);g.children[2].classList.toggle('now',!!n);
+    g.children[1].classList.toggle('x',q);if(q){focus=g;top=g}
+  }
+  if(top)top.parentNode.appendChild(top);
+  if(focus){const t=$('tree'),r=focus.getBoundingClientRect(),b=t.getBoundingClientRect();
+    if(r.top<b.top+20||r.bottom>b.bottom-20)t.scrollTop+=r.top-b.top-b.height/2;
+    if(r.left<b.left+10||r.right>b.right-10)t.scrollLeft+=r.left-b.left-b.width/2}
+}
+
+/* ---- 界面 ---- */
+const REG={V:'值',X:'表达式',N:'环境',L:'参数',C:'控制栈',P:'自由指针',Q:'结果',R:'操作数',S:'输出'};
+const regRow=k=>`<div class="reg" id="r${k}" title="${REG[k]}"><b class="m">${k}</b><span class="m"></span><span class="v"></span><span class="io"></span></div>`;
+$('er').innerHTML=[...'VXNLC'].map(regRow).join('');$('gr').innerHTML=[...'PQRS'].map(regRow).join('');
+const wd=w=>w[0]+'|'+oct(w[1]);
+const num=(t,a)=>t===null&&a===null?'空闲':(t===null?'-':t)+'|'+(a===null?'---':oct(a));
+function regs(){
+  const l=S.last,r=S.r,fs=frames(S.mem,r.C,S.size);
+  const x=r.X[2]===undefined?(r.X[0]===2&&S.cycles>2?'计数 '+(r.X[1]?r.X[1]-S.size:0):''):isCdr(r.X[2])?(r.X[0]?'参数已齐, 执行'+OPS[r.X[0]]:'剩余参数'):expr(r.X,r.X[2],14);
+  const say={V:text(r.V,0,14),X:x,N:text(r.N,0,14),L:text(r.L,0,14),C:fs.length?'深 '+fs.length+' 层':S.cycles?'最外层':'',P:'已用到 '+r.P[1],Q:'最近的结果',R:'最近的操作数',S:'送往存储器'};
+  for(const k in r){
+    const d=$('r'+k),c=d.children,src=l&&('VXNLC'.includes(k)?l.e:l.g),rd=src&&(src.s.has('RD'+k)||src.s.has('RD'+k+'+')),ld=src&&src.s.has('LD'+k);
+    c[1].textContent=wd(r[k]);if(ld&&'VXNLC'.includes(k)&&l.ea===null)say[k]='等待总线上的值';c[2].textContent=REG[k]+(say[k]?': '+say[k]:'');c[2].title=c[2].textContent;
+    c[3].textContent=(rd?'读出':'')+(rd&&ld?' ':'')+(ld?'装入':'');d.classList.toggle('on',!!(rd||ld));
+  }
+  const on=l&&(l.ca||l.ct);
+  $('bus').className='bus'+(on?' ok':'');
+  $('bus').innerHTML=l?`<span>E总线 <b class="m">${num(l.et,l.ea)}</b></span><span>G总线 <b class="m">${num(l.gt,l.ga)}</b></span><span class="join">${l.ca&&l.ct?'两条总线相连':l.ca?'只连地址位':l.ct?'只连类型位':'两条总线断开'}</span><span>${l.go?'EVAL前进':'EVAL等待GC'}</span>`:'<span>E总线 <b class="m">空闲</b></span><span>G总线 <b class="m">空闲</b></span>';
+  $('pads').className='pads m'+(S.io?' on':'');
+  $('pads').textContent='存储器  '+(S.io?(S.io.w?'写入 ':'读出 ')+oct(S.io.a)+(S.io.w?' ← ':' → ')+wd(S.io.v):l&&l.g.s.has('ADR')?'锁存地址 '+oct(S.addr):'锁存的地址 '+oct(S.addr));
+  $('env').innerHTML=(()=>{const o=[];let c=r.N;for(let i=1;c[0]===0&&c[1]&&i<12;i++){o.push(`<li>−${i}  ${esc(text(S.mem[(c[1]+1)%S.size],0,24))}</li>`);c=S.mem[c[1]]}
+    if(c[0]===0&&c[1])o.push('<li>...</li>');return o.join('')||'<li>空环境</li>'})();
+  const rest=w=>{let n=0;for(let i=0;i<40&&w[0]===0&&w[1];i++){n++;w=S.mem[w[1]]}return [n,w[0]]};
+  $('stack').innerHTML=fs.slice(0,40).map(f=>{
+    if(f.k==='if'){const d=f.br[1];return `<li><b>等待谓词的值</b><br>真则 <span class="m">${esc(expr(S.mem[(d+1)%S.size],d+1,12))}</span>, 否则 <span class="m">${esc(expr(S.mem[d],d,16))}</span></li>`}
+    const [n,op]=rest(f.rest);return `<li><b>等待参数的值</b><br>已求得 <span class="m">${esc(text(f.L,0,14))}</span>, ${n?'还剩'+n+'个参数, ':''}然后 <span class="m">${OPS[op]}</span></li>`}).join('')+
+    (fs.length>40?`<li>还有${fs.length-40}层</li>`:'')+(S.cycles?'<li>最外层: 写出结果并停机</li>':'<li>尚未初始化</li>');
+}
+const isCdr=a=>P.cdrs.has(a);
+let cells=[],shown=[];
+function memInit(){
+  $('mem').style.gridTemplateColumns=`repeat(${size>256?64:32},minmax(0,1fr))`;
+  $('mem').innerHTML=Array.from({length:size},(_,i)=>`<i data-a="${i}"></i>`).join('');cells=[...$('mem').children];shown=[];
+}
+function memDraw(){
+  const top=S.cycles>1?S.top:P.end-1;
+  for(let i=0;i<size;i++){
+    const c=(S.io&&S.io.a===i?S.io.w?'w':'r':i<7?'s':i<P.end?'p':i<=top?'h':'')+(sel===i?' sel':'');
+    if(shown[i]!==c)cells[i].className=shown[i]=c;
+  }
+  $('memt').textContent=`存储器: 已用 ${Math.min(top+1,size)} / ${size} 字`;
+  const FIX=['NIL的cdr','NIL的car','T的cdr','T的car','自由存储的起点','要求值的表达式','求值的结果'];
+  if(sel===null)$('word').textContent='点一个格子查看它的内容.';
+  else{const w=S.mem[sel];$('word').textContent=`位置 ${oct(sel)}: ${wd(w)}`+(sel<7?', '+FIX[sel]:sel>top?', 未使用':P.names[sel]?', 变量 '+P.names[sel]:P.symName[sel]||P.symName[sel-1]?', 符号 '+(P.symName[sel]||P.symName[sel-1]):', 类型'+w[0]+', 指向'+oct(w[1]))}
+}
+const codeHtml=(l)=>l.map(x=>`<div><span>${oct(x.i,2)}</span><b>${esc(x.tag)}</b><span>${esc(x.text)}</span></div>`).join('');
+const follow=(id,i)=>{const b=$(id),old=b.querySelector('.on');if(old)old.classList.remove('on');if(i==null){b.scrollTop=0;return}const d=b.children[i];d.classList.add('on');if(d.offsetTop<b.scrollTop||d.offsetTop+d.offsetHeight>b.scrollTop+b.clientHeight)b.scrollTop=d.offsetTop-b.clientHeight/2};
+function render(){
+  const l=S.last;
+  $('count').textContent=`周期 ${S.cycles} / ${total}, EVAL ${S.steps} 步`;
+  $('et').textContent=l?`位置${oct(l.e.i,2)}, 请求${l.e.op}`:'';$('es').textContent=l?ESAY[l.e.i]:'尚未开始.';
+  $('gt').textContent=l?`位置${oct(l.g.i,2)}`:'';
+  $('gs').textContent=l?GSAY[l.g.i]+(!patch&&(l.g.i===4||l.g.i===8)?' 但是漏了ADR, 存储器没有收到这个地址!':''):'尚未开始.';
+  const end=S.cycles>=total;
+  $('done').textContent=!end?'':S.halt==='done'?`停机. 结果: ${text(S.mem[6],6,200)}${patch?'':'. 注意, 现在运行的是漏了ADR的原始微码, 结果未必正确.'}`:S.halt==='full'?`存储用完, 芯片停机. 它没有垃圾回收${size<1024?', 可以换更大的存储器再试':''}.`:'运行了很久仍未停机, 模拟器在此停止.';
+  regs();markTree();memDraw();follow('ec',l&&l.e.i);follow('gc',l&&l.g.i);
+  $('seek').value=S.cycles;const ph=$('ph');if(ph)ph.setAttribute('transform',`translate(${S.cycles/Math.max(1,total)*$('chart').clientWidth} 0)`);
+  $('play').textContent=timer?'暂停':end?'重新运行':'运行';
+  for(const i of ['cyc','stp','sub','end'])$(i).disabled=end;$('back').disabled=$('reset').disabled=!S.cycles;
+}
+const fresh=()=>{const c=new Chip(P.mem,size,patch);c.top=P.end-1;c.cur=-9;return c};
+const tick=c=>{c.tick();if(c.r.X[2]!==undefined)c.cur=c.r.X[2];if(c.io&&c.io.w&&c.io.a>c.top)c.top=c.io.a};
+function seek(n){n=Math.max(0,Math.min(total,n));if(n<S.cycles)S=fresh();while(S.cycles<n)tick(S);render()}
+function chart(){
+  const s=$('chart'),w=s.clientWidth,h=54,d=trace.depth,m=Math.max(3,...d),n=Math.max(1,total);let p=`M0 ${h}`,last=-1;
+  for(let i=0;i<=total;i++)if(d[i]!==last){const x=(i/n*w).toFixed(1);p+=`${last<0?'':'H'+x}V${(h-1-d[i]/m*(h-20)).toFixed(1)}`;last=d[i]}
+  s.setAttribute('viewBox',`0 0 ${w} ${h}`);
+  s.innerHTML=`<path d="${p}H${w}V${h}Z" fill="var(--red)" fill-opacity=".55"/><text x="6" y="14" font-size="13" fill="var(--ink)">控制栈深度, 最深 ${Math.max(...d)} 层</text><path id="ph" d="M0 0V${h}" stroke="var(--ink)" stroke-width="2.5"/>`;
+  $('ph').setAttribute('transform',`translate(${S.cycles/n*w} 0)`);
+}
+let uid=0;
+function load(start=0){
+  stop();
+  let p;const z=+$('size').value;
+  try{p=encode($('code').value,z)}catch(e){$('err').textContent=e.message;return false}
+  $('err').textContent='';P=p;P.id=++uid;size=z;patch=$('patch').checked;sel=null;view='程序';
+  P.cdrs=new Set();{const go=(w,at)=>{const [t,a]=w;if(t===4)go(P.mem[a],a);else if(t===5){go(P.mem[a+1]);const d=P.mem[a][1];go(P.mem[d+1]);go(P.mem[d])}
+    else if(t===6)for(let c=a;;c=P.mem[c][1]){P.cdrs.add(c);go(P.mem[c+1]);if(P.mem[c][0])break}};go(P.mem[5])}
+  const c=fresh();trace={depth:[0],go:[0],sub:[0]};
+  let old=null,dep=0;
+  while(!c.halt&&c.cycles<60000){tick(c);if(c.r.C!==old){old=c.r.C;dep=frames(c.mem,old,size).length}
+    trace.depth.push(dep);trace.go.push(c.last.go);trace.sub.push(c.last.go&&c.es>=8&&c.es<=15&&c.last.e.s.has('ET-DISP'))}
+  total=c.cycles;S=fresh();$('seek').max=total;
+  tabs();memInit();$('gc').innerHTML=codeHtml(S.G);chart();seek(start);
+  try{localStorage.setItem('simple-chip',JSON.stringify({code:$('code').value,size:z,patch}))}catch{}
+  return true;
+}
+function tabs(){
+  const n={程序:'程序',V:'V 值',L:'L 参数',N:'N 环境',结果:'结果'};
+  $('tabs').innerHTML=Object.keys(n).map(k=>`<button data-v="${k}" aria-pressed="${k===view}">${n[k]}</button>`).join('');
+}
+const nextAt=k=>{for(let i=S.cycles+1;i<=total;i++)if(trace[k][i])return i;return total};
+const stop=()=>{if(timer){cancelAnimationFrame(timer);timer=0}};
+function play(){
+  if(timer){stop();render();return}
+  if(S.cycles>=total)seek(0);
+  let t0=performance.now(),acc=0;
+  const f=t=>{acc+=Math.min(.25,(t-t0)/1000)*$('speed').value;t0=t;const n=Math.floor(acc);acc-=n;
+    timer=requestAnimationFrame(f);
+    if(n){if(S.cycles+n>=total)stop();seek(S.cycles+n)}};
+  timer=requestAnimationFrame(f);render();
+}
+const halt=f=>()=>{stop();f()};
+$('play').onclick=play;$('reset').onclick=halt(()=>seek(0));$('back').onclick=halt(()=>seek(S.cycles-1));
+$('cyc').onclick=halt(()=>seek(S.cycles+1));$('stp').onclick=halt(()=>seek(nextAt('go')));$('sub').onclick=halt(()=>seek(nextAt('sub')));$('end').onclick=halt(()=>seek(total));
+$('seek').oninput=halt(()=>seek(+$('seek').value));
+$('load').onclick=()=>load();
+const drag=e=>{const b=$('chart').getBoundingClientRect();stop();seek(Math.round((e.clientX-b.left)/b.width*total))};
+$('chart').onpointerdown=e=>{$('chart').setPointerCapture(e.pointerId);drag(e)};$('chart').onpointermove=e=>{if(e.buttons)drag(e)};
+$('tabs').onclick=e=>{const v=e.target.dataset.v;if(v){view=v;seenTree='';tabs();render()}};
+$('mem').onclick=e=>{if(e.target.dataset.a){sel=+e.target.dataset.a;memDraw()}};
+document.onkeydown=e=>{
+  if(/TEXTAREA|SELECT|INPUT|BUTTON/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.key===' '){e.preventDefault();play()}else if(e.target.id!=='tree'&&e.key==='ArrowRight'){e.preventDefault();stop();seek(S.cycles+1)}else if(e.target.id!=='tree'&&e.key==='ArrowLeft'){e.preventDefault();stop();seek(S.cycles-1)}};
+const APP="((LABEL APPEND\n   (LAMBDA (X Y)\n     (IF (ATOM X) Y\n         (CONS (CAR X)\n               (APPEND (CDR X) Y)))))\n '(A B C) '(D E F))";
+const PRE=[
+['论文中的APPEND',APP,512,true],
+['最小的例子: CAR',"(CAR '(A B))",256,true],
+['条件与谓词',"(IF (ATOM 'A)\n    (CONS 'YES NIL)\n    'NO)",256,true],
+['闭包记住环境',"(DEFINE (ADD X)\n  (LAMBDA (L) (CONS X L)))\n(LET ((F (ADD 'A))\n      (G (ADD 'B)))\n  (F (G '(C))))",256,true],
+['反转列表',"(DEFINE (REV L R)\n  (IF (ATOM L) R\n      (REV (CDR L) (CONS (CAR L) R))))\n(REV '(A B C D) NIL)",512,true],
+['高阶函数MAP',"(DEFINE (MAP F L)\n  (IF (ATOM L) NIL\n      (CONS (F (CAR L)) (MAP F (CDR L)))))\n(MAP (LAMBDA (X) (CONS X '(!))) '(A B C))",1024,true],
+['存储用完 (256字)',APP,256,true],
+['1978年的错误 (漏了ADR)',"(CAR '(A B))",256,false]];
+$('preset').innerHTML=PRE.map((p,i)=>`<option value="${i}">${esc(p[0])}</option>`).join('')+'<option value="" hidden>自己的程序</option>';
+const fill=(c,z,p)=>{$('code').value=c;$('size').value=z;$('patch').checked=p};
+$('preset').onchange=()=>{const p=PRE[$('preset').value];if(p){fill(p[1],p[2],p[3]);load()}};
+$('code').oninput=()=>{$('preset').value=''};
+$('ec').innerHTML=codeHtml(E);
+let saved=null;try{saved=JSON.parse(localStorage.getItem('simple-chip'))}catch{}
+fill(...PRE[0].slice(1));
+if(saved&&typeof saved.code==='string'&&[256,512,1024].includes(saved.size)){
+  fill(saved.code,saved.size,!!saved.patch);
+  const i=PRE.findIndex(p=>p[1]===saved.code&&p[2]===saved.size&&p[3]===!!saved.patch);$('preset').value=i<0?'':i;
+}
+if(!load()){fill(...PRE[0].slice(1));$('preset').value=0;load()}
+if(!saved)seek(600);
+new ResizeObserver(()=>chart()).observe($('chart'));
+window.SIMPLE={Chip,encode,ESAY,GSAY,E,G0}; // 供核对用
+}
+</script>
+</body>
+</html>
