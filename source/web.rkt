@@ -229,6 +229,7 @@
          "linearlisp.rkt"
          "monadic.rkt"
          "judgmental.rkt"
+         "modality_for_recursion.rkt"
          "bunched_implications.rkt"
          "cbn_cbv.rkt"
          "lcf_programming_language.rkt"
@@ -314,12 +315,14 @@
          "datatypes.rkt"
          "pl_reading.rkt"
          "ucam_cl_tr_77.rkt"
+         "notion_of_proof.rkt"
          "meanings_logical_constants.rkt"
          "pl1.rkt"
          "pl_classics.rkt"
          "iris_gu.rkt"
          "user_defined_effects.rkt"
          "hott_rijke.rkt"
+         "cats_for_pl.rkt"
          "materials.rkt"
          
          )
@@ -329,6 +332,7 @@
   (parameterize ([replace? #t])
     (emitXml materials.html "../materials.html")
     (emitXml hott_rijke.html "../hott_rijke.html")
+    (emitXml cats_for_pl.html "../cats_for_pl.html")
     (emitXml iris_gu.html "../iris_gu.html")
     (emitXml user_defined_effects.html "../user_defined_effects.html")
     (emitXml pl_classics.html
@@ -337,6 +341,7 @@
     (emitXml meanings_logical_constants.html
              "../meanings_logical_constants.html")
     (emitXml ucam_cl_tr_77.html "../ucam_cl_tr_77.html")
+    (emitXml notion_of_proof.html "../notion_of_proof.html")
     (emitXml pl_reading.html "../pl_reading.html")
     (emitXml datatypes.html "../datatypes.html")
     (emitXml-thunk thunk:nondet_paper.html "../nondet_paper.html")
@@ -414,6 +419,8 @@
     (emitXml system_t.html "../system_t.html")
     (emitXml-thunk thunk:judgmental.html
                    "../judgmental.html")
+    (emitXml-thunk thunk:modality_for_recursion.html
+                   "../modality_for_recursion.html")
     (emitXml-thunk thunk:bunched_implications.html
                    "../bunched_implications.html")
     (emitXml-thunk thunk:cbn_cbv.html
