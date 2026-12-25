@@ -53,7 +53,7 @@
     <p>显然我们需要一种方式来表达过程, 在Scheme语言中, 那就是<code>lambda</code>表达式. 这个名字来源于<math><mi>&lambda;</mi></math>演算, 一种由Alonzo Church设计的内涵性函数理论.</p>
     <pre><code>> ((lambda (x) (* x x)) 1/2)
 1/4</code></pre>
-    <p>在以上交互中, <code>(lambda (x) (* x x))</code>表示一个函数, 其中<code>(x)</code>是参数的列表, <code>(* x x)</code>过程的体. 在某种意义上, 它就类似于数学记号<math><mrow><mi>x</mi><mo>&mapsto;</mo><mrow><mi>x</mi><mo>&sdot;</mo><mi>x</mi></mrow></mrow></math>. 或者, 对于大多数人更熟悉的表达是&quot;令函数<math><mrow><mrow><mi>f</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></mrow><mo>=</mo><mrow><mi>x</mi><mo>&sdot;</mo><mi>x</mi></mrow></mrow></math>&quot;, 但是读者应该注意到我们没有必要为每个函数取一个名字.</p>
+    <p>在以上交互中, <code>(lambda (x) (* x x))</code>表示一个函数, 其中<code>(x)</code>是参数的列表, <code>(* x x)</code>是过程的体. 在某种意义上, 它就类似于数学记号<math><mrow><mi>x</mi><mo>&mapsto;</mo><mrow><mi>x</mi><mo>&sdot;</mo><mi>x</mi></mrow></mrow></math>. 或者, 对于大多数人更熟悉的表达是&quot;令函数<math><mrow><mrow><mi>f</mi><mo>&af;</mo><mrow><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow></mrow><mo>=</mo><mrow><mi>x</mi><mo>&sdot;</mo><mi>x</mi></mrow></mrow></math>&quot;, 但是读者应该注意到我们没有必要为每个函数取一个名字.</p>
     <p>另外, 有时<code>(x)</code>中的<code>x</code>也被称为形式参数, 这是因为它本身不具备意义, 仅仅是一个占位的符号而已. 如果将其一致地替换为其他符号, 也不会改变函数本身的意义, 例如<code>(lambda (y) (* y y))</code>也表达了和<code>(lambda (x) (* x x))</code>一样的含义.</p>
     <p>这种记号是相当灵活的, 请读者观察以下例子.</p>
     <pre><code>> (((lambda (f g)
@@ -366,7 +366,11 @@
 7
 > '(+ 1 (* 2 3))
 (+ 1 (* 2 3))</code></pre>这里的<code>+</code>和<code>*</code>实际上就是以符号形式出现的. 符号和字符串并不相同, 尽管这些差异之后读者才会了解到. 除了单引号, 也就是<code>quote</code>, Lisp系语言往往还有一种叫做准引用的机制. 这个机制的名字来源于逻辑学家和哲学家Quine. 对于准引用, 我们使用反引号<code>`</code>, 并且其对应于<code>quasiquote</code>形式. <code>quasiquote</code>和<code>quote</code>的不同之处在于, 我们可以在引用的内部对于引用进行(部分)取消. 对于部分取消, 我们使用<code>,</code>, 其对应于<code>unquote</code>形式. 请看以下例子.<pre><code>> `(= (+ 1 (* 2 3)) ,(+ 1 (* 2 3)))
-(= (+ 1 (* 2 3)) 7)</code></pre></p>
+(= (+ 1 (* 2 3)) 7)</code></pre>可以看到, 准引用在构造基于列表的程序文本表示时特别有用. 这种表示在历史上往往被称为S-exp, 即symbolic expression (符号表达式). S-exp在John McCarthy的设计里是与M-exp (mathematical expression, 数学表达式) 相对的一种句法记号, 后者在形式上和一般数学实践类似. 但是, S-exp的含义后来发生了很多变化. 我们对于S-exp的理解更多是从语义上而言的, 而不仅仅是表面上<q>层层嵌套的括号</q>. 语义上的S-exp是一种基于序对和列表的程序表示. 这当然不局限于Lisp系语言, 尽管其他语言可能没有符号, 也没有准引用.</p>
+    <div class="remark"><b>评注. </b>除了<code>unquote</code>, 我们还有<code>unquote-splicing</code>, 这种形式可以简写为<code>,@</code>. <code>unquote-splicing</code>和<code>unquote</code>类似, 但是其求得的值应该是一个列表, 然后会被展平拼进一个列表里. 请看以下示例:<pre><code>> `(1 ,@(list 2 3) 4)
+(1 2 3 4)</code></pre>当然, 以上其实是一个过于简化的描述, 不同的Lisp系语言之间可能也有差异. 不过, 作者暂时没有在真实程序中看到过别的用法. 另外, 如果只是想给一个列表的尾端拼上一个列表, 也可以使用<code>unquote</code>和点记号, 例如<pre><code>> `(1 2 . ,(list 3 4))
+(1 2 3 4)</code></pre>尽管我们之前有意避免了点记号, 不过读者稍加实验就会发现这和序对结构的输出方式其实是一致的, 例如<pre><code>> (cons 1 (cons 2 3))
+(1 2 . 3)</code></pre></div>
     <div class="remark"><b>评注. </b>除了准引用, 编程语言理论中人们还用Quine这个名字本身指代求值等于自身的表达式.</div>
     <h3>第2.2节 序对和列表的图形表示</h3>
     <p>有道是<q>一图胜千言</q>, 这对于编程领域也不例外. 本节我们介绍一种典型的用于表示序对和列表的图形记号.</p>
@@ -379,7 +383,7 @@
     <p><code>assq</code>在所谓的关联列表 (association list) 中进行检索.<pre><code>(define (assq key alst)
   (cond ((null? alst) #f)
         ((eq? (caar alst) key) (car alst))
-        (else (assq key (cdr alst)))))</code></pre></p>
+        (else (assq key (cdr alst)))))</code></pre>关联列表是一种列表, 其每个元素都是一个序对, 这个序对的第一分量从概念上是键, 而第二分量则是值. 在别的语言里, 具有这种功能的数据结构往往被称为字典.</p>
     <p>这里我们稍微离题, 介绍一下相等谓词<code>eq?</code>, <code>eqv?</code>和<code>equal?</code>. 从直觉上来说, <code>eq?</code>看重的是所比较对象究竟是否<q>同一</q>, 而<code>equal?</code>则是比较对象是否<q>等价</q>. 在某种意义上, <code>eq?</code>是对于内涵相等的近似, <code>equal?</code>是对于外延相等的近似. <code>eqv?</code>介于两者之间, 一般可以视为对于<code>eq?</code>进行了一些扩展, 容纳更多的相等.</p>
     <h3>第2.4节 列表处理工具箱</h3>
     <p>列表可以用来表示有限的序列. 围绕列表, 我们可以设计一组过程, 它们可以对于列表进行各种各样的操作. 这些列表处理的过程可以灵活地组合在一起, 以表达各种各样的概念.</p>

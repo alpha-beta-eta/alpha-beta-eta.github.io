@@ -6,7 +6,7 @@
   </head>
   <body>
     <h1>deepseek harness笔记2</h1>
-    <p><a href="dsh0.html">笔记0</a>是对核心演算的完整描述, 核心本身的结果都收在那里; 在核心之外加的扩展收在笔记1. 本文把演算放进相邻的框架里对照: 运行时的实现, 可逆计算, 以及事务与动态更新文献中的一致性. 它们不改规则, 也不加扩展. 原先在本文的静态检查, 无死锁的引理, 执行的结构, 终态预测, 依赖者对提供者的恢复, 卸载后没有要迁移的状态, 都已并入笔记0. 每一节的定理都在单独的Rocq文件里, 笔记0的定理都不依赖它们. 术语和记号沿用笔记0, 对应关系见<cite>第<a href="#sec-rocq">4</a>章</cite>.</p>
+    <p><a href="dsh0.html">笔记0</a>是对核心演算的完整描述, 核心本身的结果都收在那里; 在核心之外加的扩展收在笔记1. 本文把演算放进相邻的框架里对照: 运行时的实现, 可逆计算, 事务与动态更新文献中的一致性, 以及经过验证的agent harness内核vHarness. 它们不改规则, 也不加扩展. 原先在本文的静态检查, 无死锁的引理, 执行的结构, 终态预测, 依赖者对提供者的恢复, 卸载后没有要迁移的状态, 都已并入笔记0. 每一节的定理都在单独的Rocq文件里, 笔记0的定理都不依赖它们. 术语和记号沿用笔记0, 对应关系见<cite>第<a href="#sec-rocq">5</a>章</cite>.</p>
     <h2 id="sec-twophase">第1章 两段式运行时模拟演算</h2>
     <p>服务操作要先等外部数据时, 实现不能把它作为一个原子步执行: 先准备 (等待), 再在一个同步片段里提交. 两者之间什么都可能发生: 别的fiber走步, 编排者移除, fiber的目标转向. 提交时有两种策略:</p>
     <ul>
@@ -57,7 +57,117 @@
       </ol>
     </div>
     <p>三条都是<a href="dsh0.html">笔记0</a>中至多重新开始一次的定理的对应: 证明沿用那里的不变式, 在fiber开始时它们给出<q>每个Active的fiber目标等于视图</q>, 键都可见的视图在这样的状态里就是新鲜的. 三条共用一条引理: 在这样的状态上开始加载或激活, 视图就是新鲜的; 各条只需说明调度类保证fiber开始时处在这样的状态. 第1条是第3条的特例: 没有spawn时, 每段执行都安全. 两个输入同时在途, 调度不加限制时, 这一条不成立. 反例 (<code>Counterexamples/ReachTwice.v</code>) 是一条链<math><mrow><mi>E</mi><mo>,</mo><mi>A</mi><mo>,</mo><mi>D</mi></mrow></math>: 先插入<math><mi>D</mi></math>, 再重启<math><mi>E</mi></math>; <math><mi>A</mi></math>的目标已是⊥却还是Active, <math><mi>D</mi></math>可以对着它开始加载, 这时视图不新鲜, 随后<math><mi>A</mi></math>离开, <math><mi>D</mi></math>转向重来. 那个调度不耐心: <math><mi>D</mi></math>开始加载时<math><mi>A</mi></math>还能走<math><mi>L-Leave</mi></math>. 注意这不是可串行化的反例: 依赖者开始加载时看到的旧实例是Active的, 那是某个输入前缀下的一致视图, 问题在于加载了两次. FRP的实现按拓扑序传播, 得到的就是新鲜; 在这里起同样作用的是对调度的限制. 第2条中<q>开始过</q>的前提去不掉: 起点上已经在加载的fiber, 可能在上游变了之后才走完加载.</p>
-    <h2 id="sec-rocq">第4章 Rocq对应</h2>
+    <h2 id="sec-vharness">第4章 与vHarness的对照</h2>
+    <p>Zhang, Du, Feng, Fu, Xia与Chen的<i>vHarness: Formally Verifying AI Agent Harnesses via a Microkernel Architecture</i> (arXiv 2612.20556v1, 2026-12-13, 上海交大IPADS与华为) 把agent harness里有状态的部分收进一个微内核: 用Rust写, 用Verus验证, 编译成Wasm嵌进宿主. 移植到dsh的版本叫veriDSH, 代码在github.com/vharness/veriDSH, 下面看的是提交<code>ddbd1481e</code> (2026-12-24). 论文评测的是dsh 0.2.2-rc.1 (<code>66491b05e3</code>), 其中的Cordis是<code>@deepseek-ai/cordis@4.1.0</code>; 仓库现在已经合并了dsh 0.3.0-rc.3, Cordis是4.2.1.</p>
+    <p>论文有两处直接谈到Cordis. 一处 (§6.2) 说它的证明覆盖了Cordis论文 (Shi, Zhang与Cui的<i>A Programming Paradigm for Spatiotemporal Composability</i>) 纸面演算中全部的生命周期, 依赖与效应处置规范, 并且解除了演算里没有验证的假设, 例如无环与堆隔离; 另一处 (§8) 说演算从外部假设依赖图无环, 而vHarness在运行时拒绝成环的插件. 本节回答两个问题: 这些说法站不站得住; vHarness的定理与笔记0, 笔记1的定理是什么关系. 要先说明的是, 仓库里只有编译好的Wasm和压缩过的JS适配层, 没有Rust与Verus源码 (论文说随发表公开), 所以下面关于证明内容的说法都依据论文的叙述, 关于接法的说法依据适配层的代码, 并且只凭读代码, 没有运行.</p>
+    <h3 id="sec-vh-kernel">第4.1节 内核管什么</h3>
+    <p>内核是每个会话一份的同步状态机, 不做I/O, 不碰消息正文. 宿主每完成一件外部的事调用它一次, 它改自己私有的表, 回答下一步可以做什么, 不许做什么. 表有四张: 任务与配额, 只记消息ID的上下文, 执行一次工具调用的一次性凭证, 以及插件的登记表. 论文的三条保证分别落在上面: 
+      <ol>
+        <li><b>G1</b>: 每个工具调用最终恰好配上一个结果或取消标记;</li>
+        <li><b>G2</b>: 工具只在批准之后执行, 凭证绑定轮次与最终的参数字节, 用一次即作废;</li>
+        <li><b>G3</b>: 插件的处置等依赖者都停下以后才进行, 清理按逆序排空; 活动的插件连同活着的提供者构成无环图.</li>
+      </ol>
+      与演算有关的只有G3. 在veriDSH里, 它的接法是在Cordis的<code>Fiber</code>旁边挂一张由内核管理的影子表: <code>_reload</code>开始时把这个fiber和它这次绑定到的提供者登记进去, <code>_unload</code>开始时先撤回, 等依赖者释放以后经内核排空清理. 谁在什么时候加载, 依赖缺了怎么办, 仍由Cordis原来的TS代码决定. 也就是说, veriDSH没有替换Cordis的调度, 只给它配了一本经过验证的账.</p>
+    <h3 id="sec-vh-acyclic">第4.2节 无环: 前提还是结论</h3>
+    <p>两边都说无环, 说的不是同一件事. 在演算里, 无环是一条<em>前提</em>, 对象是组件表里<em>声明</em>的依赖与spawn. 不会卡住与能卸干净恰好只要它 (<a href="dsh0.html#thm-progress">进展</a>的前提就是论文定义72的无环); <a href="dsh0.html#thm-explain">不静默失败</a> (插件没有运行时说得出原因) 要<a href="dsh0.html#def-rank">有秩</a>, 没有无穷的生命周期执行还要秩有上界, 对有限的组件表这两条都与无环等价. 没有无环, 这些都不成立; Cordis对成环的声明是永远停在PENDING, 不报错. 在vHarness里, 无环是G3的一条<em>安全不变式</em>, 对象是<em>处于活动状态</em>的插件与活着的提供者.</p>
+    <table border="1" style="border-collapse: collapse; margin: auto;">
+      <tr>
+        <th></th>
+        <th>演算</th>
+        <th>vHarness的G3</th>
+      </tr>
+      <tr>
+        <td>无环的对象</td>
+        <td>声明的依赖与spawn</td>
+        <td>活动插件与活着的提供者</td>
+      </tr>
+      <tr>
+        <td>角色</td>
+        <td>前提</td>
+        <td>结论 (不变式)</td>
+      </tr>
+      <tr>
+        <td>用来证明</td>
+        <td>活性, 不静默失败, 能卸干净</td>
+        <td>卸载不打断还在用的依赖者</td>
+      </tr>
+      <tr>
+        <td>声明成环时</td>
+        <td>定理不适用; Cordis停在PENDING, 不报错</td>
+        <td>论文没有说</td>
+      </tr>
+    </table>
+    <p>按适配层的代码推断, 影子图无环几乎是按构造成立的: 边只在<code>_reload</code>时加入, 而Cordis只对依赖已经齐全的fiber调用<code>_reload</code>, 所以新加的边总是指向已经活动的提供者. 两个互相依赖的插件根本走不到<code>_reload</code>, 内核看不见它们, 它们照旧停在PENDING. README所说的<q>内核拒绝依赖环</q>, 拒绝的是想加进影子图的环. 这一点要在veriDSH上装两个互相注入的插件才能确认, 我们没有做.</p>
+    <p>所以<q>解除了无环假设</q>不成立. 演算需要无环, 是因为没有它活性本来就是假的, 任何实现都绕不过去; 能做的是在装入时按声明检查, 并报告是哪个环. EDSL就是这样做的: 链接时对整张组件表查依赖与spawn有没有环, 有环就拒绝. vHarness证明的是另一条有用的性质, 而声明成环的那一半它没有回答. 另外, §2.2说<q>even Cordis's formal calculus suffered reentrant publication and reload races in its shared-heap TypeScript runtime</q>, 出问题的是Cordis的运行时, 不是演算, 这句话把两者混在了一起.</p>
+    <h3 id="sec-vh-thms">第4.3节 定理对照</h3>
+    <p>左列是G3与论文§5.3的端到端性质, 右列是笔记0, 笔记1中最接近的结论.</p>
+    <table border="1" style="border-collapse: collapse; margin: auto;">
+      <tr>
+        <th>vHarness</th>
+        <th>演算</th>
+        <th>关系</th>
+      </tr>
+      <tr>
+        <td>处置等依赖者停完, 清理按逆序完成</td>
+        <td><span><a href="dsh0.html#thm-outlive">提供者比依赖者活得久</a>, <a href="dsh0.html#thm-ordering">顺序</a></span></td>
+        <td>同一条性质; 他们证在实现上, 我们证在演算上</td>
+      </tr>
+      <tr>
+        <td>排空必然结束</td>
+        <td><a href="dsh0.html#thm-termination">终止</a></td>
+        <td>他们只证排空这一段会终止</td>
+      </tr>
+      <tr>
+        <td>PENDING或已处置的插件存在回到活动的迹</td>
+        <td><a href="dsh0.html#sec-recovery">恢复</a></td>
+        <td>他们给的是存在性的例子, 我们给的是落定时运行当且仅当键都有人提供</td>
+      </tr>
+      <tr>
+        <td>描述符带代号, 换代即作废</td>
+        <td><a href="dsh0.html#thm-noreuse">撤回之后不再使用</a></td>
+        <td>同一思路</td>
+      </tr>
+      <tr>
+        <td>超时的处置函数把资源隔离</td>
+        <td><span><a href="dsh1.html#part-err">笔记1</a>中外部资源的释放失败</span></td>
+        <td>近似: 都承认释放会失败, 都不静默丢失</td>
+      </tr>
+      <tr>
+        <td>G1, G2, 崩溃日志</td>
+        <td>&mdash;</td>
+        <td>不在演算的范围内</td>
+      </tr>
+      <tr>
+        <td>&mdash;</td>
+        <td><a href="dsh0.html#thm-recovery">卸掉如同没装过</a></td>
+        <td>G3不涉及服务的状态</td>
+      </tr>
+      <tr>
+        <td>&mdash;</td>
+        <td><span><a href="dsh0.html#sec-reach">波及范围</a>, <a href="dsh0.html#thm-once">至多重新开始一次</a></span></td>
+        <td>G3不涉及谁跟着重新加载</td>
+      </tr>
+      <tr>
+        <td>&mdash;</td>
+        <td><span><a href="dsh0.html#sec-confluence">合流</a>, 失败如同没装, 撞名, 不静默失败</span></td>
+        <td>不涉及</td>
+      </tr>
+    </table>
+    <p>方法上, 他们把状态拆成已提交的与在途的, 用轮次号让过期的回调成为无操作 (论文的Definition 2), 再对调用序列归纳得到迹包含. 这与<cite>第<a href="#sec-twophase">1</a>章</cite>的<q>放弃</q>, 以及演算中Unloading这个中间态, 是同一类问题的不同切法: 他们只要求过期的回调不起作用, 我们还要求中途的读者看到一致的视图 (<a href="dsh0.html#thm-glitch">无毛刺</a>, <cite>第<a href="#sec-consistency">3</a>章</cite>).</p>
+    <p>我们审计第三方插件时发现的几类问题, G3也碰不到. 插件先做效应, 后登记它的逆, 撞名时就泄漏; 内核只管已登记的清理按什么次序执行, 不管插件登记了没有, 登记得对不对. 服务重新加载以后, 插件挂在上面的功能静默消失, 这是服务语义与插件义务的问题, 也在内核的边界之外. 带spawn的组件表上一个插件重新加载不止一次的反例出在Cordis调度不耐心, 而veriDSH没有改调度, 按理仍能复现 (没有在veriDSH上跑过). 论文统计的<q>846个历史状态类bug中架构上避免52.0%</q>, 口径是Pi与dsh核心文件的修复提交, 不是插件, 与我们审计的对象不同.</p>
+    <h3 id="sec-vh-cf">第4.4节 用Cartwright与Felleisen的框架读</h3>
+    <p>Cartwright与Felleisen的<i>Extensible Denotational Language Specifications</i>把计算的结果分成两种: 一个值, 或者一条动作加上挂起的其余计算; 所有动作都上交给顶层的<b>Admin</b>, 由它维护资源并回答. 后来的extensible effects沿用这条线, 把处理器称作回答请求的authority.</p>
+    <p>vHarness的内核正是这个形状. 每次调用<q>跑到完成, 返回下一步外部动作</q> (§4.1), 返回的就是那条动作; 挂起的工具调用放在内核私有的续延槽里, §5.3说用整数下标的表项代替高阶回调闭包, 以便SMT求解, 这就是去函数化. 宿主执行I/O, 再把结果送回, 相当于Admin回答请求后恢复续延. 端到端定理对抽象的宿主模型成立, 相当于程序的指称不依赖Admin的具体实现, 只依赖它守的规矩.</p>
+    <p>但有三处方向与原框架相反, vHarness的技术难点恰好都在这三处:</p>
+    <ol>
+      <li><b>信任</b>: 原框架里Admin可信, 资源由它持有. vHarness里状态和权限都在程序一侧 (内核), Admin (宿主) 不可信. 所以内核要提防Admin出错; 论文对宿主的13条适配规则就是对Admin的假设, 由静态分析和故障注入检查, 没有证明.</li>
+      <li><b>续延归谁</b>: 原框架把续延交给Admin, 由它决定何时恢复, 恢复几次. vHarness只给带代号的句柄: 凭证是只能恢复一次, 并且绑定了参数字节的续延; 取消时轮次推进, 之前捕获的续延全部作废. G1要求每个续延最终恰好被回答一次, G2要求只恢复仍然有效, 参数未被改动的续延.</li>
+      <li><b>可扩展性在哪里</b>: 原框架可扩展的是语言, 加一种新效应不必改已有的指称. vHarness加一种新动作要改内核, 补证明; 能自由扩展的是宿主一侧的生态, 而那一侧不在证明之内.</li>
+    </ol>
+    <p>按这个框架, 插件是程序, Cordis运行时是Admin, 演算是这个Admin的规范, 走的是原来的方向: Admin可信, 第三方插件不可信, 插件要守的规矩就是笔记0的前提. 放到这张图上, <cite>第<a href="#sec-vh-acyclic">4.2</a>节</cite>的结论就更清楚了: 在veriDSH里, 插件与Cordis调度 (真正解释插件效应的Admin) 都在不可信的一侧, 被验证的内核只是Admin旁边的一本账, 记下Admin做过的决定 (哪个fiber依赖谁, 登记了哪些清理), 卸载时按账上的次序执行. 所以G3讲得到卸载次序与活动图无环, 讲不到卸掉如同没装过, 合流, 波及范围: 这些性质说的是Admin怎样回答请求, 而Admin不在他们的证明之内.</p>
+    <p>两边因此是互补的, 可以叠起来: harness层 (会话, 工具执行) 用vHarness的方向, 可信的程序加不可信的Admin; 插件层用原框架的方向, 可信的Admin (合乎演算的运行时) 加不可信的插件. vHarness保证运行时不越权, 不错配, 演算刻画插件组合起来以后的语义. 两边共同缺的是实现与规范之间的证明: vHarness证了内核, Cordis调度在证明之外; 演算有定理, 真实的Cordis与演算之间只有对拍.</p>
+    <p>源码公开以后要核对的有三件: G3的无环说的是影子图还是声明, 对成环的声明给出什么回应; <q>覆盖Cordis演算的全部规范</q>具体对应哪几条; 在veriDSH上实际装两个互相注入的插件, 跑重新加载不止一次的反例, 以及先做效应后登记逆的插件.</p>
+    <h2 id="sec-rocq">第5章 Rocq对应</h2>
     <p>文件都在cordis-rocq仓库的<code>theories/</code>下.</p>
     <table border="1" style="border-collapse: collapse; margin: auto;">
       <tr>

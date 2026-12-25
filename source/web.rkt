@@ -230,6 +230,8 @@
          "monadic.rkt"
          "judgmental.rkt"
          "modality_for_recursion.rkt"
+         "domain_theory.rkt"
+         "cbpv_siglog.rkt"
          "bunched_implications.rkt"
          "cbn_cbv.rkt"
          "lcf_programming_language.rkt"
@@ -421,6 +423,10 @@
                    "../judgmental.html")
     (emitXml-thunk thunk:modality_for_recursion.html
                    "../modality_for_recursion.html")
+    (emitXml-thunk thunk:domain_theory.html
+                   "../domain_theory.html")
+    (emitXml-thunk thunk:cbpv_siglog.html
+                   "../cbpv_siglog.html")
     (emitXml-thunk thunk:bunched_implications.html
                    "../bunched_implications.html")
     (emitXml-thunk thunk:cbn_cbv.html

@@ -35,6 +35,7 @@
    (TITLE "论逻辑常项的意义与逻辑规律的证成" "meanings_logical_constants.html")
    (TITLE "模态逻辑的判断性重构" "judgmental.html")
    (TITLE "用于递归的模态" "modality_for_recursion.html")
+   (TITLE "Call-By-Push-Value (SIGLOG News导论)" "cbpv_siglog.html")
    (TITLE "shift与reset编程入门" "shift_reset_tutorial.html")
    (TITLE "有穷类型泛函的内涵解释 I" "intensional_functionals.html")
    (TITLE "抽象解释" "abstract.html")
@@ -56,4 +57,5 @@
    (TITLE "束推出逻辑" "bunched_implications.html")
    (TITLE "论用户定义效应的表达力: 效应处理器, 单子反射, 定界控制" "user_defined_effects.html")
    (TITLE "P523: 编译器课程作业" "p523.html")
+   (TITLE "Domain论 (Abramsky, Jung)" "domain_theory.html")
    ))
