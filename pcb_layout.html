@@ -1,0 +1,1939 @@
+<html>
+  <head>
+    <meta charset="utf-8"/>
+    <title>用Racket重现Scheme86的电路板布局系统</title>
+    <link href="styles.css" rel="stylesheet"/>
+  </head>
+  <body>
+    <h1>用Racket重现Scheme86的电路板布局系统</h1>
+    <p>SICP的作者在授课录像 (第9B讲) 中说, MIT的学生Henry Wu将Escher图形语言发展成了一种真正用于布局PC板的语言. Wu的论文<a href="scheme86.html">Scheme86</a>有一章描述了他的<a href="scheme86.html#layout-system">布局系统</a>. 论文没有提及图形语言, 但这一章所描述的大概就是那个系统. 论文只用文字说明了实现, 并给出了一个例子, 没有附上源代码. 本页根据这些文字用Racket重新写出这个系统, 运行论文的例子, 并用SMathML的SVG画出结果. 本页所有的图和输出, 都是在生成页面时由正文中的程序算出来的.</p>
+    <h2 id="from-pictures">第1章 从图形语言到布局语言</h2>
+    <p>在SICP的图形语言里, 一个画家是一个过程, 它接受一个框架, 然后在框架里画出自己. 组合画家得到的仍然是画家, 所以组合可以无限地嵌套下去. 布局系统保留了这个想法: 一个结构也是一个过程, 它接受放置的位置, 而由结构组合成的仍然是结构. 变化主要有三处.</p>
+    <ul>
+      <li>框架可以任意拉伸和倾斜, 但芯片的尺寸是固定的. 因此, 这里的变换只有平移和四分之一圈的旋转.</li>
+      <li>画家画完就结束了, 外面无从得知里面有什么. 而布线需要知道<q>U001的第8脚在哪里</q>, 所以结构的每个部分都有名字, 并且可以按名字查询位置.</li>
+      <li>图元不只是线段, 还有焊盘, 过孔和某一层上的铜线.</li>
+    </ul>
+    <h2 id="transforms">第2章 变换</h2>
+    <p>长度的单位是密耳 (千分之一英寸), <math><mi>y</mi></math>轴向上. 一个变换<math><mrow><mo stretchy="false">(</mo><mrow><mi>r</mi><mo>,</mo><mi>p</mi></mrow><mo stretchy="false">)</mo></mrow></math>先逆时针旋转<math><mi>r</mi></math>个四分之一圈, 再平移<math><mi>p</mi></math>. 以<math><mi>R</mi></math>记逆时针旋转四分之一圈, 那么变换的复合是
+      <math display="block">
+        <mrow>
+          <mrow>
+            <mrow><mo stretchy="false">(</mo>
+              <mrow>
+                <msub><mi>r</mi><mn>1</mn></msub>
+                <mo>,</mo>
+                <msub><mi>p</mi><mn>1</mn></msub>
+              </mrow>
+              <mo stretchy="false">)</mo></mrow>
+            <mo>&compfn;</mo>
+            <mrow><mo stretchy="false">(</mo>
+              <mrow>
+                <msub><mi>r</mi><mn>2</mn></msub>
+                <mo>,</mo>
+                <msub><mi>p</mi><mn>2</mn></msub>
+              </mrow>
+              <mo stretchy="false">)</mo></mrow>
+          </mrow>
+          <mo>=</mo>
+          <mrow><mo stretchy="false">(</mo>
+            <mrow>
+              <mrow>
+                <mrow><mo stretchy="false">(</mo>
+                  <mrow>
+                    <msub><mi>r</mi><mn>1</mn></msub>
+                    <mo>+</mo>
+                    <msub><mi>r</mi><mn>2</mn></msub>
+                  </mrow>
+                  <mo stretchy="false">)</mo></mrow>
+                <mo lspace="0.3em" rspace="0.3em">mod</mo><mn>4</mn></mrow>
+              <mo>,</mo>
+              <mrow>
+                <msub><mi>p</mi><mn>1</mn></msub>
+                <mo>+</mo>
+                <mrow>
+                  <msup><mi>R</mi>
+                    <msub><mi>r</mi><mn>1</mn></msub>
+                  </msup>
+                  <mo>&af;</mo>
+                  <msub><mi>p</mi><mn>2</mn></msub>
+                </mrow>
+              </mrow>
+            </mrow>
+            <mo stretchy="false">)</mo></mrow>
+        </mrow>
+        <mtext>.</mtext></math>
+    </p>
+    <p><pre><code>(define (transform t p)
+  (+point (xfrm-p t) (rotate (xfrm-r t) p)))
+(define (compose-xfrm t1 t2)
+  (xfrm (modulo (+ (xfrm-r t1) (xfrm-r t2)) 4)
+        (transform t1 (xfrm-p t2))))</code></pre></p>
+    <h2 id="instances">第3章 实例是闭包</h2>
+    <p>论文说实例实现为闭包, 它记住自己的位置, 所在的层, 以及下级结构和名字的关联列表, 并按照收到的消息来行动. 图元的实例收到<code>draw</code>时, 从当前的设备中取出对应的绘制函数来调用:<pre><code>(define ((make-primitive kind) t . arg*)
+  (lambda (message . rest)
+    (case message
+      ((kind) kind)
+      ((xfrm) t)
+      ((inferiors) '())
+      ((draw)
+       (match-define (list outer path) rest)
+       (apply (hash-ref (current-device) kind)
+              (reverse path) (compose-xfrm outer t) arg*))
+      (else (error kind "unknown message ~s" message)))))</code></pre>复合的实例则只是复合变换, 然后让每个下级画出自己. 直到抵达图元, 才有真正的绘制:<pre><code>(define (make-compound kind t inferiors)
+  (lambda (message . rest)
+    (case message
+      ((kind) kind)
+      ((xfrm) t)
+      ((inferiors) inferiors)
+      ((draw)
+       (match-define (list outer path) rest)
+       (define inner (compose-xfrm outer t))
+       (append-map (lambda (i) ((cdr i) 'draw inner (if (car i) (cons (car i) path) path)))
+                   inferiors))
+      (else (error kind "unknown message ~s" message)))))</code></pre></p>
+    <p><code>path</code>是一路上经过的名字, 画图时用不着, 后面检查连通性时会用到. 有了这两者, <code>all-of</code>就只是一个没有名字的复合:<pre><code>(define (all-of . instance*)
+  (make-compound 'all-of identity-xfrm
+                 (map (lambda (i) (cons #f i)) instance*)))</code></pre></p>
+    <h2 id="structures">第4章 结构与符号位置</h2>
+    <p><code>define-structure</code>在定义时就对主体求值一次, 收集其中放置的部件, 然后返回一个过程. 这个过程和图元的用法一样, 给它位置就得到实例:<pre><code>(define (make-structure name thunk)
+  (define inferiors
+    (parameterize ((current-structure (cons name (racket:box '()))))
+      (thunk)
+      (reverse (unbox (cdr (current-structure))))))
+  (lambda (p #:rotate [r 0])
+    (make-compound name (xfrm r p) inferiors)))
+(define-syntax-rule (define-structure name body ...)
+  (define name (make-structure 'name (lambda () body ...))))
+(define (add-component! name instance)
+  (define b (cdr (or (current-structure) (error 'add-component! "not in a structure"))))
+  (when (assq name (unbox b))
+    (error 'add-component! "duplicate name ~s" name))
+  (set-box! b (cons (cons name instance) (unbox b))))</code></pre></p>
+    <p><code>(@ (U001 chip pin8))</code>表示<q>U001里的chip里的pin8的位置</q>. 它展开为对<code>loc</code>的调用. <code>loc</code>沿着名字逐层向下, 同时复合变换, 因而得到的是外层结构的坐标. 不论中间嵌套了多少层, 转了几次, 布线的代码都不必关心:<pre><code>(define-syntax-rule (@ (name ...))
+  (loc (unbox (cdr (current-structure))) '(name ...)))
+(define (loc inferiors path)
+  (let iter ((inferiors inferiors) (name* path) (t identity-xfrm))
+    (define i
+      (cdr (or (assq (car name*) inferiors)
+               (error '@ "no ~s in the path ~s" (car name*) path))))
+    (define t^ (compose-xfrm t (i 'xfrm)))
+    (if (null? (cdr name*))
+        (xfrm-p t^)
+        (iter (i 'inferiors) (cdr name*) t^))))</code></pre></p>
+    <p>查找发生在对主体求值之时, 由此有论文提到的两个性质. 一是引用的名字必须已经定义, 否则就报错. 二是重新定义一个结构之后, 先前用到它的结构不会跟着改变, 必须重新求值.</p>
+    <h2 id="two-chips">第5章 论文的例子</h2>
+    <p>下面是<a href="scheme86.html#layout-example">论文的例子</a>, 一字未改. 它并排放置两块芯片, 将几个引脚接地, 再从第13脚引出一条线.<pre><code>(define-structure two-chips
+  ;; Place first chip, call it U001
+  (add-component! 'U001
+    (bypassed-ud-24 (make-point 0 0)))
+  ;; Place U002 one chip spacing on the right of U001
+  (add-component! 'U002
+    (bypassed-ud-24 (+point (@ (U001 chip pin20))
+                    (make-point *chip-spacing* 0))))
+  ;; Ground certain pins
+  (add-component! 'ground-pins
+    ;; Ground things on the solder side of the board. PIN10 is chip ground
+    (all-of (solder-connect (@ (U001 chip pin8))
+                            (@ (U001 chip pin10)))
+    (solder-connect (@ (U002 chip pin11))
+                            (@ (U002 chip pin10)))))
+  ;; Route pin 13 to top of the chip, on component side
+  (add-component! 'enable
+    ;; Notice use of Scheme language features
+    (let ((from (@ (U001 chip pin13)))
+  (end (@ (U001 chip pin20))))
+      ;; We clear the pin itself by 1 minimum clearance in the X-direction
+      (component-connect from (pad-clear 1 0 from)
+                 (pad-clear 1 1 end))))
+  ;; End DEFINE-STRUCTURE
+  )</code></pre></p>
+    <p>论文假定<code>bypassed-ud-24</code>已经定义, 并说它是一个直立的24引脚DIP封装. 它的定义只能补上: <code>chip</code>是封装本身, 旁边是一个跨接电源和地的旁路电容. 我们把引脚数作为参数:<pre><code>(define (bypassed-ud n)
+  (define ground (* -100 (- (/ n 2) 1)))
+  (make-structure
+   'bypassed-ud
+   (lambda ()
+     (add-component! 'chip ((upright-dip n) (make-point 0 0)))
+     (add-component! 'c- (plated-hole (make-point 100 120)))
+     (add-component! 'c+ (plated-hole (make-point 200 120)))
+     (add-component! 'power
+       (component-connect (@ (c+)) (make-point 300 120) (make-point 300 0)))
+     (add-component! 'ground
+       (solder-connect (@ (c-)) (make-point 100 ground) (make-point 0 ground))))))</code></pre></p>
+    <p>按照24引脚画出来是这样的, 其中红色是元件面的铜线, 蓝色是焊接面的铜线:
+      <div style="margin: 1em 0">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="-120 -240 1040 1860" width="416.0" height="744.0" style="display: block; margin: auto; max-width: 100%; height: auto">
+          <polyline points="100,-120 100,1100 0,1100" fill="none" stroke="#2b6cb0" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="600,280 600,1500 500,1500" fill="none" stroke="#2b6cb0" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="0,700 0,900" fill="none" stroke="#2b6cb0" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="500,1400 500,1300" fill="none" stroke="#2b6cb0" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="200,-120 300,-120 300,0" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="700,280 800,280 800,400" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="300,1100 348,1100 348,352" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="50" y="-50" width="200" height="1200" fill="none" stroke="#555" stroke-width="6"/>
+          <rect x="550" y="350" width="200" height="1200" fill="none" stroke="#555" stroke-width="6"/>
+          <g>
+            <circle cx="0" cy="0" r="30" fill="#b7791f"/>
+            <circle cx="0" cy="0" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="0" cy="100" r="30" fill="#b7791f"/>
+            <circle cx="0" cy="100" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="0" cy="200" r="30" fill="#b7791f"/>
+            <circle cx="0" cy="200" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="0" cy="300" r="30" fill="#b7791f"/>
+            <circle cx="0" cy="300" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="0" cy="400" r="30" fill="#b7791f"/>
+            <circle cx="0" cy="400" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="0" cy="500" r="30" fill="#b7791f"/>
+            <circle cx="0" cy="500" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="0" cy="600" r="30" fill="#b7791f"/>
+            <circle cx="0" cy="600" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="0" cy="700" r="30" fill="#b7791f"/>
+            <circle cx="0" cy="700" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="0" cy="800" r="30" fill="#b7791f"/>
+            <circle cx="0" cy="800" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="0" cy="900" r="30" fill="#b7791f"/>
+            <circle cx="0" cy="900" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="0" cy="1000" r="30" fill="#b7791f"/>
+            <circle cx="0" cy="1000" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="0" cy="1100" r="30" fill="#b7791f"/>
+            <circle cx="0" cy="1100" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="300" cy="1100" r="30" fill="#b7791f"/>
+            <circle cx="300" cy="1100" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="300" cy="1000" r="30" fill="#b7791f"/>
+            <circle cx="300" cy="1000" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="300" cy="900" r="30" fill="#b7791f"/>
+            <circle cx="300" cy="900" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="300" cy="800" r="30" fill="#b7791f"/>
+            <circle cx="300" cy="800" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="300" cy="700" r="30" fill="#b7791f"/>
+            <circle cx="300" cy="700" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="300" cy="600" r="30" fill="#b7791f"/>
+            <circle cx="300" cy="600" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="300" cy="500" r="30" fill="#b7791f"/>
+            <circle cx="300" cy="500" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="300" cy="400" r="30" fill="#b7791f"/>
+            <circle cx="300" cy="400" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="300" cy="300" r="30" fill="#b7791f"/>
+            <circle cx="300" cy="300" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="300" cy="200" r="30" fill="#b7791f"/>
+            <circle cx="300" cy="200" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="300" cy="100" r="30" fill="#b7791f"/>
+            <circle cx="300" cy="100" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="300" cy="0" r="30" fill="#b7791f"/>
+            <circle cx="300" cy="0" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="100" cy="-120" r="30" fill="#b7791f"/>
+            <circle cx="100" cy="-120" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="200" cy="-120" r="30" fill="#b7791f"/>
+            <circle cx="200" cy="-120" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="500" cy="400" r="30" fill="#b7791f"/>
+            <circle cx="500" cy="400" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="500" cy="500" r="30" fill="#b7791f"/>
+            <circle cx="500" cy="500" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="500" cy="600" r="30" fill="#b7791f"/>
+            <circle cx="500" cy="600" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="500" cy="700" r="30" fill="#b7791f"/>
+            <circle cx="500" cy="700" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="500" cy="800" r="30" fill="#b7791f"/>
+            <circle cx="500" cy="800" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="500" cy="900" r="30" fill="#b7791f"/>
+            <circle cx="500" cy="900" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="500" cy="1000" r="30" fill="#b7791f"/>
+            <circle cx="500" cy="1000" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="500" cy="1100" r="30" fill="#b7791f"/>
+            <circle cx="500" cy="1100" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="500" cy="1200" r="30" fill="#b7791f"/>
+            <circle cx="500" cy="1200" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="500" cy="1300" r="30" fill="#b7791f"/>
+            <circle cx="500" cy="1300" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="500" cy="1400" r="30" fill="#b7791f"/>
+            <circle cx="500" cy="1400" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="500" cy="1500" r="30" fill="#b7791f"/>
+            <circle cx="500" cy="1500" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="800" cy="1500" r="30" fill="#b7791f"/>
+            <circle cx="800" cy="1500" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="800" cy="1400" r="30" fill="#b7791f"/>
+            <circle cx="800" cy="1400" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="800" cy="1300" r="30" fill="#b7791f"/>
+            <circle cx="800" cy="1300" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="800" cy="1200" r="30" fill="#b7791f"/>
+            <circle cx="800" cy="1200" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="800" cy="1100" r="30" fill="#b7791f"/>
+            <circle cx="800" cy="1100" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="800" cy="1000" r="30" fill="#b7791f"/>
+            <circle cx="800" cy="1000" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="800" cy="900" r="30" fill="#b7791f"/>
+            <circle cx="800" cy="900" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="800" cy="800" r="30" fill="#b7791f"/>
+            <circle cx="800" cy="800" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="800" cy="700" r="30" fill="#b7791f"/>
+            <circle cx="800" cy="700" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="800" cy="600" r="30" fill="#b7791f"/>
+            <circle cx="800" cy="600" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="800" cy="500" r="30" fill="#b7791f"/>
+            <circle cx="800" cy="500" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="800" cy="400" r="30" fill="#b7791f"/>
+            <circle cx="800" cy="400" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="600" cy="280" r="30" fill="#b7791f"/>
+            <circle cx="600" cy="280" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="700" cy="280" r="30" fill="#b7791f"/>
+            <circle cx="700" cy="280" r="17.5" fill="white"/>
+          </g>
+          <text x="75" y="0" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">1</text>
+          <text x="75" y="100" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">2</text>
+          <text x="75" y="200" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">3</text>
+          <text x="75" y="300" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">4</text>
+          <text x="75" y="400" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">5</text>
+          <text x="75" y="500" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">6</text>
+          <text x="75" y="600" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">7</text>
+          <text x="75" y="700" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">8</text>
+          <text x="75" y="800" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">9</text>
+          <text x="75" y="900" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">10</text>
+          <text x="75" y="1000" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">11</text>
+          <text x="75" y="1100" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">12</text>
+          <text x="225" y="1100" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">13</text>
+          <text x="225" y="1000" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">14</text>
+          <text x="225" y="900" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">15</text>
+          <text x="225" y="800" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">16</text>
+          <text x="225" y="700" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">17</text>
+          <text x="225" y="600" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">18</text>
+          <text x="225" y="500" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">19</text>
+          <text x="225" y="400" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">20</text>
+          <text x="225" y="300" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">21</text>
+          <text x="225" y="200" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">22</text>
+          <text x="225" y="100" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">23</text>
+          <text x="225" y="0" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">24</text>
+          <text x="575" y="400" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">1</text>
+          <text x="575" y="500" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">2</text>
+          <text x="575" y="600" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">3</text>
+          <text x="575" y="700" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">4</text>
+          <text x="575" y="800" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">5</text>
+          <text x="575" y="900" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">6</text>
+          <text x="575" y="1000" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">7</text>
+          <text x="575" y="1100" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">8</text>
+          <text x="575" y="1200" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">9</text>
+          <text x="575" y="1300" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">10</text>
+          <text x="575" y="1400" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">11</text>
+          <text x="575" y="1500" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">12</text>
+          <text x="725" y="1500" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">13</text>
+          <text x="725" y="1400" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">14</text>
+          <text x="725" y="1300" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">15</text>
+          <text x="725" y="1200" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">16</text>
+          <text x="725" y="1100" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">17</text>
+          <text x="725" y="1000" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">18</text>
+          <text x="725" y="900" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">19</text>
+          <text x="725" y="800" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">20</text>
+          <text x="725" y="700" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">21</text>
+          <text x="725" y="600" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">22</text>
+          <text x="725" y="500" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">23</text>
+          <text x="725" y="400" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">24</text>
+        </svg>
+        <div style="text-align: center">24引脚的封装</div>
+      </div>
+    </p>
+    <p>程序正常运行, 但是结果有些奇怪. 第二块芯片的第1脚对齐的是第一块的第20脚, 所以它低了四个引脚; 按注释应该通到芯片顶端的那条线, 也只到了第20脚. 如果换成20引脚的封装, 一切就都吻合了: 第20脚在右上角, 两块芯片对齐, 那条线通到顶端, 而注释里说是接地脚的第10脚, 也正好是这种封装惯常的接地位置:
+      <div style="margin: 1em 0">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="-120 -240 1040 1260" width="416.0" height="504.0" style="display: block; margin: auto; max-width: 100%; height: auto">
+          <polyline points="100,-120 100,900 0,900" fill="none" stroke="#2b6cb0" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="600,-120 600,900 500,900" fill="none" stroke="#2b6cb0" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="0,700 0,900" fill="none" stroke="#2b6cb0" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="800,900 500,900" fill="none" stroke="#2b6cb0" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="200,-120 300,-120 300,0" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="700,-120 800,-120 800,0" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="300,700 348,700 348,-48" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="50" y="-50" width="200" height="1000" fill="none" stroke="#555" stroke-width="6"/>
+          <rect x="550" y="-50" width="200" height="1000" fill="none" stroke="#555" stroke-width="6"/>
+          <g>
+            <circle cx="0" cy="0" r="30" fill="#b7791f"/>
+            <circle cx="0" cy="0" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="0" cy="100" r="30" fill="#b7791f"/>
+            <circle cx="0" cy="100" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="0" cy="200" r="30" fill="#b7791f"/>
+            <circle cx="0" cy="200" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="0" cy="300" r="30" fill="#b7791f"/>
+            <circle cx="0" cy="300" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="0" cy="400" r="30" fill="#b7791f"/>
+            <circle cx="0" cy="400" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="0" cy="500" r="30" fill="#b7791f"/>
+            <circle cx="0" cy="500" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="0" cy="600" r="30" fill="#b7791f"/>
+            <circle cx="0" cy="600" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="0" cy="700" r="30" fill="#b7791f"/>
+            <circle cx="0" cy="700" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="0" cy="800" r="30" fill="#b7791f"/>
+            <circle cx="0" cy="800" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="0" cy="900" r="30" fill="#b7791f"/>
+            <circle cx="0" cy="900" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="300" cy="900" r="30" fill="#b7791f"/>
+            <circle cx="300" cy="900" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="300" cy="800" r="30" fill="#b7791f"/>
+            <circle cx="300" cy="800" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="300" cy="700" r="30" fill="#b7791f"/>
+            <circle cx="300" cy="700" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="300" cy="600" r="30" fill="#b7791f"/>
+            <circle cx="300" cy="600" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="300" cy="500" r="30" fill="#b7791f"/>
+            <circle cx="300" cy="500" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="300" cy="400" r="30" fill="#b7791f"/>
+            <circle cx="300" cy="400" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="300" cy="300" r="30" fill="#b7791f"/>
+            <circle cx="300" cy="300" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="300" cy="200" r="30" fill="#b7791f"/>
+            <circle cx="300" cy="200" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="300" cy="100" r="30" fill="#b7791f"/>
+            <circle cx="300" cy="100" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="300" cy="0" r="30" fill="#b7791f"/>
+            <circle cx="300" cy="0" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="100" cy="-120" r="30" fill="#b7791f"/>
+            <circle cx="100" cy="-120" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="200" cy="-120" r="30" fill="#b7791f"/>
+            <circle cx="200" cy="-120" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="500" cy="0" r="30" fill="#b7791f"/>
+            <circle cx="500" cy="0" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="500" cy="100" r="30" fill="#b7791f"/>
+            <circle cx="500" cy="100" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="500" cy="200" r="30" fill="#b7791f"/>
+            <circle cx="500" cy="200" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="500" cy="300" r="30" fill="#b7791f"/>
+            <circle cx="500" cy="300" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="500" cy="400" r="30" fill="#b7791f"/>
+            <circle cx="500" cy="400" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="500" cy="500" r="30" fill="#b7791f"/>
+            <circle cx="500" cy="500" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="500" cy="600" r="30" fill="#b7791f"/>
+            <circle cx="500" cy="600" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="500" cy="700" r="30" fill="#b7791f"/>
+            <circle cx="500" cy="700" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="500" cy="800" r="30" fill="#b7791f"/>
+            <circle cx="500" cy="800" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="500" cy="900" r="30" fill="#b7791f"/>
+            <circle cx="500" cy="900" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="800" cy="900" r="30" fill="#b7791f"/>
+            <circle cx="800" cy="900" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="800" cy="800" r="30" fill="#b7791f"/>
+            <circle cx="800" cy="800" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="800" cy="700" r="30" fill="#b7791f"/>
+            <circle cx="800" cy="700" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="800" cy="600" r="30" fill="#b7791f"/>
+            <circle cx="800" cy="600" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="800" cy="500" r="30" fill="#b7791f"/>
+            <circle cx="800" cy="500" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="800" cy="400" r="30" fill="#b7791f"/>
+            <circle cx="800" cy="400" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="800" cy="300" r="30" fill="#b7791f"/>
+            <circle cx="800" cy="300" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="800" cy="200" r="30" fill="#b7791f"/>
+            <circle cx="800" cy="200" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="800" cy="100" r="30" fill="#b7791f"/>
+            <circle cx="800" cy="100" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="800" cy="0" r="30" fill="#b7791f"/>
+            <circle cx="800" cy="0" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="600" cy="-120" r="30" fill="#b7791f"/>
+            <circle cx="600" cy="-120" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="700" cy="-120" r="30" fill="#b7791f"/>
+            <circle cx="700" cy="-120" r="17.5" fill="white"/>
+          </g>
+          <text x="75" y="0" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">1</text>
+          <text x="75" y="100" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">2</text>
+          <text x="75" y="200" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">3</text>
+          <text x="75" y="300" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">4</text>
+          <text x="75" y="400" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">5</text>
+          <text x="75" y="500" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">6</text>
+          <text x="75" y="600" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">7</text>
+          <text x="75" y="700" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">8</text>
+          <text x="75" y="800" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">9</text>
+          <text x="75" y="900" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">10</text>
+          <text x="225" y="900" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">11</text>
+          <text x="225" y="800" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">12</text>
+          <text x="225" y="700" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">13</text>
+          <text x="225" y="600" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">14</text>
+          <text x="225" y="500" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">15</text>
+          <text x="225" y="400" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">16</text>
+          <text x="225" y="300" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">17</text>
+          <text x="225" y="200" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">18</text>
+          <text x="225" y="100" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">19</text>
+          <text x="225" y="0" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">20</text>
+          <text x="575" y="0" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">1</text>
+          <text x="575" y="100" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">2</text>
+          <text x="575" y="200" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">3</text>
+          <text x="575" y="300" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">4</text>
+          <text x="575" y="400" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">5</text>
+          <text x="575" y="500" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">6</text>
+          <text x="575" y="600" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">7</text>
+          <text x="575" y="700" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">8</text>
+          <text x="575" y="800" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">9</text>
+          <text x="575" y="900" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">10</text>
+          <text x="725" y="900" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">11</text>
+          <text x="725" y="800" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">12</text>
+          <text x="725" y="700" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">13</text>
+          <text x="725" y="600" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">14</text>
+          <text x="725" y="500" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">15</text>
+          <text x="725" y="400" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">16</text>
+          <text x="725" y="300" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">17</text>
+          <text x="725" y="200" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">18</text>
+          <text x="725" y="100" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">19</text>
+          <text x="725" y="0" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">20</text>
+        </svg>
+        <div style="text-align: center">20引脚的封装</div>
+      </div>
+    </p>
+    <p>所以例子里的引脚号与<q>24引脚</q>的说法不一致. 很可能例子本来是为20引脚的芯片写的, 不过这只是推测.</p>
+    <h2 id="nets">第6章 检查连通性</h2>
+    <p>光看图不容易确定哪些引脚连在了一起, 所以我们另外写了一个小检查, 论文里没有这个部分. 它找出所有相互接触的焊盘和铜线, 每一组连通的焊盘列为一行. 对于20引脚的版本, 结果是:<pre><code>U001.c-  U001.chip.pin10  U001.chip.pin8  U001.chip.pin9
+U001.c+  U001.chip.pin20
+U002.c-  U002.chip.pin10  U002.chip.pin11
+U002.c+  U002.chip.pin20</code></pre></p>
+    <p>注意第一行里有<code>U001.chip.pin9</code>. 例子只要求把第8脚连到第10脚, 但是直线会经过中间的第9脚. 这可能是有意的, 也可能是原来的<code>solder-connect</code>会绕开, 论文没有说明. 通往第13脚的那条线没有出现, 因为它的另一端还没有接到任何地方.</p>
+    <h2 id="devices">第7章 更换后端</h2>
+    <p>论文最终要输出的是CIF, 一种交给电路板制造设施的低级图形语言. 它的做法是将每个图元的绘制函数一致地替换为写出等价CIF命令的过程. 在我们的程序里, 这就是换一张表:<pre><code>(define cif-device
+  (hasheq
+   'hole
+   (lambda (path t size drill)
+     (define (flash layer d) (format "L ~a; R ~a ~a;" layer (cif-n d) (cif-p (xfrm-p t))))
+     (list (flash "CMP" size) (flash "SLD" size) (flash "DRL" drill)))
+   'wire
+   (lambda (path t layer width p*)
+     (list (format "L ~a; W ~a ~a;" (if (eq? layer 'solder) "SLD" "CMP") (cif-n width)
+                   (string-join (map (lambda (p) (cif-p (transform t p))) p*)))))
+   'box (lambda (path t width height) '())
+   'label (lambda (path t str) '())))</code></pre></p>
+    <p>SVG后端是另一张表, 里面的函数返回SMathML的<code>Circle</code>和<code>Polyline</code>等元素. 它还需要把<math><mi>y</mi></math>轴翻转过来, 并给元素排序, 使得焊盘盖在铜线之上. 布局程序完全不知道自己会被画成什么. 20引脚的例子输出为CIF, 共有143行, 开头和结尾是:<pre><code>DS 1 1 1;
+L CMP; R 152400 0 0;
+L SLD; R 152400 0 0;
+L DRL; R 88900 0 0;
+L CMP; R 152400 0 -254000;
+...
+L SLD; W 30480 2032000 -2286000 1270000 -2286000;
+L CMP; W 30480 762000 -1778000 883920 -1778000 883920 121920;
+DF;
+C 1;
+E</code></pre></p>
+    <p><code>R</code>是圆, <code>W</code>是导线, 长度的单位是百分之一微米. 这里已经没有名字, 也没有嵌套, 只剩下坐标.</p>
+    <h2 id="bus">第8章 用循环来布线</h2>
+    <p>因为布局语言嵌入在Scheme之中, 所以语言的全部设施都可以使用. 论文举的例子是通过迭代来构造总线, 但没有给出代码. 我们来写一个, 让若干芯片的第1至9脚分别连在一起:<pre><code>(define (chip-row count)
+  (define chip (bypassed-ud 20))
+  (define pitch 500)
+  (make-structure
+   'chip-row
+   (lambda ()
+     (for ((k (in-range count)))
+       (add-component! (string->symbol (format "U~a" k)) (chip (make-point (* k pitch) 0))))
+     (for ((i (in-range 9)))
+       (define y (- (* -100 i) 50))
+       (add-component! (string->symbol (format "bus~a" i))
+         (apply all-of
+                (component-connect (make-point -100 y) (make-point (+ (* pitch (- count 1)) 400) y))
+                (for/list ((k (in-range count)))
+                  (component-connect (make-point (* k pitch) (* -100 i))
+                                     (make-point (* k pitch) y)))))))))</code></pre></p>
+    <p>八块芯片的结果如下:
+      <div style="margin: 1em 0">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="-160 -240 4120 1260" width="906.4" height="277.2" style="display: block; margin: auto; max-width: 100%; height: auto">
+          <polyline points="100,-120 100,900 0,900" fill="none" stroke="#2b6cb0" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="600,-120 600,900 500,900" fill="none" stroke="#2b6cb0" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="1100,-120 1100,900 1000,900" fill="none" stroke="#2b6cb0" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="1600,-120 1600,900 1500,900" fill="none" stroke="#2b6cb0" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="2100,-120 2100,900 2000,900" fill="none" stroke="#2b6cb0" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="2600,-120 2600,900 2500,900" fill="none" stroke="#2b6cb0" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="3100,-120 3100,900 3000,900" fill="none" stroke="#2b6cb0" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="3600,-120 3600,900 3500,900" fill="none" stroke="#2b6cb0" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="200,-120 300,-120 300,0" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="700,-120 800,-120 800,0" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="1200,-120 1300,-120 1300,0" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="1700,-120 1800,-120 1800,0" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="2200,-120 2300,-120 2300,0" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="2700,-120 2800,-120 2800,0" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="3200,-120 3300,-120 3300,0" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="3700,-120 3800,-120 3800,0" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="-100,50 3900,50" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="0,0 0,50" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="500,0 500,50" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="1000,0 1000,50" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="1500,0 1500,50" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="2000,0 2000,50" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="2500,0 2500,50" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="3000,0 3000,50" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="3500,0 3500,50" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="-100,150 3900,150" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="0,100 0,150" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="500,100 500,150" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="1000,100 1000,150" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="1500,100 1500,150" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="2000,100 2000,150" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="2500,100 2500,150" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="3000,100 3000,150" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="3500,100 3500,150" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="-100,250 3900,250" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="0,200 0,250" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="500,200 500,250" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="1000,200 1000,250" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="1500,200 1500,250" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="2000,200 2000,250" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="2500,200 2500,250" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="3000,200 3000,250" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="3500,200 3500,250" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="-100,350 3900,350" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="0,300 0,350" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="500,300 500,350" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="1000,300 1000,350" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="1500,300 1500,350" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="2000,300 2000,350" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="2500,300 2500,350" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="3000,300 3000,350" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="3500,300 3500,350" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="-100,450 3900,450" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="0,400 0,450" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="500,400 500,450" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="1000,400 1000,450" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="1500,400 1500,450" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="2000,400 2000,450" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="2500,400 2500,450" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="3000,400 3000,450" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="3500,400 3500,450" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="-100,550 3900,550" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="0,500 0,550" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="500,500 500,550" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="1000,500 1000,550" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="1500,500 1500,550" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="2000,500 2000,550" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="2500,500 2500,550" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="3000,500 3000,550" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="3500,500 3500,550" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="-100,650 3900,650" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="0,600 0,650" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="500,600 500,650" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="1000,600 1000,650" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="1500,600 1500,650" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="2000,600 2000,650" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="2500,600 2500,650" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="3000,600 3000,650" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="3500,600 3500,650" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="-100,750 3900,750" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="0,700 0,750" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="500,700 500,750" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="1000,700 1000,750" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="1500,700 1500,750" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="2000,700 2000,750" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="2500,700 2500,750" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="3000,700 3000,750" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="3500,700 3500,750" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="-100,850 3900,850" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="0,800 0,850" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="500,800 500,850" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="1000,800 1000,850" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="1500,800 1500,850" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="2000,800 2000,850" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="2500,800 2500,850" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="3000,800 3000,850" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="3500,800 3500,850" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="50" y="-50" width="200" height="1000" fill="none" stroke="#555" stroke-width="6"/>
+          <rect x="550" y="-50" width="200" height="1000" fill="none" stroke="#555" stroke-width="6"/>
+          <rect x="1050" y="-50" width="200" height="1000" fill="none" stroke="#555" stroke-width="6"/>
+          <rect x="1550" y="-50" width="200" height="1000" fill="none" stroke="#555" stroke-width="6"/>
+          <rect x="2050" y="-50" width="200" height="1000" fill="none" stroke="#555" stroke-width="6"/>
+          <rect x="2550" y="-50" width="200" height="1000" fill="none" stroke="#555" stroke-width="6"/>
+          <rect x="3050" y="-50" width="200" height="1000" fill="none" stroke="#555" stroke-width="6"/>
+          <rect x="3550" y="-50" width="200" height="1000" fill="none" stroke="#555" stroke-width="6"/>
+          <g>
+            <circle cx="0" cy="0" r="30" fill="#b7791f"/>
+            <circle cx="0" cy="0" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="0" cy="100" r="30" fill="#b7791f"/>
+            <circle cx="0" cy="100" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="0" cy="200" r="30" fill="#b7791f"/>
+            <circle cx="0" cy="200" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="0" cy="300" r="30" fill="#b7791f"/>
+            <circle cx="0" cy="300" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="0" cy="400" r="30" fill="#b7791f"/>
+            <circle cx="0" cy="400" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="0" cy="500" r="30" fill="#b7791f"/>
+            <circle cx="0" cy="500" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="0" cy="600" r="30" fill="#b7791f"/>
+            <circle cx="0" cy="600" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="0" cy="700" r="30" fill="#b7791f"/>
+            <circle cx="0" cy="700" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="0" cy="800" r="30" fill="#b7791f"/>
+            <circle cx="0" cy="800" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="0" cy="900" r="30" fill="#b7791f"/>
+            <circle cx="0" cy="900" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="300" cy="900" r="30" fill="#b7791f"/>
+            <circle cx="300" cy="900" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="300" cy="800" r="30" fill="#b7791f"/>
+            <circle cx="300" cy="800" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="300" cy="700" r="30" fill="#b7791f"/>
+            <circle cx="300" cy="700" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="300" cy="600" r="30" fill="#b7791f"/>
+            <circle cx="300" cy="600" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="300" cy="500" r="30" fill="#b7791f"/>
+            <circle cx="300" cy="500" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="300" cy="400" r="30" fill="#b7791f"/>
+            <circle cx="300" cy="400" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="300" cy="300" r="30" fill="#b7791f"/>
+            <circle cx="300" cy="300" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="300" cy="200" r="30" fill="#b7791f"/>
+            <circle cx="300" cy="200" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="300" cy="100" r="30" fill="#b7791f"/>
+            <circle cx="300" cy="100" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="300" cy="0" r="30" fill="#b7791f"/>
+            <circle cx="300" cy="0" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="100" cy="-120" r="30" fill="#b7791f"/>
+            <circle cx="100" cy="-120" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="200" cy="-120" r="30" fill="#b7791f"/>
+            <circle cx="200" cy="-120" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="500" cy="0" r="30" fill="#b7791f"/>
+            <circle cx="500" cy="0" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="500" cy="100" r="30" fill="#b7791f"/>
+            <circle cx="500" cy="100" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="500" cy="200" r="30" fill="#b7791f"/>
+            <circle cx="500" cy="200" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="500" cy="300" r="30" fill="#b7791f"/>
+            <circle cx="500" cy="300" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="500" cy="400" r="30" fill="#b7791f"/>
+            <circle cx="500" cy="400" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="500" cy="500" r="30" fill="#b7791f"/>
+            <circle cx="500" cy="500" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="500" cy="600" r="30" fill="#b7791f"/>
+            <circle cx="500" cy="600" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="500" cy="700" r="30" fill="#b7791f"/>
+            <circle cx="500" cy="700" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="500" cy="800" r="30" fill="#b7791f"/>
+            <circle cx="500" cy="800" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="500" cy="900" r="30" fill="#b7791f"/>
+            <circle cx="500" cy="900" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="800" cy="900" r="30" fill="#b7791f"/>
+            <circle cx="800" cy="900" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="800" cy="800" r="30" fill="#b7791f"/>
+            <circle cx="800" cy="800" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="800" cy="700" r="30" fill="#b7791f"/>
+            <circle cx="800" cy="700" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="800" cy="600" r="30" fill="#b7791f"/>
+            <circle cx="800" cy="600" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="800" cy="500" r="30" fill="#b7791f"/>
+            <circle cx="800" cy="500" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="800" cy="400" r="30" fill="#b7791f"/>
+            <circle cx="800" cy="400" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="800" cy="300" r="30" fill="#b7791f"/>
+            <circle cx="800" cy="300" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="800" cy="200" r="30" fill="#b7791f"/>
+            <circle cx="800" cy="200" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="800" cy="100" r="30" fill="#b7791f"/>
+            <circle cx="800" cy="100" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="800" cy="0" r="30" fill="#b7791f"/>
+            <circle cx="800" cy="0" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="600" cy="-120" r="30" fill="#b7791f"/>
+            <circle cx="600" cy="-120" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="700" cy="-120" r="30" fill="#b7791f"/>
+            <circle cx="700" cy="-120" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="1000" cy="0" r="30" fill="#b7791f"/>
+            <circle cx="1000" cy="0" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="1000" cy="100" r="30" fill="#b7791f"/>
+            <circle cx="1000" cy="100" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="1000" cy="200" r="30" fill="#b7791f"/>
+            <circle cx="1000" cy="200" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="1000" cy="300" r="30" fill="#b7791f"/>
+            <circle cx="1000" cy="300" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="1000" cy="400" r="30" fill="#b7791f"/>
+            <circle cx="1000" cy="400" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="1000" cy="500" r="30" fill="#b7791f"/>
+            <circle cx="1000" cy="500" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="1000" cy="600" r="30" fill="#b7791f"/>
+            <circle cx="1000" cy="600" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="1000" cy="700" r="30" fill="#b7791f"/>
+            <circle cx="1000" cy="700" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="1000" cy="800" r="30" fill="#b7791f"/>
+            <circle cx="1000" cy="800" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="1000" cy="900" r="30" fill="#b7791f"/>
+            <circle cx="1000" cy="900" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="1300" cy="900" r="30" fill="#b7791f"/>
+            <circle cx="1300" cy="900" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="1300" cy="800" r="30" fill="#b7791f"/>
+            <circle cx="1300" cy="800" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="1300" cy="700" r="30" fill="#b7791f"/>
+            <circle cx="1300" cy="700" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="1300" cy="600" r="30" fill="#b7791f"/>
+            <circle cx="1300" cy="600" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="1300" cy="500" r="30" fill="#b7791f"/>
+            <circle cx="1300" cy="500" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="1300" cy="400" r="30" fill="#b7791f"/>
+            <circle cx="1300" cy="400" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="1300" cy="300" r="30" fill="#b7791f"/>
+            <circle cx="1300" cy="300" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="1300" cy="200" r="30" fill="#b7791f"/>
+            <circle cx="1300" cy="200" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="1300" cy="100" r="30" fill="#b7791f"/>
+            <circle cx="1300" cy="100" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="1300" cy="0" r="30" fill="#b7791f"/>
+            <circle cx="1300" cy="0" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="1100" cy="-120" r="30" fill="#b7791f"/>
+            <circle cx="1100" cy="-120" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="1200" cy="-120" r="30" fill="#b7791f"/>
+            <circle cx="1200" cy="-120" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="1500" cy="0" r="30" fill="#b7791f"/>
+            <circle cx="1500" cy="0" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="1500" cy="100" r="30" fill="#b7791f"/>
+            <circle cx="1500" cy="100" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="1500" cy="200" r="30" fill="#b7791f"/>
+            <circle cx="1500" cy="200" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="1500" cy="300" r="30" fill="#b7791f"/>
+            <circle cx="1500" cy="300" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="1500" cy="400" r="30" fill="#b7791f"/>
+            <circle cx="1500" cy="400" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="1500" cy="500" r="30" fill="#b7791f"/>
+            <circle cx="1500" cy="500" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="1500" cy="600" r="30" fill="#b7791f"/>
+            <circle cx="1500" cy="600" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="1500" cy="700" r="30" fill="#b7791f"/>
+            <circle cx="1500" cy="700" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="1500" cy="800" r="30" fill="#b7791f"/>
+            <circle cx="1500" cy="800" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="1500" cy="900" r="30" fill="#b7791f"/>
+            <circle cx="1500" cy="900" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="1800" cy="900" r="30" fill="#b7791f"/>
+            <circle cx="1800" cy="900" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="1800" cy="800" r="30" fill="#b7791f"/>
+            <circle cx="1800" cy="800" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="1800" cy="700" r="30" fill="#b7791f"/>
+            <circle cx="1800" cy="700" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="1800" cy="600" r="30" fill="#b7791f"/>
+            <circle cx="1800" cy="600" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="1800" cy="500" r="30" fill="#b7791f"/>
+            <circle cx="1800" cy="500" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="1800" cy="400" r="30" fill="#b7791f"/>
+            <circle cx="1800" cy="400" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="1800" cy="300" r="30" fill="#b7791f"/>
+            <circle cx="1800" cy="300" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="1800" cy="200" r="30" fill="#b7791f"/>
+            <circle cx="1800" cy="200" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="1800" cy="100" r="30" fill="#b7791f"/>
+            <circle cx="1800" cy="100" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="1800" cy="0" r="30" fill="#b7791f"/>
+            <circle cx="1800" cy="0" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="1600" cy="-120" r="30" fill="#b7791f"/>
+            <circle cx="1600" cy="-120" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="1700" cy="-120" r="30" fill="#b7791f"/>
+            <circle cx="1700" cy="-120" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="2000" cy="0" r="30" fill="#b7791f"/>
+            <circle cx="2000" cy="0" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="2000" cy="100" r="30" fill="#b7791f"/>
+            <circle cx="2000" cy="100" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="2000" cy="200" r="30" fill="#b7791f"/>
+            <circle cx="2000" cy="200" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="2000" cy="300" r="30" fill="#b7791f"/>
+            <circle cx="2000" cy="300" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="2000" cy="400" r="30" fill="#b7791f"/>
+            <circle cx="2000" cy="400" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="2000" cy="500" r="30" fill="#b7791f"/>
+            <circle cx="2000" cy="500" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="2000" cy="600" r="30" fill="#b7791f"/>
+            <circle cx="2000" cy="600" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="2000" cy="700" r="30" fill="#b7791f"/>
+            <circle cx="2000" cy="700" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="2000" cy="800" r="30" fill="#b7791f"/>
+            <circle cx="2000" cy="800" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="2000" cy="900" r="30" fill="#b7791f"/>
+            <circle cx="2000" cy="900" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="2300" cy="900" r="30" fill="#b7791f"/>
+            <circle cx="2300" cy="900" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="2300" cy="800" r="30" fill="#b7791f"/>
+            <circle cx="2300" cy="800" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="2300" cy="700" r="30" fill="#b7791f"/>
+            <circle cx="2300" cy="700" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="2300" cy="600" r="30" fill="#b7791f"/>
+            <circle cx="2300" cy="600" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="2300" cy="500" r="30" fill="#b7791f"/>
+            <circle cx="2300" cy="500" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="2300" cy="400" r="30" fill="#b7791f"/>
+            <circle cx="2300" cy="400" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="2300" cy="300" r="30" fill="#b7791f"/>
+            <circle cx="2300" cy="300" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="2300" cy="200" r="30" fill="#b7791f"/>
+            <circle cx="2300" cy="200" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="2300" cy="100" r="30" fill="#b7791f"/>
+            <circle cx="2300" cy="100" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="2300" cy="0" r="30" fill="#b7791f"/>
+            <circle cx="2300" cy="0" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="2100" cy="-120" r="30" fill="#b7791f"/>
+            <circle cx="2100" cy="-120" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="2200" cy="-120" r="30" fill="#b7791f"/>
+            <circle cx="2200" cy="-120" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="2500" cy="0" r="30" fill="#b7791f"/>
+            <circle cx="2500" cy="0" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="2500" cy="100" r="30" fill="#b7791f"/>
+            <circle cx="2500" cy="100" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="2500" cy="200" r="30" fill="#b7791f"/>
+            <circle cx="2500" cy="200" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="2500" cy="300" r="30" fill="#b7791f"/>
+            <circle cx="2500" cy="300" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="2500" cy="400" r="30" fill="#b7791f"/>
+            <circle cx="2500" cy="400" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="2500" cy="500" r="30" fill="#b7791f"/>
+            <circle cx="2500" cy="500" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="2500" cy="600" r="30" fill="#b7791f"/>
+            <circle cx="2500" cy="600" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="2500" cy="700" r="30" fill="#b7791f"/>
+            <circle cx="2500" cy="700" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="2500" cy="800" r="30" fill="#b7791f"/>
+            <circle cx="2500" cy="800" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="2500" cy="900" r="30" fill="#b7791f"/>
+            <circle cx="2500" cy="900" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="2800" cy="900" r="30" fill="#b7791f"/>
+            <circle cx="2800" cy="900" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="2800" cy="800" r="30" fill="#b7791f"/>
+            <circle cx="2800" cy="800" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="2800" cy="700" r="30" fill="#b7791f"/>
+            <circle cx="2800" cy="700" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="2800" cy="600" r="30" fill="#b7791f"/>
+            <circle cx="2800" cy="600" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="2800" cy="500" r="30" fill="#b7791f"/>
+            <circle cx="2800" cy="500" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="2800" cy="400" r="30" fill="#b7791f"/>
+            <circle cx="2800" cy="400" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="2800" cy="300" r="30" fill="#b7791f"/>
+            <circle cx="2800" cy="300" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="2800" cy="200" r="30" fill="#b7791f"/>
+            <circle cx="2800" cy="200" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="2800" cy="100" r="30" fill="#b7791f"/>
+            <circle cx="2800" cy="100" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="2800" cy="0" r="30" fill="#b7791f"/>
+            <circle cx="2800" cy="0" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="2600" cy="-120" r="30" fill="#b7791f"/>
+            <circle cx="2600" cy="-120" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="2700" cy="-120" r="30" fill="#b7791f"/>
+            <circle cx="2700" cy="-120" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="3000" cy="0" r="30" fill="#b7791f"/>
+            <circle cx="3000" cy="0" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="3000" cy="100" r="30" fill="#b7791f"/>
+            <circle cx="3000" cy="100" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="3000" cy="200" r="30" fill="#b7791f"/>
+            <circle cx="3000" cy="200" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="3000" cy="300" r="30" fill="#b7791f"/>
+            <circle cx="3000" cy="300" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="3000" cy="400" r="30" fill="#b7791f"/>
+            <circle cx="3000" cy="400" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="3000" cy="500" r="30" fill="#b7791f"/>
+            <circle cx="3000" cy="500" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="3000" cy="600" r="30" fill="#b7791f"/>
+            <circle cx="3000" cy="600" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="3000" cy="700" r="30" fill="#b7791f"/>
+            <circle cx="3000" cy="700" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="3000" cy="800" r="30" fill="#b7791f"/>
+            <circle cx="3000" cy="800" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="3000" cy="900" r="30" fill="#b7791f"/>
+            <circle cx="3000" cy="900" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="3300" cy="900" r="30" fill="#b7791f"/>
+            <circle cx="3300" cy="900" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="3300" cy="800" r="30" fill="#b7791f"/>
+            <circle cx="3300" cy="800" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="3300" cy="700" r="30" fill="#b7791f"/>
+            <circle cx="3300" cy="700" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="3300" cy="600" r="30" fill="#b7791f"/>
+            <circle cx="3300" cy="600" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="3300" cy="500" r="30" fill="#b7791f"/>
+            <circle cx="3300" cy="500" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="3300" cy="400" r="30" fill="#b7791f"/>
+            <circle cx="3300" cy="400" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="3300" cy="300" r="30" fill="#b7791f"/>
+            <circle cx="3300" cy="300" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="3300" cy="200" r="30" fill="#b7791f"/>
+            <circle cx="3300" cy="200" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="3300" cy="100" r="30" fill="#b7791f"/>
+            <circle cx="3300" cy="100" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="3300" cy="0" r="30" fill="#b7791f"/>
+            <circle cx="3300" cy="0" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="3100" cy="-120" r="30" fill="#b7791f"/>
+            <circle cx="3100" cy="-120" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="3200" cy="-120" r="30" fill="#b7791f"/>
+            <circle cx="3200" cy="-120" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="3500" cy="0" r="30" fill="#b7791f"/>
+            <circle cx="3500" cy="0" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="3500" cy="100" r="30" fill="#b7791f"/>
+            <circle cx="3500" cy="100" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="3500" cy="200" r="30" fill="#b7791f"/>
+            <circle cx="3500" cy="200" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="3500" cy="300" r="30" fill="#b7791f"/>
+            <circle cx="3500" cy="300" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="3500" cy="400" r="30" fill="#b7791f"/>
+            <circle cx="3500" cy="400" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="3500" cy="500" r="30" fill="#b7791f"/>
+            <circle cx="3500" cy="500" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="3500" cy="600" r="30" fill="#b7791f"/>
+            <circle cx="3500" cy="600" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="3500" cy="700" r="30" fill="#b7791f"/>
+            <circle cx="3500" cy="700" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="3500" cy="800" r="30" fill="#b7791f"/>
+            <circle cx="3500" cy="800" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="3500" cy="900" r="30" fill="#b7791f"/>
+            <circle cx="3500" cy="900" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="3800" cy="900" r="30" fill="#b7791f"/>
+            <circle cx="3800" cy="900" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="3800" cy="800" r="30" fill="#b7791f"/>
+            <circle cx="3800" cy="800" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="3800" cy="700" r="30" fill="#b7791f"/>
+            <circle cx="3800" cy="700" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="3800" cy="600" r="30" fill="#b7791f"/>
+            <circle cx="3800" cy="600" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="3800" cy="500" r="30" fill="#b7791f"/>
+            <circle cx="3800" cy="500" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="3800" cy="400" r="30" fill="#b7791f"/>
+            <circle cx="3800" cy="400" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="3800" cy="300" r="30" fill="#b7791f"/>
+            <circle cx="3800" cy="300" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="3800" cy="200" r="30" fill="#b7791f"/>
+            <circle cx="3800" cy="200" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="3800" cy="100" r="30" fill="#b7791f"/>
+            <circle cx="3800" cy="100" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="3800" cy="0" r="30" fill="#b7791f"/>
+            <circle cx="3800" cy="0" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="3600" cy="-120" r="30" fill="#b7791f"/>
+            <circle cx="3600" cy="-120" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="3700" cy="-120" r="30" fill="#b7791f"/>
+            <circle cx="3700" cy="-120" r="17.5" fill="white"/>
+          </g>
+          <text x="75" y="0" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">1</text>
+          <text x="75" y="100" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">2</text>
+          <text x="75" y="200" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">3</text>
+          <text x="75" y="300" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">4</text>
+          <text x="75" y="400" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">5</text>
+          <text x="75" y="500" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">6</text>
+          <text x="75" y="600" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">7</text>
+          <text x="75" y="700" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">8</text>
+          <text x="75" y="800" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">9</text>
+          <text x="75" y="900" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">10</text>
+          <text x="225" y="900" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">11</text>
+          <text x="225" y="800" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">12</text>
+          <text x="225" y="700" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">13</text>
+          <text x="225" y="600" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">14</text>
+          <text x="225" y="500" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">15</text>
+          <text x="225" y="400" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">16</text>
+          <text x="225" y="300" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">17</text>
+          <text x="225" y="200" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">18</text>
+          <text x="225" y="100" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">19</text>
+          <text x="225" y="0" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">20</text>
+          <text x="575" y="0" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">1</text>
+          <text x="575" y="100" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">2</text>
+          <text x="575" y="200" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">3</text>
+          <text x="575" y="300" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">4</text>
+          <text x="575" y="400" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">5</text>
+          <text x="575" y="500" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">6</text>
+          <text x="575" y="600" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">7</text>
+          <text x="575" y="700" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">8</text>
+          <text x="575" y="800" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">9</text>
+          <text x="575" y="900" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">10</text>
+          <text x="725" y="900" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">11</text>
+          <text x="725" y="800" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">12</text>
+          <text x="725" y="700" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">13</text>
+          <text x="725" y="600" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">14</text>
+          <text x="725" y="500" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">15</text>
+          <text x="725" y="400" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">16</text>
+          <text x="725" y="300" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">17</text>
+          <text x="725" y="200" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">18</text>
+          <text x="725" y="100" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">19</text>
+          <text x="725" y="0" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">20</text>
+          <text x="1075" y="0" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">1</text>
+          <text x="1075" y="100" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">2</text>
+          <text x="1075" y="200" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">3</text>
+          <text x="1075" y="300" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">4</text>
+          <text x="1075" y="400" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">5</text>
+          <text x="1075" y="500" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">6</text>
+          <text x="1075" y="600" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">7</text>
+          <text x="1075" y="700" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">8</text>
+          <text x="1075" y="800" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">9</text>
+          <text x="1075" y="900" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">10</text>
+          <text x="1225" y="900" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">11</text>
+          <text x="1225" y="800" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">12</text>
+          <text x="1225" y="700" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">13</text>
+          <text x="1225" y="600" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">14</text>
+          <text x="1225" y="500" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">15</text>
+          <text x="1225" y="400" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">16</text>
+          <text x="1225" y="300" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">17</text>
+          <text x="1225" y="200" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">18</text>
+          <text x="1225" y="100" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">19</text>
+          <text x="1225" y="0" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">20</text>
+          <text x="1575" y="0" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">1</text>
+          <text x="1575" y="100" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">2</text>
+          <text x="1575" y="200" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">3</text>
+          <text x="1575" y="300" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">4</text>
+          <text x="1575" y="400" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">5</text>
+          <text x="1575" y="500" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">6</text>
+          <text x="1575" y="600" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">7</text>
+          <text x="1575" y="700" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">8</text>
+          <text x="1575" y="800" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">9</text>
+          <text x="1575" y="900" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">10</text>
+          <text x="1725" y="900" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">11</text>
+          <text x="1725" y="800" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">12</text>
+          <text x="1725" y="700" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">13</text>
+          <text x="1725" y="600" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">14</text>
+          <text x="1725" y="500" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">15</text>
+          <text x="1725" y="400" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">16</text>
+          <text x="1725" y="300" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">17</text>
+          <text x="1725" y="200" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">18</text>
+          <text x="1725" y="100" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">19</text>
+          <text x="1725" y="0" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">20</text>
+          <text x="2075" y="0" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">1</text>
+          <text x="2075" y="100" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">2</text>
+          <text x="2075" y="200" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">3</text>
+          <text x="2075" y="300" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">4</text>
+          <text x="2075" y="400" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">5</text>
+          <text x="2075" y="500" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">6</text>
+          <text x="2075" y="600" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">7</text>
+          <text x="2075" y="700" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">8</text>
+          <text x="2075" y="800" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">9</text>
+          <text x="2075" y="900" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">10</text>
+          <text x="2225" y="900" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">11</text>
+          <text x="2225" y="800" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">12</text>
+          <text x="2225" y="700" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">13</text>
+          <text x="2225" y="600" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">14</text>
+          <text x="2225" y="500" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">15</text>
+          <text x="2225" y="400" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">16</text>
+          <text x="2225" y="300" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">17</text>
+          <text x="2225" y="200" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">18</text>
+          <text x="2225" y="100" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">19</text>
+          <text x="2225" y="0" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">20</text>
+          <text x="2575" y="0" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">1</text>
+          <text x="2575" y="100" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">2</text>
+          <text x="2575" y="200" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">3</text>
+          <text x="2575" y="300" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">4</text>
+          <text x="2575" y="400" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">5</text>
+          <text x="2575" y="500" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">6</text>
+          <text x="2575" y="600" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">7</text>
+          <text x="2575" y="700" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">8</text>
+          <text x="2575" y="800" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">9</text>
+          <text x="2575" y="900" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">10</text>
+          <text x="2725" y="900" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">11</text>
+          <text x="2725" y="800" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">12</text>
+          <text x="2725" y="700" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">13</text>
+          <text x="2725" y="600" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">14</text>
+          <text x="2725" y="500" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">15</text>
+          <text x="2725" y="400" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">16</text>
+          <text x="2725" y="300" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">17</text>
+          <text x="2725" y="200" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">18</text>
+          <text x="2725" y="100" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">19</text>
+          <text x="2725" y="0" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">20</text>
+          <text x="3075" y="0" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">1</text>
+          <text x="3075" y="100" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">2</text>
+          <text x="3075" y="200" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">3</text>
+          <text x="3075" y="300" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">4</text>
+          <text x="3075" y="400" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">5</text>
+          <text x="3075" y="500" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">6</text>
+          <text x="3075" y="600" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">7</text>
+          <text x="3075" y="700" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">8</text>
+          <text x="3075" y="800" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">9</text>
+          <text x="3075" y="900" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">10</text>
+          <text x="3225" y="900" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">11</text>
+          <text x="3225" y="800" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">12</text>
+          <text x="3225" y="700" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">13</text>
+          <text x="3225" y="600" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">14</text>
+          <text x="3225" y="500" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">15</text>
+          <text x="3225" y="400" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">16</text>
+          <text x="3225" y="300" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">17</text>
+          <text x="3225" y="200" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">18</text>
+          <text x="3225" y="100" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">19</text>
+          <text x="3225" y="0" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">20</text>
+          <text x="3575" y="0" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">1</text>
+          <text x="3575" y="100" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">2</text>
+          <text x="3575" y="200" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">3</text>
+          <text x="3575" y="300" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">4</text>
+          <text x="3575" y="400" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">5</text>
+          <text x="3575" y="500" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">6</text>
+          <text x="3575" y="600" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">7</text>
+          <text x="3575" y="700" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">8</text>
+          <text x="3575" y="800" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">9</text>
+          <text x="3575" y="900" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">10</text>
+          <text x="3725" y="900" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">11</text>
+          <text x="3725" y="800" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">12</text>
+          <text x="3725" y="700" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">13</text>
+          <text x="3725" y="600" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">14</text>
+          <text x="3725" y="500" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">15</text>
+          <text x="3725" y="400" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">16</text>
+          <text x="3725" y="300" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">17</text>
+          <text x="3725" y="200" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">18</text>
+          <text x="3725" y="100" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">19</text>
+          <text x="3725" y="0" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">20</text>
+        </svg>
+        <div style="text-align: center">八块芯片共享一条总线</div>
+      </div>
+    </p>
+    <p>总线的每条线恰好连接各芯片的同一个引脚, 这也可以用上面的连通性检查来确认. 前三条是:<pre><code>U0.chip.pin1  U1.chip.pin1  U2.chip.pin1  U3.chip.pin1  U4.chip.pin1  U5.chip.pin1  U6.chip.pin1  U7.chip.pin1
+U0.chip.pin2  U1.chip.pin2  U2.chip.pin2  U3.chip.pin2  U4.chip.pin2  U5.chip.pin2  U6.chip.pin2  U7.chip.pin2
+U0.chip.pin3  U1.chip.pin3  U2.chip.pin3  U3.chip.pin3  U4.chip.pin3  U5.chip.pin3  U6.chip.pin3  U7.chip.pin3</code></pre></p>
+    <p>结构仍然是过程, 所以旋转整块板子只需要换一个参数, 里面的代码都不用改. 这是20引脚的例子旋转四分之一圈:
+      <div style="margin: 1em 0">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="-240 -920 1260 1040" width="504.0" height="416.0" style="display: block; margin: auto; max-width: 100%; height: auto">
+          <polyline points="-120,-100 900,-100 900,0" fill="none" stroke="#2b6cb0" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="-120,-600 900,-600 900,-500" fill="none" stroke="#2b6cb0" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="700,0 900,0" fill="none" stroke="#2b6cb0" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="900,-800 900,-500" fill="none" stroke="#2b6cb0" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="-120,-200 -120,-300 0,-300" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="-120,-700 -120,-800 0,-800" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <polyline points="700,-300 700,-348 -48,-348" fill="none" stroke="#c53030" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="-50" y="-250" width="1000" height="200" fill="none" stroke="#555" stroke-width="6"/>
+          <rect x="-50" y="-750" width="1000" height="200" fill="none" stroke="#555" stroke-width="6"/>
+          <g>
+            <circle cx="0" cy="0" r="30" fill="#b7791f"/>
+            <circle cx="0" cy="0" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="100" cy="0" r="30" fill="#b7791f"/>
+            <circle cx="100" cy="0" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="200" cy="0" r="30" fill="#b7791f"/>
+            <circle cx="200" cy="0" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="300" cy="0" r="30" fill="#b7791f"/>
+            <circle cx="300" cy="0" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="400" cy="0" r="30" fill="#b7791f"/>
+            <circle cx="400" cy="0" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="500" cy="0" r="30" fill="#b7791f"/>
+            <circle cx="500" cy="0" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="600" cy="0" r="30" fill="#b7791f"/>
+            <circle cx="600" cy="0" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="700" cy="0" r="30" fill="#b7791f"/>
+            <circle cx="700" cy="0" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="800" cy="0" r="30" fill="#b7791f"/>
+            <circle cx="800" cy="0" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="900" cy="0" r="30" fill="#b7791f"/>
+            <circle cx="900" cy="0" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="900" cy="-300" r="30" fill="#b7791f"/>
+            <circle cx="900" cy="-300" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="800" cy="-300" r="30" fill="#b7791f"/>
+            <circle cx="800" cy="-300" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="700" cy="-300" r="30" fill="#b7791f"/>
+            <circle cx="700" cy="-300" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="600" cy="-300" r="30" fill="#b7791f"/>
+            <circle cx="600" cy="-300" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="500" cy="-300" r="30" fill="#b7791f"/>
+            <circle cx="500" cy="-300" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="400" cy="-300" r="30" fill="#b7791f"/>
+            <circle cx="400" cy="-300" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="300" cy="-300" r="30" fill="#b7791f"/>
+            <circle cx="300" cy="-300" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="200" cy="-300" r="30" fill="#b7791f"/>
+            <circle cx="200" cy="-300" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="100" cy="-300" r="30" fill="#b7791f"/>
+            <circle cx="100" cy="-300" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="0" cy="-300" r="30" fill="#b7791f"/>
+            <circle cx="0" cy="-300" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="-120" cy="-100" r="30" fill="#b7791f"/>
+            <circle cx="-120" cy="-100" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="-120" cy="-200" r="30" fill="#b7791f"/>
+            <circle cx="-120" cy="-200" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="0" cy="-500" r="30" fill="#b7791f"/>
+            <circle cx="0" cy="-500" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="100" cy="-500" r="30" fill="#b7791f"/>
+            <circle cx="100" cy="-500" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="200" cy="-500" r="30" fill="#b7791f"/>
+            <circle cx="200" cy="-500" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="300" cy="-500" r="30" fill="#b7791f"/>
+            <circle cx="300" cy="-500" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="400" cy="-500" r="30" fill="#b7791f"/>
+            <circle cx="400" cy="-500" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="500" cy="-500" r="30" fill="#b7791f"/>
+            <circle cx="500" cy="-500" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="600" cy="-500" r="30" fill="#b7791f"/>
+            <circle cx="600" cy="-500" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="700" cy="-500" r="30" fill="#b7791f"/>
+            <circle cx="700" cy="-500" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="800" cy="-500" r="30" fill="#b7791f"/>
+            <circle cx="800" cy="-500" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="900" cy="-500" r="30" fill="#b7791f"/>
+            <circle cx="900" cy="-500" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="900" cy="-800" r="30" fill="#b7791f"/>
+            <circle cx="900" cy="-800" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="800" cy="-800" r="30" fill="#b7791f"/>
+            <circle cx="800" cy="-800" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="700" cy="-800" r="30" fill="#b7791f"/>
+            <circle cx="700" cy="-800" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="600" cy="-800" r="30" fill="#b7791f"/>
+            <circle cx="600" cy="-800" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="500" cy="-800" r="30" fill="#b7791f"/>
+            <circle cx="500" cy="-800" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="400" cy="-800" r="30" fill="#b7791f"/>
+            <circle cx="400" cy="-800" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="300" cy="-800" r="30" fill="#b7791f"/>
+            <circle cx="300" cy="-800" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="200" cy="-800" r="30" fill="#b7791f"/>
+            <circle cx="200" cy="-800" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="100" cy="-800" r="30" fill="#b7791f"/>
+            <circle cx="100" cy="-800" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="0" cy="-800" r="30" fill="#b7791f"/>
+            <circle cx="0" cy="-800" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="-120" cy="-600" r="30" fill="#b7791f"/>
+            <circle cx="-120" cy="-600" r="17.5" fill="white"/>
+          </g>
+          <g>
+            <circle cx="-120" cy="-700" r="30" fill="#b7791f"/>
+            <circle cx="-120" cy="-700" r="17.5" fill="white"/>
+          </g>
+          <text x="0" y="-75" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">1</text>
+          <text x="100" y="-75" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">2</text>
+          <text x="200" y="-75" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">3</text>
+          <text x="300" y="-75" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">4</text>
+          <text x="400" y="-75" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">5</text>
+          <text x="500" y="-75" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">6</text>
+          <text x="600" y="-75" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">7</text>
+          <text x="700" y="-75" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">8</text>
+          <text x="800" y="-75" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">9</text>
+          <text x="900" y="-75" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">10</text>
+          <text x="900" y="-225" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">11</text>
+          <text x="800" y="-225" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">12</text>
+          <text x="700" y="-225" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">13</text>
+          <text x="600" y="-225" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">14</text>
+          <text x="500" y="-225" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">15</text>
+          <text x="400" y="-225" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">16</text>
+          <text x="300" y="-225" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">17</text>
+          <text x="200" y="-225" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">18</text>
+          <text x="100" y="-225" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">19</text>
+          <text x="0" y="-225" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">20</text>
+          <text x="0" y="-575" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">1</text>
+          <text x="100" y="-575" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">2</text>
+          <text x="200" y="-575" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">3</text>
+          <text x="300" y="-575" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">4</text>
+          <text x="400" y="-575" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">5</text>
+          <text x="500" y="-575" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">6</text>
+          <text x="600" y="-575" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">7</text>
+          <text x="700" y="-575" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">8</text>
+          <text x="800" y="-575" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">9</text>
+          <text x="900" y="-575" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">10</text>
+          <text x="900" y="-725" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">11</text>
+          <text x="800" y="-725" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">12</text>
+          <text x="700" y="-725" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">13</text>
+          <text x="600" y="-725" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">14</text>
+          <text x="500" y="-725" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">15</text>
+          <text x="400" y="-725" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">16</text>
+          <text x="300" y="-725" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">17</text>
+          <text x="200" y="-725" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">18</text>
+          <text x="100" y="-725" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">19</text>
+          <text x="0" y="-725" font-size="30" font-family="monospace" fill="#333" text-anchor="middle" dominant-baseline="central">20</text>
+        </svg>
+        <div style="text-align: center">旋转之后的结构</div>
+      </div>
+    </p>
+    <h2 id="additions">第9章 哪些是补上的</h2>
+    <p>程序的结构来自论文的描述, 但是论文没有给出的细节只能自己决定:</p>
+    <ul>
+      <li>封装和旁路电容的具体形状与走线.</li>
+      <li>设计规则的数值: 焊盘和钻孔的大小, 线宽, 间距, 芯片之间的距离.</li>
+      <li><code>pad-clear</code>的确切含义. 我们理解为从焊盘中心出发, 移动若干个刚好满足间距的距离.</li>
+      <li>CIF里各层的名字. 生成的文件没有用制造软件验证过.</li>
+      <li>SVG后端, 连通性检查和总线的例子.</li>
+    </ul>
+    <p>论文的系统还能交互地显示和放大结构, 这里没有重现. 论文里的微码程序也不在本页的范围之内.</p>
+    <p>完整的程序是<a href="source/scheme86_layout.rkt">scheme86_layout.rkt</a>和<a href="source/scheme86_layout_examples.rkt">scheme86_layout_examples.rkt</a>.</p>
+  </body>
+</html>

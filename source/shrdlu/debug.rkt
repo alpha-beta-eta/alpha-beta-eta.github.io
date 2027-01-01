@@ -1,0 +1,13 @@
+#lang reader "lang.rkt"
+(require "lisp.rkt" "planner.rkt" "blocks.rkt" "programmar.rkt" "semantics.rkt" "clause.rkt" "answer.rkt" "main.rkt")
+(define n (string->number (vector-ref (current-command-line-arguments) 0)))
+(define dialogue (call-with-input-file "dialogue.sexp" (lambda (in) (for/list ((x (in-port read in))) x))))
+(reset-shrdlu!)
+(define (names x) (cond ((oss? x) (oss-name x)) ((pair? x) (cons (names (car x)) (names (cdr x)))) (else x)))
+(for ((d dialogue) #:when (<= (car d) n))
+  (define last? (= (car d) n))
+  (parameterize ((trace? last?))
+    (define s (understand-sentence (cadr d) (lambda (s) (when last? (printf "SAY ~a\n" s))) (lambda (n) (string->number (cadddr d)))))
+    (when (and last? s)
+      (for* ((c (kids s)) #:when (node-unit c) (r (node-sm c)) #:when (rss? r)) (printf "~s ~a\n" (names (rss-relation r)) (rss-plaus r))
+        (for ((o (collect (rss-relation r)))) (printf "   ~a ~s ~s refer ~s\n" (oss-name o) (oss-goals o) (oss-det o) (objects-of o)))))))

@@ -234,6 +234,13 @@
          "rabbit_explained.rkt"
          "three_implementation_models_for_scheme.rkt"
          "design_of_lisp_based_processors.rkt"
+         "scheme86.rkt"
+         "security_kernel.rkt"
+         "shonan_tensor.rkt"
+         "pcb_layout.rkt"
+         "planner.rkt"
+         "understanding_natural_language.rkt"
+         "hakmem.rkt"
          "partial_evaluation_and_automatic_program_generation.rkt"
          "substructural_logics.rkt"
          "monadic.rkt"
@@ -487,6 +494,13 @@
              "../three_implementation_models_for_scheme.html")
     (emitXml design_of_lisp_based_processors.html
              "../design_of_lisp_based_processors.html")
+    (emitXml scheme86.html "../scheme86.html")
+    (emitXml security_kernel.html "../security_kernel.html")
+    (emitXml shonan_tensor.html "../shonan_tensor.html")
+    (emitXml pcb_layout.html "../pcb_layout.html")
+    (emitXml planner.html "../planner.html")
+    (emitXml understanding_natural_language.html "../understanding_natural_language.html")
+    (emitXml hakmem.html "../hakmem.html")
     (emitXml computability_and_complexity.html
              "../computability_and_complexity.html")
     (emitXml partial_evaluation_and_automatic_program_generation.html

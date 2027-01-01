@@ -1,0 +1,36 @@
+#lang reader "lang.rkt"
+(provide run-dialogue)
+(require "lisp.rkt" "planner.rkt" "blocks.rkt" "words.rkt" "programmar.rkt" "semantics.rkt" "clause.rkt" "answer.rkt" "main.rkt" racket/runtime-path)
+(define-runtime-path test-here ".")
+;the dialogue of section 1.3 must be reproduced
+;<result> ::= same | (order <given>) | (different <given>)
+(define dialogue (call-with-input-file (build-path test-here "dialogue.sexp") (lambda (in) (for/list ((x (in-port read in))) x))))
+(define (plain l)
+  ;spacing, line breaks and the full stop do not count
+  (string-split (regexp-replace* #rx"[.,;:!?\"]" (string-upcase (string-join l " ")) " ")))
+(define (compare given expected)
+  (cond ((equal? (plain given) (plain expected)) 'same)
+        ((equal? (sort (remove* '("AND") (plain given)) string<?) (sort (remove* '("AND") (plain expected)) string<?)) (list 'order given))
+        (else (list 'different given))))
+(define (run-dialogue #:verbose [verbose #f] #:until [until 100])
+  (reset-shrdlu!)
+  (for/list ((d dialogue) #:when (<= (car d) until))
+    (define out '())
+    (define (say s) (set! out (append out (list s))))
+    (define (ask n) (string->number (cadddr d)))
+    (define t0 (current-inexact-milliseconds))
+    (with-handlers ((exn:fail? (lambda (x) (say (format "ERROR ~a" (exn-message x)))
+                                 (when verbose ((error-display-handler) (exn-message x) x)))))
+      (understand-sentence (cadr d) say ask))
+    (define r (compare out (caddr d)))
+    (when verbose
+      (printf "~a ~a [~a ms]\n" (car d) (cadr d) (round (inexact->exact (- (current-inexact-milliseconds) t0))))
+      (for ((o out)) (printf "    ~a\n" o))
+      (unless (eq? r 'same) (printf "  ~a, the book has\n" (car r)) (for ((o (caddr d))) (printf "    | ~a\n" o))))
+    (cons (car d) r)))
+(module+ main
+  (define r (run-dialogue #:verbose #t))
+  (printf "same ~a, other order ~a, different ~a\n"
+          (count (lambda (x) (eq? (cdr x) 'same)) r)
+          (count (lambda (x) (and (pair? (cdr x)) (eq? (cadr x) 'order))) r)
+          (map car (filter (lambda (x) (and (pair? (cdr x)) (eq? (cadr x) 'different))) r))))
